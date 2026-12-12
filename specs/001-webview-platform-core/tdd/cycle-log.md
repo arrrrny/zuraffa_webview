@@ -138,3 +138,12 @@ existed and failed before the implementation.
 - refactor: extracted `test/helpers/recording_webview_port.dart` (the port's third method made
   per-test fakes duplication); the read and load tests now reuse it.
 - commit: pending
+
+## Cycle 10: StopLoading use case
+
+- test: `test/domain/usecases/stop_loading_usecase_test.dart` (new)
+- red: `StopLoadingIntent` and `StopLoadingUseCase` did not exist (compile error)
+- green: `zfa make entity:StopLoadingIntent` + `zfa make usecase:StopLoading --only` + build
+  -> `flutter test test/domain/usecases` -> 12 passed
+- refactor: the shared recording port grew the new method; no test-local fakes remain.
+- commit: pending

@@ -4,6 +4,7 @@ import '../entities/navigation_state/navigation_state.dart';
 import '../intents/load_request_intent.dart';
 import '../intents/read_navigation_state_intent.dart';
 import '../intents/reload_intent.dart';
+import '../intents/stop_loading_intent.dart';
 
 /// The single seam between the Dart core and every platform engine.
 ///
@@ -37,6 +38,14 @@ abstract interface class WebViewPlatformPort {
   /// navigation state at dispatch.
   Future<Result<NavigationState, AppFailure>> reload(
     ReloadIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Stops the in-flight load of [StopLoadingIntent.webViewId] and returns the
+  /// navigation state at dispatch.
+  Future<Result<NavigationState, AppFailure>> stopLoading(
+    StopLoadingIntent intent, {
     required String requestId,
     required ZfaContext context,
   });

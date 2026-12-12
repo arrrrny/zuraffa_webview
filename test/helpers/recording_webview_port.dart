@@ -3,6 +3,7 @@ import 'package:zuraffa_webview/src/domain/entities/navigation_state/navigation_
 import 'package:zuraffa_webview/src/domain/intents/load_request_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/read_navigation_state_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/reload_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/stop_loading_intent.dart';
 import 'package:zuraffa_webview/src/domain/ports/webview_platform_port.dart';
 
 /// A deterministic [NavigationState] for assertions.
@@ -30,20 +31,25 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
     Result<NavigationState, AppFailure>? readResult,
     Result<NavigationState, AppFailure>? loadResult,
     Result<NavigationState, AppFailure>? reloadResult,
+    Result<NavigationState, AppFailure>? stopResult,
   }) : readResult = readResult ?? Result.ok(sampleNavigationState()),
        loadResult = loadResult ?? Result.ok(sampleNavigationState()),
-       reloadResult = reloadResult ?? Result.ok(sampleNavigationState());
+       reloadResult = reloadResult ?? Result.ok(sampleNavigationState()),
+       stopResult = stopResult ?? Result.ok(sampleNavigationState());
 
   Result<NavigationState, AppFailure> readResult;
   Result<NavigationState, AppFailure> loadResult;
   Result<NavigationState, AppFailure> reloadResult;
+  Result<NavigationState, AppFailure> stopResult;
 
   int readCalls = 0;
   int loadCalls = 0;
   int reloadCalls = 0;
+  int stopCalls = 0;
   ReadNavigationStateIntent? readIntent;
   LoadRequestIntent? loadIntent;
   ReloadIntent? reloadIntent;
+  StopLoadingIntent? stopIntent;
   final List<String> requestIds = <String>[];
   ZfaContext? lastContext;
 
@@ -87,5 +93,18 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
     requestIds.add(requestId);
     lastContext = context;
     return reloadResult;
+  }
+
+  @override
+  Future<Result<NavigationState, AppFailure>> stopLoading(
+    StopLoadingIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    stopCalls++;
+    stopIntent = intent;
+    requestIds.add(requestId);
+    lastContext = context;
+    return stopResult;
   }
 }
