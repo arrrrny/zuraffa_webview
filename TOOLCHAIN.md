@@ -86,3 +86,15 @@ mandate, each was reported before the workaround was applied.
   `test/web/dom_web_content_host_browser.dart`), but the browser lane cannot run
   until the upstream fix lands. The file has no `_test.dart` suffix on purpose, so
   the default VM suite never loads it. Continue with VM-verifiable work meanwhile.
+
+## Audit of the filed reports (2026-12-12)
+
+| Report | Latest source | Action |
+| --- | --- | --- |
+| zuraffa#2428 rebuild script | fixed | none |
+| zuraffa#2434 web compile | fixed on origin/master, not in published dev.27 | web lane parked until the next release |
+| zuraffa_codegen#498 sibling types | fixed | flattening already reverted |
+| zuraffa_codegen#495/#518 test import | fixed for new output; 16 legacy generated tests still import package:test | keep the test dep until regenerated |
+| zuraffa_codegen#491/#517 package command | still broken in dev.27 (latest) | re-filed as #517 |
+| zuraffa_codegen#502/#519 serviceField | still broken | re-filed as #519 |
+| zuraffa_codegen#505 primitive outputType | still open | return a domain type instead |
