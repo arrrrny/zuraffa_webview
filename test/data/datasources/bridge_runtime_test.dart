@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_webview/src/data/datasources/bridge_protocol.dart';
 import 'package:zuraffa_webview/src/data/datasources/bridge_runtime.dart';
@@ -47,7 +49,10 @@ void main() {
     await flush();
 
     expect(host.bridgeMessages.single.$2, 'geo.lookup');
-    expect(host.bridgeMessages.single.$3, '{"found":true}');
+    final envelope =
+        jsonDecode(host.bridgeMessages.single.$3) as Map<String, Object?>;
+    expect(envelope['replyTo'], 'm1');
+    expect(envelope['payloadJson'], '{"found":true}');
   });
 
   test('an unknown handler gets an error reply and runs nothing', () async {

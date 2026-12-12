@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import '../../domain/entities/bridge_direction/bridge_direction.dart';
 import '../../domain/entities/bridge_message/bridge_message.dart';
@@ -48,8 +49,8 @@ final class BridgeRuntime {
     final reply = await _protocol.handlePageRequest(message);
     if (_closed) return;
     final replyJson = reply.isOk
-        ? reply.valueOrNull!
-        : '{"error":{"code":"${reply.errorOrNull!.code ?? 'webview.unknown'}"}}';
+        ? '{"replyTo":"${event.messageId}","payloadJson":${jsonEncode(reply.valueOrNull!)}}'
+        : '{"replyTo":"${event.messageId}","error":{"code":"${reply.errorOrNull!.code ?? 'webview.unknown'}"}}';
     await _host.sendBridgeMessage(_webViewId, event.handler, replyJson);
   }
 

@@ -50,7 +50,7 @@ public class ZuraffaWebviewPlugin: NSObject, FlutterPlugin {
 /// Views are created headless (not attached to a widget) so automation works
 /// without any UI; embedding is a presentation concern added later. Every
 /// failure crosses the channel as a typed envelope, never as a raw error.
-final class WebViewHost: NSObject, WKNavigationDelegate {
+final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
   private let channel: FlutterMethodChannel
   private var webViews: [String: WKWebView] = [:]
   private var progressObservers: [String: NSKeyValueObservation] = [:]
@@ -202,6 +202,23 @@ final class WebViewHost: NSObject, WKNavigationDelegate {
           result(["ok": true, "value": NSNull()])
         }
       }
+    case "sendBridgeMessage":
+      guard let webView = view(payload, result),
+        let handler = payload["handler"] as? String,
+        let payloadJson = payload["payloadJson"] as? String
+      else { return }
+      let script =
+        "window.dispatchEvent(new CustomEvent('zuraffaWebview.reply', {detail: {handler: '\(Self.escape(handler))', reply: \(payloadJson)}}));"
+      webView.evaluateJavaScript(script) { _, error in
+        if let error = error {
+          result([
+            "ok": false, "code": "bridge",
+            "message": error.localizedDescription,
+          ])
+        } else {
+          result(["ok": true, "value": NSNull()])
+        }
+      }
     case "readNavigationState":
       guard let webView = view(payload, result) else { return }
       result(Self.ok(Self.snapshot(webView)))
@@ -218,6 +235,16 @@ final class WebViewHost: NSObject, WKNavigationDelegate {
     nextId += 1
     let configuration = WKWebViewConfiguration()
     configuration.websiteDataStore = .default()
+    let settingsData = Data((payload["settingsJson"] as? String ?? "{}").utf8)
+    let settings =
+      (try? JSONSerialization.jsonObject(with: settingsData)) as? [String: Any] ?? [:]
+    if settings["bridgeEnabled"] as? Bool == true {
+      configuration.userContentController.add(self, name: "zuraffaWebview")
+      configuration.userContentController.addUserScript(
+        WKUserScript(
+          source: Self.bridgeShim, injectionTime: .atDocumentStart,
+          forMainFrameOnly: true))
+    }
     let webView = WKWebView(frame: .zero, configuration: configuration)
     webView.navigationDelegate = self
     webViews[id] = webView
@@ -246,6 +273,8 @@ final class WebViewHost: NSObject, WKNavigationDelegate {
     }
     progressObservers.removeValue(forKey: id)?.invalidate()
     webView.stopLoading()
+    webView.configuration.userContentController.removeScriptMessageHandler(
+      forName: "zuraffaWebview")
     webView.navigationDelegate = nil
     emit(id: id, type: "disposed", payload: [:])
     result(Self.ok(NSNull()))
@@ -335,6 +364,66 @@ final class WebViewHost: NSObject, WKNavigationDelegate {
   ) {
     fail(webView, error)
   }
+  static let bridgeShim = #"""
+  (function () {
+    if (window.zuraffaWebview) return;
+    var pending = {};
+    function send(message) {
+      window.webkit.messageHandlers.zuraffaWebview.postMessage(message);
+    }
+    window.zuraffaWebview = {
+      version: 1,
+      callHandler: function (handler, payload) {
+        return new Promise(function (resolve) {
+          var id = 'p-' + Math.random().toString(36).slice(2) + Date.now();
+          pending[id] = resolve;
+          send({
+            id: id,
+            handler: handler,
+            payloadJson: JSON.stringify(payload === undefined ? null : payload),
+            origin: location.origin
+          });
+        });
+      },
+      onMessage: function (listener) {
+        window.addEventListener('zuraffaWebview.message', function (event) {
+          listener(event.detail);
+        });
+      }
+    };
+    window.addEventListener('zuraffaWebview.reply', function (event) {
+      var reply = event.detail && event.detail.reply;
+      if (!reply) return;
+      var resolve = pending[reply.replyTo];
+      if (resolve) {
+        delete pending[reply.replyTo];
+        resolve(reply.payloadJson || reply.error || null);
+      }
+    });
+  })();
+  """#
+
+  func userContentController(
+    _ userContentController: WKUserContentController,
+    didReceive message: WKScriptMessage
+  ) {
+    guard message.name == "zuraffaWebview",
+      let body = message.body as? [String: Any],
+      let webView = message.webView,
+      let id = id(of: webView)
+    else { return }
+    let origin = message.frameInfo.securityOrigin
+    let port = origin.port
+    emit(
+      id: id, type: "bridgeMessage",
+      payload: [
+        "messageId": body["id"] ?? "",
+        "handler": body["handler"] ?? "",
+        "payloadJson": body["payloadJson"] ?? "{}",
+        "origin":
+          "\(origin.protocol)://\(origin.host)\(port > 0 ? ":\\(port)" : "")",
+      ])
+  }
 }
 
 
@@ -360,4 +449,5 @@ final class WebViewFactory: NSObject, FlutterPlatformViewFactory {
   func createArgsCodec() -> FlutterMessageCodec & NSObjectProtocol {
     FlutterStandardMessageCodec.sharedInstance()
   }
+
 }

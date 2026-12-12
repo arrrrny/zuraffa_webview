@@ -574,3 +574,15 @@ existed and failed before the implementation.
   receives the typed BridgeMessage (handler, origin, payload).
 - design: all policy stays in BridgeProtocol; the runtime only moves messages and
   owns the subscription.
+
+## Cycle 56: native bridge shim + reply correlation
+
+- test: `test/data/datasources/bridge_runtime_test.dart` updated (the reply envelope now carries
+  `replyTo` and is decoded in the assertion)
+- native: `WKScriptMessageHandler` named `zuraffaWebview` registered only when
+  `bridgeEnabled` is true in the create payload; the page shim is injected at document start;
+  page calls forward as `bridgeMessage` events with the frame's real origin; the
+  `sendBridgeMessage` op dispatches `zuraffaWebview.reply` with the correlated reply
+- verified by compiling: `flutter build macos` and `flutter build ios --simulator` both pass
+- friction: the shim block was placed outside/inside the wrong Swift scopes three times by
+  blind text patching; each was caught by the compiler and corrected by inspecting the file
