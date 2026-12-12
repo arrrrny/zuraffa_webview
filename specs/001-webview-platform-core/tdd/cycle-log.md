@@ -231,3 +231,16 @@ existed and failed before the implementation.
 - remaining contract gaps: capability gating (U36) needs the capabilities descriptor; a
   second adapter must run the same suite for US8-AC2 to be fully met.
 - commit: pending
+
+## Cycle 18: WebViewController lifecycle (U115)
+
+- test: `test/presentation/webview/webview_controller_test.dart` (new, 4 tests)
+- red: `WebViewController` did not exist
+- green: 4 passed: create forwards the configuration once and carries the handle, create
+  propagates a typed failure, every navigation method reaches the port once, dispose forwards
+  once + is idempotent + later calls are refused with `webview.disposed` without touching the port
+- design note: `dispose` returns a typed `Result` instead of `void` so a platform failure is not
+  swallowed; the second call returns success.
+- follow-up: the controller does not yet expose the event stream or a navigation-state
+  listenable, nor capabilities (U114 stays PENDING).
+- commit: pending
