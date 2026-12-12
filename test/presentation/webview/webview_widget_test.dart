@@ -136,6 +136,34 @@ void main() {
 
     expect(find.textContaining('not available on fuchsia'), findsOneWidget);
   });
+  testWidgets('a configuration change recreates the owned view', (
+    tester,
+  ) async {
+    final port = RecordingWebViewPort();
+    Widget build(String settings) => wrap(
+      WebView(
+        port: port,
+        runner: testTaskRunner(),
+        settingsJson: settings,
+        surfaceBuilder: (context, handle) => const SizedBox(),
+      ),
+    );
+
+    await tester.pumpWidget(build('{"javaScriptEnabled":true}'));
+    await pumpFrames(tester);
+    expect(port.createCalls, 1);
+
+    await tester.pumpWidget(build('{"javaScriptEnabled":false}'));
+    await pumpFrames(tester);
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pump();
+
+    expect(port.createCalls, 2);
+    expect(port.disposeCalls, 1);
+  });
+
   testWidgets('unmounting before create completes disposes the late view', (
     tester,
   ) async {

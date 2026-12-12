@@ -88,6 +88,25 @@ final class _WebViewState extends State<WebView> {
   }
 
   @override
+  void didUpdateWidget(WebView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // A caller-owned controller is never touched; an owned one follows the
+    // documented rule: a configuration change recreates the view (FR-012).
+    if (widget.controller != null) return;
+    final changed =
+        oldWidget.settingsJson != widget.settingsJson ||
+        oldWidget.initialUrl != widget.initialUrl ||
+        oldWidget.profileId != widget.profileId ||
+        oldWidget.port != widget.port ||
+        oldWidget.runner != widget.runner;
+    if (!changed) return;
+    final previous = _owned;
+    _owned = null;
+    previous?.dispose();
+    _create();
+  }
+
+  @override
   void dispose() {
     // Only a controller this widget created is disposed here.
     _owned?.dispose();

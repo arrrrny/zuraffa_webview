@@ -971,3 +971,15 @@ existed and failed before the implementation.
 - A10 stays PENDING: the exception is typed with its message, but the stack is not carried
   (the native error does not expose one on this path).
 - commit: pending
+
+## Cycle 93: U120 a configuration change recreates the owned view
+
+- test: `test/presentation/webview/webview_widget_test.dart::a configuration change recreates the owned view`
+- red: 1 failed - the second `pumpWidget` with different settings left the old view in place
+- green: `WebView.didUpdateWidget` recreates an owned controller when settings, initial
+  URL, profile, port or runner change (the documented rule while no apply-settings use case
+  exists), disposing the previous one; a caller-owned controller is never touched
+  -> 7 passed, 0 failed
+- lesson: the dispose task is durable, so the port call only lands after
+  `tester.runAsync`, not under the fake clock alone.
+- commit: pending
