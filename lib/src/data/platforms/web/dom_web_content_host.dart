@@ -1,0 +1,208 @@
+import 'dart:async';
+import 'dart:js_interop';
+
+import 'package:zuraffa_core/zuraffa_core.dart';
+import 'package:web/web.dart' as web;
+
+import '../../../domain/entities/navigation_state/navigation_state.dart';
+import '../../../domain/entities/platform_capabilities/platform_capabilities.dart';
+import '../../../domain/entities/web_view_event/web_view_event.dart';
+import 'web_content_host.dart';
+
+/// The real iframe-backed [WebContentHost] for Flutter Web.
+///
+/// It is deliberately thin: it owns iframe elements and translates browser
+/// answers into typed results. Cross-origin access is a browser security
+/// boundary, so it is reported as a typed `policyDenied` failure instead of
+/// being swallowed. The Flutter widget layer decides where the iframe is
+/// shown; this host only manages the element and its events.
+final class DomWebContentHost implements WebContentHost {
+  DomWebContentHost({web.HTMLElement? container})
+    : _container = container ?? web.document.body!;
+
+  final web.HTMLElement _container;
+  final Map<String, _DomView> _views = <String, _DomView>{};
+  int _nextId = 0;
+
+  @override
+  PlatformCapabilities capabilities = PlatformCapabilities.fromTrusted(
+    platform: 'web',
+    supportedOperations: const [
+      'readNavigationState',
+      'loadRequest',
+      'reload',
+      'stopLoading',
+      'goBack',
+      'goForward',
+    ],
+    supportsEmbedded: true,
+    supportsHeadless: false,
+    supportsBrowser: true,
+    supportsBridge: false,
+    supportsCapture: false,
+    supportsInterception: false,
+    supportsFileAccess: false,
+    notes: 'The Web adapter is an iframe: cross-origin pages are opaque.',
+  );
+
+  @override
+  Future<Result<String, AppFailure>> createView({
+    required String initialUrl,
+    required String settingsJson,
+  }) async {
+    final id = 'web-${_nextId++}';
+    final iframe = web.HTMLIFrameElement()
+      ..style.border = 'none'
+      ..style.width = '100%'
+      ..style.height = '100%';
+    final events = StreamController<WebViewEvent>.broadcast();
+    final onLoad = ((web.Event event) {
+      final state = _readState(iframe, id);
+      if (state.isOk) {
+        final s = state.valueOrNull!;
+        events.add(
+          NavigationStateChanged.fromTrusted(
+            webViewId: id,
+            url: s.url,
+            title: s.title,
+            progress: 1,
+            canGoBack: s.canGoBack,
+            canGoForward: s.canGoForward,
+          ),
+        );
+      } else {
+        final failure = state.errorOrNull!;
+        events.add(
+          LoadFailed.fromTrusted(
+            webViewId: id,
+            code: failure.code ?? 'webview.unknown',
+            message: failure.message,
+            statusCode: null,
+          ),
+        );
+      }
+    }).toJS;
+
+    iframe.addEventListener('load', onLoad);
+    iframe.src = initialUrl;
+    _container.append(iframe);
+    _views[id] = _DomView(iframe: iframe, events: events, onLoad: onLoad);
+    return Result.ok(id);
+  }
+
+  @override
+  Future<Result<void, AppFailure>> disposeView(String webViewId) async {
+    final view = _views.remove(webViewId);
+    if (view == null) return Result.ok(null);
+    view.iframe.removeEventListener('load', view.onLoad);
+    view.iframe.remove();
+    await view.events.close();
+    return Result.ok(null);
+  }
+
+  @override
+  Future<Result<void, AppFailure>> navigate(String webViewId, Uri uri) async {
+    final view = _views[webViewId];
+    if (view == null) return Result.err(_gone());
+    view.iframe.src = uri.toString();
+    return Result.ok(null);
+  }
+
+  @override
+  Future<Result<void, AppFailure>> reload(String webViewId) =>
+      _guarded(webViewId, (window) => window.location.reload());
+
+  @override
+  Future<Result<void, AppFailure>> stop(String webViewId) =>
+      _guarded(webViewId, (window) => window.stop());
+
+  @override
+  Future<Result<void, AppFailure>> goBack(String webViewId) =>
+      _guarded(webViewId, (window) => window.history.back());
+
+  @override
+  Future<Result<void, AppFailure>> goForward(String webViewId) =>
+      _guarded(webViewId, (window) => window.history.forward());
+
+  @override
+  Future<Result<NavigationState, AppFailure>> readNavigationState(
+    String webViewId,
+  ) async {
+    final view = _views[webViewId];
+    if (view == null) return Result.err(_gone());
+    return _readState(view.iframe, webViewId);
+  }
+
+  @override
+  Stream<WebViewEvent> eventsOf(String webViewId) =>
+      _views[webViewId]?.events.stream ?? const Stream<WebViewEvent>.empty();
+
+  Future<Result<void, AppFailure>> _guarded(
+    String webViewId,
+    void Function(web.Window window) action,
+  ) async {
+    final view = _views[webViewId];
+    if (view == null) return Result.err(_gone());
+    try {
+      final window = view.iframe.contentWindow;
+      if (window == null) return Result.err(_crossOrigin());
+      action(window);
+      return Result.ok(null);
+    } on Object {
+      return Result.err(_crossOrigin());
+    }
+  }
+
+  Result<NavigationState, AppFailure> _readState(
+    web.HTMLIFrameElement iframe,
+    String webViewId,
+  ) {
+    try {
+      final window = iframe.contentWindow;
+      if (window == null) return Result.err(_crossOrigin());
+      final location = window.location;
+      final href = location.href;
+      String? title;
+      try {
+        title = iframe.contentDocument?.title;
+      } on Object {
+        title = null;
+      }
+      return Result.ok(
+        NavigationState.fromTrusted(
+          url: Uri.tryParse(href),
+          title: title,
+          isLoading: false,
+          progress: 1,
+          canGoBack: window.history.length > 1,
+          canGoForward: false,
+        ),
+      );
+    } on Object {
+      return Result.err(_crossOrigin());
+    }
+  }
+
+  AppFailure _crossOrigin() => AppFailure.policyDenied(
+    message:
+        'The page is cross-origin: the browser sandbox denies this access',
+    code: 'webview.crossOrigin',
+  );
+
+  AppFailure _gone() => AppFailure.conflict(
+    message: 'The WebView has been disposed',
+    code: 'webview.disposed',
+  );
+}
+
+final class _DomView {
+  _DomView({
+    required this.iframe,
+    required this.events,
+    required this.onLoad,
+  });
+
+  final web.HTMLIFrameElement iframe;
+  final StreamController<WebViewEvent> events;
+  final JSFunction onLoad;
+}

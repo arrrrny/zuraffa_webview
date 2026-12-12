@@ -1,0 +1,82 @@
+@TestOn('browser')
+library;
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:web/web.dart' as web;
+import 'package:zuraffa_webview/src/data/platforms/web/dom_web_content_host.dart';
+
+void main() {
+  late web.HTMLDivElement container;
+  late DomWebContentHost host;
+
+  setUp(() {
+    container = web.document.createElement('div') as web.HTMLDivElement;
+    web.document.body?.append(container);
+    host = DomWebContentHost(container: container);
+  });
+
+  tearDown(() {
+    container.remove();
+  });
+
+  test('a same-origin view reports its navigation state', () async {
+    final created = await host.createView(
+      initialUrl: 'about:blank',
+      settingsJson: '{}',
+    );
+    final id = created.valueOrNull!;
+
+    final state = await host.readNavigationState(id);
+
+    expect(state.isOk, isTrue);
+    expect(state.valueOrNull?.url, Uri.parse('about:blank'));
+    await host.disposeView(id);
+  });
+
+  test('a cross-origin view reports a typed policy failure', () async {
+    final created = await host.createView(
+      initialUrl: 'data:text/html,<p>hi</p>',
+      settingsJson: '{}',
+    );
+    final id = created.valueOrNull!;
+    // Wait for the document to commit, so the opaque origin is in effect.
+    await host.eventsOf(id).first.timeout(const Duration(seconds: 10));
+
+    final state = await host.readNavigationState(id);
+
+    expect(state.isErr, isTrue);
+    expect(state.errorOrNull?.code, 'webview.crossOrigin');
+    await host.disposeView(id);
+  });
+
+  test('navigate updates the frame and dispose removes it', () async {
+    final created = await host.createView(
+      initialUrl: 'about:blank',
+      settingsJson: '{}',
+    );
+    final id = created.valueOrNull!;
+    expect(container.querySelectorAll('iframe').length, 1);
+
+    final navigated = await host.navigate(id, Uri.parse('about:blank?step=2'));
+    final disposed = await host.disposeView(id);
+    final second = await host.disposeView(id);
+
+    expect(navigated.isOk, isTrue);
+    expect(disposed.isOk, isTrue);
+    expect(second.isOk, isTrue);
+    expect(container.querySelectorAll('iframe').length, 0);
+  });
+
+  test('an unknown view is refused with webview.disposed', () async {
+    final state = await host.readNavigationState('ghost');
+
+    expect(state.isErr, isTrue);
+    expect(state.errorOrNull?.code, 'webview.disposed');
+  });
+
+  test('the descriptor is honest about the iframe limits', () {
+    expect(host.capabilities.supportedOperations, contains('loadRequest'));
+    expect(host.capabilities.supportsBridge, isFalse);
+    expect(host.capabilities.supportsCapture, isFalse);
+  });
+}

@@ -338,3 +338,14 @@ existed and failed before the implementation.
   bodiless response keeps its size, structural equality, wire round-trip of headers and body
 - this completes the 16 entity families of data-model.md
 - U30's "body only for textual content within the cap" is a capture-buffer rule and stays there
+
+## Cycle 32: DomWebContentHost + browser lane (blocked upstream)
+
+- test: `test/web/dom_web_content_host_browser.dart` (`@TestOn('browser')`, not `_test.dart`, so
+  the VM suite never loads it): same-origin state, typed cross-origin policy failure, navigate +
+  idempotent dispose removes the iframe, unknown view refused, honest capability descriptor
+- red: `flutter test --platform chrome` fails to COMPILE because `zuraffa_core` uses 64-bit integer
+  literals JavaScript cannot represent -> reported arrrrny/zuraffa#2434
+- workaround: implementation and test stay in the tree; the web lane resumes when #2434 is fixed.
+  The VM suite is unaffected (verified by the file name and a VM run).
+- commit: pending

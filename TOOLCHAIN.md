@@ -73,3 +73,16 @@ mandate, each was reported before the workaround was applied.
 - Entities and value objects come only from the Zorphy 3.x generator.
 - Behaviors are delivered as generated Zuraffa use cases.
 - TDD with 100% line coverage.
+
+## 5. Flutter Web lane blocked by zuraffa_core
+
+- **Symptom**: `flutter test --platform chrome` fails to compile any test that
+  transitively imports `zuraffa_core`:
+  `The integer literal 0xcbf29ce484222325 can't be represented exactly in JavaScript`
+  (`zuraffa_core/lib/src/durable/canonical_json.dart`).
+- **Reported**: https://github.com/arrrrny/zuraffa/issues/2434
+- **Workaround**: the Web host and its browser test are kept in the tree
+  (`lib/src/data/platforms/web/dom_web_content_host.dart`,
+  `test/web/dom_web_content_host_browser.dart`), but the browser lane cannot run
+  until the upstream fix lands. The file has no `_test.dart` suffix on purpose, so
+  the default VM suite never loads it. Continue with VM-verifiable work meanwhile.
