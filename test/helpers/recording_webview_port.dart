@@ -373,3 +373,7 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
     return createResult;
   }
 }
+
+CreateHeadlessWebViewIntent headlessIntent() => CreateHeadlessWebViewIntent(
+  profileId: 'default', initialUrl: 'https://a.test/',
+  settingsJson: '{}', maxLiveInstances: null);
