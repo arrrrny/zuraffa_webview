@@ -311,7 +311,8 @@ void main() {
     await h.writeStorage('w1', 'local', {'k': 'v'});
     await h.readStorage('w1', 'local');
     await h.clearStorage('w1', 'local');
-    expect(ops, ['setCookie', 'readCookies', 'writeStorage', 'readStorage', 'clearStorage']);
+    await h.deleteCookie('w1', 'n', null, '/');
+    expect(ops, ['setCookie', 'readCookies', 'writeStorage', 'readStorage', 'clearStorage', 'deleteCookie']);
   });
 
 
