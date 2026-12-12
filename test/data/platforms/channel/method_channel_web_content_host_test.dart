@@ -280,4 +280,21 @@ void main() {
       ['Created', 'LoadStarted', 'LoadStopped', 'LoadFailed', 'Disposed'],
     );
   });
+
+  test('an empty reply, a malformed state and a failed dispose are typed',
+      () async {
+    messenger.setMockMethodCallHandler(channel, (call) async => null);
+    final h = host();
+    final empty = await h.createView(initialUrl: 'about:blank', settingsJson: '{}');
+    expect(empty.isErr, isTrue);
+
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      final op = (call.arguments as Map)['op'];
+      if (op == 'createView') return {'ok': true, 'value': 'w1'};
+      if (op == 'readNavigationState') return {'ok': true, 'value': 'not a map'};
+      return {'ok': false, 'code': 'storage', 'message': 'x'};
+    });
+    expect((await h.readNavigationState('w1')).isErr, isTrue);
+    expect((await h.disposeView('w1')).isErr, isTrue);
+  });
 }
