@@ -1,5 +1,6 @@
 import 'package:zuraffa_core/zuraffa_core.dart';
 
+import '../entities/capture_log/capture_log.dart';
 import '../entities/cookie/cookie.dart';
 import '../entities/cookie_collection/cookie_collection.dart';
 import '../entities/java_script_result/java_script_result.dart';
@@ -21,6 +22,7 @@ import '../intents/read_cookies_intent.dart';
 import '../intents/read_navigation_state_intent.dart';
 import '../intents/read_storage_intent.dart';
 import '../intents/set_cookie_intent.dart';
+import '../intents/start_capture_intent.dart';
 import '../intents/write_storage_intent.dart';
 import '../intents/reload_intent.dart';
 import '../intents/stop_loading_intent.dart';
@@ -162,6 +164,13 @@ abstract interface class WebViewPlatformPort {
   /// Deletes a cookie and returns the view handle.
   Future<Result<WebViewHandle, AppFailure>> deleteCookie(
     DeleteCookieIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Starts capture for a view and returns the current log.
+  Future<Result<CaptureLog, AppFailure>> startCapture(
+    StartCaptureIntent intent, {
     required String requestId,
     required ZfaContext context,
   });

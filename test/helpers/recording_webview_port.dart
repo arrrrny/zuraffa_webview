@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:zuraffa_core/zuraffa_core.dart';
+import 'package:zuraffa_webview/src/domain/entities/capture_log/capture_log.dart';
 import 'package:zuraffa_webview/src/domain/entities/cookie/cookie.dart';
 import 'package:zuraffa_webview/src/domain/entities/cookie_collection/cookie_collection.dart';
 import 'package:zuraffa_webview/src/domain/entities/java_script_result/java_script_result.dart';
@@ -18,6 +19,7 @@ import 'package:zuraffa_webview/src/domain/intents/dispose_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/evaluate_javascript_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/read_cookies_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/set_cookie_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/start_capture_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/read_storage_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/write_storage_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/go_back_intent.dart';
@@ -94,6 +96,10 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
   int evaluateCalls = 0;
   int setCookieCalls = 0;
   int deleteCookieCalls = 0;
+  int startCaptureCalls = 0;
+  StartCaptureIntent? startCaptureIntent;
+  Result<CaptureLog, AppFailure> startCaptureResult =
+      Result.ok(CaptureLog.fromTrusted(exchanges: const []));
   DeleteCookieIntent? deleteCookieIntent;
   Result<WebViewHandle, AppFailure> deleteCookieResult =
       Result.ok(WebViewHandle.fromTrusted(id: 'w1'));
@@ -375,6 +381,19 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
     requestIds.add(requestId);
     lastContext = context;
     return deleteCookieResult;
+  }
+
+  @override
+  Future<Result<CaptureLog, AppFailure>> startCapture(
+    StartCaptureIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    startCaptureCalls++;
+    startCaptureIntent = intent;
+    requestIds.add(requestId);
+    lastContext = context;
+    return startCaptureResult;
   }
 
   @override

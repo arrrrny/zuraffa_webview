@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:zuraffa_core/zuraffa_core.dart';
 
+import '../../domain/entities/capture_log/capture_log.dart';
 import '../../domain/entities/cookie/cookie.dart';
 import '../../domain/entities/cookie_collection/cookie_collection.dart';
 import '../../domain/entities/java_script_result/java_script_result.dart';
@@ -25,9 +26,11 @@ import '../../domain/intents/read_navigation_state_intent.dart';
 import '../../domain/intents/read_storage_intent.dart';
 import '../../domain/intents/reload_intent.dart';
 import '../../domain/intents/set_cookie_intent.dart';
+import '../../domain/intents/start_capture_intent.dart';
 import '../../domain/intents/stop_loading_intent.dart';
 import '../../domain/intents/write_storage_intent.dart';
 import '../../domain/ports/webview_platform_port.dart';
+import '../datasources/capture_session.dart';
 import '../datasources/headless_instance_registry.dart';
 import '../datasources/javascript_result_mapper.dart';
 import '../datasources/webview_event_stream.dart';
@@ -48,6 +51,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   final HeadlessInstanceRegistry _headless;
   final Set<String> _live = <String>{};
   final Map<String, WebViewEventStream> _events = <String, WebViewEventStream>{};
+  final Map<String, CaptureSession> _captureSessions = <String, CaptureSession>{};
 
   @override
   String get platform => 'web';
@@ -148,6 +152,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     }
     final result = await _host.disposeView(id);
     await _events.remove(id)?.dispose();
+    _captureSessions.remove(id)?.stop();
     return result.isErr
         ? Result.err(result.errorOrNull!)
         : Result.ok(WebViewHandle.fromTrusted(id: id));
@@ -454,6 +459,28 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     message: 'entriesJson is not a JSON object',
     code: 'webview.invalidRequest',
   );
+
+  @override
+  Future<Result<CaptureLog, AppFailure>> startCapture(
+    StartCaptureIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) {
+    if (!_live.contains(intent.webViewId)) {
+      return Future.value(Result.err(_disposedFailure()));
+    }
+    final session = _captureSessions.putIfAbsent(
+      intent.webViewId,
+      () => CaptureSession(
+        webViewId: intent.webViewId,
+        capacity: intent.capacity ?? 200,
+        bodyByteLimit: intent.bodyByteLimit ?? 512 * 1024,
+      ),
+    )..start();
+    return Future.value(
+      Result.ok(CaptureLog.fromTrusted(exchanges: session.read())),
+    );
+  }
 
   Future<Result<T, AppFailure>> _run<T>(
     String capability,
