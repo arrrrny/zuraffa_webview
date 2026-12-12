@@ -81,6 +81,17 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
       _void('loadRequest', {'webViewId': webViewId, 'uri': uri.toString()});
 
   @override
+  Future<Result<void, AppFailure>> loadHtml(
+    String webViewId,
+    String html, {
+    Uri? baseUri,
+  }) => _void('loadHtml', {
+    'webViewId': webViewId,
+    'html': html,
+    'baseUri': baseUri?.toString(),
+  });
+
+  @override
   Future<Result<void, AppFailure>> reload(String webViewId) =>
       _void('reload', {'webViewId': webViewId});
 

@@ -2,13 +2,13 @@
 feature: 001-webview-platform-core
 verdict: FAIL
 standard: tdd-test-quality-rubric.md
-verified_at: 18b42f7
+verified_at: a383334
 behaviors: 179
-proven: 7
-likely: 0
-test_after: 54
-no_test: 118
-high_smells: 59
+proven: 11
+likely: 2
+test_after: 60
+no_test: 106
+high_smells: 69
 criteria_total: 0
 criteria_covered: 0
 mutation_score: unmeasured
@@ -74,33 +74,33 @@ suite: not run (auditor does not run the suite)
 | U3 | PROVEN | Every error leaf is constructible and the union switches exhaustively with no default arm |
 | U4 | NO_TEST | Each leaf carries its required detail (HTTP status for an HTTP error, capability for unsupported, platform code when known) |
 | U7 | PROVEN | copyWith` changes only the named fields and equality is structural |
-| U8 | NO_TEST | The ordering helper reports `created` as first and `disposed` as last, and rejects any event after `disposed |
+| U8 | PROVEN | The ordering helper reports `created` as first and `disposed` as last, and rejects any event after `disposed |
 | U9 | PROVEN | Every event leaf is constructible and carries its payload |
-| U10 | NO_TEST | The documented defaults are exactly: JavaScript on, DOM storage on, bridge off, capture off, debugging off, mixed content never-allow (homed on the create use case: Zorphy entities carry no defaults) |
-| U11 | NO_TEST | Enabling the bridge with zero allowed origins is invalid, and with one origin is valid (homed on the create use case) |
+| U10 | PROVEN | The documented defaults are exactly: JavaScript on, DOM storage on, bridge off, capture off, debugging off, mixed content never-allow (homed on the create use case: Zorphy entities carry no defaults) |
+| U11 | TEST_AFTER | Enabling the bridge with zero allowed origins is invalid, and with one origin is valid (homed on the create use case) |
 | U12 | PROVEN | Equality is structural and `copyWith` produces an independent value |
-| U13 | NO_TEST | A remote request requires an absolute http(s) URI |
+| U13 | PROVEN | A remote request requires an absolute http(s) URI |
 | U14 | NO_TEST | An HTML-string request requires html and rejects a URI |
-| U15 | NO_TEST | A POST requires a body; a GET never carries one |
+| U15 | TEST_AFTER | A POST requires a body; a GET never carries one |
 | U16 | NO_TEST | The headers map cannot be mutated through the entity |
 | U17 | NO_TEST | A configuration composes settings and an optional request, and an invalid request makes the configuration invalid |
-| U18 | NO_TEST | profileId` defaults to `default` and is preserved when supplied |
+| U18 | PROVEN | profileId` defaults to `default` and is preserved when supplied |
 | U19 | TEST_AFTER | A listed operation reports supported and an unlisted one reports unsupported |
 | U20 | TEST_AFTER | An empty supported list supports nothing |
-| U21 | NO_TEST | String, number, boolean, list, map and null each map to exactly one leaf and round-trip unchanged |
+| U21 | TEST_AFTER | String, number, boolean, list, map and null each map to exactly one leaf and round-trip unchanged |
 | U22 | TEST_AFTER | The exception leaf carries a message and an optional stack |
 | U23 | NO_TEST | An empty source is rejected and a registry rejects a duplicate id |
-| U24 | NO_TEST | The injection-time union switches exhaustively |
+| U24 | TEST_AFTER | The injection-time union switches exhaustively |
 | U25 | TEST_AFTER | Cookie identity is `(name, domain, path)`: same name on different paths are distinct; same triple upserts |
 | U26 | TEST_AFTER | A cookie expiring in the past or exactly now is excluded from reads, while one expiring one second later is included |
 | U27 | TEST_AFTER | Every attribute survives a read/write round-trip and a session cookie with null expiry is included |
-| U28 | NO_TEST | A payload that is not valid JSON is rejected |
-| U29 | NO_TEST | Replies correlate by `replyTo` and the direction union switches exhaustively |
+| U28 | TEST_AFTER | A payload that is not valid JSON is rejected |
+| U29 | TEST_AFTER | Replies correlate by `replyTo` and the direction union switches exhaustively |
 | U30 | TEST_AFTER | A body is present only for a textual content type within the cap; a binary response keeps its size with no body |
-| U31 | NO_TEST | Ids are unique and duration is never negative |
+| U31 | LIKELY | Ids are unique and duration is never negative |
 | U32 | NO_TEST | Rules order by position and the action union switches exhaustively |
 | U33 | NO_TEST | Defaults are documented and equality is structural |
-| U34 | NO_TEST | WebViewLoadType`, `WebViewHttpMethod`, `MixedContentMode`, `SameSitePolicy`, `ScriptInjectionTime`, `BridgeDirection` and `InterceptionAction` each switch exhaustively over every leaf |
+| U34 | LIKELY | WebViewLoadType`, `WebViewHttpMethod`, `MixedContentMode`, `SameSitePolicy`, `ScriptInjectionTime`, `BridgeDirection` and `InterceptionAction` each switch exhaustively over every leaf |
 | U35 | NO_TEST | Every capability operation dispatches exactly one command through `invoke |
 | U36 | TEST_AFTER | An operation outside the capability descriptor fails with `webview.unsupported |
 | U37 | NO_TEST | The event stream is scoped to one handle and preserves emission order |
@@ -209,250 +209,243 @@ suite: not run (auditor does not run the suite)
 | # | Severity | Finding | Evidence |
 | - | -------- | ------- | -------- |
 | 1 | HIGH | A26 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 2 | HIGH | U19 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 3 | HIGH | U20 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 4 | HIGH | U22 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 5 | HIGH | U25 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 6 | HIGH | U26 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 7 | HIGH | U27 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 8 | HIGH | U30 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 9 | HIGH | U30 traces to a missing test | test/data/datasources/capture_buffer_test.dart`, `capture_recorder_test.dart |
-| 10 | HIGH | U36 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 11 | HIGH | U38 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 12 | HIGH | U45 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 13 | HIGH | U46 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 14 | HIGH | U47 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 15 | HIGH | U48 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 16 | HIGH | U49 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 17 | HIGH | U50 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 18 | HIGH | U51 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 19 | HIGH | U52 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 20 | HIGH | U53 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 21 | HIGH | U60 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 22 | HIGH | U62 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 23 | HIGH | U62 traces to a missing test | test/data/datasources/webview_lifecycle_owner_test.dart`, `webview_event_stream_test.dart |
-| 24 | HIGH | U65 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 25 | HIGH | U66 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 26 | HIGH | U67 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 27 | HIGH | U68 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 28 | HIGH | U69 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 29 | HIGH | U70 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 30 | HIGH | U71 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 31 | HIGH | U72 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 32 | HIGH | U73 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 33 | HIGH | U74 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 34 | HIGH | U75 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 35 | HIGH | U76 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 36 | HIGH | U77 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 37 | HIGH | U78 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 38 | HIGH | U79 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 39 | HIGH | U80 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 40 | HIGH | U81 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 41 | HIGH | U82 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 42 | HIGH | U83 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 43 | HIGH | U90 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 44 | HIGH | U102 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 45 | HIGH | U102 traces to a missing test | test/domain/usecases/dispose_webview_usecase_test.dart`, `test/data/datasources/webview_lifecycle_owner_test.dart |
-| 46 | HIGH | U104 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 47 | HIGH | U104 traces to a missing test | test/domain/usecases/evaluate_javascript_usecase_test.dart`, `test/data/platforms/web/web_webview_adapter_test.dart |
-| 48 | HIGH | U114 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 49 | HIGH | U114 traces to a missing test | test/presentation/webview/webview_controller_events_test.dart`, `webview_controller_test.dart |
-| 50 | HIGH | U115 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 51 | HIGH | U117 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 52 | HIGH | U118 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 53 | HIGH | U119 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 54 | HIGH | U121 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 55 | HIGH | U122 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 56 | HIGH | U123 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 57 | HIGH | U124 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 58 | HIGH | U125 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 59 | HIGH | U126 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 60 | MED | A1 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 61 | MED | A2 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 62 | MED | A3 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 63 | MED | A4 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 64 | MED | A5 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 65 | MED | A6 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 66 | MED | A7 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 67 | MED | A8 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 68 | MED | A9 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 69 | MED | A10 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 70 | MED | A11 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 71 | MED | A12 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 72 | MED | A13 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 73 | MED | A14 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 74 | MED | A15 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 75 | MED | A16 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 76 | MED | A17 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 77 | MED | A18 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 78 | MED | A19 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 79 | MED | A20 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 80 | MED | A21 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 81 | MED | A22 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 82 | MED | A23 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 83 | MED | A24 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 84 | MED | A25 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 85 | MED | A26 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 86 | MED | A27 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 87 | MED | A28 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 88 | MED | A29 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 89 | MED | A30 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 90 | MED | A31 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 91 | MED | A32 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 92 | MED | A33 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 93 | MED | A34 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 94 | MED | A35 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 95 | MED | A36 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 96 | MED | A37 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 97 | MED | A38 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 98 | MED | A39 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 99 | MED | A40 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 100 | MED | A41 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 101 | MED | A42 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 102 | MED | A43 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 103 | MED | A44 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 104 | MED | A45 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 105 | MED | A46 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 106 | MED | U4 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 107 | MED | U8 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 108 | MED | U10 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 109 | MED | U11 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 110 | MED | U13 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 111 | MED | U14 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 112 | MED | U15 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 113 | MED | U16 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 114 | MED | U17 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 115 | MED | U18 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 116 | MED | U19 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 117 | MED | U20 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 118 | MED | U21 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 119 | MED | U22 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 120 | MED | U23 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 121 | MED | U24 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 122 | MED | U25 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 123 | MED | U26 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 124 | MED | U27 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 125 | MED | U28 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 126 | MED | U29 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 127 | MED | U30 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 128 | MED | U31 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 129 | MED | U32 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 130 | MED | U33 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 131 | MED | U34 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 132 | LOW | U34 has no tasks.md task | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tasks.md |
-| 133 | MED | U35 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 134 | MED | U36 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 135 | MED | U37 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 136 | MED | U38 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 137 | MED | U39 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 138 | MED | U40 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 139 | MED | U41 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 140 | MED | U42 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 141 | MED | U43 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 142 | MED | U44 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 143 | MED | U45 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 144 | MED | U46 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 145 | MED | U47 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 146 | MED | U48 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 147 | MED | U49 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 148 | MED | U50 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 149 | MED | U51 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 150 | MED | U52 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 151 | MED | U53 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 152 | MED | U54 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 153 | MED | U55 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 154 | MED | U56 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 155 | MED | U57 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 156 | MED | U58 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 157 | MED | U60 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 158 | MED | U62 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 159 | MED | U63 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 160 | MED | U64 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 161 | MED | U65 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 162 | MED | U66 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 163 | MED | U67 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 164 | MED | U68 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 165 | MED | U69 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 166 | MED | U70 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 167 | MED | U71 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 168 | MED | U72 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 169 | MED | U73 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 170 | MED | U74 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 171 | MED | U75 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 172 | MED | U76 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 173 | MED | U77 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 174 | MED | U78 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 175 | MED | U79 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 176 | MED | U80 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 177 | MED | U81 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 178 | MED | U82 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 179 | MED | U83 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 180 | MED | U84 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 181 | MED | U85 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 182 | LOW | U85 has no tasks.md task | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tasks.md |
-| 183 | MED | U86 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 184 | MED | U87 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 185 | LOW | U87 has no tasks.md task | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tasks.md |
-| 186 | MED | U88 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 187 | MED | U89 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 188 | LOW | U89 has no tasks.md task | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tasks.md |
+| 2 | HIGH | U11 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 3 | HIGH | U15 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 4 | HIGH | U19 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 5 | HIGH | U20 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 6 | HIGH | U21 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 7 | HIGH | U21 traces to a missing test | test/data/datasources/javascript_result_mapper_test.dart`, `test/domain/entities/java_script_result/java_script_result_exhaustive_test.dart |
+| 8 | HIGH | U22 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 9 | HIGH | U24 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 10 | HIGH | U25 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 11 | HIGH | U26 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 12 | HIGH | U27 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 13 | HIGH | U28 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 14 | HIGH | U29 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 15 | HIGH | U29 traces to a missing test | test/domain/entities/bridge_message/bridge_message_invariants_test.dart`, `test/data/datasources/bridge_protocol_test.dart |
+| 16 | HIGH | U30 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 17 | HIGH | U30 traces to a missing test | test/data/datasources/capture_buffer_test.dart`, `capture_recorder_test.dart |
+| 18 | HIGH | U31 traces to a missing test | test/data/datasources/capture_buffer_test.dart`, `capture_recorder_test.dart |
+| 19 | HIGH | U34 traces to a missing test | test/domain/entities/{web_view_load_type,web_view_http_method,mixed_content_mode,same_site_policy,script_injection_time,interception_action}/*_exhaustive_test.dart`, `test/domain/entities/bridge_message/bridge_message_invariants_test.dart |
+| 20 | HIGH | U36 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 21 | HIGH | U38 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 22 | HIGH | U45 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 23 | HIGH | U46 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 24 | HIGH | U47 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 25 | HIGH | U48 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 26 | HIGH | U49 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 27 | HIGH | U50 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 28 | HIGH | U51 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 29 | HIGH | U52 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 30 | HIGH | U53 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 31 | HIGH | U60 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 32 | HIGH | U62 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 33 | HIGH | U62 traces to a missing test | test/data/datasources/webview_lifecycle_owner_test.dart`, `webview_event_stream_test.dart |
+| 34 | HIGH | U65 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 35 | HIGH | U66 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 36 | HIGH | U67 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 37 | HIGH | U68 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 38 | HIGH | U69 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 39 | HIGH | U70 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 40 | HIGH | U71 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 41 | HIGH | U72 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 42 | HIGH | U73 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 43 | HIGH | U74 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 44 | HIGH | U75 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 45 | HIGH | U76 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 46 | HIGH | U77 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 47 | HIGH | U78 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 48 | HIGH | U79 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 49 | HIGH | U80 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 50 | HIGH | U81 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 51 | HIGH | U82 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 52 | HIGH | U83 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 53 | HIGH | U90 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 54 | HIGH | U102 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 55 | HIGH | U102 traces to a missing test | test/domain/usecases/dispose_webview_usecase_test.dart`, `test/data/datasources/webview_lifecycle_owner_test.dart |
+| 56 | HIGH | U104 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 57 | HIGH | U104 traces to a missing test | test/domain/usecases/evaluate_javascript_usecase_test.dart`, `test/data/platforms/web/web_webview_adapter_test.dart |
+| 58 | HIGH | U114 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 59 | HIGH | U114 traces to a missing test | test/presentation/webview/webview_controller_events_test.dart`, `webview_controller_test.dart |
+| 60 | HIGH | U115 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 61 | HIGH | U117 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 62 | HIGH | U118 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 63 | HIGH | U119 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 64 | HIGH | U121 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 65 | HIGH | U122 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 66 | HIGH | U123 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 67 | HIGH | U124 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 68 | HIGH | U125 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 69 | HIGH | U126 is DONE with no red-phase entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 70 | MED | A1 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 71 | MED | A2 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 72 | MED | A3 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 73 | MED | A4 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 74 | MED | A5 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 75 | MED | A6 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 76 | MED | A7 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 77 | MED | A8 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 78 | MED | A9 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 79 | MED | A10 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 80 | MED | A11 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 81 | MED | A12 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 82 | MED | A13 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 83 | MED | A14 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 84 | MED | A15 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 85 | MED | A16 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 86 | MED | A17 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 87 | MED | A18 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 88 | MED | A19 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 89 | MED | A20 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 90 | MED | A21 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 91 | MED | A22 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 92 | MED | A23 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 93 | MED | A24 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 94 | MED | A25 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 95 | MED | A26 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 96 | MED | A27 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 97 | MED | A28 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 98 | MED | A29 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 99 | MED | A30 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 100 | MED | A31 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 101 | MED | A32 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 102 | MED | A33 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 103 | MED | A34 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 104 | MED | A35 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 105 | MED | A36 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 106 | MED | A37 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 107 | MED | A38 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 108 | MED | A39 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 109 | MED | A40 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 110 | MED | A41 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 111 | MED | A42 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 112 | MED | A43 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 113 | MED | A44 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 114 | MED | A45 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 115 | MED | A46 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 116 | MED | U4 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 117 | MED | U11 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 118 | MED | U14 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 119 | MED | U15 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 120 | MED | U16 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 121 | MED | U17 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 122 | MED | U19 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 123 | MED | U20 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 124 | MED | U21 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 125 | MED | U22 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 126 | MED | U23 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 127 | MED | U24 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 128 | MED | U25 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 129 | MED | U26 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 130 | MED | U27 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 131 | MED | U28 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 132 | MED | U29 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 133 | MED | U30 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 134 | MED | U32 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 135 | MED | U33 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 136 | MED | U35 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 137 | MED | U36 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 138 | MED | U37 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 139 | MED | U38 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 140 | MED | U39 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 141 | MED | U40 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 142 | MED | U41 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 143 | MED | U42 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 144 | MED | U43 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 145 | MED | U44 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 146 | MED | U45 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 147 | MED | U46 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 148 | MED | U47 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 149 | MED | U48 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 150 | MED | U49 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 151 | MED | U50 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 152 | MED | U51 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 153 | MED | U52 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 154 | MED | U53 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 155 | MED | U54 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 156 | MED | U55 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 157 | MED | U56 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 158 | MED | U57 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 159 | MED | U58 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 160 | MED | U60 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 161 | MED | U62 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 162 | MED | U63 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 163 | MED | U64 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 164 | MED | U65 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 165 | MED | U66 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 166 | MED | U67 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 167 | MED | U68 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 168 | MED | U69 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 169 | MED | U70 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 170 | MED | U71 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 171 | MED | U72 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 172 | MED | U73 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 173 | MED | U74 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 174 | MED | U75 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 175 | MED | U76 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 176 | MED | U77 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 177 | MED | U78 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 178 | MED | U79 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 179 | MED | U80 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 180 | MED | U81 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 181 | MED | U82 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 182 | MED | U83 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 183 | MED | U84 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 184 | MED | U85 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 185 | MED | U86 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 186 | MED | U87 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 187 | MED | U88 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 188 | MED | U89 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
 | 189 | MED | U90 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
 | 190 | MED | U91 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 191 | LOW | U91 has no tasks.md task | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tasks.md |
-| 192 | MED | U92 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 193 | LOW | U92 has no tasks.md task | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tasks.md |
-| 194 | MED | U93 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 195 | MED | U94 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 196 | LOW | U94 has no tasks.md task | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tasks.md |
-| 197 | MED | U95 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 198 | MED | U96 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 199 | LOW | U96 has no tasks.md task | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tasks.md |
-| 200 | MED | U2 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 201 | MED | U5 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 202 | MED | U6 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 203 | MED | U97 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 204 | MED | U98 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 205 | MED | U99 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 206 | MED | U100 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 207 | MED | U102 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 208 | MED | U103 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 209 | MED | U104 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 210 | MED | U105 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 211 | MED | U106 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 212 | MED | U107 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 213 | MED | U108 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 214 | MED | U109 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 215 | MED | U110 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 216 | MED | U111 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 217 | MED | U112 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 218 | MED | U113 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 219 | LOW | U113 has no tasks.md task | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tasks.md |
-| 220 | MED | U114 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 221 | MED | U115 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 222 | MED | U116 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 223 | MED | U117 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 224 | MED | U118 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 225 | MED | U119 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 226 | MED | U120 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 227 | MED | U121 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 228 | MED | U122 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 229 | MED | U123 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 230 | MED | U124 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 231 | MED | U125 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 232 | MED | U126 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 233 | MED | U127 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 234 | MED | U128 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 235 | MED | U129 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 236 | MED | U130 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 237 | LOW | U130 has no tasks.md task | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tasks.md |
-| 238 | MED | U131 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 239 | LOW | U131 has no tasks.md task | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tasks.md |
-| 240 | MED | U132 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
-| 241 | MED | U133 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 191 | MED | U92 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 192 | MED | U93 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 193 | MED | U94 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 194 | MED | U95 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 195 | MED | U96 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 196 | MED | U2 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 197 | MED | U5 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 198 | MED | U6 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 199 | MED | U97 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 200 | MED | U98 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 201 | MED | U99 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 202 | MED | U100 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 203 | MED | U102 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 204 | MED | U103 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 205 | MED | U104 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 206 | MED | U105 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 207 | MED | U106 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 208 | MED | U107 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 209 | MED | U108 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 210 | MED | U109 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 211 | MED | U110 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 212 | MED | U111 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 213 | MED | U112 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 214 | MED | U113 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 215 | MED | U114 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 216 | MED | U115 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 217 | MED | U116 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 218 | MED | U117 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 219 | MED | U118 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 220 | MED | U119 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 221 | MED | U120 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 222 | MED | U121 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 223 | MED | U122 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 224 | MED | U123 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 225 | MED | U124 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 226 | MED | U125 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 227 | MED | U126 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 228 | MED | U127 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 229 | MED | U128 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 230 | MED | U129 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 231 | MED | U130 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 232 | MED | U131 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 233 | MED | U132 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
+| 234 | MED | U133 has no cycle-log entry | /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md |
 
 ## Mutation results
 
-Scope: 154 source file(s).
+Scope: 161 source file(s).
 Measured: false.
 
 No mutants recorded.

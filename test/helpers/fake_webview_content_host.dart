@@ -58,6 +58,7 @@ final class FakeWebViewContentHost implements WebViewContentHost {
       <(String, String, String?, String?)>[];
   final List<(String, String, String)> bridgeMessages =
       <(String, String, String)>[];
+  final List<(String, String, Uri?)> htmlLoads = <(String, String, Uri?)>[];
   Result<NavigationState, AppFailure> stateResult = Result.ok(
     NavigationState.fromTrusted(
       url: Uri.parse('https://a.test/'),
@@ -199,6 +200,16 @@ final class FakeWebViewContentHost implements WebViewContentHost {
     String? path,
   ) async {
     deletedCookies.add((webViewId, name, domain, path));
+    return voidResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> loadHtml(
+    String webViewId,
+    String html, {
+    Uri? baseUri,
+  }) async {
+    htmlLoads.add((webViewId, html, baseUri));
     return voidResult;
   }
 

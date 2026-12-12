@@ -25,6 +25,13 @@ abstract interface class WebViewContentHost {
   /// Navigates to [uri].
   Future<Result<void, AppFailure>> navigate(String webViewId, Uri uri);
 
+  /// Loads [html] into the view, resolving relative URLs against [baseUri].
+  Future<Result<void, AppFailure>> loadHtml(
+    String webViewId,
+    String html, {
+    Uri? baseUri,
+  });
+
   /// Reloads the current document.
   Future<Result<void, AppFailure>> reload(String webViewId);
 

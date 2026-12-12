@@ -80,6 +80,12 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
         webView.load(URLRequest(url: url))
       }
       result(Self.ok(NSNull()))
+    case "loadHtml":
+      guard let webView = view(payload, result) else { return }
+      let html = payload["html"] as? String ?? ""
+      let base = (payload["baseUri"] as? String).flatMap { URL(string: $0) }
+      webView.loadHTMLString(html, baseURL: base)
+      result(Self.ok(NSNull()))
     case "reload":
       guard let webView = view(payload, result) else { return }
       webView.reload()

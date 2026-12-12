@@ -818,5 +818,37 @@ void main() {
       expect(result.isOk, isTrue);
       expect(navigations().single, 'navigate(w1,https://b.test/page)');
     });
+
+    test('an html request loads html and refuses a URI', () async {
+      LoadRequestIntent html({String? uri}) => LoadRequestIntent(
+        webViewId: 'w1',
+        loadType: 'html',
+        uri: uri,
+        method: 'get',
+        headersJson: '{}',
+        body: null,
+        html: '<h1>hi</h1>',
+        baseUri: 'https://a.test/',
+      );
+
+      final withUri = await adapter.loadRequest(
+        html(uri: 'https://a.test/'),
+        requestId: 'r2',
+        context: context,
+      );
+      expect(withUri.errorOrNull?.code, 'webview.invalidRequest');
+
+      final ok = await adapter.loadRequest(
+        html(uri: null),
+        requestId: 'r3',
+        context: context,
+      );
+      expect(ok.isOk, isTrue);
+      expect(host.htmlLoads.single, (
+        'w1',
+        '<h1>hi</h1>',
+        Uri.parse('https://a.test/'),
+      ));
+    });
   });
 }

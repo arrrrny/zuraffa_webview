@@ -715,3 +715,18 @@ existed and failed before the implementation.
 - green: `WebViewEventStream` now stops forwarding once a `disposed` event has passed
   (and reports `rankOf`: created 0, everything else 1, disposed 2) -> 7 passed, 0 failed
 - commit: pending
+
+## Cycle 72: U14 the html load path
+
+- test: `test/data/platforms/web/web_webview_adapter_test.dart::an html request loads html and refuses a URI`
+  and `test/data/platforms/channel/method_channel_web_content_host_test.dart::loadHtml sends the html and the base uri`
+- red: `flutter test test/data/platforms/web/web_webview_adapter_test.dart --concurrency=2`
+  -> 1 failed: the html request was still navigated by URI and the host received no html
+- green: `WebViewContentHost.loadHtml(webViewId, html, {baseUri})` added; the adapter routes
+  `loadType: html|htmlString` to it, requiring html and refusing a URI (and refusing html on any
+  other load type); implemented by the channel host (`loadHtml` envelope), the Web host
+  (`iframe.srcdoc` with an injected `<base>`), the Apple hosts (`loadHTMLString`) and Android
+  (`loadDataWithBaseURL`) -> web adapter 36 passed; channel host 19 passed
+- native verification: `flutter build macos --debug`, `flutter build ios --simulator --debug`
+  and `flutter build apk --debug` all succeeded.
+- commit: pending

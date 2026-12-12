@@ -83,9 +83,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) async {
-    final settings = const WebViewSettingsPolicy().resolve(
-      intent.settingsJson,
-    );
+    final settings = const WebViewSettingsPolicy().resolve(intent.settingsJson);
     if (settings.isErr) return Result.err(settings.errorOrNull!);
     final created = await _host.createView(
       initialUrl: intent.initialUrl ?? 'about:blank',
@@ -172,6 +170,34 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) {
+    if (intent.loadType == 'html' || intent.loadType == 'htmlString') {
+      final html = intent.html;
+      if (html == null || html.isEmpty || intent.uri != null) {
+        return Future.value(
+          Result.err(
+            _invalidRequest('an html request requires html and no URI'),
+          ),
+        );
+      }
+      final baseUri = Uri.tryParse(intent.baseUri ?? '');
+      if (intent.baseUri != null && baseUri == null) {
+        return Future.value(
+          Result.err(_invalidRequest('baseUri is not a URI')),
+        );
+      }
+      return _guard(
+        'loadRequest',
+        intent.webViewId,
+        () => _host
+            .loadHtml(intent.webViewId, html, baseUri: baseUri)
+            .then(_thenRead),
+      );
+    }
+    if (intent.html != null) {
+      return Future.value(
+        Result.err(_invalidRequest('only an html request carries html')),
+      );
+    }
     final uri = Uri.tryParse(intent.uri ?? '');
     if (uri == null) {
       return Future.value(Result.err(_invalidRequest('uri is not a URI')));
@@ -640,5 +666,4 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     canGoBack: false,
     canGoForward: false,
   );
-
 }

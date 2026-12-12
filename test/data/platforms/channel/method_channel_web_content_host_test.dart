@@ -269,6 +269,28 @@ void main() {
     ]);
   });
 
+  test('loadHtml sends the html and the base uri', () async {
+    MethodCall? received;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      received = call;
+      return {'ok': true, 'value': null};
+    });
+
+    final result = await host().loadHtml(
+      'w1',
+      '<h1>hi</h1>',
+      baseUri: Uri.parse('https://a.test/'),
+    );
+
+    expect(result.isOk, isTrue);
+    final args = (received!.arguments as Map).cast<String, Object?>();
+    expect(args['op'], 'loadHtml');
+    final payload = (args['payload'] as Map).cast<String, Object?>();
+    expect(payload['webViewId'], 'w1');
+    expect(payload['html'], '<h1>hi</h1>');
+    expect(payload['baseUri'], 'https://a.test/');
+  });
+
   test('every native event type decodes', () async {
     final h = host();
     final events = <WebViewEvent>[];

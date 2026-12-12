@@ -110,6 +110,21 @@ final class DomWebViewContentHost implements WebViewContentHost {
   }
 
   @override
+  Future<Result<void, AppFailure>> loadHtml(
+    String webViewId,
+    String html, {
+    Uri? baseUri,
+  }) async {
+    final view = _views[webViewId];
+    if (view == null) return Result.err(_gone());
+    view.iframe.srcdoc = (baseUri == null
+            ? html
+            : '<base href="${baseUri.toString()}">$html')
+        .toJS;
+    return Result.ok(null);
+  }
+
+  @override
   Future<Result<void, AppFailure>> reload(String webViewId) =>
       _guarded(webViewId, (window) => window.location.reload());
 

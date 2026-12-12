@@ -80,6 +80,13 @@ private class WebViewHost {
                         result.success(ok(null))
                     }
                 }
+            "loadHtml" ->
+                withView(payload, result) { webView, _ ->
+                    val html = payload["html"] as? String ?: ""
+                    val base = payload["baseUri"] as? String
+                    webView.loadDataWithBaseURL(base, html, "text/html", "UTF-8", null)
+                    result.success(ok(null))
+                }
             "reload" ->
                 withView(payload, result) { webView, _ ->
                     webView.reload()
