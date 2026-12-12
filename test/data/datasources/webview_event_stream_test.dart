@@ -83,4 +83,35 @@ void main() {
     expect(stream.isDisposed, isTrue);
     expect(errors, hasLength(1));
   });
+
+  test('the ordering helper names created first and disposed last', () {
+    expect(WebViewEventStream.rankOf(Created.fromTrusted(webViewId: 'w1')), 0);
+    expect(
+      WebViewEventStream.rankOf(
+        ProgressChanged.fromTrusted(webViewId: 'w1', progress: 0.5),
+      ),
+      1,
+    );
+    expect(WebViewEventStream.rankOf(Disposed.fromTrusted(webViewId: 'w1')), 2);
+  });
+
+  test('nothing is forwarded after the disposed event', () async {
+    final source = StreamController<WebViewEvent>();
+    final events = WebViewEventStream(source.stream);
+    final received = <WebViewEvent>[];
+    final subscription = events.stream.listen(received.add);
+
+    source.add(Created.fromTrusted(webViewId: 'w1'));
+    source.add(Disposed.fromTrusted(webViewId: 'w1'));
+    source.add(ProgressChanged.fromTrusted(webViewId: 'w1', progress: 0.5));
+    await Future<void>.delayed(Duration.zero);
+
+    expect(received.map((event) => event.runtimeType), [
+      Created,
+      Disposed,
+    ]);
+    await subscription.cancel();
+    await events.dispose();
+    await source.close();
+  });
 }

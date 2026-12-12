@@ -98,7 +98,7 @@ Grouped by the component from `plan.md` that owns each behavior.
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
-| U8 | The ordering helper reports `created` as first and `disposed` as last, and rejects any event after `disposed` | FR-006, FR-008 | example | PENDING | |
+| U8 | The ordering helper reports `created` as first and `disposed` as last, and rejects any event after `disposed` | FR-006, FR-008 | example | DONE | `test/data/datasources/webview_event_stream_test.dart` |
 | U9 | Every event leaf is constructible and carries its payload | FR-006 | example | DONE | `test/domain/entities/web_view_event/web_view_event_exhaustive_test.dart` |
 
 ### `lib/src/domain/entities/webview_settings/`

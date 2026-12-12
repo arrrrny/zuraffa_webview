@@ -16,6 +16,7 @@ final class WebViewEventStream {
       StreamController<WebViewEvent>.broadcast();
   StreamSubscription<WebViewEvent>? _subscription;
   bool _disposed = false;
+  bool _sawDisposed = false;
 
   /// The events of one view, in engine order.
   Stream<WebViewEvent> get stream => _controller.stream;
@@ -23,8 +24,17 @@ final class WebViewEventStream {
   /// Whether forwarding has stopped.
   bool get isDisposed => _disposed;
 
+  /// The ordering ends of one view's sequence: `created` opens it and
+  /// `disposed` closes it.
+  static int rankOf(WebViewEvent event) => switch (event) {
+    Created() => 0,
+    Disposed() => 2,
+    _ => 1,
+  };
+
   void _onEvent(WebViewEvent event) {
-    if (_disposed) return;
+    if (_disposed || _sawDisposed) return;
+    if (event is Disposed) _sawDisposed = true;
     _controller.add(event);
   }
 

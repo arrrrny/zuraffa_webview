@@ -705,3 +705,13 @@ existed and failed before the implementation.
   -> 4 passed, 0 failed; `flutter test test/data/platforms --concurrency=2` -> 70 passed
 - refactor: the adapter's private `_isJsonObject` check was replaced by the policy (and removed).
 - commit: pending
+
+## Cycle 71: U8 event ordering ends
+
+- test: `test/data/datasources/webview_event_stream_test.dart::nothing is forwarded after the disposed event`
+  and `::the ordering helper names created first and disposed last`
+- red: `flutter test test/data/datasources/webview_event_stream_test.dart --concurrency=2`
+  -> 1 failed: a `progressChanged` emitted after `disposed` was still forwarded
+- green: `WebViewEventStream` now stops forwarding once a `disposed` event has passed
+  (and reports `rankOf`: created 0, everything else 1, disposed 2) -> 7 passed, 0 failed
+- commit: pending
