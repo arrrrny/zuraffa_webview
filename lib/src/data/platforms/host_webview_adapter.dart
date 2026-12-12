@@ -21,6 +21,7 @@ import '../../domain/intents/evaluate_javascript_intent.dart';
 import '../../domain/intents/go_back_intent.dart';
 import '../../domain/intents/go_forward_intent.dart';
 import '../../domain/intents/load_request_intent.dart';
+import '../../domain/intents/read_captured_exchanges_intent.dart';
 import '../../domain/intents/read_cookies_intent.dart';
 import '../../domain/intents/read_navigation_state_intent.dart';
 import '../../domain/intents/read_storage_intent.dart';
@@ -494,6 +495,22 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
         : CaptureLog.fromTrusted(exchanges: session.read());
     session?.stop();
     return Future.value(Result.ok(log));
+  }
+
+  @override
+  Future<Result<CaptureLog, AppFailure>> readCapturedExchanges(
+    ReadCapturedExchangesIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) {
+    final session = _captureSessions[intent.webViewId];
+    return Future.value(
+      Result.ok(
+        CaptureLog.fromTrusted(
+          exchanges: session?.read(limit: intent.limit) ?? const [],
+        ),
+      ),
+    );
   }
 
   Future<Result<T, AppFailure>> _run<T>(

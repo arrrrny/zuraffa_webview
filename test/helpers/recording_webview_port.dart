@@ -17,6 +17,7 @@ import 'package:zuraffa_webview/src/domain/intents/clear_storage_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/delete_cookie_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/dispose_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/evaluate_javascript_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/read_captured_exchanges_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/read_cookies_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/set_cookie_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/start_capture_intent.dart';
@@ -99,6 +100,8 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
   int deleteCookieCalls = 0;
   int startCaptureCalls = 0;
   int stopCaptureCalls = 0;
+  int readCapturedExchangesCalls = 0;
+  ReadCapturedExchangesIntent? readCapturedExchangesIntent;
   StopCaptureIntent? stopCaptureIntent;
   StartCaptureIntent? startCaptureIntent;
   Result<CaptureLog, AppFailure> startCaptureResult =
@@ -407,6 +410,19 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
   }) async {
     stopCaptureCalls++;
     stopCaptureIntent = intent;
+    requestIds.add(requestId);
+    lastContext = context;
+    return startCaptureResult;
+  }
+
+  @override
+  Future<Result<CaptureLog, AppFailure>> readCapturedExchanges(
+    ReadCapturedExchangesIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    readCapturedExchangesCalls++;
+    readCapturedExchangesIntent = intent;
     requestIds.add(requestId);
     lastContext = context;
     return startCaptureResult;

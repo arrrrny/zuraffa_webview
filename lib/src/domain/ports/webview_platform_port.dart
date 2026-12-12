@@ -18,6 +18,7 @@ import '../intents/evaluate_javascript_intent.dart';
 import '../intents/go_back_intent.dart';
 import '../intents/go_forward_intent.dart';
 import '../intents/load_request_intent.dart';
+import '../intents/read_captured_exchanges_intent.dart';
 import '../intents/read_cookies_intent.dart';
 import '../intents/read_navigation_state_intent.dart';
 import '../intents/read_storage_intent.dart';
@@ -179,6 +180,13 @@ abstract interface class WebViewPlatformPort {
   /// Stops capture for a view and returns the final log.
   Future<Result<CaptureLog, AppFailure>> stopCapture(
     StopCaptureIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Reads the capture log of a view.
+  Future<Result<CaptureLog, AppFailure>> readCapturedExchanges(
+    ReadCapturedExchangesIntent intent, {
     required String requestId,
     required ZfaContext context,
   });
