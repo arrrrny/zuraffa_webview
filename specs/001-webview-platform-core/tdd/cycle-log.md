@@ -538,3 +538,12 @@ existed and failed before the implementation.
   oversized body dropped while metadata survives
 - design: the recorder composes SecretRedactor + CaptureBuffer; the buffer stays the
   single owner of body limits
+
+## Cycle 52: CaptureSession
+
+- test: `test/data/datasources/capture_session_test.dart` (new, 6 tests)
+- red: the type did not exist
+- green: inactive by default (records ignored, reads empty), start begins redacted
+  recording, newest-first bounded reads with a limit, stop clears and ignores later
+  records, double stop is a no-op, a second start keeps the buffer, start after stop
+  is a fresh buffer
