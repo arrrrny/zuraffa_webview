@@ -318,8 +318,9 @@ void main() {
       messenger.setMockMethodCallHandler(channel, (call) async {
         final op = (call.arguments as Map)['op'];
         if (op == 'createView') return {'ok': true, 'value': 'w1'};
-        if (op == 'readNavigationState')
+        if (op == 'readNavigationState') {
           return {'ok': true, 'value': 'not a map'};
+        }
         return {'ok': false, 'code': 'storage', 'message': 'x'};
       });
       expect((await h.readNavigationState('w1')).isErr, isTrue);

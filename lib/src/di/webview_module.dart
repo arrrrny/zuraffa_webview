@@ -1,5 +1,4 @@
 import 'package:zorphy_annotation/zorphy_annotation.dart';
-import 'package:meta/meta.dart';
 import 'package:zuraffa/zuraffa.dart';
 
 import '../domain/entities/web_view_handle/web_view_handle.dart';

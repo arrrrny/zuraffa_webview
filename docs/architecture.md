@@ -65,6 +65,18 @@ WebViewController
 Durability, identity extraction, wire encoding and failure mapping all live in
 the generated use case; adapters only translate to the native API.
 
+## Capture
+
+`startCapture` opens a `CaptureSession` (bounded buffer, secret redaction) and
+evaluates `captureInstrumentationScript` in the page. The script wraps `fetch`
+and `XMLHttpRequest` without changing them and posts one JSON object per
+exchange to the reserved `zuraffa.capture` bridge handler. `CaptureFeed`
+subscribes to the view's events, validates each payload, and records it into the
+session; malformed exchanges are dropped, never surfaced as view failures.
+`stopCapture` and `disposeView` cancel the feed before the session is released.
+Platforms advertise this through `supportsCapture` - currently Android, iOS and
+macOS, the platforms whose host serves the page bridge.
+
 ## Generation workflow
 
 | Artifact | Command |

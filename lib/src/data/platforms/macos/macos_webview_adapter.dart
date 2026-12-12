@@ -33,7 +33,7 @@ PlatformCapabilities macosWebViewCapabilities() =>
       supportsHeadless: true,
       supportsBrowser: true,
       supportsBridge: true,
-      supportsCapture: false,
+      supportsCapture: true,
       supportsInterception: true,
       supportsFileAccess: true,
       notes: null,

@@ -34,6 +34,8 @@ import '../../domain/intents/stop_capture_intent.dart';
 import '../../domain/intents/stop_loading_intent.dart';
 import '../../domain/intents/write_storage_intent.dart';
 import '../../domain/ports/webview_platform_port.dart';
+import '../datasources/capture_feed.dart';
+import '../datasources/capture_instrumentation_script.dart';
 import '../datasources/capture_session.dart';
 import '../datasources/headless_instance_registry.dart';
 import '../datasources/javascript_result_mapper.dart';
@@ -58,6 +60,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
       <String, WebViewEventStream>{};
   final Map<String, CaptureSession> _captureSessions =
       <String, CaptureSession>{};
+  final Map<String, CaptureFeed> _captureFeeds = <String, CaptureFeed>{};
 
   @override
   String get platform => _host.capabilities.platform;
@@ -159,6 +162,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     }
     final result = await _host.disposeView(id);
     await _events.remove(id)?.dispose();
+    await _captureFeeds.remove(id)?.stop();
     _captureSessions.remove(id)?.stop();
     return result.isErr
         ? Result.err(result.errorOrNull!)
@@ -487,24 +491,34 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     StartCaptureIntent intent, {
     required String requestId,
     required ZfaContext context,
-  }) {
-    if (!_live.contains(intent.webViewId)) {
-      return Future.value(Result.err(_disposedFailure()));
+  }) async {
+    final webViewId = intent.webViewId;
+    if (!_live.contains(webViewId)) {
+      return Result.err(_disposedFailure());
     }
     if (!capabilities.supportsCapture) {
-      return Future.value(Result.err(_unsupportedFailure('startCapture')));
+      return Result.err(_unsupportedFailure('startCapture'));
     }
     final session = _captureSessions.putIfAbsent(
-      intent.webViewId,
+      webViewId,
       () => CaptureSession(
-        webViewId: intent.webViewId,
+        webViewId: webViewId,
         capacity: intent.capacity ?? 200,
         bodyByteLimit: intent.bodyByteLimit ?? 512 * 1024,
       ),
     )..start();
-    return Future.value(
-      Result.ok(CaptureLog.fromTrusted(exchanges: session.read())),
-    );
+    _captureFeeds
+        .putIfAbsent(
+          webViewId,
+          () => CaptureFeed(
+            host: _host,
+            webViewId: webViewId,
+            session: session,
+          ),
+        )
+        .start();
+    await _host.evaluateJavaScript(webViewId, captureInstrumentationScript);
+    return Result.ok(CaptureLog.fromTrusted(exchanges: session.read()));
   }
 
   @override
@@ -512,13 +526,14 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     StopCaptureIntent intent, {
     required String requestId,
     required ZfaContext context,
-  }) {
+  }) async {
+    await _captureFeeds.remove(intent.webViewId)?.stop();
     final session = _captureSessions.remove(intent.webViewId);
     final log = session == null
         ? CaptureLog.fromTrusted(exchanges: const [])
         : CaptureLog.fromTrusted(exchanges: session.read());
     session?.stop();
-    return Future.value(Result.ok(log));
+    return Result.ok(log);
   }
 
   @override
