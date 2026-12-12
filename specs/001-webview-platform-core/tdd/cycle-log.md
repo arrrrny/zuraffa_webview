@@ -360,3 +360,15 @@ existed and failed before the implementation.
   capacity rejected, clear empties
 - refactor: the content-type rule was added after the first green run, with its own test, before
   marking U71 done
+
+## Cycle 34: BridgeProtocol (U77-U83)
+
+- test: `test/data/datasources/bridge_protocol_test.dart` (new, 9 tests)
+- red: `BridgeProtocol` did not exist
+- green: handler-name grammar bounded on both sides (64 accepted, 65 rejected, bad first char),
+  duplicate registration refused, exact origin match with scheme/port mismatches denied and a
+  disabled bridge denying all, inclusive payload cap with non-JSON refused, unknown handler typed,
+  unregister settles in-flight as handler-gone, dispose settles as disposed, exactly-once reply
+  settlement with duplicates and late replies ignored
+- design: expiry is an explicit `expire(id)` so the settlement logic is deterministic; the
+  adapter owns the timer.

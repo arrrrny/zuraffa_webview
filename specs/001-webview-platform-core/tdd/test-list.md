@@ -282,13 +282,13 @@ Grouped by the component from `plan.md` that owns each behavior.
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
-| U77 | Handler names of 64 valid characters are accepted and 65 are rejected; a leading digit or symbol is rejected | FR-034 | example | PENDING | |
-| U78 | An exactly matching origin is accepted while a scheme or port mismatch is denied | FR-037 | example | PENDING | |
-| U79 | A payload exactly at the cap is accepted and one byte over is refused | FR-038 | example | PENDING | |
-| U80 | A second settlement of the same request id is ignored | FR-035 | example | PENDING | |
-| U81 | A reply arriving after the timeout is dropped | FR-035 | example | PENDING | |
-| U82 | Unregistering a handler settles its outstanding requests with `webview.bridgeHandlerGone` | FR-034 | example | PENDING | |
-| U83 | Disposing settles outstanding requests with `webview.disposed` | FR-009 | example | PENDING | |
+| U77 | Handler names of 64 valid characters are accepted and 65 are rejected; a leading digit or symbol is rejected | FR-034 | example | DONE | `test/data/datasources/bridge_protocol_test.dart` |
+| U78 | An exactly matching origin is accepted while a scheme or port mismatch is denied | FR-037 | example | DONE | `test/data/datasources/bridge_protocol_test.dart` |
+| U79 | A payload exactly at the cap is accepted and one byte over is refused | FR-038 | example | DONE | `test/data/datasources/bridge_protocol_test.dart` |
+| U80 | A second settlement of the same request id is ignored | FR-035 | example | DONE | `test/data/datasources/bridge_protocol_test.dart` |
+| U81 | A reply arriving after the timeout is dropped | FR-035 | example | DONE | `test/data/datasources/bridge_protocol_test.dart` |
+| U82 | Unregistering a handler settles its outstanding requests with `webview.bridgeHandlerGone` | FR-034 | example | DONE | `test/data/datasources/bridge_protocol_test.dart` |
+| U83 | Disposing settles outstanding requests with `webview.disposed` | FR-009 | example | DONE | `test/data/datasources/bridge_protocol_test.dart` |
 
 ### `lib/src/data/platforms/android/`
 
