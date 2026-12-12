@@ -567,4 +567,27 @@ void main() {
     expect(opened.isOk, isTrue);
     expect(closed.isOk, isTrue);
   });
+
+  test('disposed guards', () async {
+    await adapter.createView(create(), requestId: 'r0', context: context);
+    await adapter.disposeView(
+      DisposeWebViewIntent(webViewId: 'w1'), requestId: 'd', context: context);
+    final start = await adapter.startCapture(
+      StartCaptureIntent(webViewId: 'w1', capacity: null, bodyByteLimit: null),
+      requestId: 's', context: context);
+    final delete = await adapter.deleteCookie(
+      DeleteCookieIntent(webViewId: 'w1', name: 'n', domain: null, path: null),
+      requestId: 'c', context: context);
+    expect(start.errorOrNull?.code, 'webview.disposed');
+    expect(delete.errorOrNull?.code, 'webview.disposed');
+  });
+
+  test('deleteCookie outside the descriptor is refused', () async {
+    host.capabilities = host.capabilities.copyWith(supportedOperations: const ['createView']);
+    await adapter.createView(create(), requestId: 'r0', context: context);
+    final r = await adapter.deleteCookie(
+      DeleteCookieIntent(webViewId: 'w1', name: 'n', domain: null, path: null),
+      requestId: 'c', context: context);
+    expect(r.errorOrNull?.code, 'webview.unsupported');
+  });
 }
