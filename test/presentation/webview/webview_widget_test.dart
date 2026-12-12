@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -129,5 +131,29 @@ void main() {
     await pumpFrames(tester);
 
     expect(find.textContaining('not available on android'), findsOneWidget);
+
+  });
+  testWidgets('unmounting before create completes disposes the late view',
+      (tester) async {
+    final port = RecordingWebViewPort()..createGate = Completer<void>();
+
+    await tester.pumpWidget(
+      wrap(
+        WebView(
+          port: port,
+          runner: testTaskRunner(),
+          surfaceBuilder: (context, handle) => const SizedBox(),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pumpWidget(wrap(const SizedBox()));
+    port.createGate!.complete();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pump();
+
+    expect(port.disposeCalls, 1);
   });
 }

@@ -84,6 +84,7 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
   int goForwardCalls = 0;
   int disposeCalls = 0;
   int createCalls = 0;
+  Completer<void>? createGate;
   int evaluateCalls = 0;
   int setCookieCalls = 0;
   int readCookiesCalls = 0;
@@ -348,6 +349,7 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
   }) async {
     createCalls++;
     createIntent = intent;
+    if (createGate != null) await createGate!.future;
     requestIds.add(requestId);
     lastContext = context;
     return createResult;
