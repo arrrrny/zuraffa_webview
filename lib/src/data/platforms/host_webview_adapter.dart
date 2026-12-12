@@ -106,6 +106,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     );
     if (created.isErr) return Result.err(created.errorOrNull!);
     final id = created.valueOrNull!;
+    if (id.isEmpty) {
+      return Result.err(_invalidRequest('createView returned no handle'));
+    }
     _live.add(id);
     _attachBridge(id, settings.valueOrNull!);
     return Result.ok(WebViewHandle.fromTrusted(id: id));
@@ -304,7 +307,15 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   }) => _guard(
     'readNavigationState',
     intent.webViewId,
-    () => _host.readNavigationState(intent.webViewId),
+    () async {
+      final state = await _host.readNavigationState(intent.webViewId);
+      if (state.isErr) return Result.err(state.errorOrNull!);
+      final value = state.valueOrNull!;
+      if (value.progress < 0 || value.progress > 1) {
+        return Result.err(_invalidRequest('progress must be within 0..1'));
+      }
+      return Result.ok(value);
+    },
   );
 
   @override

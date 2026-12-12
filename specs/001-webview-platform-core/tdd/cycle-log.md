@@ -1092,3 +1092,16 @@ flaky test.
 - U127 stays PENDING: the row also claims a repository and six adapters are registered,
   which this architecture does not have (one port is selected by platform instead).
 - commit: pending
+
+## Cycle 100: U2 empty handles and U5/U6 progress bounds
+
+- test: `test/data/platforms/web/web_webview_adapter_test.dart::create refuses an empty handle id`
+  and `::navigation progress is bounded to 0..1`
+- red: 2 failed - an empty handle id was accepted as a live view, and a navigation state with
+  progress -0.01 or 1.01 was returned unchanged.
+- green: `createView` refuses an empty id with `webview.invalidRequest`, and
+  `readNavigationState` accepts exactly 0 and 1 while refusing anything outside
+  `webview.invalidRequest` -> 47 passed, 0 failed.
+- note: the channel host already clamps native progress when decoding; the adapter now
+  rejects out-of-range values coming from any host instead of trusting them.
+- commit: pending

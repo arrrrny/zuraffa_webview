@@ -789,6 +789,49 @@ void main() {
     expect(reply.$3, contains('webview.bridgeHandlerGone'));
   });
 
+  test('create refuses an empty handle id', () async {
+    host.createResult = Result.ok('');
+
+    final created = await adapter.createView(
+      create(),
+      requestId: 'r1',
+      context: context,
+    );
+
+    expect(created.errorOrNull?.code, 'webview.invalidRequest');
+  });
+
+  test('navigation progress is bounded to 0..1', () async {
+    await adapter.createView(create(), requestId: 'r0', context: context);
+    NavigationState state(double progress) => NavigationState.fromTrusted(
+      url: Uri.parse('https://a.test/'),
+      title: null,
+      isLoading: false,
+      progress: progress,
+      canGoBack: false,
+      canGoForward: false,
+    );
+
+    for (final progress in <double>[0, 1]) {
+      host.stateResult = Result.ok(state(progress));
+      final read = await adapter.readNavigationState(
+        ReadNavigationStateIntent(webViewId: 'w1'),
+        requestId: 'r-$progress',
+        context: context,
+      );
+      expect(read.isOk, isTrue, reason: '$progress');
+    }
+    for (final progress in <double>[-0.01, 1.01]) {
+      host.stateResult = Result.ok(state(progress));
+      final read = await adapter.readNavigationState(
+        ReadNavigationStateIntent(webViewId: 'w1'),
+        requestId: 'r-$progress',
+        context: context,
+      );
+      expect(read.errorOrNull?.code, 'webview.invalidRequest', reason: '$progress');
+    }
+  });
+
   test('opening the browser on a disallowed scheme is refused', () async {
     final refused = await adapter.openBrowser(
       OpenBrowserIntent(url: 'javascript:alert(1)', chromeJson: null),
