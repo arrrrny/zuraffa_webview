@@ -231,3 +231,37 @@ recorded with issue links in `TOOLCHAIN.md` (`arrrrny/zuraffa#2428`,
 
 **Rationale**: The stale compiled binary shadows the current CLI, and the v8 package scaffold
 is unreachable. The workaround keeps generation with `zfa` for everything the CLI still does.
+
+## R15 — Use-case generation contract (validated against 8.0.0-dev.26)
+
+**Decision**: Every behavior is an intent entity plus a generated `ZfaUseCase`. The intent is
+declared in exactly one library; the use case names that intent as `intentType`, lists its
+dependencies (each must resolve to exactly one library), and declares phases with
+`name/inputType/outputType/serviceField/executeMethod`.
+
+**Evidence**: `zfa make usecase:CreateWorkout --spec '{"identityFields":["id"],"phases":[{"name":"run","inputType":"CreateWorkoutIntent","outputType":"Workout","serviceField":"_service","executeMethod":"save"}]}'`
+-> `CreateWorkoutIntent is declared by no library; CreateWorkoutRepository is declared by no library`.
+
+**Second constraint**: an intent field's type must have a canonical command wire form. Zorphy
+accepts primitives, `DateTime`, enums, allowlisted collections and `ZorphyPatch<T>` of a
+standalone entity; a sibling `@ZorphyValue` is refused even in the same library:
+
+`ZORPHY_E004: $LoadRequestIntent — intent field "request" has type "WebViewRequest" with no canonical command wire envelope.`
+
+**Consequence**: intents carry primitive or JSON payloads and the use case boundary
+reconstructs typed entities. Intent generation is therefore paired with the use case it drives,
+not with the entity it describes.
+
+## R16 — Entity generation facts on 8.0.0-dev.26
+
+- `zfa entity create` is absent; `zfa make entity:<Name> --spec '{"fields":{...},"archetype":"..."}'`
+  is the working route (zuraffa_codegen#491).
+- The output path is the snake_case form of the class name: `WebViewHandle` ->
+  `lib/src/domain/entities/web_view_handle/web_view_handle.dart`.
+- There is no overwrite flag: regenerating with a changed spec requires deleting the generated
+  source first.
+- `build_runner` 2.17 warns that `--delete-conflicting-outputs` was removed and ignores it.
+- Archetype lints are enforced at build time: lifecycle booleans on union branches are refused,
+  and intent fields are restricted to the canonical command allowlist.
+- The entity emitter imports only `zorphy_annotation`, so a field typed with a sibling entity
+  never resolves and the build still exits 0 (zuraffa_codegen#498).

@@ -88,3 +88,15 @@ existed and failed before the implementation.
   (make exits 0 while the generated part has 16 errors).
 - follow-up: U10 (defaults) and U11 (bridge origin invariant) re-homed on the create use case.
 - commit: pending
+
+## Cycle 6 (partial): WebViewRequest generated
+
+- test: `test/domain/entities/web_view_request/web_view_request_invariants_test.dart` (new)
+- red: `flutter test test/domain/entities/web_view_request` -> `Type 'WebViewRequest' not found` (exit 1)
+- green: `zfa make entity:WebViewRequest` + `dart run build_runner build` (15 s) -> 1 passed
+- blocked during the cycle: the bundled `LoadRequestIntent` was refused by Zorphy
+  (`ZORPHY_E004`, a sibling `@ZorphyValue` has no canonical command wire form). The intent was
+  dropped from the spec and regenerated without it; the use-case/intent contract is recorded in
+  research.md R15.
+- refactor: none
+- follow-up: U13–U15 stay homed on the load use case; U16 (headers immutability) is PENDING.
