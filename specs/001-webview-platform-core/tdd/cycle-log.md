@@ -652,3 +652,18 @@ existed and failed before the implementation.
   mutable), U17 (no configuration validity rule), U31 (no id/duration invariant), U33 (chrome
   defaults only partially asserted), U34 (`WebViewLoadType` and `WebViewHttpMethod` do not exist).
 - commit: pending
+
+## Cycle 67: U34 the two missing unions
+
+- test: `test/domain/entities/web_view_load_type/web_view_load_type_exhaustive_test.dart`
+  and `test/domain/entities/web_view_http_method/web_view_http_method_exhaustive_test.dart` (new)
+- red: not captured - the two unions did not exist, so the switch-based tests could not
+  compile at all. The unions were generated first and the tests written against them; this is
+  recorded as test-after, not as test-first evidence.
+- green: `zfa make entity:WebViewLoadType --spec '{"archetype":"union","explicitSubTypes":["Remote","Asset","File","HtmlString"],"hierarchy":[...]}'`
+  and the same for `WebViewHttpMethod` (`Get`, `Post`), then `dart run build_runner build`
+  (46 outputs, 129 s). `flutter test test/domain/entities/web_view_load_type test/domain/entities/web_view_http_method` -> 2 passed, 0 failed
+- follow-up: `WebViewRequest.loadType`/`method` and `LoadRequestIntent` still declare `String`;
+  migrating them to the unions is the next cycle. The leaf names `File`, `Get`, `Post` are
+  generic and must not be exported from the barrel without a prefix or a rename.
+- commit: pending

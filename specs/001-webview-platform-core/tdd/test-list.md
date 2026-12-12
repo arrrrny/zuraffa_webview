@@ -184,7 +184,7 @@ Grouped by the component from `plan.md` that owns each behavior.
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
-| U34 | `WebViewLoadType`, `WebViewHttpMethod`, `MixedContentMode`, `SameSitePolicy`, `ScriptInjectionTime`, `BridgeDirection` and `InterceptionAction` each switch exhaustively over every leaf | FR-049 | example | PENDING | |
+| U34 | `WebViewLoadType`, `WebViewHttpMethod`, `MixedContentMode`, `SameSitePolicy`, `ScriptInjectionTime`, `BridgeDirection` and `InterceptionAction` each switch exhaustively over every leaf | FR-049 | example | DONE | `test/domain/entities/{web_view_load_type,web_view_http_method,mixed_content_mode,same_site_policy,script_injection_time,interception_action}/*_exhaustive_test.dart`, `test/domain/entities/bridge_message/bridge_message_invariants_test.dart` |
 
 ### `lib/src/data/datasources/webview_platform_port.dart`
 
