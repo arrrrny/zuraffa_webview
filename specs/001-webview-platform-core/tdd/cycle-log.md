@@ -596,3 +596,14 @@ existed and failed before the implementation.
   change while live rejected, change while empty accepted. 7 passed.
 - design: the registry DECIDES the victim; the caller performs the release, so the
   registry never performs platform work.
+
+## Cycle 60: InAppBrowser widget (U125, U126)
+
+- test: `test/presentation/browser/in_app_browser_test.dart` (new, 4 tests)
+- red: `InAppBrowser` did not exist
+- green: live url/title/progress from events, back/forward/reload dispatch, close disposes once,
+  chrome hides the toolbar and overrides the title -> 4 passed
+- lessons: awaiting `Future.delayed` inside a widget test hangs on the fake clock (two pumps
+  instead); an unawaited dispose needs `tester.runAsync` before asserting on the port.
+- follow-up: U124 stays PENDING - back/forward are not yet enabled from canGoBack/canGoForward
+  (A26 open; A27 and A28 satisfied).

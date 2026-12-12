@@ -388,8 +388,8 @@ Grouped by the component from `plan.md` that owns each behavior.
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
 | U124 | The toolbar reflects URL, title, progress and back/forward enablement from events | FR-030 | example | PENDING | |
-| U125 | Closing disposes the underlying view exactly once | FR-032 | example | PENDING | |
-| U126 | Chrome options are rendered as configured | FR-031 | example | PENDING | |
+| U125 | Closing disposes the underlying view exactly once | FR-032 | example | DONE | `test/presentation/browser/in_app_browser_test.dart` |
+| U126 | Chrome options are rendered as configured | FR-031 | example | DONE | `test/presentation/browser/in_app_browser_test.dart` |
 
 ### `lib/src/di/webview_module.dart`
 
