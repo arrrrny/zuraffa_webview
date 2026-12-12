@@ -983,3 +983,20 @@ existed and failed before the implementation.
 - lesson: the dispose task is durable, so the port call only lands after
   `tester.runAsync`, not under the fake clock alone.
 - commit: pending
+
+## Cycle 94: A14 traceability reconciliation
+
+No code changed in this cycle: existing tests were checked against the listed behaviors and
+the matching rows were marked DONE with their evidence.
+
+- A14 -> `webview_controller_test.dart` (typed refusal after dispose)
+- A20, A37 -> `secret_redactor_test.dart` (+ `capture_recorder_test.dart` for A37)
+- A36 -> `capture_recorder_test.dart`, `capture_buffer_test.dart`
+- A38, A39 -> `interception_evaluator_test.dart`
+- A40, A41 -> `capture_buffer_test.dart`
+- A42 -> `architecture/dependency_rule_test.dart`
+- A44 -> `web_webview_adapter_test.dart` (unsupported operation is typed)
+- A45 -> `method_channel_web_content_host_test.dart` (timeout and native error rows)
+- Still PENDING with a real gap: A12/A13 (user scripts), A15-A19 (engine-level cookie and
+  origin behavior), A22 (headless vs embedded equivalence), A43 (Windows/Linux adapters),
+  A46 (browser lane blocked upstream).

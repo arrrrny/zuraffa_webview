@@ -37,13 +37,13 @@ needs.
 | A11 | A script result above the configured ceiling fails with a typed result-too-large error instead of truncating | US2-AC3 | example | DONE | `test/data/platforms/web/web_webview_adapter_test.dart` |
 | A12 | A document-start user script runs before page scripts and a document-end script runs after the DOM is ready | US2-AC4 | example | PENDING | |
 | A13 | A user script added to one view is absent from every other view | US2-AC5 | example | PENDING | |
-| A14 | Evaluating or injecting on a disposed view fails with a typed disposed error | US2-AC6 | example | PENDING | |
+| A14 | Evaluating or injecting on a disposed view fails with a typed disposed error | US2-AC6 | example | DONE | `test/presentation/webview/webview_controller_test.dart` |
 | A15 | Reading cookies returns each cookie's name, value, domain, path, expiry, secure, httpOnly and sameSite | US3-AC1 | example | PENDING | |
 | A16 | Setting a cookie updates an existing `(name, domain, path)` entry in place while a different path creates a distinct entry | US3-AC2 | example | PENDING | |
 | A17 | Deleting a cookie by name (optionally domain/path) or clearing all removes exactly the intended entries | US3-AC3 | example | PENDING | |
 | A18 | Two views in one profile share cookies while views in different profiles do not | US3-AC4 | example | PENDING | |
 | A19 | Storage writes are visible only from the page's origin, and a write for another origin is refused with a typed error | US3-AC5 | example | PENDING | |
-| A20 | Credential-like cookie and storage values never appear unredacted in any emitted event or log | US3-AC6 | example | PENDING | |
+| A20 | Credential-like cookie and storage values never appear unredacted in any emitted event or log | US3-AC6 | example | DONE | `test/data/datasources/secret_redactor_test.dart` |
 | A21 | A headless view created without a widget tree exposes the same controller contract as an embedded view | US4-AC1 | example | DONE | `test/presentation/webview/webview_controller_test.dart` |
 | A22 | The same engine responses produce identical results and events in headless and embedded views | US4-AC2 | example | PENDING | |
 | A23 | Exceeding the headless cap releases the oldest releasable instance, and with none releasable the create fails with a typed capacity error | US4-AC3 | example | DONE | `test/data/datasources/headless_instance_registry_test.dart` |
@@ -59,16 +59,16 @@ needs.
 | A33 | Non-JSON or oversized bridge payloads are refused with a typed error in both directions | US6-AC4 | example | PENDING | |
 | A34 | An app-to-page message is delivered to the page listener exactly once | US6-AC5 | example | DONE | `test/data/platforms/web/web_webview_adapter_test.dart`, `test/data/datasources/bridge_protocol_test.dart` |
 | A35 | With the bridge disabled nothing is exposed to the page | US6-AC6 | example | PENDING | |
-| A36 | A captured entry carries URL, method, status, content type, size, timing and correlation id, with a body only when textual and within the cap | US7-AC1 | example | PENDING | |
-| A37 | Sensitive headers, query parameters and cookies are redacted in every captured record | US7-AC2 | example | PENDING | |
-| A38 | With interception disabled, captured traffic is never modified | US7-AC3 | example | PENDING | |
-| A39 | With ordered rules, the first matching allow, block or redirect wins and an unmatched request is allowed | US7-AC4 | example | PENDING | |
-| A40 | Thousands of captured requests keep the buffer bounded, evicting oldest first | US7-AC5 | example | PENDING | |
-| A41 | Reading the buffer returns newest-first entries with stable ids and bodies retrievable by id | US7-AC6 | example | PENDING | |
-| A42 | The domain and application layers pass the dependency check with zero platform, Flutter or channel imports | US8-AC1 | example | PENDING | |
+| A36 | A captured entry carries URL, method, status, content type, size, timing and correlation id, with a body only when textual and within the cap | US7-AC1 | example | DONE | `test/data/datasources/capture_recorder_test.dart`, `capture_buffer_test.dart` |
+| A37 | Sensitive headers, query parameters and cookies are redacted in every captured record | US7-AC2 | example | DONE | `test/data/datasources/secret_redactor_test.dart`, `capture_recorder_test.dart` |
+| A38 | With interception disabled, captured traffic is never modified | US7-AC3 | example | DONE | `test/data/datasources/interception_evaluator_test.dart` |
+| A39 | With ordered rules, the first matching allow, block or redirect wins and an unmatched request is allowed | US7-AC4 | example | DONE | `test/data/datasources/interception_evaluator_test.dart` |
+| A40 | Thousands of captured requests keep the buffer bounded, evicting oldest first | US7-AC5 | example | DONE | `test/data/datasources/capture_buffer_test.dart` |
+| A41 | Reading the buffer returns newest-first entries with stable ids and bodies retrievable by id | US7-AC6 | example | DONE | `test/data/datasources/capture_buffer_test.dart` |
+| A42 | The domain and application layers pass the dependency check with zero platform, Flutter or channel imports | US8-AC1 | example | DONE | `test/architecture/dependency_rule_test.dart` |
 | A43 | Each of the six adapters passes the identical shared contract suite | US8-AC2 | contract | PENDING | |
-| A44 | An operation a platform does not support fails with a typed unsupported error instead of silently doing nothing | US8-AC3 | example | PENDING | |
-| A45 | A channel timeout or native failure surfaces as a typed domain error with a stable code and the original cause preserved | US8-AC4 | example | PENDING | |
+| A44 | An operation a platform does not support fails with a typed unsupported error instead of silently doing nothing | US8-AC3 | example | DONE | `test/data/platforms/web/web_webview_adapter_test.dart` |
+| A45 | A channel timeout or native failure surfaces as a typed domain error with a stable code and the original cause preserved | US8-AC4 | example | DONE | `test/data/platforms/channel/method_channel_web_content_host_test.dart` |
 | A46 | The Web adapter passes the same contract suite when run in a browser | US8-AC5 | contract | PENDING | |
 
 ## Inner loop: unit behaviors
