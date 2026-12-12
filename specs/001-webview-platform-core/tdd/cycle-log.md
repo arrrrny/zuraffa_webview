@@ -147,3 +147,15 @@ existed and failed before the implementation.
   -> `flutter test test/domain/usecases` -> 12 passed
 - refactor: the shared recording port grew the new method; no test-local fakes remain.
 - commit: pending
+
+## Cycle 11: GoBack / GoForward use cases (U100)
+
+- test: `test/domain/usecases/go_back_forward_usecases_test.dart` (new)
+- red: the intents and use cases did not exist (compile error)
+- green: `zfa make entity:GoBackIntent`, `zfa make entity:GoForwardIntent`,
+  `zfa make usecase:GoBack --only`, `zfa make usecase:GoForward --only` -> 17 passed
+- observation: a chained `zfa make entity:A --spec ... --then entity:B --spec ...` emitted only the
+  last step; the missing step was generated alone. Recorded, not yet reported (needs a dry-run
+  reproduction to confirm it is a defect rather than chain semantics).
+- refactor: shared recording port extended for both methods.
+- commit: pending

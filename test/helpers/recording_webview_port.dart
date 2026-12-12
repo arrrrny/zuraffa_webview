@@ -1,5 +1,7 @@
 import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/src/domain/entities/navigation_state/navigation_state.dart';
+import 'package:zuraffa_webview/src/domain/intents/go_back_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/go_forward_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/load_request_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/read_navigation_state_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/reload_intent.dart';
@@ -32,24 +34,34 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
     Result<NavigationState, AppFailure>? loadResult,
     Result<NavigationState, AppFailure>? reloadResult,
     Result<NavigationState, AppFailure>? stopResult,
+    Result<NavigationState, AppFailure>? goBackResult,
+    Result<NavigationState, AppFailure>? goForwardResult,
   }) : readResult = readResult ?? Result.ok(sampleNavigationState()),
        loadResult = loadResult ?? Result.ok(sampleNavigationState()),
        reloadResult = reloadResult ?? Result.ok(sampleNavigationState()),
-       stopResult = stopResult ?? Result.ok(sampleNavigationState());
+       stopResult = stopResult ?? Result.ok(sampleNavigationState()),
+       goBackResult = goBackResult ?? Result.ok(sampleNavigationState()),
+       goForwardResult = goForwardResult ?? Result.ok(sampleNavigationState());
 
   Result<NavigationState, AppFailure> readResult;
   Result<NavigationState, AppFailure> loadResult;
   Result<NavigationState, AppFailure> reloadResult;
   Result<NavigationState, AppFailure> stopResult;
+  Result<NavigationState, AppFailure> goBackResult;
+  Result<NavigationState, AppFailure> goForwardResult;
 
   int readCalls = 0;
   int loadCalls = 0;
   int reloadCalls = 0;
   int stopCalls = 0;
+  int goBackCalls = 0;
+  int goForwardCalls = 0;
   ReadNavigationStateIntent? readIntent;
   LoadRequestIntent? loadIntent;
   ReloadIntent? reloadIntent;
   StopLoadingIntent? stopIntent;
+  GoBackIntent? goBackIntent;
+  GoForwardIntent? goForwardIntent;
   final List<String> requestIds = <String>[];
   ZfaContext? lastContext;
 
@@ -106,5 +118,31 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
     requestIds.add(requestId);
     lastContext = context;
     return stopResult;
+  }
+
+  @override
+  Future<Result<NavigationState, AppFailure>> goBack(
+    GoBackIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    goBackCalls++;
+    goBackIntent = intent;
+    requestIds.add(requestId);
+    lastContext = context;
+    return goBackResult;
+  }
+
+  @override
+  Future<Result<NavigationState, AppFailure>> goForward(
+    GoForwardIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    goForwardCalls++;
+    goForwardIntent = intent;
+    requestIds.add(requestId);
+    lastContext = context;
+    return goForwardResult;
   }
 }

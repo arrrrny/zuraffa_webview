@@ -1,6 +1,8 @@
 import 'package:zuraffa_core/zuraffa_core.dart';
 
 import '../entities/navigation_state/navigation_state.dart';
+import '../intents/go_back_intent.dart';
+import '../intents/go_forward_intent.dart';
 import '../intents/load_request_intent.dart';
 import '../intents/read_navigation_state_intent.dart';
 import '../intents/reload_intent.dart';
@@ -46,6 +48,22 @@ abstract interface class WebViewPlatformPort {
   /// navigation state at dispatch.
   Future<Result<NavigationState, AppFailure>> stopLoading(
     StopLoadingIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Navigates [GoBackIntent.webViewId] one entry back and returns the
+  /// navigation state at dispatch.
+  Future<Result<NavigationState, AppFailure>> goBack(
+    GoBackIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Navigates [GoForwardIntent.webViewId] one entry forward and returns the
+  /// navigation state at dispatch.
+  Future<Result<NavigationState, AppFailure>> goForward(
+    GoForwardIntent intent, {
     required String requestId,
     required ZfaContext context,
   });
