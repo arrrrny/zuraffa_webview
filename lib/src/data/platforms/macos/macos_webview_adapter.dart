@@ -26,6 +26,7 @@ PlatformCapabilities macosWebViewCapabilities() =>
         'readCookies',
         'writeStorage',
         'readStorage',
+        'clearStorage',
       ],
       supportsEmbedded: true,
       supportsHeadless: true,

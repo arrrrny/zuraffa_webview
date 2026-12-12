@@ -8,6 +8,7 @@ import '../entities/storage_snapshot/storage_snapshot.dart';
 import '../entities/platform_capabilities/platform_capabilities.dart';
 import '../entities/web_view_event/web_view_event.dart';
 import '../entities/web_view_handle/web_view_handle.dart';
+import '../intents/clear_storage_intent.dart';
 import '../intents/create_webview_intent.dart';
 import '../intents/dispose_webview_intent.dart';
 import '../intents/evaluate_javascript_intent.dart';
@@ -137,6 +138,13 @@ abstract interface class WebViewPlatformPort {
   /// Reads the web storage of [ReadStorageIntent.area] for its page.
   Future<Result<StorageSnapshot, AppFailure>> readStorage(
     ReadStorageIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Clears [ClearStorageIntent.area] for its page.
+  Future<Result<StorageSnapshot, AppFailure>> clearStorage(
+    ClearStorageIntent intent, {
     required String requestId,
     required ZfaContext context,
   });

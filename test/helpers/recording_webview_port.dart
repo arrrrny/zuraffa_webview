@@ -11,6 +11,7 @@ import 'package:zuraffa_webview/src/domain/entities/storage_snapshot/storage_sna
 import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_handle/web_view_handle.dart';
 import 'package:zuraffa_webview/src/domain/intents/create_webview_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/clear_storage_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/dispose_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/evaluate_javascript_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/read_cookies_intent.dart';
@@ -88,6 +89,7 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
   int readCookiesCalls = 0;
   int writeStorageCalls = 0;
   int readStorageCalls = 0;
+  int clearStorageCalls = 0;
   ReadNavigationStateIntent? readIntent;
   LoadRequestIntent? loadIntent;
   ReloadIntent? reloadIntent;
@@ -101,6 +103,10 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
   ReadCookiesIntent? readCookiesIntent;
   WriteStorageIntent? writeStorageIntent;
   ReadStorageIntent? readStorageIntent;
+  ClearStorageIntent? clearStorageIntent;
+  Result<StorageSnapshot, AppFailure> clearStorageResult = Result.ok(
+    StorageSnapshot.fromTrusted(area: 'local', entries: const {}),
+  );
   Result<StorageSnapshot, AppFailure> readStorageResult = Result.ok(
     StorageSnapshot.fromTrusted(area: 'local', entries: const {'k': 'v'}),
   );
@@ -319,6 +325,19 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
     requestIds.add(requestId);
     lastContext = context;
     return readStorageResult;
+  }
+
+  @override
+  Future<Result<StorageSnapshot, AppFailure>> clearStorage(
+    ClearStorageIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    clearStorageCalls++;
+    clearStorageIntent = intent;
+    requestIds.add(requestId);
+    lastContext = context;
+    return clearStorageResult;
   }
 
   @override

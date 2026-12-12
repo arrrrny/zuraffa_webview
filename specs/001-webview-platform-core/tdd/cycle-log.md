@@ -511,3 +511,11 @@ existed and failed before the implementation.
   both into `StorageSnapshot` and fails typed on malformed JSON or an unknown area
 - native: storage serialized from `Object.entries` via `evaluateJavaScript` on both Apple hosts;
   both example builds pass
+
+## Cycle 49: clearStorage end to end
+
+- test: `test/domain/usecases/clear_storage_usecase_test.dart` (new, 3) and the Web adapter suite (+1)
+- red: the types did not exist; the adapter refused until the descriptor listed the op
+- green: 22 passed across the touched suites
+- native: `localStorage.clear()`/`sessionStorage.clear()` on both Apple hosts; both builds pass
+- the storage trio (write, read, clear) is now complete on the VM and on both Apple platforms

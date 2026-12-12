@@ -139,6 +139,15 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
       _invoke('readStorage', {'webViewId': webViewId, 'area': area});
 
   @override
+  Future<Result<void, AppFailure>> clearStorage(String webViewId, String area) async {
+    final result = await _invoke('clearStorage', {
+      'webViewId': webViewId,
+      'area': area,
+    });
+    return result.isErr ? Result.err(result.errorOrNull!) : Result.ok(null);
+  }
+
+  @override
   Future<Result<NavigationState, AppFailure>> readNavigationState(
     String webViewId,
   ) async {

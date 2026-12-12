@@ -12,6 +12,7 @@ import '../../domain/entities/platform_capabilities/platform_capabilities.dart';
 import '../../domain/entities/web_view_event/web_view_event.dart';
 import '../../domain/entities/web_view_handle/web_view_handle.dart';
 import '../../domain/intents/create_webview_intent.dart';
+import '../../domain/intents/clear_storage_intent.dart';
 import '../../domain/intents/dispose_webview_intent.dart';
 import '../../domain/intents/evaluate_javascript_intent.dart';
 import '../../domain/intents/go_back_intent.dart';
@@ -371,6 +372,37 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     } on FormatException {
       return Result.err(_invalidStoragePayload());
     }
+  }
+
+  @override
+  Future<Result<StorageSnapshot, AppFailure>> clearStorage(
+    ClearStorageIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    if (!_live.contains(intent.webViewId)) {
+      return Result.err(_disposedFailure());
+    }
+    if (!capabilities.supportedOperations.contains('clearStorage')) {
+      return Result.err(_unsupportedFailure('clearStorage'));
+    }
+    final area = intent.area;
+    if (area != 'local' && area != 'session') {
+      return Result.err(
+        AppFailure.unexpected(
+          message: 'Unknown storage area $area',
+          code: 'webview.invalidRequest',
+        ),
+      );
+    }
+    final result = await _host.clearStorage(intent.webViewId, area);
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    return Result.ok(
+      StorageSnapshot.fromTrusted(
+        area: area,
+        entries: const <String, String>{},
+      ),
+    );
   }
 
   AppFailure _invalidStoragePayload() => AppFailure.unexpected(

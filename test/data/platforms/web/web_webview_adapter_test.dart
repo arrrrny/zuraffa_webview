@@ -10,6 +10,7 @@ import 'package:zuraffa_webview/src/domain/intents/dispose_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/evaluate_javascript_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/read_cookies_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/set_cookie_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/clear_storage_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/read_storage_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/write_storage_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/go_back_intent.dart';
@@ -347,5 +348,25 @@ void main() {
     expect(malformed.isErr, isTrue);
     expect(badArea.isErr, isTrue);
     expect(host.storageReads, hasLength(3));
+  });
+
+  test('clearStorage forwards the area and returns an empty snapshot', () async {
+    await adapter.createView(create(), requestId: 'r0', context: context);
+
+    final cleared = await adapter.clearStorage(
+      ClearStorageIntent(webViewId: 'w1', area: 'session'),
+      requestId: 'r1',
+      context: context,
+    );
+    final badArea = await adapter.clearStorage(
+      ClearStorageIntent(webViewId: 'w1', area: 'weird'),
+      requestId: 'r2',
+      context: context,
+    );
+
+    expect(cleared.valueOrNull?.entries, isEmpty);
+    expect(cleared.valueOrNull?.area, 'session');
+    expect(host.storageClears.single, ('w1', 'session'));
+    expect(badArea.isErr, isTrue);
   });
 }
