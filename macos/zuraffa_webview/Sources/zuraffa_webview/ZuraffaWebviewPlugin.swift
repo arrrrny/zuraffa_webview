@@ -7,7 +7,7 @@ import WebKit
 /// One channel carries commands as versioned envelopes and forwards engine
 /// events back to Dart. The Dart side is `MethodChannelWebViewContentHost`.
 public class ZuraffaWebviewPlugin: NSObject, FlutterPlugin {
-  private let host: WebViewHost
+  let host: WebViewHost
 
   init(channel: FlutterMethodChannel) {
     host = WebViewHost(channel: channel)
@@ -20,6 +20,9 @@ public class ZuraffaWebviewPlugin: NSObject, FlutterPlugin {
       binaryMessenger: registrar.messenger)
     let instance = ZuraffaWebviewPlugin(channel: channel)
     registrar.addMethodCallDelegate(instance, channel: channel)
+    registrar.register(
+      WebViewFactory(host: instance.host),
+      withId: "dev.zuraffa.webview/wkwebview")
   }
 
   public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
@@ -154,6 +157,9 @@ final class WebViewHost: NSObject, WKNavigationDelegate {
     return webView
   }
 
+  /// The live view registered under [id], for the platform-view factory.
+  func webView(for id: String) -> WKWebView? { webViews[id] }
+
   private func id(of webView: WKWebView) -> String? {
     webViews.first(where: { $0.value === webView })?.key
   }
@@ -215,5 +221,30 @@ final class WebViewHost: NSObject, WKNavigationDelegate {
     withError error: Error
   ) {
     fail(webView, error)
+  }
+}
+
+
+/// Embeds an existing [WKWebView] in the Flutter widget tree.
+///
+/// The Dart widget passes `{"webViewId": <handle>}`; the factory returns the
+/// SAME instance the command channel manages, so rendering and commands share
+/// one engine.
+final class WebViewFactory: NSObject, FlutterPlatformViewFactory {
+  init(host: WebViewHost) {
+    self.host = host
+    super.init()
+  }
+
+  private let host: WebViewHost
+
+  func create(withViewIdentifier viewId: Int64, arguments args: Any?) -> NSView {
+    let params = args as? [String: Any] ?? [:]
+    let webViewId = params["webViewId"] as? String ?? ""
+    return host.webView(for: webViewId) ?? WKWebView(frame: .zero)
+  }
+
+  func createArgsCodec() -> FlutterMessageCodec & NSObjectProtocol {
+    FlutterStandardMessageCodec.sharedInstance()
   }
 }

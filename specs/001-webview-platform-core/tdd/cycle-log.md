@@ -423,3 +423,12 @@ existed and failed before the implementation.
   - the disposal chain runs through the durable runner, so a widget test must flush real
     async with `tester.runAsync` before asserting on the port.
 - follow-up: U120 (configuration change applies a diff) is still PENDING.
+
+## Cycle 40: platform-view factories (macOS, iOS)
+
+- no Dart behavior id: native embedding is verified by compiling
+- macOS: `WebViewFactory` returns the SAME `WKWebView` the channel manages; `flutter build macos` ok
+- iOS: the protocol returns a `FlutterPlatformView`, so a `WebViewPlatformView` wrapper is used;
+  `flutter build ios --simulator` ok (72 s Xcode build)
+- Dart widget passes `{"webViewId": <handle>}` as creation params (already declared as
+  `dev.zuraffa.webview/wkwebview`)

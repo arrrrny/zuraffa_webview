@@ -7,7 +7,7 @@ import WebKit
 /// One channel carries commands as versioned envelopes and forwards engine
 /// events back to Dart. The Dart side is `MethodChannelWebViewContentHost`.
 public class ZuraffaWebviewPlugin: NSObject, FlutterPlugin {
-  private let host: WebViewHost
+  let host: WebViewHost
 
   init(channel: FlutterMethodChannel) {
     host = WebViewHost(channel: channel)
@@ -20,6 +20,9 @@ public class ZuraffaWebviewPlugin: NSObject, FlutterPlugin {
       binaryMessenger: registrar.messenger())
     let instance = ZuraffaWebviewPlugin(channel: channel)
     registrar.addMethodCallDelegate(instance, channel: channel)
+    registrar.register(
+      WebViewFactory(host: instance.host),
+      withId: "dev.zuraffa.webview/wkwebview")
   }
 
   public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
@@ -153,6 +156,9 @@ final class WebViewHost: NSObject, WKNavigationDelegate {
     return webView
   }
 
+  /// The live view registered under [id], for the platform-view factory.
+  func webView(for id: String) -> WKWebView? { webViews[id] }
+
   private func id(of webView: WKWebView) -> String? {
     webViews.first(where: { $0.value === webView })?.key
   }
@@ -215,4 +221,45 @@ final class WebViewHost: NSObject, WKNavigationDelegate {
   ) {
     fail(webView, error)
   }
+}
+
+
+/// Embeds an existing [WKWebView] in the Flutter widget tree.
+///
+/// The Dart widget passes `{"webViewId": <handle>}`; the factory returns the
+/// SAME instance the command channel manages, so rendering and commands share
+/// one engine.
+final class WebViewFactory: NSObject, FlutterPlatformViewFactory {
+  init(host: WebViewHost) {
+    self.host = host
+    super.init()
+  }
+
+  private let host: WebViewHost
+
+  func create(
+    withFrame frame: CGRect, viewIdentifier viewId: Int64, arguments args: Any?
+  ) -> FlutterPlatformView {
+    let params = args as? [String: Any] ?? [:]
+    let webViewId = params["webViewId"] as? String ?? ""
+    let webView = host.webView(for: webViewId) ?? WKWebView(frame: frame)
+    return WebViewPlatformView(webView: webView)
+  }
+
+  func createArgsCodec() -> FlutterMessageCodec & NSObjectProtocol {
+    FlutterStandardMessageCodec.sharedInstance()
+  }
+}
+
+
+/// Adapts a [WKWebView] to the Flutter platform-view protocol.
+final class WebViewPlatformView: NSObject, FlutterPlatformView {
+  init(webView: WKWebView) {
+    self.webView = webView
+    super.init()
+  }
+
+  private let webView: WKWebView
+
+  func view() -> UIView { webView }
 }
