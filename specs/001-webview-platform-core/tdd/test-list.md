@@ -364,7 +364,7 @@ Grouped by the component from `plan.md` that owns each behavior.
 | --- | --- | --- | --- | --- | --- |
 | U114 | The controller exposes handle, events, navigation state and capabilities | FR-005 | example | DONE | `test/presentation/webview/webview_controller_events_test.dart`, `webview_controller_test.dart` |
 | U115 | Disposal happens exactly once and later calls fail typed | FR-009 | example | DONE | `test/presentation/webview/webview_controller_test.dart` |
-| U116 | Disposal cancels every stream subscription | FR-008 | example | PENDING | |
+| U116 | Disposal cancels every stream subscription | FR-008 | example | DONE | `test/presentation/webview/webview_controller_test.dart` |
 
 ### `lib/src/presentation/webview/webview_widget.dart`
 

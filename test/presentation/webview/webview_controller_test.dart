@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
+import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
 import 'package:zuraffa_webview/src/presentation/webview/webview_controller.dart';
 
 import '../../helpers/recording_webview_port.dart';
@@ -135,6 +136,22 @@ void main() {
       expect(port.readCapturedExchangesCalls, 1);
       expect(port.stopCaptureCalls, 1);
       await controller.dispose();
+    });
+
+    test('dispose cancels the event subscription', () async {
+      final port = RecordingWebViewPort();
+      final controller = (await WebViewController.create(
+        port: port,
+        runner: testTaskRunner(),
+      )).valueOrNull!;
+      await controller.dispose();
+
+      port.emit(
+        ProgressChanged.fromTrusted(webViewId: 'w1', progress: 0.5),
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      expect(controller.navigationState.value.progress, 0);
     });
 
     test('cookie operations are refused after dispose', () async {

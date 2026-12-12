@@ -880,3 +880,12 @@ existed and failed before the implementation.
   origin are asserted on their leaves; the full suite passes -> 362 passed, 0 failed.
 - extra verification: the injected capture script was syntax-checked with `node --check` (OK).
 - commit: pending
+
+## Cycle 85: U116 disposal cancels the event subscription
+
+- test: `test/presentation/webview/webview_controller_test.dart::dispose cancels the event subscription`
+- red: none - the controller already cancels its subscription in `dispose`; recorded as a
+  test-after pin.
+- green: after `dispose`, an event emitted by the port no longer reaches the navigation
+  state -> 13 passed, 0 failed
+- commit: pending
