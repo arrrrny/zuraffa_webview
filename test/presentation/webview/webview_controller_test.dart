@@ -26,6 +26,54 @@ void main() {
       },
     );
 
+    test('evaluateJavaScript reaches the port once with the script', () async {
+      final port = RecordingWebViewPort();
+      final controller = (await WebViewController.create(
+        port: port,
+        runner: testTaskRunner(),
+      )).valueOrNull!;
+
+      final result = await controller.evaluateJavaScript(script: '1+1');
+
+      expect(result.isOk, isTrue);
+      expect(port.evaluateCalls, 1);
+      expect(port.evaluateIntent?.script, '1+1');
+      await controller.dispose();
+    });
+
+    test('evaluateJavaScript is refused after dispose', () async {
+      final port = RecordingWebViewPort();
+      final controller = (await WebViewController.create(
+        port: port,
+        runner: testTaskRunner(),
+      )).valueOrNull!;
+      await controller.dispose();
+
+      final result = await controller.evaluateJavaScript(script: '1');
+
+      expect(result.errorOrNull?.code, 'webview.disposed');
+      expect(port.evaluateCalls, 0);
+    });
+
+    test('an html request carries html and no uri', () async {
+      final port = RecordingWebViewPort();
+      final controller = (await WebViewController.create(
+        port: port,
+        runner: testTaskRunner(),
+      )).valueOrNull!;
+
+      final result = await controller.loadRequest(
+        uri: null,
+        loadType: 'html',
+        html: '<h1>x</h1>',
+      );
+
+      expect(result.isOk, isTrue);
+      expect(port.loadIntent?.html, '<h1>x</h1>');
+      expect(port.loadIntent?.uri, isNull);
+      await controller.dispose();
+    });
+
     test('create preserves a supplied profile id', () async {
       final port = RecordingWebViewPort();
 

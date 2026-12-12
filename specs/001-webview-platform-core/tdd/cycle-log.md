@@ -782,3 +782,22 @@ existed and failed before the implementation.
 - follow-up: U93 (Windows) and U95 (Linux) stay PENDING - those adapters declare no supported
   operations until their native hosts exist, so the shared contract cannot pass there yet.
 - commit: pending
+
+## Cycle 77: A9 evaluateJavaScript on the controller
+
+- test: `test/presentation/webview/webview_controller_test.dart` (3 new tests) and
+  `example/integration_test/webview_core_test.dart` (1 new E2E test)
+- red: `flutter test test/presentation/webview/webview_controller_test.dart --concurrency=2`
+  -> the file did not compile: `evaluateJavaScript` is not defined on the controller and
+  `uri: null` is not assignable to the required `String uri`
+- green: the controller exposes `evaluateJavaScript({script})` through the generated
+  `EvaluateJavaScriptUseCase` (typed refusal after dispose) and `loadRequest` takes a
+  nullable `uri` so an html request can carry none -> 8 passed, 0 failed
+- E2E: `flutter test integration_test/webview_core_test.dart -d <iPhone 17 simulator>`
+  -> 2 passed: an html string renders through the native `loadHTMLString` host and
+  `document.title` comes back through the JS channel. The first run failed on the
+  initial `about:blank` LoadStopped race (fixed by waiting on the base-URL host).
+- regression caught by the E2E run: the file load in the acceptance test used the default
+  `remote` load type with a `file://` URI, which the Cycle 65 scheme validation now refuses;
+  the test declares `loadType: 'file'`, which is the correct request shape.
+- commit: pending

@@ -3,12 +3,14 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 
+import '../../domain/entities/java_script_result/java_script_result.dart';
 import '../../domain/entities/navigation_state/navigation_state.dart';
 import '../../domain/entities/platform_capabilities/platform_capabilities.dart';
 import '../../domain/entities/web_view_event/web_view_event.dart';
 import '../../domain/entities/web_view_handle/web_view_handle.dart';
 import '../../domain/intents/create_webview_intent.dart';
 import '../../domain/intents/dispose_webview_intent.dart';
+import '../../domain/intents/evaluate_javascript_intent.dart';
 import '../../domain/intents/go_back_intent.dart';
 import '../../domain/intents/go_forward_intent.dart';
 import '../../domain/intents/load_request_intent.dart';
@@ -18,6 +20,7 @@ import '../../domain/intents/stop_loading_intent.dart';
 import '../../domain/ports/webview_platform_port.dart';
 import '../../domain/usecases/create_web_view.dart';
 import '../../domain/usecases/dispose_web_view.dart';
+import '../../domain/usecases/evaluate_java_script.dart';
 import '../../domain/usecases/go_back.dart';
 import '../../domain/usecases/go_forward.dart';
 import '../../domain/usecases/load_request.dart';
@@ -104,7 +107,7 @@ final class WebViewController {
 
   /// Loads a request in this view.
   Future<Result<NavigationState, AppFailure>> loadRequest({
-    required String uri,
+    String? uri,
     String loadType = 'remote',
     String method = 'get',
     String headersJson = '{}',
@@ -125,6 +128,18 @@ final class WebViewController {
         html: html,
         baseUri: baseUri,
       ),
+      _context,
+    );
+  }
+
+  /// Evaluates [script] in the page and returns the typed result.
+  Future<Result<JavaScriptResult, AppFailure>> evaluateJavaScript({
+    required String script,
+  }) {
+    final refusal = _refuseIfDisposed<JavaScriptResult>();
+    if (refusal != null) return Future.value(refusal);
+    return EvaluateJavaScriptUseCase(_runner, _port).call(
+      EvaluateJavaScriptIntent(webViewId: handle.id, script: script),
       _context,
     );
   }

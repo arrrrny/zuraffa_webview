@@ -46,6 +46,7 @@ void main() {
         .timeout(const Duration(seconds: 30));
     final dispatched = await controller.loadRequest(
       uri: Uri.file(page.path).toString(),
+      loadType: 'file',
     );
     expect(dispatched.isOk, isTrue, reason: '${dispatched.errorOrNull}');
     final stopped = await loaded;
@@ -60,5 +61,46 @@ void main() {
     final disposed = await controller.dispose();
     expect(disposed.isOk, isTrue);
     await directory.delete(recursive: true);
+  });
+
+  testWidgets('headless WKWebView loads an html string and evaluates script',
+      (tester) async {
+    final adapter = defaultTargetPlatform == TargetPlatform.iOS
+        ? createIosWebViewAdapter()
+        : createMacosWebViewAdapter();
+    final runner = ZfaTaskRunner(
+      storage: InMemoryTaskStorage(),
+      ownerId: 'acceptance-html',
+    );
+
+    final created = await WebViewController.create(port: adapter, runner: runner);
+    expect(created.isOk, isTrue, reason: '${created.errorOrNull}');
+    final controller = created.valueOrNull!;
+
+    // A fresh WKWebView also finishes an initial about:blank document, so wait
+    // for the load of the html document, which carries the base URL host.
+    final loaded = controller.events
+        .firstWhere(
+          (event) => event is LoadStopped && event.url?.host == 'a.test',
+        )
+        .timeout(const Duration(seconds: 30));
+    final dispatched = await controller.loadRequest(
+      uri: null,
+      loadType: 'html',
+      html: '<!doctype html><html><head><title>Inline</title></head>'
+          '<body><h1>inline</h1></body></html>',
+      baseUri: 'https://a.test/',
+    );
+    expect(dispatched.isOk, isTrue, reason: '${dispatched.errorOrNull}');
+    await loaded;
+
+    final evaluated = await controller.evaluateJavaScript(
+      script: 'document.title',
+    );
+    expect(evaluated.isOk, isTrue, reason: '${evaluated.errorOrNull}');
+    expect(evaluated.valueOrNull.toString(), contains('Inline'));
+
+    final disposed = await controller.dispose();
+    expect(disposed.isOk, isTrue);
   });
 }
