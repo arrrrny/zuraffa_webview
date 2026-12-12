@@ -89,4 +89,16 @@ void main() {
       expect(jar.length, 0);
     });
   });
+
+  test('an empty domain never matches and a trailing-slash path spans its subtree',
+      () {
+    final jar = CookieJar()..store(cookie(domain: ''));
+    expect(jar.cookiesFor(Uri.parse('https://example.com/'), now: now), isEmpty);
+
+    final scoped = CookieJar()..store(cookie(path: '/app/'));
+    expect(
+      scoped.cookiesFor(Uri.parse('https://example.com/app/x'), now: now),
+      hasLength(1),
+    );
+  });
 }

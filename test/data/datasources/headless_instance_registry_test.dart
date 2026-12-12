@@ -76,4 +76,12 @@ void main() {
       expect(settings.maxLiveInstances, 6);
     });
   });
+  test('setters', () {
+    final r = HeadlessInstanceRegistry(maxLiveInstances: 2);
+    r.maxLiveInstances = 1;
+    r.canRelease = (_) => false;
+    r.release('ghost');
+    expect(r.maxLiveInstances, 1);
+    expect(r.liveCount, 0);
+  });
 }

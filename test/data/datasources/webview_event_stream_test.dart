@@ -65,4 +65,22 @@ void main() {
       await events.dispose();
     });
   });
+
+  test('reports disposal state and forwards source errors', () async {
+    final source = StreamController<WebViewEvent>();
+    final stream = WebViewEventStream(source.stream);
+    final errors = <Object>[];
+    stream.stream.listen((_) {}, onError: errors.add);
+
+    expect(stream.isDisposed, isFalse);
+    source.addError(StateError('boom'));
+    await Future<void>.delayed(Duration.zero);
+    await stream.dispose();
+    source.addError(StateError('late'));
+    await Future<void>.delayed(Duration.zero);
+    await source.close();
+
+    expect(stream.isDisposed, isTrue);
+    expect(errors, hasLength(1));
+  });
 }

@@ -84,4 +84,12 @@ void main() {
       expect(buffer.read(), isEmpty);
     });
   });
+
+  test('rejects a non-positive body cap and reads zero entries', () {
+    expect(
+      () => CaptureBuffer(capacity: 1, bodyByteLimit: 0),
+      throwsArgumentError,
+    );
+    expect(CaptureBuffer(capacity: 1).read(limit: 0), isEmpty);
+  });
 }
