@@ -10,9 +10,10 @@ attempted.
 
 Under active construction against
 [`specs/001-webview-platform-core`](specs/001-webview-platform-core/spec.md).
-The domain vocabulary, the single platform port, the generated use cases and the
-Apple native hosts exist and are tested. The embedded widget, the remaining
-platform hosts and the Web lane are in progress.
+The domain vocabulary, the single platform port, the generated use cases, the
+Apple and Android native hosts, the page bridge, capture and user-script
+injection exist and are tested. The remaining platform hosts (Windows, Linux)
+and the Web browser lane are in progress.
 
 ## Architecture
 
@@ -63,9 +64,9 @@ workarounds, and [AGENTS.md](AGENTS.md) for agent rules.
 | macOS | WKWebView | native host compiled |
 | iOS | WKWebView | native host compiled |
 | Web | iframe | host implemented; blocked upstream for browser runs |
-| Android | Android WebView | Dart adapter pending |
-| Windows | WebView2 | Dart adapter pending |
-| Linux | WPE WebKit | Dart adapter pending |
+| Android | Android WebView | native host implemented (Kotlin) |
+| Windows | WebView2 | Dart adapter over the channel; native host pending |
+| Linux | WPE WebKit | Dart adapter over the channel; native host pending |
 
 ## License
 
