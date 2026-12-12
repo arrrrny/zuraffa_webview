@@ -501,3 +501,13 @@ existed and failed before the implementation.
   area is validated (`local`/`session`) and the returned `StorageSnapshot` is the written view
 - native: `localStorage`/`sessionStorage` setItem through `evaluateJavaScript` with escaped
   literals on both Apple hosts; both example builds pass
+
+## Cycle 48: readStorage end to end
+
+- test: `test/domain/usecases/read_storage_usecase_test.dart` (new, 3) and the Web adapter suite (+1)
+- red: the intent/use case did not exist; the adapter refused until the descriptor listed the op
+- green: 21 passed across the touched suites
+- design: the host may answer a JSON string (native) or a map (DOM/fake); the adapter normalizes
+  both into `StorageSnapshot` and fails typed on malformed JSON or an unknown area
+- native: storage serialized from `Object.entries` via `evaluateJavaScript` on both Apple hosts;
+  both example builds pass

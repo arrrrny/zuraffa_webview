@@ -25,6 +25,7 @@ PlatformCapabilities iosWebViewCapabilities() =>
         'setCookie',
         'readCookies',
         'writeStorage',
+        'readStorage',
       ],
       supportsEmbedded: true,
       supportsHeadless: true,

@@ -61,6 +61,9 @@ abstract interface class WebViewContentHost {
     Map<String, String> entries,
   );
 
+  /// Reads [area] of the page of [webViewId] as a JSON string or map.
+  Future<Result<Object?, AppFailure>> readStorage(String webViewId, String area);
+
   /// Reads the current navigation state.
   Future<Result<NavigationState, AppFailure>> readNavigationState(
     String webViewId,

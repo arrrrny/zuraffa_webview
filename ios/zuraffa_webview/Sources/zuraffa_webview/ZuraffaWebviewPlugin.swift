@@ -175,6 +175,20 @@ final class WebViewHost: NSObject, WKNavigationDelegate {
           result(["ok": true, "value": NSNull()])
         }
       }
+    case "readStorage":
+      guard let webView = view(payload, result),
+        let area = payload["area"] as? String
+      else { return }
+      let store = area == "session" ? "sessionStorage" : "localStorage"
+      webView.evaluateJavaScript(
+        "JSON.stringify(Object.fromEntries(Object.entries(\(store))))"
+      ) { value, error in
+        if let error = error {
+          result(["ok": false, "code": "storage", "message": error.localizedDescription])
+        } else {
+          result(["ok": true, "value": value ?? "{}"])
+        }
+      }
     case "readNavigationState":
       guard let webView = view(payload, result) else { return }
       result(Self.ok(Self.snapshot(webView)))

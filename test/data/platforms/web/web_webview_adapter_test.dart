@@ -10,6 +10,7 @@ import 'package:zuraffa_webview/src/domain/intents/dispose_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/evaluate_javascript_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/read_cookies_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/set_cookie_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/read_storage_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/write_storage_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/go_back_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/go_forward_intent.dart';
@@ -313,5 +314,38 @@ void main() {
       context: context,
     );
     expect(badArea.errorOrNull?.code, 'webview.invalidRequest');
+  });
+
+  test('readStorage decodes a JSON string or a map', () async {
+    await adapter.createView(create(), requestId: 'r0', context: context);
+    host.storageReadResult = Result.ok('{"k":"v"}');
+    final fromString = await adapter.readStorage(
+      ReadStorageIntent(webViewId: 'w1', area: 'local'),
+      requestId: 'r1',
+      context: context,
+    );
+    host.storageReadResult = Result.ok({'n': 2});
+    final fromMap = await adapter.readStorage(
+      ReadStorageIntent(webViewId: 'w1', area: 'session'),
+      requestId: 'r2',
+      context: context,
+    );
+    host.storageReadResult = Result.ok('not json');
+    final malformed = await adapter.readStorage(
+      ReadStorageIntent(webViewId: 'w1', area: 'local'),
+      requestId: 'r3',
+      context: context,
+    );
+    final badArea = await adapter.readStorage(
+      ReadStorageIntent(webViewId: 'w1', area: 'weird'),
+      requestId: 'r4',
+      context: context,
+    );
+
+    expect(fromString.valueOrNull?.entries, {'k': 'v'});
+    expect(fromMap.valueOrNull?.entries, {'n': '2'});
+    expect(malformed.isErr, isTrue);
+    expect(badArea.isErr, isTrue);
+    expect(host.storageReads, hasLength(3));
   });
 }

@@ -16,6 +16,7 @@ import '../intents/go_forward_intent.dart';
 import '../intents/load_request_intent.dart';
 import '../intents/read_cookies_intent.dart';
 import '../intents/read_navigation_state_intent.dart';
+import '../intents/read_storage_intent.dart';
 import '../intents/set_cookie_intent.dart';
 import '../intents/write_storage_intent.dart';
 import '../intents/reload_intent.dart';
@@ -129,6 +130,13 @@ abstract interface class WebViewPlatformPort {
   /// Writes [WriteStorageIntent] entries into the page's web storage.
   Future<Result<StorageSnapshot, AppFailure>> writeStorage(
     WriteStorageIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Reads the web storage of [ReadStorageIntent.area] for its page.
+  Future<Result<StorageSnapshot, AppFailure>> readStorage(
+    ReadStorageIntent intent, {
     required String requestId,
     required ZfaContext context,
   });

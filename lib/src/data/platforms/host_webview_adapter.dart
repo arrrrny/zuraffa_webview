@@ -19,6 +19,7 @@ import '../../domain/intents/go_forward_intent.dart';
 import '../../domain/intents/load_request_intent.dart';
 import '../../domain/intents/read_cookies_intent.dart';
 import '../../domain/intents/read_navigation_state_intent.dart';
+import '../../domain/intents/read_storage_intent.dart';
 import '../../domain/intents/reload_intent.dart';
 import '../../domain/intents/set_cookie_intent.dart';
 import '../../domain/intents/stop_loading_intent.dart';
@@ -332,6 +333,44 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     return Result.ok(
       StorageSnapshot.fromTrusted(area: area, entries: entries),
     );
+  }
+
+  @override
+  Future<Result<StorageSnapshot, AppFailure>> readStorage(
+    ReadStorageIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    if (!_live.contains(intent.webViewId)) {
+      return Result.err(_disposedFailure());
+    }
+    if (!capabilities.supportedOperations.contains('readStorage')) {
+      return Result.err(_unsupportedFailure('readStorage'));
+    }
+    final area = intent.area;
+    if (area != 'local' && area != 'session') {
+      return Result.err(
+        AppFailure.unexpected(
+          message: 'Unknown storage area $area',
+          code: 'webview.invalidRequest',
+        ),
+      );
+    }
+    final result = await _host.readStorage(intent.webViewId, area);
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    final raw = result.valueOrNull;
+    try {
+      final decoded = raw is String ? jsonDecode(raw) : raw;
+      final entries = <String, String>{};
+      if (decoded is Map) {
+        for (final entry in decoded.entries) {
+          entries['${entry.key}'] = '${entry.value}';
+        }
+      }
+      return Result.ok(StorageSnapshot.fromTrusted(area: area, entries: entries));
+    } on FormatException {
+      return Result.err(_invalidStoragePayload());
+    }
   }
 
   AppFailure _invalidStoragePayload() => AppFailure.unexpected(

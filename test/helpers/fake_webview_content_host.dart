@@ -27,6 +27,7 @@ final class FakeWebViewContentHost implements WebViewContentHost {
       'setCookie',
       'readCookies',
       'writeStorage',
+      'readStorage',
     ],
     supportsEmbedded: true,
     supportsHeadless: false,
@@ -48,6 +49,8 @@ final class FakeWebViewContentHost implements WebViewContentHost {
   final List<(String, Uri)> cookieReads = <(String, Uri)>[];
   final List<(String, String, Map<String, String>)> storageWrites =
       <(String, String, Map<String, String>)>[];
+  Result<Object?, AppFailure> storageReadResult = Result.ok('{"k":"v"}');
+  final List<(String, String)> storageReads = <(String, String)>[];
   Result<NavigationState, AppFailure> stateResult = Result.ok(
     NavigationState.fromTrusted(
       url: Uri.parse('https://a.test/'),
@@ -148,6 +151,12 @@ final class FakeWebViewContentHost implements WebViewContentHost {
   ) async {
     storageWrites.add((webViewId, area, entries));
     return voidResult;
+  }
+
+  @override
+  Future<Result<Object?, AppFailure>> readStorage(String webViewId, String area) async {
+    storageReads.add((webViewId, area));
+    return storageReadResult;
   }
 
   @override

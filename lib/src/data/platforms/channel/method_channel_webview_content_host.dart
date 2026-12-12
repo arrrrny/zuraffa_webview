@@ -135,6 +135,10 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
   }
 
   @override
+  Future<Result<Object?, AppFailure>> readStorage(String webViewId, String area) =>
+      _invoke('readStorage', {'webViewId': webViewId, 'area': area});
+
+  @override
   Future<Result<NavigationState, AppFailure>> readNavigationState(
     String webViewId,
   ) async {
