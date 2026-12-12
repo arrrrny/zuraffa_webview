@@ -199,12 +199,12 @@ Grouped by the component from `plan.md` that owns each behavior.
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
-| U39 | A v1 request encodes id, operation and payload | FR-048 | example | PENDING | |
-| U40 | An ok reply decodes to the typed value | FR-048 | example | PENDING | |
-| U41 | An error reply decodes to the documented `AppFailure` variant and code | FR-048 | example | PENDING | |
-| U42 | Envelope version 2 is rejected as unsupported while version 1 is accepted | FR-048 | example | PENDING | |
-| U43 | Malformed JSON and a missing id are rejected without settling anything | FR-048 | example | PENDING | |
-| U44 | A reply for an unknown id is dropped and never settles a waiting call | FR-048 | example | PENDING | |
+| U39 | A v1 request encodes id, operation and payload | FR-048 | example | DONE | `test/data/datasources/web_view_channel_envelope_test.dart` |
+| U40 | An ok reply decodes to the typed value | FR-048 | example | DONE | `test/data/datasources/web_view_channel_envelope_test.dart` |
+| U41 | An error reply decodes to the documented `AppFailure` variant and code | FR-048 | example | DONE | `test/data/datasources/web_view_channel_envelope_test.dart` |
+| U42 | Envelope version 2 is rejected as unsupported while version 1 is accepted | FR-048 | example | DONE | `test/data/datasources/web_view_channel_envelope_test.dart` |
+| U43 | Malformed JSON and a missing id are rejected without settling anything | FR-048 | example | DONE | `test/data/datasources/web_view_channel_envelope_test.dart` |
+| U44 | A reply for an unknown id is dropped and never settles a waiting call | FR-048 | example | DONE | `test/data/datasources/web_view_channel_envelope_test.dart` |
 
 ### `lib/src/data/datasources/webview_failure_mapper.dart`
 

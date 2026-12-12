@@ -6,6 +6,7 @@ import 'package:zuraffa_core/zuraffa_core.dart';
 import '../../../domain/entities/navigation_state/navigation_state.dart';
 import '../../../domain/entities/platform_capabilities/platform_capabilities.dart';
 import '../../../domain/entities/web_view_event/web_view_event.dart';
+import '../../datasources/web_view_channel_envelope.dart';
 import '../../datasources/webview_failure_mapper.dart';
 import '../webview_content_host.dart';
 
@@ -243,12 +244,14 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
     final id = 'cmd-${_nextCommandId++}';
     try {
       final reply = await _channel
-          .invokeMethod<Map<Object?, Object?>>('invoke', <String, Object?>{
-            'v': 1,
-            'id': id,
-            'op': operation,
-            'payload': payload,
-          })
+          .invokeMethod<Map<Object?, Object?>>(
+            'invoke',
+            const WebViewChannelEnvelope().encodeRequest(
+              id: id,
+              operation: operation,
+              payload: payload,
+            ),
+          )
           .timeout(timeout);
       if (reply == null) {
         return Result.err(

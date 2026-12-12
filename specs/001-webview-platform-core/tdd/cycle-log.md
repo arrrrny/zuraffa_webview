@@ -741,3 +741,19 @@ existed and failed before the implementation.
 - reconciled (existing evidence): U32 (the evaluator sorts by position and the action union has
   its exhaustive test) -> DONE.
 - commit: pending
+
+## Cycle 74: U39 the channel envelope codec (U39-U44)
+
+- test: `test/data/datasources/web_view_channel_envelope_test.dart` (new, 6 tests)
+- red: `flutter test test/data/datasources/web_view_channel_envelope_test.dart --concurrency=2`
+  -> loading failed: `web_view_channel_envelope.dart` does not exist (1 failed)
+- green: `WebViewChannelEnvelope` encodes `{v, id, op, payload}` and decodes a reply
+  against the pending ids: an ok reply settles with its value, an error reply maps
+  through `WebViewFailureMapper`, a non-v1 version settles `webview.unsupported`, and a
+  malformed reply, a missing id or an unknown id is dropped with a reason and never settles
+  -> 6 passed, 0 failed
+- wiring: `MethodChannelWebViewContentHost._invoke` now builds its request with
+  `encodeRequest` (same wire shape); reply decoding still rides the MethodChannel's own
+  correlation - routing `decodeReply` through the host needs the native hosts to echo the
+  request id, recorded as a follow-up.
+- commit: pending
