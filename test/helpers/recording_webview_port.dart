@@ -1,0 +1,91 @@
+import 'package:zuraffa_core/zuraffa_core.dart';
+import 'package:zuraffa_webview/src/domain/entities/navigation_state/navigation_state.dart';
+import 'package:zuraffa_webview/src/domain/intents/load_request_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/read_navigation_state_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/reload_intent.dart';
+import 'package:zuraffa_webview/src/domain/ports/webview_platform_port.dart';
+
+/// A deterministic [NavigationState] for assertions.
+NavigationState sampleNavigationState({
+  bool isLoading = false,
+  double progress = 1,
+  Uri? url,
+}) => NavigationState.fromTrusted(
+  url: url ?? Uri.parse('https://example.com/'),
+  title: 'Example',
+  isLoading: isLoading,
+  progress: progress,
+  canGoBack: false,
+  canGoForward: false,
+);
+
+/// A durable runner with in-memory storage, sufficient for a unit test.
+ZfaTaskRunner testTaskRunner() =>
+    ZfaTaskRunner(storage: InMemoryTaskStorage(), ownerId: 'test');
+
+/// Records every call made through the platform port and answers with
+/// configurable results.
+final class RecordingWebViewPort implements WebViewPlatformPort {
+  RecordingWebViewPort({
+    Result<NavigationState, AppFailure>? readResult,
+    Result<NavigationState, AppFailure>? loadResult,
+    Result<NavigationState, AppFailure>? reloadResult,
+  }) : readResult = readResult ?? Result.ok(sampleNavigationState()),
+       loadResult = loadResult ?? Result.ok(sampleNavigationState()),
+       reloadResult = reloadResult ?? Result.ok(sampleNavigationState());
+
+  Result<NavigationState, AppFailure> readResult;
+  Result<NavigationState, AppFailure> loadResult;
+  Result<NavigationState, AppFailure> reloadResult;
+
+  int readCalls = 0;
+  int loadCalls = 0;
+  int reloadCalls = 0;
+  ReadNavigationStateIntent? readIntent;
+  LoadRequestIntent? loadIntent;
+  ReloadIntent? reloadIntent;
+  final List<String> requestIds = <String>[];
+  ZfaContext? lastContext;
+
+  @override
+  String get platform => 'fake';
+
+  @override
+  Future<Result<NavigationState, AppFailure>> readNavigationState(
+    ReadNavigationStateIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    readCalls++;
+    readIntent = intent;
+    requestIds.add(requestId);
+    lastContext = context;
+    return readResult;
+  }
+
+  @override
+  Future<Result<NavigationState, AppFailure>> loadRequest(
+    LoadRequestIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    loadCalls++;
+    loadIntent = intent;
+    requestIds.add(requestId);
+    lastContext = context;
+    return loadResult;
+  }
+
+  @override
+  Future<Result<NavigationState, AppFailure>> reload(
+    ReloadIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    reloadCalls++;
+    reloadIntent = intent;
+    requestIds.add(requestId);
+    lastContext = context;
+    return reloadResult;
+  }
+}

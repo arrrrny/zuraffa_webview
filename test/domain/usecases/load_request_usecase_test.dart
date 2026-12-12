@@ -1,52 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
-import 'package:zuraffa_webview/src/domain/entities/navigation_state/navigation_state.dart';
 import 'package:zuraffa_webview/src/domain/intents/load_request_intent.dart';
-import 'package:zuraffa_webview/src/domain/intents/read_navigation_state_intent.dart';
-import 'package:zuraffa_webview/src/domain/ports/webview_platform_port.dart';
 import 'package:zuraffa_webview/src/domain/usecases/load_request.dart';
 
-final class RecordingLoadPort implements WebViewPlatformPort {
-  RecordingLoadPort(this.result);
-
-  final Result<NavigationState, AppFailure> result;
-  int calls = 0;
-  LoadRequestIntent? intent;
-  String? requestId;
-  ZfaContext? context;
-
-  @override
-  String get platform => 'fake';
-
-  @override
-  Future<Result<NavigationState, AppFailure>> readNavigationState(
-    ReadNavigationStateIntent intent, {
-    required String requestId,
-    required ZfaContext context,
-  }) async => Result.ok(dispatchedState());
-
-  @override
-  Future<Result<NavigationState, AppFailure>> loadRequest(
-    LoadRequestIntent intent, {
-    required String requestId,
-    required ZfaContext context,
-  }) async {
-    calls++;
-    this.intent = intent;
-    this.requestId = requestId;
-    this.context = context;
-    return result;
-  }
-}
-
-NavigationState dispatchedState() => NavigationState.fromTrusted(
-  url: Uri.parse('https://example.com/'),
-  title: null,
-  isLoading: true,
-  progress: 0,
-  canGoBack: false,
-  canGoForward: false,
-);
+import '../../helpers/recording_webview_port.dart';
 
 LoadRequestIntent intent() => LoadRequestIntent(
   webViewId: 'w1',
@@ -59,32 +16,31 @@ LoadRequestIntent intent() => LoadRequestIntent(
   baseUri: null,
 );
 
-ZfaTaskRunner runner() =>
-    ZfaTaskRunner(storage: InMemoryTaskStorage(), ownerId: 'test');
-
 void main() {
   group('LoadRequestUseCase (FR-002)', () {
     test('forwards the command payload and returns the dispatch state',
         () async {
-      final port = RecordingLoadPort(Result.ok(dispatchedState()));
-      final useCase = LoadRequestUseCase(runner(), port);
+      final port = RecordingWebViewPort(
+        loadResult: Result.ok(sampleNavigationState(isLoading: true)),
+      );
+      final useCase = LoadRequestUseCase(testTaskRunner(), port);
       final context = ZfaContext.root(traceId: 'l1');
 
       final result = await useCase.call(intent(), context);
 
       expect(result.isOk, isTrue);
-      expect(result.valueOrNull, equals(dispatchedState()));
-      expect(port.calls, 1);
-      expect(port.intent?.webViewId, 'w1');
-      expect(port.intent?.uri, 'https://example.com/');
-      expect(port.requestId, isNotEmpty);
-      expect(port.context?.traceId, context.traceId);
+      expect(result.valueOrNull, equals(sampleNavigationState(isLoading: true)));
+      expect(port.loadCalls, 1);
+      expect(port.loadIntent?.webViewId, 'w1');
+      expect(port.loadIntent?.uri, 'https://example.com/');
+      expect(port.requestIds.single, isNotEmpty);
+      expect(port.lastContext?.traceId, context.traceId);
     });
 
     test('propagates a typed port failure unchanged', () async {
       final failure = AppFailure.network(message: 'offline');
-      final port = RecordingLoadPort(Result.err(failure));
-      final useCase = LoadRequestUseCase(runner(), port);
+      final port = RecordingWebViewPort(loadResult: Result.err(failure));
+      final useCase = LoadRequestUseCase(testTaskRunner(), port);
 
       final result = await useCase.call(intent(), ZfaContext.root(traceId: 'l2'));
 
@@ -94,8 +50,8 @@ void main() {
 
     test('a cancelled context never reaches the port', () async {
       final token = CancellationToken()..cancel();
-      final port = RecordingLoadPort(Result.ok(dispatchedState()));
-      final useCase = LoadRequestUseCase(runner(), port);
+      final port = RecordingWebViewPort();
+      final useCase = LoadRequestUseCase(testTaskRunner(), port);
 
       final result = await useCase.call(
         intent(),
@@ -103,7 +59,7 @@ void main() {
       );
 
       expect(result.isErr, isTrue);
-      expect(port.calls, 0);
+      expect(port.loadCalls, 0);
     });
   });
 }

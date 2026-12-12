@@ -128,3 +128,13 @@ existed and failed before the implementation.
 - refactor: the read-use-case fake grew the new port method; a shared helper is still owed (T011)
 - follow-up: U98 stays PENDING until load events (`loadStarted`) are wired.
 - commit: pending
+
+## Cycle 9: Reload use case
+
+- test: `test/domain/usecases/reload_usecase_test.dart` (new)
+- red: `ReloadIntent` and `ReloadUseCase` did not exist (compile error)
+- green: `zfa make entity:ReloadIntent` + `zfa make usecase:Reload --only` + `dart run build_runner
+  build` (38 s) -> `flutter test test/domain/usecases` -> 9 passed
+- refactor: extracted `test/helpers/recording_webview_port.dart` (the port's third method made
+  per-test fakes duplication); the read and load tests now reuse it.
+- commit: pending

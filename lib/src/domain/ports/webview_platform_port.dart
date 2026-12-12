@@ -3,6 +3,7 @@ import 'package:zuraffa_core/zuraffa_core.dart';
 import '../entities/navigation_state/navigation_state.dart';
 import '../intents/load_request_intent.dart';
 import '../intents/read_navigation_state_intent.dart';
+import '../intents/reload_intent.dart';
 
 /// The single seam between the Dart core and every platform engine.
 ///
@@ -28,6 +29,14 @@ abstract interface class WebViewPlatformPort {
   /// Load progress arrives as events.
   Future<Result<NavigationState, AppFailure>> loadRequest(
     LoadRequestIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Reloads the current document of [ReloadIntent.webViewId] and returns the
+  /// navigation state at dispatch.
+  Future<Result<NavigationState, AppFailure>> reload(
+    ReloadIntent intent, {
     required String requestId,
     required ZfaContext context,
   });
