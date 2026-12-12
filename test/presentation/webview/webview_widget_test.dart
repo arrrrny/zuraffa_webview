@@ -122,7 +122,7 @@ void main() {
 
   testWidgets('without a surface builder it falls back by platform',
       (tester) async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    debugDefaultTargetPlatformOverride = TargetPlatform.fuchsia;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
 
     await tester.pumpWidget(
@@ -130,7 +130,7 @@ void main() {
     );
     await pumpFrames(tester);
 
-    expect(find.textContaining('not available on android'), findsOneWidget);
+    expect(find.textContaining('not available on fuchsia'), findsOneWidget);
 
   });
   testWidgets('unmounting before create completes disposes the late view',

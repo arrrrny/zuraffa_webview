@@ -12,6 +12,10 @@ import android.webkit.WebViewClient
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import io.flutter.plugin.common.StandardMessageCodec
+import io.flutter.plugin.platform.PlatformView
+import io.flutter.plugin.platform.PlatformViewFactory
+import android.view.View
 
 /** Registers `dev.zuraffa.webview/android`: one envelope channel, events back. */
 class ZuraffaWebviewPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
@@ -24,6 +28,8 @@ class ZuraffaWebviewPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         this.channel = channel
         host.channel = channel
         host.context = binding.applicationContext
+        binding.platformViewRegistry.registerViewFactory(
+            "dev.zuraffa.webview/wkwebview", WebViewFactory(host))
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
@@ -170,6 +176,9 @@ private class WebViewHost {
         }
     }
 
+    /** The live view registered under [id]. */
+    fun viewFor(id: String?): WebView? = id?.let { views[it] }
+
     private fun withView(
         payload: Map<String, Any?>,
         result: MethodChannel.Result,
@@ -210,4 +219,22 @@ private class WebViewHost {
     private fun reject(result: MethodChannel.Result, code: String, message: String) {
         result.success(mapOf("ok" to false, "code" to code, "message" to message))
     }
+}
+
+/** Embeds an existing [WebView] in the Flutter widget tree. */
+private class WebViewFactory(private val host: WebViewHost) :
+    PlatformViewFactory(StandardMessageCodec.INSTANCE) {
+    override fun create(context: Context, viewId: Int, args: Any?): PlatformView {
+        val params = args as? Map<*, *>
+        return WebViewPlatformView(
+            host.viewFor(params?.get("webViewId") as? String), context)
+    }
+}
+
+private class WebViewPlatformView(
+    private val webView: WebView?,
+    private val context: Context,
+) : PlatformView {
+    override fun getView(): View = webView ?: View(context)
+    override fun dispose() {}
 }

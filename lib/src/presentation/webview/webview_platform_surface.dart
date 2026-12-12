@@ -23,6 +23,12 @@ Widget platformWebViewSurface(WebViewHandle handle) {
         creationParams: {'webViewId': handle.id},
         creationParamsCodec: const StandardMessageCodec(),
       );
+    case TargetPlatform.android:
+      return AndroidView(
+        viewType: wkWebViewPlatformViewType,
+        creationParams: {'webViewId': handle.id},
+        creationParamsCodec: const StandardMessageCodec(),
+      );
     case TargetPlatform.macOS:
       return AppKitView(
         viewType: wkWebViewPlatformViewType,
