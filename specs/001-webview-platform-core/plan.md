@@ -93,7 +93,10 @@ lib/
 ├── zuraffa_webview.dart              # public barrel (app-facing API)
 └── src/
     ├── domain/
-    │   ├── entities/                # Zorphy-generated only (one folder per family)
+    │   ├── ports/
+    │   │   └── webview_platform_port.dart  # inward-facing platform abstraction
+    │   ├── usecases/               # Zuraffa-generated use cases (its convention)
+    │   ├── entities/               # Zorphy-generated only (one folder per family)
     │   │   ├── cookie/
     │   │   ├── webview_settings/
     │   │   ├── webview_request/
@@ -111,11 +114,8 @@ lib/
     │   ├── intents/                 # Zorphy intent archetypes, one per use case
     │   └── repositories/
     │       └── webview_repository.dart   # generated interface over the port
-    ├── application/
-    │   └── usecases/                # generated ZfaUseCase subclasses
     ├── data/
     │   ├── datasources/
-    │   │   ├── webview_platform_port.dart     # the single port
     │   │   └── webview_channel_envelope.dart  # typed request/response envelope
     │   ├── repositories/
     │   │   └── data_webview_repository.dart   # generated implementation over the port
