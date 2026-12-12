@@ -23,7 +23,11 @@ void main() {
         enabled: true,
         rules: [
           rule(2, 'https://a.test/*', const Block()),
-          rule(1, 'https://a.test/*', Redirect.fromTrusted(uri: 'https://b.test/')),
+          rule(
+            1,
+            'https://a.test/*',
+            Redirect.fromTrusted(uri: 'https://b.test/'),
+          ),
         ],
       );
 
@@ -60,7 +64,10 @@ void main() {
       );
 
       expect(evaluator.evaluate(url('https://a.test/exact')), isA<Block>());
-      expect(evaluator.evaluate(url('https://a.test/exact/more')), isA<Allow>());
+      expect(
+        evaluator.evaluate(url('https://a.test/exact/more')),
+        isA<Allow>(),
+      );
     });
 
     test('when disabled no rule is evaluated and everything is allowed', () {

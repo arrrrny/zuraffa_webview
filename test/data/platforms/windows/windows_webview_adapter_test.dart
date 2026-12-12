@@ -35,11 +35,12 @@ void main() {
     expect((received!.arguments as Map)['op'], 'createView');
   });
 
-  test('the descriptor names Windows and its operations', () {
+  test('the descriptor declares only what the native host serves', () {
     final capabilities = createWindowsWebViewAdapter().capabilities;
 
     expect(capabilities.platform, 'windows');
-    expect(capabilities.supportedOperations, contains('createView'));
-    expect(capabilities.supportsEmbedded, isTrue);
+    expect(capabilities.supportedOperations, isEmpty);
+    expect(capabilities.supportsEmbedded, isFalse);
+    expect(capabilities.notes, contains('does not implement'));
   });
 }

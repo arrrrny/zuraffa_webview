@@ -6,40 +6,47 @@ import '../../helpers/recording_webview_port.dart';
 
 void main() {
   group('WebViewController (FR-001..FR-009)', () {
-    test('create forwards the configuration once and carries the handle',
-        () async {
-      final port = RecordingWebViewPort();
+    test(
+      'create forwards the configuration once and carries the handle',
+      () async {
+        final port = RecordingWebViewPort();
 
-      final created = await WebViewController.create(
-        port: port,
-        runner: testTaskRunner(),
-        initialUrl: 'https://a.test/',
-        settingsJson: '{"javaScriptEnabled":true}',
-      );
+        final created = await WebViewController.create(
+          port: port,
+          runner: testTaskRunner(),
+          initialUrl: 'https://a.test/',
+          settingsJson: '{"javaScriptEnabled":true}',
+        );
 
-      final controller = created.valueOrNull!;
-      expect(controller.handle.id, 'w1');
-      expect(port.createCalls, 1);
-      expect(port.createIntent?.initialUrl, 'https://a.test/');
-      expect(port.createIntent?.profileId, 'default');
-    });
+        final controller = created.valueOrNull!;
+        expect(controller.handle.id, 'w1');
+        expect(port.createCalls, 1);
+        expect(port.createIntent?.initialUrl, 'https://a.test/');
+        expect(port.createIntent?.profileId, 'default');
+      },
+    );
 
-    test('create propagates a typed failure and returns no controller',
-        () async {
-      final port = RecordingWebViewPort(
-        createResult: Result.err(
-          AppFailure.conflict(message: 'cap', code: 'webview.capacityExceeded'),
-        ),
-      );
+    test(
+      'create propagates a typed failure and returns no controller',
+      () async {
+        final port = RecordingWebViewPort(
+          createResult: Result.err(
+            AppFailure.conflict(
+              message: 'cap',
+              code: 'webview.capacityExceeded',
+            ),
+          ),
+        );
 
-      final created = await WebViewController.create(
-        port: port,
-        runner: testTaskRunner(),
-      );
+        final created = await WebViewController.create(
+          port: port,
+          runner: testTaskRunner(),
+        );
 
-      expect(created.isErr, isTrue);
-      expect(created.errorOrNull?.code, 'webview.capacityExceeded');
-    });
+        expect(created.isErr, isTrue);
+        expect(created.errorOrNull?.code, 'webview.capacityExceeded');
+      },
+    );
 
     test('navigation methods reach the port once each', () async {
       final port = RecordingWebViewPort();
@@ -65,24 +72,26 @@ void main() {
       expect(read.isOk, isTrue);
     });
 
-    test('dispose forwards once, is idempotent, and later calls are typed',
-        () async {
-      final port = RecordingWebViewPort();
-      final controller = (await WebViewController.create(
-        port: port,
-        runner: testTaskRunner(),
-      )).valueOrNull!;
+    test(
+      'dispose forwards once, is idempotent, and later calls are typed',
+      () async {
+        final port = RecordingWebViewPort();
+        final controller = (await WebViewController.create(
+          port: port,
+          runner: testTaskRunner(),
+        )).valueOrNull!;
 
-      final first = await controller.dispose();
-      final second = await controller.dispose();
-      final read = await controller.readNavigationState();
+        final first = await controller.dispose();
+        final second = await controller.dispose();
+        final read = await controller.readNavigationState();
 
-      expect(first.isOk, isTrue);
-      expect(second.isOk, isTrue);
-      expect(port.disposeCalls, 1);
-      expect(port.readCalls, 0);
-      expect(read.isErr, isTrue);
-      expect(read.errorOrNull?.code, 'webview.disposed');
-    });
+        expect(first.isOk, isTrue);
+        expect(second.isOk, isTrue);
+        expect(port.disposeCalls, 1);
+        expect(port.readCalls, 0);
+        expect(read.isErr, isTrue);
+        expect(read.errorOrNull?.code, 'webview.disposed');
+      },
+    );
   });
 }

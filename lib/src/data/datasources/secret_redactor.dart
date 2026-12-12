@@ -56,17 +56,52 @@ final class SecretRedactor {
   /// A URL with nothing to redact is returned unchanged (identical instance).
   Uri redactUrl(Uri url) {
     if (url.queryParameters.isEmpty) return url;
-    final sensitive = url.queryParameters.keys
-        .where(_isSensitive)
-        .toSet();
-    if (sensitive.isEmpty) return url;
+    if (!url.queryParameters.keys.any(_isSensitive)) return url;
     final redacted = <String, String>{
       for (final entry in url.queryParameters.entries)
-        entry.key: sensitive.contains(entry.key.toLowerCase())
-            ? marker
-            : entry.value,
+        entry.key: _isSensitive(entry.key) ? marker : entry.value,
     };
     return url.replace(queryParameters: redacted);
+  }
+
+  /// A `name=value`, `name: value` or `"name": "value"` pair in free text.
+  static final RegExp _assignment = RegExp(
+    r'''([A-Za-z][A-Za-z0-9_.\-]*)(["']?\s*[:=]\s*)(["']?)([^&"'\s,;}]+)''',
+  );
+
+  /// Token shapes matched anywhere inside free text.
+  static final List<RegExp> _embeddedTokenShapes = [
+    RegExp(r'eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+'),
+    RegExp(r'(?:ghp|gho|ghu|ghs|ghr|github_pat)_[A-Za-z0-9_]{20,}'),
+    RegExp(r'(?:sk|pk|rk)-[A-Za-z0-9]{16,}'),
+  ];
+
+  /// An auth scheme followed by its credential.
+  static final RegExp _authScheme = RegExp(
+    r'(Bearer|Basic)\s+\S+',
+    caseSensitive: false,
+  );
+
+  /// Returns [text] with sensitive assignments (`password=…`,
+  /// `"token": "…"`), auth-scheme credentials and token-shaped runs replaced
+  /// by [marker].
+  ///
+  /// Text with nothing to redact is returned unchanged (identical value).
+  String redactText(String text) {
+    var redacted = text.replaceAllMapped(
+      _authScheme,
+      (match) => '${match[1]} $marker',
+    );
+    redacted = redacted.replaceAllMapped(
+      _assignment,
+      (match) => _isSensitive(match[1]!)
+          ? '${match[1]}${match[2]}${match[3]}$marker'
+          : match[0]!,
+    );
+    for (final shape in _embeddedTokenShapes) {
+      redacted = redacted.replaceAll(shape, marker);
+    }
+    return redacted;
   }
 
   static bool _isSensitive(String name) => _sensitiveNames.contains(

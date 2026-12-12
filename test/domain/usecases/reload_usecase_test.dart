@@ -7,23 +7,31 @@ import '../../helpers/recording_webview_port.dart';
 
 void main() {
   group('ReloadUseCase (FR-003)', () {
-    test('forwards exactly one reload and returns the dispatch state',
-        () async {
-      final port = RecordingWebViewPort(
-        reloadResult: Result.ok(sampleNavigationState(isLoading: true)),
-      );
-      final useCase = ReloadUseCase(testTaskRunner(), port);
-      final context = ZfaContext.root(traceId: 'r1');
+    test(
+      'forwards exactly one reload and returns the dispatch state',
+      () async {
+        final port = RecordingWebViewPort(
+          reloadResult: Result.ok(sampleNavigationState(isLoading: true)),
+        );
+        final useCase = ReloadUseCase(testTaskRunner(), port);
+        final context = ZfaContext.root(traceId: 'r1');
 
-      final result = await useCase.call(ReloadIntent(webViewId: 'w1'), context);
+        final result = await useCase.call(
+          ReloadIntent(webViewId: 'w1'),
+          context,
+        );
 
-      expect(result.isOk, isTrue);
-      expect(result.valueOrNull, equals(sampleNavigationState(isLoading: true)));
-      expect(port.reloadCalls, 1);
-      expect(port.reloadIntent?.webViewId, 'w1');
-      expect(port.requestIds.single, isNotEmpty);
-      expect(port.lastContext?.traceId, context.traceId);
-    });
+        expect(result.isOk, isTrue);
+        expect(
+          result.valueOrNull,
+          equals(sampleNavigationState(isLoading: true)),
+        );
+        expect(port.reloadCalls, 1);
+        expect(port.reloadIntent?.webViewId, 'w1');
+        expect(port.requestIds.single, isNotEmpty);
+        expect(port.lastContext?.traceId, context.traceId);
+      },
+    );
 
     test('propagates a typed port failure unchanged', () async {
       final failure = AppFailure.conflict(message: 'busy');

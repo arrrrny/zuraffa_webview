@@ -27,7 +27,8 @@ final class HeadlessWebViewSettings {
     if (_registry.liveCount > 0) {
       return Result.err(
         AppFailure.conflict(
-          message: 'maxLiveInstances cannot change while a headless view is live',
+          message:
+              'maxLiveInstances cannot change while a headless view is live',
           code: 'webview.conflict',
         ),
       );

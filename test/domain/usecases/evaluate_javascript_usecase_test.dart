@@ -18,7 +18,10 @@ void main() {
       );
       final useCase = EvaluateJavaScriptUseCase(testTaskRunner(), port);
 
-      final result = await useCase.call(intent(), ZfaContext.root(traceId: 'j1'));
+      final result = await useCase.call(
+        intent(),
+        ZfaContext.root(traceId: 'j1'),
+      );
 
       expect(result.valueOrNull, isA<JavaScriptBoolean>());
       expect(port.evaluateCalls, 1);
@@ -32,7 +35,10 @@ void main() {
       port.evaluateResult = Result.err(failure);
       final useCase = EvaluateJavaScriptUseCase(testTaskRunner(), port);
 
-      final result = await useCase.call(intent(), ZfaContext.root(traceId: 'j2'));
+      final result = await useCase.call(
+        intent(),
+        ZfaContext.root(traceId: 'j2'),
+      );
 
       expect(result.isErr, isTrue);
       expect(result.errorOrNull, same(failure));

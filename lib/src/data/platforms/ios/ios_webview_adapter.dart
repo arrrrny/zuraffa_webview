@@ -33,7 +33,7 @@ PlatformCapabilities iosWebViewCapabilities() =>
       supportsHeadless: true,
       supportsBrowser: true,
       supportsBridge: true,
-      supportsCapture: true,
+      supportsCapture: false,
       supportsInterception: true,
       supportsFileAccess: true,
       notes: null,

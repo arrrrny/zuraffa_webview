@@ -12,7 +12,8 @@ JavaScriptResult mapJavaScriptResult(Object? value) {
   if (value == null) return const JavaScriptNull();
   if (value is String) return JavaScriptString.fromTrusted(value: value);
   if (value is bool) return JavaScriptBoolean.fromTrusted(value: value);
-  if (value is num) return JavaScriptNumber.fromTrusted(value: value.toDouble());
+  if (value is num)
+    return JavaScriptNumber.fromTrusted(value: value.toDouble());
   if (value is List) {
     return _encode(
       value,
@@ -20,10 +21,7 @@ JavaScriptResult mapJavaScriptResult(Object? value) {
     );
   }
   if (value is Map) {
-    return _encode(
-      value,
-      (json) => JavaScriptMap.fromTrusted(valueJson: json),
-    );
+    return _encode(value, (json) => JavaScriptMap.fromTrusted(valueJson: json));
   }
   return JavaScriptException.fromTrusted(
     message: 'Unsupported JavaScript value: ${value.runtimeType}',

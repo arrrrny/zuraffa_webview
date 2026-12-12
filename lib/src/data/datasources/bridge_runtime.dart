@@ -48,9 +48,14 @@ final class BridgeRuntime {
     );
     final reply = await _protocol.handlePageRequest(message);
     if (_closed) return;
-    final replyJson = reply.isOk
-        ? '{"replyTo":"${event.messageId}","payloadJson":${jsonEncode(reply.valueOrNull!)}}'
-        : '{"replyTo":"${event.messageId}","error":{"code":"${reply.errorOrNull!.code ?? 'webview.unknown'}"}}';
+    final replyJson = jsonEncode(
+      reply.isOk
+          ? {'replyTo': event.messageId, 'payloadJson': reply.valueOrNull!}
+          : {
+              'replyTo': event.messageId,
+              'error': {'code': reply.errorOrNull!.code ?? 'webview.unknown'},
+            },
+    );
     await _host.sendBridgeMessage(_webViewId, event.handler, replyJson);
   }
 

@@ -189,10 +189,10 @@ final class WebViewController {
     await _eventSubscription?.cancel();
     _eventSubscription = null;
     _navigationState.dispose();
-    return DisposeWebViewUseCase(_runner, _port).call(
-      DisposeWebViewIntent(webViewId: handle.id),
-      _context,
-    );
+    return DisposeWebViewUseCase(
+      _runner,
+      _port,
+    ).call(DisposeWebViewIntent(webViewId: handle.id), _context);
   }
 
   void _onEvent(WebViewEvent event) {

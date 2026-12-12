@@ -85,9 +85,10 @@ final class BridgeProtocol {
         ),
       );
     }
-    for (final entry in _inFlight.entries
-        .where((entry) => entry.value.handler == name)
-        .toList()) {
+    for (final entry
+        in _inFlight.entries
+            .where((entry) => entry.value.handler == name)
+            .toList()) {
       _inFlight.remove(entry.key);
       entry.value.completer.complete(
         Result.err(
@@ -203,7 +204,10 @@ final class BridgeProtocol {
   /// Settles the outstanding request [replyTo] with the page's answer.
   ///
   /// A duplicate or late reply is ignored.
-  void completePageReply({required String replyTo, required String payloadJson}) {
+  void completePageReply({
+    required String replyTo,
+    required String payloadJson,
+  }) {
     final completer = _pendingReplies.remove(replyTo);
     if (completer == null || completer.isCompleted) return;
     completer.complete(Result.ok(payloadJson));
@@ -234,7 +238,8 @@ final class BridgeProtocol {
     }
     _inFlight.clear();
     for (final completer in _pendingReplies.values) {
-      if (!completer.isCompleted) completer.complete(Result.err(_disposedFailure));
+      if (!completer.isCompleted)
+        completer.complete(Result.err(_disposedFailure));
     }
     _pendingReplies.clear();
     _handlers.clear();

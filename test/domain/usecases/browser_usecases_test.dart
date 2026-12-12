@@ -15,10 +15,10 @@ void main() {
       OpenBrowserIntent(url: 'https://a.test/', chromeJson: null),
       ZfaContext.root(traceId: 'o1'),
     );
-    await CloseBrowserUseCase(testTaskRunner(), port).call(
-      CloseBrowserIntent(webViewId: 'w1'),
-      ZfaContext.root(traceId: 'o2'),
-    );
+    await CloseBrowserUseCase(
+      testTaskRunner(),
+      port,
+    ).call(CloseBrowserIntent(webViewId: 'w1'), ZfaContext.root(traceId: 'o2'));
 
     expect(port.openBrowserCalls, 1);
     expect(port.openBrowserIntent?.url, 'https://a.test/');

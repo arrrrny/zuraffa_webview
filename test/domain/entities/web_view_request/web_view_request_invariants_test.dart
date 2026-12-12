@@ -22,6 +22,5 @@ void main() {
       expect(updated.uri, base.uri);
       expect(updated.headers, base.headers);
     });
-
   });
 }

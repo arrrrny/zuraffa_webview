@@ -2,22 +2,25 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_webview/src/data/datasources/capture_buffer.dart';
 import 'package:zuraffa_webview/src/domain/entities/captured_exchange/captured_exchange.dart';
 
-CapturedExchange exchange(int i, {String? body, String contentType = 'text/plain'}) =>
-    CapturedExchange.fromTrusted(
-      id: 'e$i',
-      webViewId: 'w1',
-      requestUri: Uri.parse('https://a.test/$i'),
-      method: 'GET',
-      requestHeaders: const {},
-      statusCode: 200,
-      responseHeaders: const {},
-      contentType: contentType,
-      sizeBytes: body?.length ?? 0,
-      startedAt: DateTime.utc(2026, 12, 12),
-      durationMs: 1,
-      body: body,
-      redactedFields: const [],
-    );
+CapturedExchange exchange(
+  int i, {
+  String? body,
+  String contentType = 'text/plain',
+}) => CapturedExchange.fromTrusted(
+  id: 'e$i',
+  webViewId: 'w1',
+  requestUri: Uri.parse('https://a.test/$i'),
+  method: 'GET',
+  requestHeaders: const {},
+  statusCode: 200,
+  responseHeaders: const {},
+  contentType: contentType,
+  sizeBytes: body?.length ?? 0,
+  startedAt: DateTime.utc(2026, 12, 12),
+  durationMs: 1,
+  body: body,
+  redactedFields: const [],
+);
 
 void main() {
   group('CaptureBuffer (FR-039..FR-041)', () {
@@ -42,21 +45,25 @@ void main() {
       expect(buffer.read(limit: 2).map((e) => e.id), ['e3', 'e2']);
     });
 
-    test('stores a textual body exactly at the byte cap and drops one over it',
-        () {
-      final buffer = CaptureBuffer(capacity: 2, bodyByteLimit: 4);
+    test(
+      'stores a textual body exactly at the byte cap and drops one over it',
+      () {
+        final buffer = CaptureBuffer(capacity: 2, bodyByteLimit: 4);
 
-      buffer.add(exchange(1, body: 'abcd'));
-      buffer.add(exchange(2, body: 'abcde'));
+        buffer.add(exchange(1, body: 'abcd'));
+        buffer.add(exchange(2, body: 'abcde'));
 
-      expect(buffer.body('e1').valueOrNull, 'abcd');
-      expect(buffer.body('e2').valueOrNull, isNull);
-    });
+        expect(buffer.body('e1').valueOrNull, 'abcd');
+        expect(buffer.body('e2').valueOrNull, isNull);
+      },
+    );
 
     test('a binary response keeps metadata but stores no body', () {
       final buffer = CaptureBuffer(capacity: 1, bodyByteLimit: 1024);
 
-      buffer.add(exchange(1, body: 'binary', contentType: 'application/octet-stream'));
+      buffer.add(
+        exchange(1, body: 'binary', contentType: 'application/octet-stream'),
+      );
 
       expect(buffer.body('e1').valueOrNull, isNull);
       expect(buffer.read().single.sizeBytes, 6);

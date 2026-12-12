@@ -145,7 +145,10 @@ final class FakeWebViewContentHost implements WebViewContentHost {
   }
 
   @override
-  Future<Result<Object?, AppFailure>> readCookies(String webViewId, Uri url) async {
+  Future<Result<Object?, AppFailure>> readCookies(
+    String webViewId,
+    Uri url,
+  ) async {
     cookieReads.add((webViewId, url));
     return cookiesResult;
   }
@@ -161,7 +164,10 @@ final class FakeWebViewContentHost implements WebViewContentHost {
   }
 
   @override
-  Future<Result<Object?, AppFailure>> readStorage(String webViewId, String area) async {
+  Future<Result<Object?, AppFailure>> readStorage(
+    String webViewId,
+    String area,
+  ) async {
     storageReads.add((webViewId, area));
     return storageReadResult;
   }

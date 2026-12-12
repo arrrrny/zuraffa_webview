@@ -7,18 +7,42 @@ void main() {
       const mapper = WebViewFailureMapper();
 
       expect(mapper.map(platformCode: '-1001').code, 'webview.timeout');
-      expect(mapper.map(platformCode: 'NET::ERR_TIMED_OUT').code, 'webview.timeout');
+      expect(
+        mapper.map(platformCode: 'NET::ERR_TIMED_OUT').code,
+        'webview.timeout',
+      );
       expect(mapper.map(platformCode: '-1009').code, 'webview.loadFailed');
       expect(mapper.map(platformCode: '-1003').code, 'webview.loadFailed');
       expect(mapper.map(platformCode: '-999').code, 'webview.cancelled');
       expect(mapper.map(platformCode: 'disposed').code, 'webview.disposed');
-      expect(mapper.map(platformCode: 'capacity').code, 'webview.capacityExceeded');
-      expect(mapper.map(platformCode: 'tooLarge').code, 'webview.resultTooLarge');
-      expect(mapper.map(platformCode: 'permission').code, 'webview.crossOrigin');
-      expect(mapper.map(platformCode: 'unsupported').code, 'webview.unsupported');
-      expect(mapper.map(platformCode: 'storage').code, 'webview.storageUnavailable');
-      expect(mapper.map(platformCode: 'notFound').code, 'webview.captureEntryNotFound');
-      expect(mapper.map(platformCode: 'javascriptException').code, 'webview.javascriptException');
+      expect(
+        mapper.map(platformCode: 'capacity').code,
+        'webview.capacityExceeded',
+      );
+      expect(
+        mapper.map(platformCode: 'tooLarge').code,
+        'webview.resultTooLarge',
+      );
+      expect(
+        mapper.map(platformCode: 'permission').code,
+        'webview.crossOrigin',
+      );
+      expect(
+        mapper.map(platformCode: 'unsupported').code,
+        'webview.unsupported',
+      );
+      expect(
+        mapper.map(platformCode: 'storage').code,
+        'webview.storageUnavailable',
+      );
+      expect(
+        mapper.map(platformCode: 'notFound').code,
+        'webview.captureEntryNotFound',
+      );
+      expect(
+        mapper.map(platformCode: 'javascriptException').code,
+        'webview.javascriptException',
+      );
     });
 
     test('an HTTP status is carried only from 400 upward', () {

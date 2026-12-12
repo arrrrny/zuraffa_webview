@@ -1,4 +1,3 @@
-
 import 'package:zuraffa_webview/src/domain/intents/close_browser_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/open_browser_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/stop_capture_intent.dart';
@@ -43,59 +42,78 @@ void main() {
 
   tearDown(() => host.close());
 
-  CreateWebViewIntent create({String settingsJson = '{"javaScriptEnabled":true}'}) =>
-      CreateWebViewIntent(
-        profileId: 'default',
-        initialUrl: 'https://a.test/',
-        settingsJson: settingsJson,
+  CreateWebViewIntent create({
+    String settingsJson = '{"javaScriptEnabled":true}',
+  }) => CreateWebViewIntent(
+    profileId: 'default',
+    initialUrl: 'https://a.test/',
+    settingsJson: settingsJson,
+  );
+
+  test(
+    'createView returns a live handle and delegates the initial request',
+    () async {
+      final created = await adapter.createView(
+        create(),
+        requestId: 'r1',
+        context: context,
       );
 
-  test('createView returns a live handle and delegates the initial request',
-      () async {
-    final created = await adapter.createView(create(), requestId: 'r1', context: context);
+      expect(created.valueOrNull?.id, 'w1');
+      expect(host.calls.single, startsWith('create(https://a.test/'));
 
-    expect(created.valueOrNull?.id, 'w1');
-    expect(host.calls.single, startsWith('create(https://a.test/'));
+      final read = await adapter.readNavigationState(
+        ReadNavigationStateIntent(webViewId: 'w1'),
+        requestId: 'r2',
+        context: context,
+      );
+      expect(read.valueOrNull?.title, 'A');
+      expect(host.calls.last, 'read(w1)');
+    },
+  );
 
-    final read = await adapter.readNavigationState(
-      ReadNavigationStateIntent(webViewId: 'w1'),
-      requestId: 'r2',
-      context: context,
-    );
-    expect(read.valueOrNull?.title, 'A');
-    expect(host.calls.last, 'read(w1)');
-  });
+  test(
+    'createView refuses a settings payload that is not a JSON object',
+    () async {
+      final created = await adapter.createView(
+        create(settingsJson: 'not json'),
+        requestId: 'r1',
+        context: context,
+      );
 
-  test('createView refuses a settings payload that is not a JSON object', () async {
-    final created = await adapter.createView(
-      create(settingsJson: 'not json'),
-      requestId: 'r1',
-      context: context,
-    );
+      expect(created.isErr, isTrue);
+      expect(created.errorOrNull?.code, 'webview.invalidRequest');
+      expect(host.calls, isEmpty);
+    },
+  );
 
-    expect(created.isErr, isTrue);
-    expect(created.errorOrNull?.code, 'webview.invalidRequest');
-    expect(host.calls, isEmpty);
-  });
+  test(
+    'an operation on an unknown view is refused without touching the host',
+    () async {
+      final read = await adapter.readNavigationState(
+        ReadNavigationStateIntent(webViewId: 'ghost'),
+        requestId: 'r1',
+        context: context,
+      );
 
-  test('an operation on an unknown view is refused without touching the host',
-      () async {
-    final read = await adapter.readNavigationState(
-      ReadNavigationStateIntent(webViewId: 'ghost'),
-      requestId: 'r1',
-      context: context,
-    );
-
-    expect(read.isErr, isTrue);
-    expect(read.errorOrNull?.code, 'webview.disposed');
-    expect(host.calls, isEmpty);
-  });
+      expect(read.isErr, isTrue);
+      expect(read.errorOrNull?.code, 'webview.disposed');
+      expect(host.calls, isEmpty);
+    },
+  );
 
   test('a host failure propagates unchanged', () async {
-    final failure = AppFailure.network(message: 'offline', code: 'webview.loadFailed');
+    final failure = AppFailure.network(
+      message: 'offline',
+      code: 'webview.loadFailed',
+    );
     host.createResult = Result.err(failure);
 
-    final created = await adapter.createView(create(), requestId: 'r1', context: context);
+    final created = await adapter.createView(
+      create(),
+      requestId: 'r1',
+      context: context,
+    );
 
     expect(created.errorOrNull, same(failure));
   });
@@ -146,10 +164,26 @@ void main() {
       requestId: 'r1',
       context: context,
     );
-    await adapter.reload(ReloadIntent(webViewId: 'w1'), requestId: 'r2', context: context);
-    await adapter.stopLoading(StopLoadingIntent(webViewId: 'w1'), requestId: 'r3', context: context);
-    await adapter.goBack(GoBackIntent(webViewId: 'w1'), requestId: 'r4', context: context);
-    await adapter.goForward(GoForwardIntent(webViewId: 'w1'), requestId: 'r5', context: context);
+    await adapter.reload(
+      ReloadIntent(webViewId: 'w1'),
+      requestId: 'r2',
+      context: context,
+    );
+    await adapter.stopLoading(
+      StopLoadingIntent(webViewId: 'w1'),
+      requestId: 'r3',
+      context: context,
+    );
+    await adapter.goBack(
+      GoBackIntent(webViewId: 'w1'),
+      requestId: 'r4',
+      context: context,
+    );
+    await adapter.goForward(
+      GoForwardIntent(webViewId: 'w1'),
+      requestId: 'r5',
+      context: context,
+    );
 
     expect(
       host.calls.where((c) => !c.startsWith('create')),
@@ -164,7 +198,9 @@ void main() {
   });
 
   test('an operation the platform does not support fails typed', () async {
-    host.capabilities = host.capabilities.copyWith(supportedOperations: const []);
+    host.capabilities = host.capabilities.copyWith(
+      supportedOperations: const [],
+    );
     await adapter.createView(create(), requestId: 'r0', context: context);
 
     final reload = await adapter.reload(
@@ -194,7 +230,10 @@ void main() {
 
   test('a JavaScript exception becomes the typed union leaf', () async {
     host.javaScriptResult = Result.err(
-      AppFailure.unexpected(message: 'boom', code: 'webview.javascriptException'),
+      AppFailure.unexpected(
+        message: 'boom',
+        code: 'webview.javascriptException',
+      ),
     );
     await adapter.createView(create(), requestId: 'r0', context: context);
 
@@ -358,25 +397,58 @@ void main() {
     expect(host.storageReads, hasLength(3));
   });
 
-  test('clearStorage forwards the area and returns an empty snapshot', () async {
-    await adapter.createView(create(), requestId: 'r0', context: context);
+  test(
+    'clearStorage forwards the area and returns an empty snapshot',
+    () async {
+      await adapter.createView(create(), requestId: 'r0', context: context);
 
-    final cleared = await adapter.clearStorage(
-      ClearStorageIntent(webViewId: 'w1', area: 'session'),
+      final cleared = await adapter.clearStorage(
+        ClearStorageIntent(webViewId: 'w1', area: 'session'),
+        requestId: 'r1',
+        context: context,
+      );
+      final badArea = await adapter.clearStorage(
+        ClearStorageIntent(webViewId: 'w1', area: 'weird'),
+        requestId: 'r2',
+        context: context,
+      );
+
+      expect(cleared.valueOrNull?.entries, isEmpty);
+      expect(cleared.valueOrNull?.area, 'session');
+      expect(host.storageClears.single, ('w1', 'session'));
+      expect(badArea.isErr, isTrue);
+    },
+  );
+  test('platform mirrors the host descriptor', () {
+    expect(adapter.platform, 'web');
+
+    host.capabilities = host.capabilities.copyWith(platform: 'android');
+
+    expect(adapter.platform, 'android');
+  });
+
+  test('each navigation operation checks its own capability', () async {
+    await adapter.createView(create(), requestId: 'r0', context: context);
+    host.capabilities = host.capabilities.copyWith(
+      supportedOperations: const ['reload'],
+    );
+
+    final reload = await adapter.reload(
+      ReloadIntent(webViewId: 'w1'),
       requestId: 'r1',
       context: context,
     );
-    final badArea = await adapter.clearStorage(
-      ClearStorageIntent(webViewId: 'w1', area: 'weird'),
+    final back = await adapter.goBack(
+      GoBackIntent(webViewId: 'w1'),
       requestId: 'r2',
       context: context,
     );
 
-    expect(cleared.valueOrNull?.entries, isEmpty);
-    expect(cleared.valueOrNull?.area, 'session');
-    expect(host.storageClears.single, ('w1', 'session'));
-    expect(badArea.isErr, isTrue);
+    expect(reload.isOk, isTrue);
+    expect(back.errorOrNull?.code, 'webview.unsupported');
+    expect(back.errorOrNull?.message, contains('goBack'));
   });
+
   test('platform is web and an invalid uri is refused', () async {
     expect(adapter.platform, 'web');
     await adapter.createView(create(), requestId: 'r0', context: context);
@@ -399,7 +471,6 @@ void main() {
     expect(result.errorOrNull?.code, 'webview.invalidRequest');
   });
 
-
   test('a data operation refuses a disposed view', () async {
     await adapter.createView(create(), requestId: 'r0', context: context);
     await adapter.disposeView(
@@ -417,9 +488,10 @@ void main() {
     expect(result.errorOrNull?.code, 'webview.disposed');
   });
 
-
   test('an operation outside the descriptor is refused', () async {
-    host.capabilities = host.capabilities.copyWith(supportedOperations: const ['createView']);
+    host.capabilities = host.capabilities.copyWith(
+      supportedOperations: const ['createView'],
+    );
     await adapter.createView(create(), requestId: 'r0', context: context);
 
     final result = await adapter.readStorage(
@@ -431,12 +503,21 @@ void main() {
     expect(result.errorOrNull?.code, 'webview.unsupported');
   });
 
-
   test('a dated cookie keeps its expiry', () async {
     await adapter.createView(create(), requestId: 'r0', context: context);
 
     final cookie = await adapter.setCookie(
-      SetCookieIntent(webViewId: 'w1', name: 'n', value: 'v', domain: 'a.test', path: '/', expiresAt: '2030-01-01T00:00:00.000Z', secure: false, httpOnly: false, sameSite: 'lax'),
+      SetCookieIntent(
+        webViewId: 'w1',
+        name: 'n',
+        value: 'v',
+        domain: 'a.test',
+        path: '/',
+        expiresAt: '2030-01-01T00:00:00.000Z',
+        secure: false,
+        httpOnly: false,
+        sameSite: 'lax',
+      ),
       requestId: 'r1',
       context: context,
     );
@@ -444,24 +525,26 @@ void main() {
     expect(cookie.valueOrNull?.expiresAt, DateTime.utc(2030));
   });
 
-
   test('host error paths stay typed', () async {
     await adapter.createView(create(), requestId: 'r0', context: context);
 
-    host.voidResult = Result.err(AppFailure.storage(message: 'disk', code: 'webview.storageUnavailable'));
+    host.voidResult = Result.err(
+      AppFailure.storage(message: 'disk', code: 'webview.storageUnavailable'),
+    );
     final reload = await adapter.reload(
       ReloadIntent(webViewId: 'w1'),
       requestId: 'r1',
       context: context,
     );
 
-    host.javaScriptResult = Result.err(AppFailure.network(message: 'offline', code: 'webview.loadFailed'));
+    host.javaScriptResult = Result.err(
+      AppFailure.network(message: 'offline', code: 'webview.loadFailed'),
+    );
     final eval = await adapter.evaluateJavaScript(
       EvaluateJavaScriptIntent(webViewId: 'w1', script: '1'),
       requestId: 'r2',
       context: context,
     );
-
 
     final bad = await adapter.writeStorage(
       WriteStorageIntent(webViewId: 'w1', area: 'local', entriesJson: '[]'),
@@ -475,7 +558,6 @@ void main() {
       context: context,
     );
 
-
     expect(reload.errorOrNull?.code, 'webview.storageUnavailable');
     expect(eval.errorOrNull?.code, 'webview.loadFailed');
     expect(bad.errorOrNull?.code, 'webview.invalidRequest');
@@ -485,11 +567,19 @@ void main() {
     final registry = HeadlessInstanceRegistry(maxLiveInstances: 1);
     final capped = HostWebViewAdapter(host, headless: registry);
     final intent = CreateHeadlessWebViewIntent(
-      profileId: 'default', initialUrl: null, settingsJson: '{}', maxLiveInstances: null);
+      profileId: 'default',
+      initialUrl: null,
+      settingsJson: '{}',
+      maxLiveInstances: null,
+    );
     host.viewId = 'w1';
     await capped.createHeadlessView(intent, requestId: 'r1', context: context);
     host.viewId = 'w2';
-    final second = await capped.createHeadlessView(intent, requestId: 'r2', context: context);
+    final second = await capped.createHeadlessView(
+      intent,
+      requestId: 'r2',
+      context: context,
+    );
 
     expect(second.valueOrNull?.id, 'w2');
     expect(registry.liveIds, ['w2']);
@@ -497,36 +587,59 @@ void main() {
   });
 
   test('headless create fails typed when nothing is releasable', () async {
-    final registry = HeadlessInstanceRegistry(maxLiveInstances: 1, canRelease: (_) => false);
+    final registry = HeadlessInstanceRegistry(
+      maxLiveInstances: 1,
+      canRelease: (_) => false,
+    );
     final capped = HostWebViewAdapter(host, headless: registry);
     final intent = CreateHeadlessWebViewIntent(
-      profileId: 'default', initialUrl: null, settingsJson: '{}', maxLiveInstances: null);
+      profileId: 'default',
+      initialUrl: null,
+      settingsJson: '{}',
+      maxLiveInstances: null,
+    );
     host.viewId = 'w1';
     await capped.createHeadlessView(intent, requestId: 'r1', context: context);
     host.viewId = 'w2';
-    final second = await capped.createHeadlessView(intent, requestId: 'r2', context: context);
+    final second = await capped.createHeadlessView(
+      intent,
+      requestId: 'r2',
+      context: context,
+    );
 
     expect(second.errorOrNull?.code, 'webview.capacityExceeded');
     expect(host.calls, contains('dispose(w2)'));
   });
 
+  test(
+    'headless create applies a valid cap and rejects an invalid one',
+    () async {
+      final registry = HeadlessInstanceRegistry();
+      final capped = HostWebViewAdapter(host, headless: registry);
+      CreateHeadlessWebViewIntent withCap(int? cap) =>
+          CreateHeadlessWebViewIntent(
+            profileId: 'default',
+            initialUrl: null,
+            settingsJson: '{}',
+            maxLiveInstances: cap,
+          );
 
-  test('headless create applies a valid cap and rejects an invalid one', () async {
-    final registry = HeadlessInstanceRegistry();
-    final capped = HostWebViewAdapter(host, headless: registry);
-    CreateHeadlessWebViewIntent withCap(int? cap) => CreateHeadlessWebViewIntent(
-      profileId: 'default', initialUrl: null, settingsJson: '{}', maxLiveInstances: cap);
+      final invalid = await capped.createHeadlessView(
+        withCap(0),
+        requestId: 'r1',
+        context: context,
+      );
+      final valid = await capped.createHeadlessView(
+        withCap(4),
+        requestId: 'r2',
+        context: context,
+      );
 
-    final invalid = await capped.createHeadlessView(
-      withCap(0), requestId: 'r1', context: context);
-    final valid = await capped.createHeadlessView(
-      withCap(4), requestId: 'r2', context: context);
-
-    expect(invalid.errorOrNull?.code, 'webview.invalidRequest');
-    expect(valid.isOk, isTrue);
-    expect(registry.maxLiveInstances, 4);
-  });
-
+      expect(invalid.errorOrNull?.code, 'webview.invalidRequest');
+      expect(valid.isOk, isTrue);
+      expect(registry.maxLiveInstances, 4);
+    },
+  );
 
   test('deleteCookie forwards the scope and returns the handle', () async {
     await adapter.createView(create(), requestId: 'r0', context: context);
@@ -547,20 +660,33 @@ void main() {
   });
 
   test('capture and browser operations compose over the host', () async {
+    host.capabilities = host.capabilities.copyWith(supportsCapture: true);
     await adapter.createView(create(), requestId: 'r0', context: context);
     final started = await adapter.startCapture(
       StartCaptureIntent(webViewId: 'w1', capacity: null, bodyByteLimit: null),
-      requestId: 'r1', context: context);
+      requestId: 'r1',
+      context: context,
+    );
     final read = await adapter.readCapturedExchanges(
       ReadCapturedExchangesIntent(webViewId: 'w1', limit: null),
-      requestId: 'r2', context: context);
+      requestId: 'r2',
+      context: context,
+    );
     final stopped = await adapter.stopCapture(
-      StopCaptureIntent(webViewId: 'w1'), requestId: 'r3', context: context);
+      StopCaptureIntent(webViewId: 'w1'),
+      requestId: 'r3',
+      context: context,
+    );
     final opened = await adapter.openBrowser(
       OpenBrowserIntent(url: 'https://a.test/', chromeJson: null),
-      requestId: 'r4', context: context);
+      requestId: 'r4',
+      context: context,
+    );
     final closed = await adapter.closeBrowser(
-      CloseBrowserIntent(webViewId: 'w1'), requestId: 'r5', context: context);
+      CloseBrowserIntent(webViewId: 'w1'),
+      requestId: 'r5',
+      context: context,
+    );
     expect(started.isOk, isTrue);
     expect(read.isOk, isTrue);
     expect(stopped.isOk, isTrue);
@@ -568,29 +694,58 @@ void main() {
     expect(closed.isOk, isTrue);
   });
 
+  test('capture is refused until a host can emit captured exchanges', () async {
+    await adapter.createView(create(), requestId: 'r0', context: context);
+
+    final start = await adapter.startCapture(
+      StartCaptureIntent(webViewId: 'w1', capacity: null, bodyByteLimit: null),
+      requestId: 'r1',
+      context: context,
+    );
+    final read = await adapter.readCapturedExchanges(
+      ReadCapturedExchangesIntent(webViewId: 'w1', limit: null),
+      requestId: 'r2',
+      context: context,
+    );
+
+    expect(start.errorOrNull?.code, 'webview.unsupported');
+    expect(read.errorOrNull?.code, 'webview.unsupported');
+    expect(read.errorOrNull?.message, contains('readCapturedExchanges'));
+  });
+
   test('disposed guards', () async {
     await adapter.createView(create(), requestId: 'r0', context: context);
     await adapter.disposeView(
-      DisposeWebViewIntent(webViewId: 'w1'), requestId: 'd', context: context);
+      DisposeWebViewIntent(webViewId: 'w1'),
+      requestId: 'd',
+      context: context,
+    );
     final start = await adapter.startCapture(
       StartCaptureIntent(webViewId: 'w1', capacity: null, bodyByteLimit: null),
-      requestId: 's', context: context);
+      requestId: 's',
+      context: context,
+    );
     final delete = await adapter.deleteCookie(
       DeleteCookieIntent(webViewId: 'w1', name: 'n', domain: null, path: null),
-      requestId: 'c', context: context);
+      requestId: 'c',
+      context: context,
+    );
     expect(start.errorOrNull?.code, 'webview.disposed');
     expect(delete.errorOrNull?.code, 'webview.disposed');
   });
 
   test('deleteCookie outside the descriptor is refused', () async {
-    host.capabilities = host.capabilities.copyWith(supportedOperations: const ['createView']);
+    host.capabilities = host.capabilities.copyWith(
+      supportedOperations: const ['createView'],
+    );
     await adapter.createView(create(), requestId: 'r0', context: context);
     final r = await adapter.deleteCookie(
       DeleteCookieIntent(webViewId: 'w1', name: 'n', domain: null, path: null),
-      requestId: 'c', context: context);
+      requestId: 'c',
+      context: context,
+    );
     expect(r.errorOrNull?.code, 'webview.unsupported');
   });
-
 
   test('stopping capture without a session is an empty success', () async {
     final result = await adapter.stopCapture(

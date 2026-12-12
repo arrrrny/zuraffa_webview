@@ -18,11 +18,7 @@ void main() {
     'package:zuraffa_webview/src/presentation/',
     'package:zuraffa_webview/src/di/',
   ];
-  const forbiddenRelativeSegments = [
-    '/data/',
-    '/presentation/',
-    '/di/',
-  ];
+  const forbiddenRelativeSegments = ['/data/', '/presentation/', '/di/'];
 
   test('domain and application depend only on inner layers', () {
     final violations = <String>[];
@@ -31,7 +27,8 @@ void main() {
       final directory = Directory(layer);
       if (!directory.existsSync()) continue;
 
-      for (final file in directory.listSync(recursive: true).whereType<File>()) {
+      for (final file
+          in directory.listSync(recursive: true).whereType<File>()) {
         if (!file.path.endsWith('.dart')) continue;
         final lines = file.readAsLinesSync();
         for (var i = 0; i < lines.length; i++) {

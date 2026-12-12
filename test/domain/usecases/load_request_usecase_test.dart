@@ -18,31 +18,39 @@ LoadRequestIntent intent() => LoadRequestIntent(
 
 void main() {
   group('LoadRequestUseCase (FR-002)', () {
-    test('forwards the command payload and returns the dispatch state',
-        () async {
-      final port = RecordingWebViewPort(
-        loadResult: Result.ok(sampleNavigationState(isLoading: true)),
-      );
-      final useCase = LoadRequestUseCase(testTaskRunner(), port);
-      final context = ZfaContext.root(traceId: 'l1');
+    test(
+      'forwards the command payload and returns the dispatch state',
+      () async {
+        final port = RecordingWebViewPort(
+          loadResult: Result.ok(sampleNavigationState(isLoading: true)),
+        );
+        final useCase = LoadRequestUseCase(testTaskRunner(), port);
+        final context = ZfaContext.root(traceId: 'l1');
 
-      final result = await useCase.call(intent(), context);
+        final result = await useCase.call(intent(), context);
 
-      expect(result.isOk, isTrue);
-      expect(result.valueOrNull, equals(sampleNavigationState(isLoading: true)));
-      expect(port.loadCalls, 1);
-      expect(port.loadIntent?.webViewId, 'w1');
-      expect(port.loadIntent?.uri, 'https://example.com/');
-      expect(port.requestIds.single, isNotEmpty);
-      expect(port.lastContext?.traceId, context.traceId);
-    });
+        expect(result.isOk, isTrue);
+        expect(
+          result.valueOrNull,
+          equals(sampleNavigationState(isLoading: true)),
+        );
+        expect(port.loadCalls, 1);
+        expect(port.loadIntent?.webViewId, 'w1');
+        expect(port.loadIntent?.uri, 'https://example.com/');
+        expect(port.requestIds.single, isNotEmpty);
+        expect(port.lastContext?.traceId, context.traceId);
+      },
+    );
 
     test('propagates a typed port failure unchanged', () async {
       final failure = AppFailure.network(message: 'offline');
       final port = RecordingWebViewPort(loadResult: Result.err(failure));
       final useCase = LoadRequestUseCase(testTaskRunner(), port);
 
-      final result = await useCase.call(intent(), ZfaContext.root(traceId: 'l2'));
+      final result = await useCase.call(
+        intent(),
+        ZfaContext.root(traceId: 'l2'),
+      );
 
       expect(result.isErr, isTrue);
       expect(result.errorOrNull, same(failure));

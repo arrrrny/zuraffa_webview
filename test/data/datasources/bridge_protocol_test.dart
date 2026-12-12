@@ -47,43 +47,51 @@ void main() {
       expect(p.registerHandler('h', ok).isErr, isTrue);
     });
 
-    test('the origin must match exactly, and a disabled bridge denies all',
-        () async {
-      final p = protocol();
-      p.registerHandler('geo.lookup', (_) async => '{"ok":true}');
+    test(
+      'the origin must match exactly, and a disabled bridge denies all',
+      () async {
+        final p = protocol();
+        p.registerHandler('geo.lookup', (_) async => '{"ok":true}');
 
-      expect((await p.handlePageRequest(request(id: 'q1'))).isOk, isTrue);
-      for (final (id, origin) in [
-        ('q2', 'https://evil.test'),
-        ('q3', 'http://example.com'),
-        ('q4', 'https://example.com:444'),
-      ]) {
-        final result = await p.handlePageRequest(
-          request(id: id, origin: origin),
-        );
-        expect(result.isErr, isTrue, reason: origin);
-        expect(result.errorOrNull?.code, 'webview.bridgeOriginDenied');
-      }
+        expect((await p.handlePageRequest(request(id: 'q1'))).isOk, isTrue);
+        for (final (id, origin) in [
+          ('q2', 'https://evil.test'),
+          ('q3', 'http://example.com'),
+          ('q4', 'https://example.com:444'),
+        ]) {
+          final result = await p.handlePageRequest(
+            request(id: id, origin: origin),
+          );
+          expect(result.isErr, isTrue, reason: origin);
+          expect(result.errorOrNull?.code, 'webview.bridgeOriginDenied');
+        }
 
-      final disabled = protocol(origins: const []);
-      disabled.registerHandler('geo.lookup', (_) async => 'ok');
-      expect((await disabled.handlePageRequest(request())).isErr, isTrue);
-    });
+        final disabled = protocol(origins: const []);
+        disabled.registerHandler('geo.lookup', (_) async => 'ok');
+        expect((await disabled.handlePageRequest(request())).isErr, isTrue);
+      },
+    );
 
     test('the payload cap is inclusive and non-JSON is refused', () async {
       final p = protocol(cap: 8);
       p.registerHandler('h', (_) async => 'ok');
 
       expect(
-        (await p.handlePageRequest(request(id: 'q1', handler: 'h', payload: '12345678'))).isOk,
+        (await p.handlePageRequest(
+          request(id: 'q1', handler: 'h', payload: '12345678'),
+        )).isOk,
         isTrue,
       );
       expect(
-        (await p.handlePageRequest(request(id: 'q2', handler: 'h', payload: '123456789'))).isErr,
+        (await p.handlePageRequest(
+          request(id: 'q2', handler: 'h', payload: '123456789'),
+        )).isErr,
         isTrue,
       );
       expect(
-        (await p.handlePageRequest(request(id: 'q3', handler: 'h', payload: 'not json'))).isErr,
+        (await p.handlePageRequest(
+          request(id: 'q3', handler: 'h', payload: 'not json'),
+        )).isErr,
         isTrue,
       );
     });
@@ -97,21 +105,23 @@ void main() {
       expect(result.errorOrNull?.code, 'webview.bridgeHandlerGone');
     });
 
-    test('unregistering settles an in-flight request with bridgeHandlerGone',
-        () async {
-      final gate = Completer<String>();
-      final p = protocol();
-      p.registerHandler('slow', (_) => gate.future);
+    test(
+      'unregistering settles an in-flight request with bridgeHandlerGone',
+      () async {
+        final gate = Completer<String>();
+        final p = protocol();
+        p.registerHandler('slow', (_) => gate.future);
 
-      final pending = p.handlePageRequest(request(id: 'q9', handler: 'slow'));
-      await Future<void>.delayed(Duration.zero);
-      p.unregisterHandler('slow');
-      final result = await pending;
+        final pending = p.handlePageRequest(request(id: 'q9', handler: 'slow'));
+        await Future<void>.delayed(Duration.zero);
+        p.unregisterHandler('slow');
+        final result = await pending;
 
-      expect(result.errorOrNull?.code, 'webview.bridgeHandlerGone');
-      gate.complete('late');
-      await Future<void>.delayed(Duration.zero);
-    });
+        expect(result.errorOrNull?.code, 'webview.bridgeHandlerGone');
+        gate.complete('late');
+        await Future<void>.delayed(Duration.zero);
+      },
+    );
 
     test('dispose settles in-flight requests with webview.disposed', () async {
       final gate = Completer<String>();
@@ -128,17 +138,22 @@ void main() {
       await Future<void>.delayed(Duration.zero);
     });
 
-    test('an app-to-page reply settles once and duplicates are ignored',
-        () async {
-      final p = protocol();
+    test(
+      'an app-to-page reply settles once and duplicates are ignored',
+      () async {
+        final p = protocol();
 
-      final sent = p.sendToPage(handler: 'session.changed', payloadJson: '{}');
-      p.completePageReply(replyTo: sent.id, payloadJson: '{"a":1}');
-      final first = await sent.reply;
-      p.completePageReply(replyTo: sent.id, payloadJson: '{"a":2}');
+        final sent = p.sendToPage(
+          handler: 'session.changed',
+          payloadJson: '{}',
+        );
+        p.completePageReply(replyTo: sent.id, payloadJson: '{"a":1}');
+        final first = await sent.reply;
+        p.completePageReply(replyTo: sent.id, payloadJson: '{"a":2}');
 
-      expect(first.valueOrNull, '{"a":1}');
-    });
+        expect(first.valueOrNull, '{"a":1}');
+      },
+    );
 
     test('an expired request drops a late reply', () async {
       final p = protocol();
@@ -180,7 +195,9 @@ void main() {
     final protocol = BridgeProtocol(allowedOrigins: const ['https://a.test'])
       ..registerHandler('h', (_) => Future<String>.error(StateError('boom')));
 
-    final result = await protocol.handlePageRequest(request(handler: 'h', origin: 'https://a.test'));
+    final result = await protocol.handlePageRequest(
+      request(handler: 'h', origin: 'https://a.test'),
+    );
 
     expect(result.isErr, isTrue);
     expect(result.errorOrNull, isNotNull);
@@ -196,14 +213,30 @@ void main() {
     );
     final invalid = BridgeProtocol(allowedOrigins: const ['https://a.test']);
 
-    expect((await disposed.sendToPage(handler: 'h', payloadJson: '{}').reply)
-        .errorOrNull?.code, 'webview.disposed');
-    expect((await disabled.sendToPage(handler: 'h', payloadJson: '{}').reply)
-        .errorOrNull?.code, 'webview.bridgeDisabled');
-    expect((await capped.sendToPage(handler: 'h', payloadJson: '{"a":1}').reply)
-        .errorOrNull?.code, 'webview.resultTooLarge');
-    expect((await invalid.sendToPage(handler: 'h', payloadJson: 'nope').reply)
-        .errorOrNull?.code, 'webview.invalidRequest');
+    expect(
+      (await disposed.sendToPage(handler: 'h', payloadJson: '{}').reply)
+          .errorOrNull
+          ?.code,
+      'webview.disposed',
+    );
+    expect(
+      (await disabled.sendToPage(handler: 'h', payloadJson: '{}').reply)
+          .errorOrNull
+          ?.code,
+      'webview.bridgeDisabled',
+    );
+    expect(
+      (await capped.sendToPage(handler: 'h', payloadJson: '{"a":1}').reply)
+          .errorOrNull
+          ?.code,
+      'webview.resultTooLarge',
+    );
+    expect(
+      (await invalid.sendToPage(handler: 'h', payloadJson: 'nope').reply)
+          .errorOrNull
+          ?.code,
+      'webview.invalidRequest',
+    );
   });
 
   test('dispose settles an outstanding app-to-page reply', () async {
@@ -219,17 +252,23 @@ void main() {
     final protocol = BridgeProtocol(allowedOrigins: const ['https://a.test'])
       ..registerHandler('h', (_) async => throw StateError('boom'));
 
-    final result = await protocol.handlePageRequest(request(handler: 'h', origin: 'https://a.test'));
+    final result = await protocol.handlePageRequest(
+      request(handler: 'h', origin: 'https://a.test'),
+    );
 
     expect(result.isErr, isTrue);
   });
 
-
   test('a handler error is normalized', () async {
     final protocol = BridgeProtocol(allowedOrigins: const ['https://a.test'])
-      ..registerHandler('h', (_) => Future<String>.error(StateError('distinct-boom')));
+      ..registerHandler(
+        'h',
+        (_) => Future<String>.error(StateError('distinct-boom')),
+      );
 
-    final result = await protocol.handlePageRequest(request(handler: 'h', origin: 'https://a.test'));
+    final result = await protocol.handlePageRequest(
+      request(handler: 'h', origin: 'https://a.test'),
+    );
 
     expect(result.isErr, isTrue);
   });

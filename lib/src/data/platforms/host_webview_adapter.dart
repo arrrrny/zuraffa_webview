@@ -54,21 +54,24 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   final WebViewContentHost _host;
   final HeadlessInstanceRegistry _headless;
   final Set<String> _live = <String>{};
-  final Map<String, WebViewEventStream> _events = <String, WebViewEventStream>{};
-  final Map<String, CaptureSession> _captureSessions = <String, CaptureSession>{};
+  final Map<String, WebViewEventStream> _events =
+      <String, WebViewEventStream>{};
+  final Map<String, CaptureSession> _captureSessions =
+      <String, CaptureSession>{};
 
   @override
-  String get platform => 'web';
+  String get platform => _host.capabilities.platform;
 
   @override
   PlatformCapabilities get capabilities => _host.capabilities;
 
   @override
-  Stream<WebViewEvent> eventsOf(String webViewId) =>
-      _events.putIfAbsent(
+  Stream<WebViewEvent> eventsOf(String webViewId) => _events
+      .putIfAbsent(
         webViewId,
         () => WebViewEventStream(_host.eventsOf(webViewId)),
-      ).stream;
+      )
+      .stream;
 
   @override
   Future<Result<WebViewHandle, AppFailure>> createView(
@@ -182,8 +185,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     return _guard(
       'loadRequest',
       intent.webViewId,
-      () => _host.navigate(intent.webViewId, uri)
-          .then(_thenRead),
+      () => _host.navigate(intent.webViewId, uri).then(_thenRead),
     );
   }
 
@@ -193,7 +195,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) => _guard(
-    'loadRequest',
+    'reload',
     intent.webViewId,
     () => _host.reload(intent.webViewId).then(_thenRead),
   );
@@ -204,7 +206,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) => _guard(
-    'loadRequest',
+    'stopLoading',
     intent.webViewId,
     () => _host.stop(intent.webViewId).then(_thenRead),
   );
@@ -215,7 +217,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) => _guard(
-    'loadRequest',
+    'goBack',
     intent.webViewId,
     () => _host.goBack(intent.webViewId).then(_thenRead),
   );
@@ -226,7 +228,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) => _guard(
-    'loadRequest',
+    'goForward',
     intent.webViewId,
     () => _host.goForward(intent.webViewId).then(_thenRead),
   );
@@ -237,7 +239,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) => _guard(
-    'loadRequest',
+    'readNavigationState',
     intent.webViewId,
     () => _host.readNavigationState(intent.webViewId),
   );
@@ -249,18 +251,25 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required ZfaContext context,
   }) async {
     return _run('evaluateJavaScript', intent.webViewId, () async {
-    final result = await _host.evaluateJavaScript(intent.webViewId, intent.script);
-    if (result.isErr) {
-      final failure = result.errorOrNull!;
-      if (failure.code == 'webview.javascriptException') {
-        return Result.ok(
-          JavaScriptException.fromTrusted(message: failure.message, stack: null),
-        );
+      final result = await _host.evaluateJavaScript(
+        intent.webViewId,
+        intent.script,
+      );
+      if (result.isErr) {
+        final failure = result.errorOrNull!;
+        if (failure.code == 'webview.javascriptException') {
+          return Result.ok(
+            JavaScriptException.fromTrusted(
+              message: failure.message,
+              stack: null,
+            ),
+          );
+        }
+        return Result.err(failure);
       }
-      return Result.err(failure);
-    }
-    return Result.ok(mapJavaScriptResult(result.valueOrNull));
-  });}
+      return Result.ok(mapJavaScriptResult(result.valueOrNull));
+    });
+  }
 
   @override
   Future<Result<Cookie, AppFailure>> setCookie(
@@ -310,19 +319,20 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
       );
     }
     return _run('readCookies', intent.webViewId, () async {
-    final result = await _host.readCookies(intent.webViewId, url);
-    if (result.isErr) return Result.err(result.errorOrNull!);
-    final raw = result.valueOrNull;
-    final entries = raw is List ? raw : const <Object?>[];
-    return Result.ok(
-      CookieCollection.fromTrusted(
-        cookies: [
-          for (final entry in entries)
-            if (entry is Map) _cookieFromNative(entry),
-        ],
-      ),
-    );
-  });}
+      final result = await _host.readCookies(intent.webViewId, url);
+      if (result.isErr) return Result.err(result.errorOrNull!);
+      final raw = result.valueOrNull;
+      final entries = raw is List ? raw : const <Object?>[];
+      return Result.ok(
+        CookieCollection.fromTrusted(
+          cookies: [
+            for (final entry in entries)
+              if (entry is Map) _cookieFromNative(entry),
+          ],
+        ),
+      );
+    });
+  }
 
   Cookie _cookieFromNative(Map<Object?, Object?> map) => Cookie.fromTrusted(
     name: map['name'] as String? ?? '',
@@ -335,12 +345,13 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     sameSite: _sameSitePolicy(map['sameSite'] as String? ?? ''),
   );
 
-  static SameSitePolicy _sameSitePolicy(String raw) => switch (raw.toLowerCase()) {
-    'none' => const NonePolicy(),
-    'lax' => const LaxPolicy(),
-    'strict' => const StrictPolicy(),
-    _ => const UnspecifiedPolicy(),
-  };
+  static SameSitePolicy _sameSitePolicy(String raw) =>
+      switch (raw.toLowerCase()) {
+        'none' => const NonePolicy(),
+        'lax' => const LaxPolicy(),
+        'strict' => const StrictPolicy(),
+        _ => const UnspecifiedPolicy(),
+      };
 
   @override
   Future<Result<WebViewHandle, AppFailure>> deleteCookie(
@@ -371,34 +382,37 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required ZfaContext context,
   }) async {
     return _run('writeStorage', intent.webViewId, () async {
-    final area = intent.area;
-    if (area != 'local' && area != 'session') {
-      return Result.err(
-        AppFailure.unexpected(
-          message: 'Unknown storage area $area',
-          code: 'webview.invalidRequest',
-        ),
-      );
-    }
-    final Map<String, String> entries;
-    try {
-      final decoded = jsonDecode(intent.entriesJson);
-      if (decoded is! Map) {
+      final area = intent.area;
+      if (area != 'local' && area != 'session') {
+        return Result.err(
+          AppFailure.unexpected(
+            message: 'Unknown storage area $area',
+            code: 'webview.invalidRequest',
+          ),
+        );
+      }
+      final Map<String, String> entries;
+      try {
+        final decoded = jsonDecode(intent.entriesJson);
+        if (decoded is! Map) {
+          return Result.err(_invalidStoragePayload());
+        }
+        entries = <String, String>{
+          for (final entry in decoded.entries)
+            '${entry.key}': entry.value is String
+                ? entry.value as String
+                : '${entry.value}',
+        };
+      } on FormatException {
         return Result.err(_invalidStoragePayload());
       }
-      entries = <String, String>{
-        for (final entry in decoded.entries)
-          '${entry.key}': entry.value is String ? entry.value as String : '${entry.value}',
-      };
-    } on FormatException {
-      return Result.err(_invalidStoragePayload());
-    }
-    final result = await _host.writeStorage(intent.webViewId, area, entries);
-    if (result.isErr) return Result.err(result.errorOrNull!);
-    return Result.ok(
-      StorageSnapshot.fromTrusted(area: area, entries: entries),
-    );
-  });}
+      final result = await _host.writeStorage(intent.webViewId, area, entries);
+      if (result.isErr) return Result.err(result.errorOrNull!);
+      return Result.ok(
+        StorageSnapshot.fromTrusted(area: area, entries: entries),
+      );
+    });
+  }
 
   @override
   Future<Result<StorageSnapshot, AppFailure>> readStorage(
@@ -407,31 +421,34 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required ZfaContext context,
   }) async {
     return _run('readStorage', intent.webViewId, () async {
-    final area = intent.area;
-    if (area != 'local' && area != 'session') {
-      return Result.err(
-        AppFailure.unexpected(
-          message: 'Unknown storage area $area',
-          code: 'webview.invalidRequest',
-        ),
-      );
-    }
-    final result = await _host.readStorage(intent.webViewId, area);
-    if (result.isErr) return Result.err(result.errorOrNull!);
-    final raw = result.valueOrNull;
-    try {
-      final decoded = raw is String ? jsonDecode(raw) : raw;
-      final entries = <String, String>{};
-      if (decoded is Map) {
-        for (final entry in decoded.entries) {
-          entries['${entry.key}'] = '${entry.value}';
-        }
+      final area = intent.area;
+      if (area != 'local' && area != 'session') {
+        return Result.err(
+          AppFailure.unexpected(
+            message: 'Unknown storage area $area',
+            code: 'webview.invalidRequest',
+          ),
+        );
       }
-      return Result.ok(StorageSnapshot.fromTrusted(area: area, entries: entries));
-    } on FormatException {
-      return Result.err(_invalidStoragePayload());
-    }
-  });}
+      final result = await _host.readStorage(intent.webViewId, area);
+      if (result.isErr) return Result.err(result.errorOrNull!);
+      final raw = result.valueOrNull;
+      try {
+        final decoded = raw is String ? jsonDecode(raw) : raw;
+        final entries = <String, String>{};
+        if (decoded is Map) {
+          for (final entry in decoded.entries) {
+            entries['${entry.key}'] = '${entry.value}';
+          }
+        }
+        return Result.ok(
+          StorageSnapshot.fromTrusted(area: area, entries: entries),
+        );
+      } on FormatException {
+        return Result.err(_invalidStoragePayload());
+      }
+    });
+  }
 
   @override
   Future<Result<StorageSnapshot, AppFailure>> clearStorage(
@@ -440,24 +457,25 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required ZfaContext context,
   }) async {
     return _run('clearStorage', intent.webViewId, () async {
-    final area = intent.area;
-    if (area != 'local' && area != 'session') {
-      return Result.err(
-        AppFailure.unexpected(
-          message: 'Unknown storage area $area',
-          code: 'webview.invalidRequest',
+      final area = intent.area;
+      if (area != 'local' && area != 'session') {
+        return Result.err(
+          AppFailure.unexpected(
+            message: 'Unknown storage area $area',
+            code: 'webview.invalidRequest',
+          ),
+        );
+      }
+      final result = await _host.clearStorage(intent.webViewId, area);
+      if (result.isErr) return Result.err(result.errorOrNull!);
+      return Result.ok(
+        StorageSnapshot.fromTrusted(
+          area: area,
+          entries: const <String, String>{},
         ),
       );
-    }
-    final result = await _host.clearStorage(intent.webViewId, area);
-    if (result.isErr) return Result.err(result.errorOrNull!);
-    return Result.ok(
-      StorageSnapshot.fromTrusted(
-        area: area,
-        entries: const <String, String>{},
-      ),
-    );
-  });}
+    });
+  }
 
   AppFailure _invalidStoragePayload() => AppFailure.unexpected(
     message: 'entriesJson is not a JSON object',
@@ -472,6 +490,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   }) {
     if (!_live.contains(intent.webViewId)) {
       return Future.value(Result.err(_disposedFailure()));
+    }
+    if (!capabilities.supportsCapture) {
+      return Future.value(Result.err(_unsupportedFailure('startCapture')));
     }
     final session = _captureSessions.putIfAbsent(
       intent.webViewId,
@@ -506,6 +527,11 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) {
+    if (!capabilities.supportsCapture) {
+      return Future.value(
+        Result.err(_unsupportedFailure('readCapturedExchanges')),
+      );
+    }
     final session = _captureSessions[intent.webViewId];
     return Future.value(
       Result.ok(

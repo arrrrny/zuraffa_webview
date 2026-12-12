@@ -157,7 +157,6 @@ abstract interface class WebViewPlatformPort {
     required ZfaContext context,
   });
 
-
   /// Creates a headless view under the process-wide live-instance cap.
   Future<Result<WebViewHandle, AppFailure>> createHeadlessView(
     CreateHeadlessWebViewIntent intent, {

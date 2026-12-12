@@ -34,8 +34,9 @@ void main() {
 
   tearDown(() => controller.dispose());
 
-  testWidgets('shows the live url, title and progress from events',
-      (tester) async {
+  testWidgets('shows the live url, title and progress from events', (
+    tester,
+  ) async {
     await tester.pumpWidget(wrap(InAppBrowser(controller: controller)));
     port.emit(
       NavigationStateChanged.fromTrusted(
@@ -55,8 +56,9 @@ void main() {
     expect(find.textContaining('50'), findsOneWidget);
   });
 
-  testWidgets('back, forward and reload dispatch to the controller',
-      (tester) async {
+  testWidgets('back, forward and reload dispatch to the controller', (
+    tester,
+  ) async {
     await tester.pumpWidget(wrap(InAppBrowser(controller: controller)));
     port.emit(
       NavigationStateChanged.fromTrusted(
@@ -106,16 +108,27 @@ void main() {
     expect(port.disposeCalls, 1);
   });
 
-  testWidgets('chrome options hide the toolbar and prefer a custom title',
-      (tester) async {
+  testWidgets('chrome options hide the toolbar and prefer a custom title', (
+    tester,
+  ) async {
     await tester.pumpWidget(
-      wrap(InAppBrowser(controller: controller, chrome: chrome(showToolbar: false))),
+      wrap(
+        InAppBrowser(
+          controller: controller,
+          chrome: chrome(showToolbar: false),
+        ),
+      ),
     );
     await tester.pump();
     expect(find.byKey(const ValueKey('browser-back')), findsNothing);
 
     await tester.pumpWidget(
-      wrap(InAppBrowser(controller: controller, chrome: chrome(title: 'Docs'))),
+      wrap(
+        InAppBrowser(
+          controller: controller,
+          chrome: chrome(title: 'Docs'),
+        ),
+      ),
     );
     await tester.pump();
     expect(find.text('Docs'), findsOneWidget);

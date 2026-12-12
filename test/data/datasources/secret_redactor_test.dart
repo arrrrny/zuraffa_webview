@@ -40,7 +40,28 @@ void main() {
 
       expect(redacted.queryParameters['q'], '1');
       for (final key in ['token', 'api_key', 'password']) {
-        expect(redacted.queryParameters[key], SecretRedactor.marker, reason: key);
+        expect(
+          redacted.queryParameters[key],
+          SecretRedactor.marker,
+          reason: key,
+        );
+      }
+    });
+
+    test('mixed-case query parameter names are redacted too', () {
+      final redacted = redactor.redactUrl(
+        Uri.parse(
+          'https://a.test/x?apiKey=abc&X-API-Key=def&Access_Token=ghi&q=1',
+        ),
+      );
+
+      expect(redacted.queryParameters['q'], '1');
+      for (final key in ['apiKey', 'X-API-Key', 'Access_Token']) {
+        expect(
+          redacted.queryParameters[key],
+          SecretRedactor.marker,
+          reason: key,
+        );
       }
     });
 
@@ -48,6 +69,51 @@ void main() {
       final url = Uri.parse('https://a.test/x?q=1');
 
       expect(redactor.redactUrl(url), url);
+    });
+
+    test('redactText removes sensitive assignments from a form body', () {
+      final redacted = redactor.redactText(
+        'user=ada&password=hunter2&token=abc123&note=hi',
+      );
+
+      expect(redacted, contains('user=ada'));
+      expect(redacted, contains('note=hi'));
+      expect(redacted, isNot(contains('hunter2')));
+      expect(redacted, isNot(contains('abc123')));
+    });
+
+    test('redactText removes sensitive assignments from a JSON body', () {
+      final redacted = redactor.redactText(
+        '{"password":"hunter2","q":1,"x-api-key":"k-9"}',
+      );
+
+      expect(redacted, isNot(contains('hunter2')));
+      expect(redacted, isNot(contains('k-9')));
+      expect(redacted, contains('"q":1'));
+    });
+
+    test('redactText removes embedded tokens and auth credentials', () {
+      final redacted = redactor.redactText(
+        'a eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2ln b '
+        'ghp_0123456789abcdefghijklmnopqrstuvwxyz c sk-0123456789abcdef d '
+        'Authorization: Bearer topsecret',
+      );
+
+      for (final secret in [
+        'eyJhbGciOiJIUzI1NiJ9',
+        'ghp_0123456789',
+        'sk-0123456789',
+        'topsecret',
+      ]) {
+        expect(redacted, isNot(contains(secret)), reason: secret);
+      }
+      expect(redacted, contains('a '));
+    });
+
+    test('redactText leaves clean text unchanged', () {
+      const clean = 'GET /index.html 200 OK';
+
+      expect(redactor.redactText(clean), clean);
     });
 
     test('the marker never contains the original value', () {

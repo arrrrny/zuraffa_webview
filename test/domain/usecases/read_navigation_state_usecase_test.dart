@@ -7,26 +7,28 @@ import '../../helpers/recording_webview_port.dart';
 
 void main() {
   group('ReadNavigationStateUseCase (FR-005)', () {
-    test('forwards the intent with a correlation id and returns the port state',
-        () async {
-      final port = RecordingWebViewPort(
-        readResult: Result.ok(sampleNavigationState()),
-      );
-      final useCase = ReadNavigationStateUseCase(testTaskRunner(), port);
-      final context = ZfaContext.root(traceId: 't1');
+    test(
+      'forwards the intent with a correlation id and returns the port state',
+      () async {
+        final port = RecordingWebViewPort(
+          readResult: Result.ok(sampleNavigationState()),
+        );
+        final useCase = ReadNavigationStateUseCase(testTaskRunner(), port);
+        final context = ZfaContext.root(traceId: 't1');
 
-      final result = await useCase.call(
-        ReadNavigationStateIntent(webViewId: 'w1'),
-        context,
-      );
+        final result = await useCase.call(
+          ReadNavigationStateIntent(webViewId: 'w1'),
+          context,
+        );
 
-      expect(result.isOk, isTrue);
-      expect(result.valueOrNull, equals(sampleNavigationState()));
-      expect(port.readCalls, 1);
-      expect(port.readIntent?.webViewId, 'w1');
-      expect(port.requestIds.single, isNotEmpty);
-      expect(port.lastContext, same(context));
-    });
+        expect(result.isOk, isTrue);
+        expect(result.valueOrNull, equals(sampleNavigationState()));
+        expect(port.readCalls, 1);
+        expect(port.readIntent?.webViewId, 'w1');
+        expect(port.requestIds.single, isNotEmpty);
+        expect(port.lastContext, same(context));
+      },
+    );
 
     test('propagates a typed port failure unchanged', () async {
       final failure = AppFailure.timeout(message: 'boom');

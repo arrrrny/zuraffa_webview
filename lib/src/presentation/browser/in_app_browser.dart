@@ -90,11 +90,31 @@ final class _Toolbar extends StatelessWidget {
         children: [
           Row(
             children: [
-              _Action(id: 'browser-back', label: '<', onTap: state.canGoBack ? onBack : null, style: text),
-              _Action(id: 'browser-forward', label: '>', onTap: state.canGoForward ? onForward : null, style: text),
-              _Action(id: 'browser-reload', label: 'R', onTap: onReload, style: text),
+              _Action(
+                id: 'browser-back',
+                label: '<',
+                onTap: state.canGoBack ? onBack : null,
+                style: text,
+              ),
+              _Action(
+                id: 'browser-forward',
+                label: '>',
+                onTap: state.canGoForward ? onForward : null,
+                style: text,
+              ),
+              _Action(
+                id: 'browser-reload',
+                label: 'R',
+                onTap: onReload,
+                style: text,
+              ),
               const Spacer(),
-              _Action(id: 'browser-close', label: 'X', onTap: onClose, style: text),
+              _Action(
+                id: 'browser-close',
+                label: 'X',
+                onTap: onClose,
+                style: text,
+              ),
             ],
           ),
           Text(title ?? state.title ?? '', style: text),

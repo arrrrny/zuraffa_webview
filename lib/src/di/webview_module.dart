@@ -59,7 +59,8 @@ final class WebViewModule {
     );
     bootstrap.registerUseCase<ReadNavigationStateIntent, NavigationState>(
       intentName: 'ReadNavigationStateIntent',
-      decodeIntent: (wire) => ReadNavigationStateIntent.fromWire(wire).getOrThrow(),
+      decodeIntent: (wire) =>
+          ReadNavigationStateIntent.fromWire(wire).getOrThrow(),
       useCase: ReadNavigationStateUseCase(runner, port).toUseCase(),
     );
     bootstrap.registerUseCase<GoBackIntent, NavigationState>(

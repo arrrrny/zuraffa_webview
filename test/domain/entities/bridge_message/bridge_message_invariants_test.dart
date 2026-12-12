@@ -2,15 +2,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_webview/src/domain/entities/bridge_direction/bridge_direction.dart';
 import 'package:zuraffa_webview/src/domain/entities/bridge_message/bridge_message.dart';
 
-BridgeMessage message({String id = 'm1', String? replyTo}) => BridgeMessage.fromTrusted(
-  id: id,
-  handler: 'geo.lookup',
-  origin: 'https://example.com',
-  payloadJson: '{"city":"Izmir"}',
-  direction: const PageToApp(),
-  replyTo: replyTo,
-  errorCode: null,
-);
+BridgeMessage message({String id = 'm1', String? replyTo}) =>
+    BridgeMessage.fromTrusted(
+      id: id,
+      handler: 'geo.lookup',
+      origin: 'https://example.com',
+      payloadJson: '{"city":"Izmir"}',
+      direction: const PageToApp(),
+      replyTo: replyTo,
+      errorCode: null,
+    );
 
 void main() {
   group('BridgeMessage (FR-035, FR-036)', () {
@@ -25,7 +26,8 @@ void main() {
     });
 
     test('a reply correlates by replyTo and can carry an error code', () {
-      final reply = message(replyTo: 'm1').copyWith(errorCode: 'webview.timeout');
+      final reply = message(replyTo: 'm1')
+          .copyWith(errorCode: 'webview.timeout');
 
       expect(reply.replyTo, 'm1');
       expect(reply.errorCode, 'webview.timeout');

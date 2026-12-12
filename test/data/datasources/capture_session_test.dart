@@ -11,15 +11,17 @@ void main() {
 
     setUp(() => session = CaptureSession(webViewId: 'w1', capacity: 2));
 
-    CapturedExchange? record(String id, {Map<String, String> headers = const {}}) =>
-        session.record(
-          id: id,
-          requestUri: Uri.parse('https://a.test/$id'),
-          method: 'GET',
-          requestHeaders: headers,
-          startedAt: startedAt,
-          durationMs: 1,
-        );
+    CapturedExchange? record(
+      String id, {
+      Map<String, String> headers = const {},
+    }) => session.record(
+      id: id,
+      requestUri: Uri.parse('https://a.test/$id'),
+      method: 'GET',
+      requestHeaders: headers,
+      startedAt: startedAt,
+      durationMs: 1,
+    );
 
     test('inactive by default: records are ignored and reads are empty', () {
       expect(session.isActive, isFalse);

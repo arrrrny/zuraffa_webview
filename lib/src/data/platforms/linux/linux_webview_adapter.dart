@@ -8,34 +8,25 @@ import '../host_webview_adapter.dart';
 /// The method channel the iOS host answers.
 const String linuxWebViewChannelName = 'dev.zuraffa.webview/linux';
 
-/// What the iOS `WKWebView` adapter supports.
+/// What the Linux native host serves.
+///
+/// `linux/zuraffa_webview_plugin.cc` is still the `flutter create` template: it
+/// answers only the Pigeon `getPlatformVersion` demo, not this WebView channel.
+/// The descriptor therefore declares no operation until the host implements the
+/// invoke envelope.
 PlatformCapabilities linuxWebViewCapabilities() =>
     PlatformCapabilities.fromTrusted(
       platform: 'linux',
-      supportedOperations: const [
-        'createView',
-        'loadRequest',
-        'reload',
-        'stopLoading',
-        'goBack',
-        'goForward',
-        'readNavigationState',
-        'disposeView',
-        'evaluateJavaScript',
-        'setCookie',
-        'readCookies',
-        'writeStorage',
-        'readStorage',
-        'clearStorage',
-      ],
-      supportsEmbedded: true,
-      supportsHeadless: true,
-      supportsBrowser: true,
-      supportsBridge: true,
-      supportsCapture: true,
-      supportsInterception: true,
-      supportsFileAccess: true,
-      notes: null,
+      supportedOperations: const [],
+      supportsEmbedded: false,
+      supportsHeadless: false,
+      supportsBrowser: false,
+      supportsBridge: false,
+      supportsCapture: false,
+      supportsInterception: false,
+      supportsFileAccess: false,
+      notes:
+          'The Linux native host does not implement the WebView channel yet.',
     );
 
 /// Builds the iOS adapter over its method channel.

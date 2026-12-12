@@ -20,8 +20,14 @@ void main() {
       final collection = CookieCollection.fromTrusted(cookies: [cookie()]);
 
       expect(collection.cookies.single.name, 'session');
-      expect(collection, equals(CookieCollection.fromTrusted(cookies: [cookie()])));
-      expect(collection, isNot(equals(CookieCollection.fromTrusted(cookies: const []))));
+      expect(
+        collection,
+        equals(CookieCollection.fromTrusted(cookies: [cookie()])),
+      );
+      expect(
+        collection,
+        isNot(equals(CookieCollection.fromTrusted(cookies: const []))),
+      );
     });
 
     test('an empty collection is valid', () {
@@ -30,7 +36,10 @@ void main() {
 
     test('wire round-trip preserves the nested cookies', () {
       final collection = CookieCollection.fromTrusted(
-        cookies: [cookie(), cookie(name: 'other')],
+        cookies: [
+          cookie(),
+          cookie(name: 'other'),
+        ],
       );
 
       final decoded = CookieCollection.fromWire(collection.toWire());

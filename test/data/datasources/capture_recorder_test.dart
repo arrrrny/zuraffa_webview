@@ -32,9 +32,15 @@ void main() {
       expect(exchange.requestHeaders['Authorization'], SecretRedactor.marker);
       expect(exchange.requestHeaders['accept'], 'text/html');
       expect(exchange.responseHeaders['set-cookie'], SecretRedactor.marker);
-      expect(exchange.requestUri.queryParameters['token'], SecretRedactor.marker);
+      expect(
+        exchange.requestUri.queryParameters['token'],
+        SecretRedactor.marker,
+      );
       expect(exchange.requestUri.queryParameters['q'], '1');
-      expect(exchange.redactedFields, containsAll(['authorization', 'set-cookie', 'token']));
+      expect(
+        exchange.redactedFields,
+        containsAll(['authorization', 'set-cookie', 'token']),
+      );
     });
 
     test('a clean exchange is stored unchanged with no redaction markers', () {
@@ -55,6 +61,29 @@ void main() {
 
       expect(exchange.requestHeaders['accept'], 'text/html');
       expect(exchange.redactedFields, isEmpty);
+    });
+
+    test('a body carrying a secret is redacted before storage', () {
+      final r = recorder();
+
+      final exchange = r.record(
+        id: 'e1',
+        webViewId: 'w1',
+        requestUri: Uri.parse('https://a.test/login'),
+        method: 'POST',
+        requestHeaders: const {
+          'content-type': 'application/x-www-form-urlencoded',
+        },
+        contentType: 'application/x-www-form-urlencoded',
+        sizeBytes: 20,
+        startedAt: startedAt,
+        durationMs: 1,
+        body: 'user=ada&password=hunter2',
+      );
+
+      expect(exchange.body, isNot(contains('hunter2')));
+      expect(exchange.body, contains('user=ada'));
+      expect(exchange.redactedFields, contains('body'));
     });
 
     test('the recorder stores into the bounded buffer', () {

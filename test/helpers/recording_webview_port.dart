@@ -70,10 +70,10 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
        stopResult = stopResult ?? Result.ok(sampleNavigationState()),
        goBackResult = goBackResult ?? Result.ok(sampleNavigationState()),
        goForwardResult = goForwardResult ?? Result.ok(sampleNavigationState()),
-       disposeResult = disposeResult ??
-           Result.ok(WebViewHandle.fromTrusted(id: 'w1')),
-       createResult = createResult ??
-           Result.ok(WebViewHandle.fromTrusted(id: 'w1'));
+       disposeResult =
+           disposeResult ?? Result.ok(WebViewHandle.fromTrusted(id: 'w1')),
+       createResult =
+           createResult ?? Result.ok(WebViewHandle.fromTrusted(id: 'w1'));
 
   Result<NavigationState, AppFailure> readResult;
   Result<NavigationState, AppFailure> loadResult;
@@ -98,8 +98,9 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
   OpenBrowserIntent? openBrowserIntent;
   CloseBrowserIntent? closeBrowserIntent;
   CreateHeadlessWebViewIntent? createHeadlessIntent;
-  Result<WebViewHandle, AppFailure> createHeadlessResult =
-      Result.ok(WebViewHandle.fromTrusted(id: 'w2'));
+  Result<WebViewHandle, AppFailure> createHeadlessResult = Result.ok(
+    WebViewHandle.fromTrusted(id: 'w2'),
+  );
   Completer<void>? createGate;
   int evaluateCalls = 0;
   int setCookieCalls = 0;
@@ -110,11 +111,13 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
   ReadCapturedExchangesIntent? readCapturedExchangesIntent;
   StopCaptureIntent? stopCaptureIntent;
   StartCaptureIntent? startCaptureIntent;
-  Result<CaptureLog, AppFailure> startCaptureResult =
-      Result.ok(CaptureLog.fromTrusted(exchanges: const []));
+  Result<CaptureLog, AppFailure> startCaptureResult = Result.ok(
+    CaptureLog.fromTrusted(exchanges: const []),
+  );
   DeleteCookieIntent? deleteCookieIntent;
-  Result<WebViewHandle, AppFailure> deleteCookieResult =
-      Result.ok(WebViewHandle.fromTrusted(id: 'w1'));
+  Result<WebViewHandle, AppFailure> deleteCookieResult = Result.ok(
+    WebViewHandle.fromTrusted(id: 'w1'),
+  );
   int readCookiesCalls = 0;
   int writeStorageCalls = 0;
   int readStorageCalls = 0;
@@ -157,8 +160,9 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
       sameSite: const UnspecifiedPolicy(),
     ),
   );
-  Result<JavaScriptResult, AppFailure> evaluateResult =
-      Result.ok(const JavaScriptNull());
+  Result<JavaScriptResult, AppFailure> evaluateResult = Result.ok(
+    const JavaScriptNull(),
+  );
   final List<String> requestIds = <String>[];
   ZfaContext? lastContext;
 
@@ -476,5 +480,8 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
 }
 
 CreateHeadlessWebViewIntent headlessIntent() => CreateHeadlessWebViewIntent(
-  profileId: 'default', initialUrl: 'https://a.test/',
-  settingsJson: '{}', maxLiveInstances: null);
+  profileId: 'default',
+  initialUrl: 'https://a.test/',
+  settingsJson: '{}',
+  maxLiveInstances: null,
+);

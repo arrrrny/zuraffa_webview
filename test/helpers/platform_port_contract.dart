@@ -154,7 +154,9 @@ void runPlatformPortContract(
       final handle = await open();
       final received = <WebViewEvent>[];
       var done = false;
-      harness.port.eventsOf(handle.id).listen(received.add, onDone: () => done = true);
+      harness.port
+          .eventsOf(handle.id)
+          .listen(received.add, onDone: () => done = true);
 
       final first = Created.fromTrusted(webViewId: handle.id);
       final second = ProgressChanged.fromTrusted(

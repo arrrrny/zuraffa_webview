@@ -9,10 +9,10 @@ void main() {
   test('forwards the stop request', () async {
     final port = RecordingWebViewPort();
 
-    final result = await StopCaptureUseCase(testTaskRunner(), port).call(
-      StopCaptureIntent(webViewId: 'w1'),
-      ZfaContext.root(traceId: 's1'),
-    );
+    final result = await StopCaptureUseCase(
+      testTaskRunner(),
+      port,
+    ).call(StopCaptureIntent(webViewId: 'w1'), ZfaContext.root(traceId: 's1'));
 
     expect(result.isOk, isTrue);
     expect(port.stopCaptureCalls, 1);

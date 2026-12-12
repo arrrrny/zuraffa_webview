@@ -12,9 +12,10 @@ BridgeMessageReceived pageCall({
   String handler = 'geo.lookup',
   String origin = 'https://a.test',
   String payload = '{"city":"Izmir"}',
+  String messageId = 'm1',
 }) => BridgeMessageReceived.fromTrusted(
   webViewId: 'w1',
-  messageId: 'm1',
+  messageId: messageId,
   handler: handler,
   payloadJson: payload,
   origin: origin,
@@ -40,7 +41,8 @@ void main() {
     await host.close();
   });
 
-  Future<void> flush() => Future<void>.delayed(const Duration(milliseconds: 20));
+  Future<void> flush() =>
+      Future<void>.delayed(const Duration(milliseconds: 20));
 
   test('a page call runs the handler and posts its reply', () async {
     protocol.registerHandler('geo.lookup', (message) async => '{"found":true}');
@@ -55,11 +57,27 @@ void main() {
     expect(envelope['payloadJson'], '{"found":true}');
   });
 
+  test('a page-controlled message id is escaped in the reply', () async {
+    protocol.registerHandler('geo.lookup', (message) async => '{"found":true}');
+    const id = 'm"};alert(1);//\\';
+
+    host.emit(pageCall(messageId: id));
+    await flush();
+
+    final envelope =
+        jsonDecode(host.bridgeMessages.single.$3) as Map<String, Object?>;
+    expect(envelope['replyTo'], id);
+    expect(envelope['payloadJson'], '{"found":true}');
+  });
+
   test('an unknown handler gets an error reply and runs nothing', () async {
     host.emit(pageCall(handler: 'ghost'));
     await flush();
 
-    expect(host.bridgeMessages.single.$3, contains('webview.bridgeHandlerGone'));
+    expect(
+      host.bridgeMessages.single.$3,
+      contains('webview.bridgeHandlerGone'),
+    );
   });
 
   test('a denied origin gets an error reply', () async {
@@ -73,7 +91,10 @@ void main() {
     await flush();
 
     expect(ran, isFalse);
-    expect(host.bridgeMessages.single.$3, contains('webview.bridgeOriginDenied'));
+    expect(
+      host.bridgeMessages.single.$3,
+      contains('webview.bridgeOriginDenied'),
+    );
   });
 
   test('non-bridge events are ignored', () async {

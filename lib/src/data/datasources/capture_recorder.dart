@@ -36,6 +36,7 @@ final class CaptureRecorder {
     final redactedUri = _redactor.redactUrl(requestUri);
     final redactedRequest = _redactor.redactHeaders(requestHeaders);
     final redactedResponse = _redactor.redactHeaders(responseHeaders);
+    final redactedBody = body == null ? null : _redactor.redactText(body);
 
     final redactedFields = <String>{
       for (final entry in requestHeaders.entries)
@@ -45,6 +46,7 @@ final class CaptureRecorder {
       for (final entry in requestUri.queryParameters.entries)
         if (redactedUri.queryParameters[entry.key] != entry.value)
           entry.key.toLowerCase(),
+      if (redactedBody != body) 'body',
     }.toList();
 
     final exchange = CapturedExchange.fromTrusted(
@@ -59,7 +61,7 @@ final class CaptureRecorder {
       sizeBytes: sizeBytes,
       startedAt: startedAt,
       durationMs: durationMs,
-      body: body,
+      body: redactedBody,
       redactedFields: redactedFields,
     );
     _buffer.add(exchange);

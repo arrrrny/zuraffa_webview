@@ -30,10 +30,7 @@ void main() {
     test('equality is structural over position and action', () {
       expect(rule(), equals(rule()));
       expect(rule(), isNot(equals(rule(position: 1))));
-      expect(
-        rule(),
-        isNot(equals(rule().copyWith(action: const Allow()))),
-      );
+      expect(rule(), isNot(equals(rule().copyWith(action: const Allow()))));
     });
 
     test('wire round-trip preserves the nested action', () {

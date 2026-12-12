@@ -318,8 +318,7 @@ final class DomWebViewContentHost implements WebViewContentHost {
       if (document == null) return Result.err(_crossOrigin());
       final scope =
           '${domain == null ? '' : '; Domain=$domain'}${path == null ? '' : '; Path=$path'}';
-      document.cookie =
-          '$name=; Expires=Thu, 01 Jan 1970 00:00:00 GMT$scope';
+      document.cookie = '$name=; Expires=Thu, 01 Jan 1970 00:00:00 GMT$scope';
       return Result.ok(null);
     } on Object {
       return Result.err(_crossOrigin());
@@ -377,8 +376,7 @@ final class DomWebViewContentHost implements WebViewContentHost {
   }
 
   AppFailure _crossOrigin() => AppFailure.policyDenied(
-    message:
-        'The page is cross-origin: the browser sandbox denies this access',
+    message: 'The page is cross-origin: the browser sandbox denies this access',
     code: 'webview.crossOrigin',
   );
 
@@ -389,11 +387,7 @@ final class DomWebViewContentHost implements WebViewContentHost {
 }
 
 final class _DomView {
-  _DomView({
-    required this.iframe,
-    required this.events,
-    required this.onLoad,
-  });
+  _DomView({required this.iframe, required this.events, required this.onLoad});
 
   final web.HTMLIFrameElement iframe;
   final StreamController<WebViewEvent> events;

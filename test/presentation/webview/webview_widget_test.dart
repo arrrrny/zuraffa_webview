@@ -23,33 +23,36 @@ Future<void> pumpFrames(WidgetTester tester, {int frames = 10}) async {
 
 void main() {
   group('WebView widget (FR-001, FR-007)', () {
-    testWidgets('mount creates one view and renders the surface for its handle',
-        (tester) async {
-      final port = RecordingWebViewPort();
-      WebViewHandle? rendered;
+    testWidgets(
+      'mount creates one view and renders the surface for its handle',
+      (tester) async {
+        final port = RecordingWebViewPort();
+        WebViewHandle? rendered;
 
-      await tester.pumpWidget(
-        wrap(
-          WebView(
-            port: port,
-            runner: testTaskRunner(),
-            initialUrl: 'https://a.test/',
-            surfaceBuilder: (context, handle) {
-              rendered = handle;
-              return const SizedBox();
-            },
+        await tester.pumpWidget(
+          wrap(
+            WebView(
+              port: port,
+              runner: testTaskRunner(),
+              initialUrl: 'https://a.test/',
+              surfaceBuilder: (context, handle) {
+                rendered = handle;
+                return const SizedBox();
+              },
+            ),
           ),
-        ),
-      );
-      await pumpFrames(tester);
+        );
+        await pumpFrames(tester);
 
-      expect(port.createCalls, 1);
-      expect(port.createIntent?.initialUrl, 'https://a.test/');
-      expect(rendered?.id, 'w1');
-    });
+        expect(port.createCalls, 1);
+        expect(port.createIntent?.initialUrl, 'https://a.test/');
+        expect(rendered?.id, 'w1');
+      },
+    );
 
-    testWidgets('unmount disposes the self-created view exactly once',
-        (tester) async {
+    testWidgets('unmount disposes the self-created view exactly once', (
+      tester,
+    ) async {
       final port = RecordingWebViewPort();
 
       await tester.pumpWidget(
@@ -120,8 +123,9 @@ void main() {
     });
   });
 
-  testWidgets('without a surface builder it falls back by platform',
-      (tester) async {
+  testWidgets('without a surface builder it falls back by platform', (
+    tester,
+  ) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.fuchsia;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
 
@@ -131,10 +135,10 @@ void main() {
     await pumpFrames(tester);
 
     expect(find.textContaining('not available on fuchsia'), findsOneWidget);
-
   });
-  testWidgets('unmounting before create completes disposes the late view',
-      (tester) async {
+  testWidgets('unmounting before create completes disposes the late view', (
+    tester,
+  ) async {
     final port = RecordingWebViewPort()..createGate = Completer<void>();
 
     await tester.pumpWidget(

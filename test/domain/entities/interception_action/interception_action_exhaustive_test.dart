@@ -11,7 +11,10 @@ void main() {
   group('InterceptionAction (FR-042)', () {
     test('is a closed union of allow, block and redirect', () {
       expect(describe, isA<String Function(InterceptionAction)>());
-      expect(describe(Redirect.fromTrusted(uri: 'https://b.test/')), 'redirect:https://b.test/');
+      expect(
+        describe(Redirect.fromTrusted(uri: 'https://b.test/')),
+        'redirect:https://b.test/',
+      );
     });
   });
 }

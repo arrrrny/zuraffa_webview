@@ -23,7 +23,10 @@ void main() {
       final port = RecordingWebViewPort();
       final useCase = SetCookieUseCase(testTaskRunner(), port);
 
-      final result = await useCase.call(intent(), ZfaContext.root(traceId: 'k1'));
+      final result = await useCase.call(
+        intent(),
+        ZfaContext.root(traceId: 'k1'),
+      );
 
       expect(result.isOk, isTrue);
       expect(result.valueOrNull?.name, 'session');
@@ -34,10 +37,14 @@ void main() {
 
     test('propagates a typed port failure unchanged', () async {
       final failure = AppFailure.storage(message: 'disk');
-      final port = RecordingWebViewPort()..setCookieResult = Result.err(failure);
+      final port = RecordingWebViewPort()
+        ..setCookieResult = Result.err(failure);
       final useCase = SetCookieUseCase(testTaskRunner(), port);
 
-      final result = await useCase.call(intent(), ZfaContext.root(traceId: 'k2'));
+      final result = await useCase.call(
+        intent(),
+        ZfaContext.root(traceId: 'k2'),
+      );
 
       expect(result.isErr, isTrue);
       expect(result.errorOrNull, same(failure));

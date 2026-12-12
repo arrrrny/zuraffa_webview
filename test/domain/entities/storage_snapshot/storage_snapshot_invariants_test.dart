@@ -15,7 +15,10 @@ void main() {
 
     test('equality is structural, including the entry map', () {
       expect(snapshot(), equals(snapshot()));
-      expect(snapshot(), isNot(equals(snapshot(entries: const {'k': 'other'}))));
+      expect(
+        snapshot(),
+        isNot(equals(snapshot(entries: const {'k': 'other'}))),
+      );
     });
 
     test('wire round-trip preserves the entries', () {

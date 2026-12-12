@@ -26,8 +26,7 @@ final class CookieJar {
       if (_isExpired(cookie, now)) return false;
       if (!_domainMatches(cookie.domain, host)) return false;
       return _pathMatches(cookie.path, path);
-    }).toList()
-      ..sort((a, b) => b.path.length.compareTo(a.path.length));
+    }).toList()..sort((a, b) => b.path.length.compareTo(a.path.length));
     return matched;
   }
 

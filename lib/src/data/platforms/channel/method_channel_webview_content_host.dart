@@ -44,7 +44,8 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
 
   @override
   Stream<WebViewEvent> eventsOf(String webViewId) =>
-      (_events[webViewId] ??= StreamController<WebViewEvent>.broadcast()).stream;
+      (_events[webViewId] ??= StreamController<WebViewEvent>.broadcast())
+          .stream;
 
   @override
   Future<Result<String, AppFailure>> createView({
@@ -99,10 +100,8 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
   Future<Result<Object?, AppFailure>> evaluateJavaScript(
     String webViewId,
     String script,
-  ) => _invoke('evaluateJavaScript', {
-    'webViewId': webViewId,
-    'script': script,
-  });
+  ) =>
+      _invoke('evaluateJavaScript', {'webViewId': webViewId, 'script': script});
 
   @override
   Future<Result<void, AppFailure>> setCookie(
@@ -135,11 +134,16 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
   }
 
   @override
-  Future<Result<Object?, AppFailure>> readStorage(String webViewId, String area) =>
-      _invoke('readStorage', {'webViewId': webViewId, 'area': area});
+  Future<Result<Object?, AppFailure>> readStorage(
+    String webViewId,
+    String area,
+  ) => _invoke('readStorage', {'webViewId': webViewId, 'area': area});
 
   @override
-  Future<Result<void, AppFailure>> clearStorage(String webViewId, String area) async {
+  Future<Result<void, AppFailure>> clearStorage(
+    String webViewId,
+    String area,
+  ) async {
     final result = await _invoke('clearStorage', {
       'webViewId': webViewId,
       'area': area,

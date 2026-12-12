@@ -9,8 +9,10 @@ import 'webview_platform_surface.dart';
 /// The native platform-view id the Apple hosts register.
 
 /// Builds the platform surface for a live view.
-typedef WebViewSurfaceBuilder =
-    Widget Function(BuildContext context, WebViewHandle handle);
+typedef WebViewSurfaceBuilder = Widget Function(
+  BuildContext context,
+  WebViewHandle handle,
+);
 
 /// An embedded WebView.
 ///
@@ -107,5 +109,4 @@ final class _WebViewState extends State<WebView> {
     }
     return const SizedBox.shrink();
   }
-
 }

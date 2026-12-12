@@ -2,16 +2,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_webview/src/domain/entities/cookie/cookie.dart';
 import 'package:zuraffa_webview/src/domain/entities/same_site_policy/same_site_policy.dart';
 
-Cookie cookie({String name = 'session', String path = '/'}) => Cookie.fromTrusted(
-  name: name,
-  value: 'v1',
-  domain: 'example.com',
-  path: path,
-  expiresAt: DateTime.utc(2030),
-  secure: true,
-  httpOnly: true,
-  sameSite: const LaxPolicy(),
-);
+Cookie cookie({String name = 'session', String path = '/'}) =>
+    Cookie.fromTrusted(
+      name: name,
+      value: 'v1',
+      domain: 'example.com',
+      path: path,
+      expiresAt: DateTime.utc(2030),
+      secure: true,
+      httpOnly: true,
+      sameSite: const LaxPolicy(),
+    );
 
 void main() {
   group('Cookie (FR-018..FR-020)', () {

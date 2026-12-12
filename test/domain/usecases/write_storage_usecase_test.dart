@@ -21,7 +21,10 @@ void main() {
       );
       final useCase = WriteStorageUseCase(testTaskRunner(), port);
 
-      final result = await useCase.call(intent(), ZfaContext.root(traceId: 's1'));
+      final result = await useCase.call(
+        intent(),
+        ZfaContext.root(traceId: 's1'),
+      );
 
       expect(result.valueOrNull?.entries, {'k': 'v'});
       expect(port.writeStorageCalls, 1);
@@ -34,7 +37,10 @@ void main() {
         ..writeStorageResult = Result.err(failure);
       final useCase = WriteStorageUseCase(testTaskRunner(), port);
 
-      final result = await useCase.call(intent(), ZfaContext.root(traceId: 's2'));
+      final result = await useCase.call(
+        intent(),
+        ZfaContext.root(traceId: 's2'),
+      );
 
       expect(result.errorOrNull, same(failure));
     });
