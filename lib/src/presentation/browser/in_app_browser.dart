@@ -90,8 +90,8 @@ final class _Toolbar extends StatelessWidget {
         children: [
           Row(
             children: [
-              _Action(id: 'browser-back', label: '<', onTap: onBack, style: text),
-              _Action(id: 'browser-forward', label: '>', onTap: onForward, style: text),
+              _Action(id: 'browser-back', label: '<', onTap: state.canGoBack ? onBack : null, style: text),
+              _Action(id: 'browser-forward', label: '>', onTap: state.canGoForward ? onForward : null, style: text),
               _Action(id: 'browser-reload', label: 'R', onTap: onReload, style: text),
               const Spacer(),
               _Action(id: 'browser-close', label: 'X', onTap: onClose, style: text),
@@ -116,16 +116,19 @@ final class _Action extends StatelessWidget {
 
   final String id;
   final String label;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final TextStyle style;
 
   @override
   Widget build(BuildContext context) => GestureDetector(
     key: ValueKey(id),
     onTap: onTap,
-    child: Padding(
-      padding: const EdgeInsets.all(8),
-      child: Text(label, style: style),
+    child: Opacity(
+      opacity: onTap == null ? 0.4 : 1,
+      child: Padding(
+        padding: const EdgeInsets.all(8),
+        child: Text(label, style: style),
+      ),
     ),
   );
 }

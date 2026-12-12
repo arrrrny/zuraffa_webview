@@ -607,3 +607,11 @@ existed and failed before the implementation.
   instead); an unawaited dispose needs `tester.runAsync` before asserting on the port.
 - follow-up: U124 stays PENDING - back/forward are not yet enabled from canGoBack/canGoForward
   (A26 open; A27 and A28 satisfied).
+
+## Cycle 61: toolbar enablement (U124, A26)
+
+- test: `test/presentation/browser/in_app_browser_test.dart` updated + 1 new
+- red: the actions dispatched regardless of history
+- green: back/forward are enabled only from `canGoBack`/`canGoForward`, dimmed and inert
+  otherwise -> 5 passed
+- A26, A27, A28 and U124-U126 are now all satisfied by the widget suite.

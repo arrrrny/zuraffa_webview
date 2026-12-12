@@ -49,7 +49,7 @@ needs.
 | A23 | Exceeding the headless cap releases the oldest releasable instance, and with none releasable the create fails with a typed capacity error | US4-AC3 | example | PENDING | |
 | A24 | Disposing a headless view tears down the engine, cancels timers and subscriptions, and no callback fires afterwards | US4-AC4 | example | PENDING | |
 | A25 | One hundred create/dispose cycles leave the live instance count at zero | US4-AC5 | example | PENDING | |
-| A26 | Opening the browser at a URL shows the live URL, title, progress and accurate back/forward state | US5-AC1 | example | PENDING | |
+| A26 | Opening the browser at a URL shows the live URL, title, progress and accurate back/forward state | US5-AC1 | example | DONE | `test/presentation/browser/in_app_browser_test.dart` |
 | A27 | Toolbar back, forward, reload and close reach the controller exactly once, and close disposes the view once | US5-AC2 | example | PENDING | |
 | A28 | Supplied chrome options (title, toolbar visibility, colors, actions) are reflected in the rendered browser | US5-AC3 | example | PENDING | |
 | A29 | Navigating a disallowed URL scheme is refused with a typed error and the current page is unchanged | US5-AC4 | example | PENDING | |
@@ -387,7 +387,7 @@ Grouped by the component from `plan.md` that owns each behavior.
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
-| U124 | The toolbar reflects URL, title, progress and back/forward enablement from events | FR-030 | example | PENDING | |
+| U124 | The toolbar reflects URL, title, progress and back/forward enablement from events | FR-030 | example | DONE | `test/presentation/browser/in_app_browser_test.dart` |
 | U125 | Closing disposes the underlying view exactly once | FR-032 | example | DONE | `test/presentation/browser/in_app_browser_test.dart` |
 | U126 | Chrome options are rendered as configured | FR-031 | example | DONE | `test/presentation/browser/in_app_browser_test.dart` |
 

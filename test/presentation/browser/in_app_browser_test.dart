@@ -58,6 +58,18 @@ void main() {
   testWidgets('back, forward and reload dispatch to the controller',
       (tester) async {
     await tester.pumpWidget(wrap(InAppBrowser(controller: controller)));
+    port.emit(
+      NavigationStateChanged.fromTrusted(
+        webViewId: 'w1',
+        url: Uri.parse('https://a.test/'),
+        title: 'A',
+        progress: 1,
+        canGoBack: true,
+        canGoForward: true,
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
 
     await tester.tap(find.byKey(const ValueKey('browser-back')));
     await tester.tap(find.byKey(const ValueKey('browser-forward')));
@@ -67,6 +79,17 @@ void main() {
     expect(port.goBackCalls, 1);
     expect(port.goForwardCalls, 1);
     expect(port.reloadCalls, 1);
+  });
+
+  testWidgets('back and forward are inert without history', (tester) async {
+    await tester.pumpWidget(wrap(InAppBrowser(controller: controller)));
+
+    await tester.tap(find.byKey(const ValueKey('browser-back')));
+    await tester.tap(find.byKey(const ValueKey('browser-forward')));
+    await tester.pump();
+
+    expect(port.goBackCalls, 0);
+    expect(port.goForwardCalls, 0);
   });
 
   testWidgets('close disposes the controller once', (tester) async {
