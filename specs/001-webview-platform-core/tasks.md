@@ -26,7 +26,7 @@ under `test/`.
 - [ ] T003 [P] Harden `analysis_options.yaml`: enable `strict-casts`, `strict-raw-types`, `strict-inference` and document the tolerated infos
 - [ ] T004 [P] Remove the scaffold pigeon demo surface: `pigeon/`, `lib/src/messages.g.dart`, `lib/zuraffa_webview_pigeon.dart`, `lib/zuraffa_webview_platform_interface.dart`, and their tests
 - [ ] T005 [P] Create the Clean Architecture directory skeleton under `lib/src/` (domain/entities, domain/intents, domain/repositories, application/usecases, data/datasources, data/repositories, data/platforms, presentation, di)
-- [ ] T006 [P] Add the dependency-rule test `test/architecture/dependency_rule_test.dart` (domain/application import no Flutter widgets, no data, no platform) [A42]
+- [x] T006 [P] Add the dependency-rule test `test/architecture/dependency_rule_test.dart` (domain/application import no Flutter widgets, no data, no platform) [A42]
 - [ ] T007 [P] Add the coverage gate `tool/check_coverage.sh` (parses `coverage/lcov.info`, fails below 100% of `lib/`) [U133]
 - [ ] T008 [P] Add the provenance gate `tool/check_provenance.sh` (generated domain/application files carry the generator header or a `.zfa/receipts` entry) [U129]
 - [ ] T009 [P] Add CI `.github/workflows/ci.yml`: analyze, format check, test, coverage gate, dependency rule, provenance
@@ -44,8 +44,8 @@ under `test/`.
 
 ### Core entities (Zorphy-generated only)
 
-- [ ] T013 TEST [red] `test/domain/entities/webview_handle/webview_handle_test.dart`: non-empty id, equality, wire round-trip [U1][U2]
-- [ ] T014 Generate `WebViewHandle` via `zfa entity create -n WebViewHandle --field id:String` at `lib/src/domain/entities/webview_handle/webview_handle.dart` [U1][U2]
+- [x] T013 TEST [red] `test/domain/entities/webview_handle/webview_handle_test.dart`: non-empty id, equality, wire round-trip [U1]
+- [x] T014 Generate `WebViewHandle` via `zfa entity create -n WebViewHandle --field id:String` at `lib/src/domain/entities/webview_handle/webview_handle.dart` [U1]
 - [ ] T015 TEST [red] `test/domain/entities/web_resource_error/web_resource_error_test.dart`: every union leaf is constructible and exhaustively switchable [U3][U4]
 - [ ] T016 Generate `WebResourceError` union (`zfa entity create --archetype union`) with the leaves in data-model.md §7 [U3][U4]
 - [ ] T017 TEST [red] `test/domain/entities/navigation_state/navigation_state_test.dart`: progress bounds 0..1, equality, copyWith [U5][U6][U7]
@@ -96,7 +96,7 @@ under `test/`.
 **Independent Test**: Widget test against `FakeWebViewPlatformPort` driving every controller
 operation and asserting commands plus event order; plus one acceptance run on a device.
 
-- [ ] T047 [P] [US1] TEST [red] `test/application/usecases/create_webview_usecase_test.dart`: create resolves a handle and emits `created` [A1][U97]
+- [ ] T047 [P] [US1] TEST [red] `test/application/usecases/create_webview_usecase_test.dart`: create resolves a handle and emits `created` [A1][U97][U2]
 - [ ] T048 [US1] Generate `CreateWebViewIntent` + `CreateWebViewUseCase` via `zfa entity create --archetype intent` and `zfa make usecase:CreateWebView` [U97]
 - [ ] T049 [P] [US1] TEST [red] `test/application/usecases/load_request_usecase_test.dart`: request forwarded, `loadStarted` emitted, invalid request fails typed [A2][U98]
 - [ ] T050 [US1] Generate `LoadRequestIntent` + `LoadRequestUseCase` [U98]

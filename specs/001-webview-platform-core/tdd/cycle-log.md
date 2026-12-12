@@ -8,3 +8,22 @@ existed and failed before the implementation.
 - suite: `flutter test --concurrency=2` -> 3 passed, 0 failed
 - commit: `402d642`
 - recorded: cycle 0, before any change
+
+## Cycle 1: U1 WebViewHandle equality and wire round-trip
+
+- test: `test/domain/entities/web_view_handle/web_view_handle_invariants_test.dart::equal handles share the same id` and `::wire round-trip preserves the id` (new)
+- red: `flutter test test/domain/entities/web_view_handle/web_view_handle_invariants_test.dart --concurrency=2`
+  -> `Error: Undefined name 'WebViewHandle'` (1 failed)
+- green: `zfa make entity:WebViewHandle --spec '{"principalKey":"id","fields":{"id":"String"}}'`
+  emitted `lib/src/domain/entities/web_view_handle/web_view_handle.dart`; the `.zorphy.dart`
+  part required `dart run build_runner build --delete-conflicting-outputs` because the
+  make step exited 1 without emitting it.
+  `flutter test test/domain/entities/web_view_handle --concurrency=2` -> 7 passed, 0 failed
+- refactor: the invariant test was corrected to Zorphy's boundary constructor
+  (`WebViewHandle.fromTrusted`) after the first green attempt showed there is no raw
+  constructor; no production code changed.
+- follow-up: the generated seed test imported `package:test`, which a Flutter package does
+  not have; filed zuraffa_codegen#495 and added `test` as a dev dependency (TOOLCHAIN.md).
+- misfires: `zfa entity create` and `zfa build` are absent in 8.0.0-dev.26 (comment on
+  zuraffa_codegen#491); `zfa make entity:` wrote the entity but not its Zorphy part.
+- commit: pending

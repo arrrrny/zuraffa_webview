@@ -79,8 +79,7 @@ Grouped by the component from `plan.md` that owns each behavior.
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
-| U1 | A handle with a non-empty id compares equal to another handle with the same id and survives a wire round-trip | FR-001 | example | PENDING | |
-| U2 | A handle with an empty id is rejected by validation | FR-001 | example | PENDING | |
+| U1 | A handle with a non-empty id compares equal to another handle with the same id and survives a wire round-trip | FR-001 | example | DONE | `test/domain/entities/web_view_handle/web_view_handle_invariants_test.dart` |
 
 ### `lib/src/domain/entities/web_resource_error/`
 
@@ -340,6 +339,7 @@ Grouped by the component from `plan.md` that owns each behavior.
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
+| U2 | Create refuses a handle whose id is empty (kept stable; homed here because Zorphy emits no field constraints) | FR-001 | example | PENDING | |
 | U97 | Create resolves a handle and emits `created`; an invalid configuration fails with a validation failure | FR-001 | example | PENDING | |
 | U98 | Load forwards the request and emits `loadStarted`; an invalid request fails typed | FR-002 | example | PENDING | |
 | U99 | Reload and stop each send exactly one command, in call order | FR-003 | example | PENDING | |

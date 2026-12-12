@@ -39,6 +39,35 @@ mandate, each was reported before the workaround was applied.
   Entities, repositories and use cases are still generated only through
   `zfa entity create` / `zfa make` / `zfa build`.
 
+## 3. v8 CLI subcommand surface is narrower than the docs
+
+- **Symptom**: `zfa entity create` (the documented canonical first step) is gone in
+  8.0.0-dev.26 (`zfa entity --help` lists only `migrate`), `zfa build` is not a
+  command, and `zfa entity create --help` hangs until killed.
+- **Evidence**: posted on https://github.com/arrrrny/zuraffa_codegen/issues/491
+- **Workaround**: the same capability is reachable through the plugin system:
+
+  ```bash
+  PATH="$HOME/.pub-cache/bin:$PATH" zfa make entity:WebViewHandle \
+    --spec '{"principalKey":"id","fields":{"id":"String"}}'
+  ```
+
+  Entity field maps are `{"fieldName":"Type"}`; the archetype is selectable with
+  `"archetype":"entity|value|union|state|intent"`. When `make` does not finish the
+  Zorphy part generation, run `dart run build_runner build --delete-conflicting-outputs`
+  as the documented fallback (never hand-edit a `.zorphy.dart` part).
+
+## 4. Generated entity seed test imports `package:test`
+
+- **Symptom**: the seed test emitted by `zfa make entity:<Name>` starts with
+  `import 'package:test/test.dart';`, and `flutter test` fails with
+  `Couldn't resolve the package 'test'` / `Method not found: 'expect'`.
+- **Cause**: the emitter does not distinguish a Flutter package (which ships
+  `flutter_test`) from a pure Dart one.
+- **Reported**: https://github.com/arrrrny/zuraffa_codegen/issues/495
+- **Workaround**: `flutter pub add --dev test` so the generated import resolves.
+  Do not edit the generated seed test by hand.
+
 ## Rules that stay in force
 
 - Entities and value objects come only from the Zorphy 3.x generator.
