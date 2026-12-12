@@ -77,6 +77,30 @@ session; malformed exchanges are dropped, never surfaced as view failures.
 Platforms advertise this through `supportsCapture` - currently Android, iOS and
 macOS, the platforms whose host serves the page bridge.
 
+## Durable identity
+
+Every use case is a Zuraffa durable task whose persisted key is
+`<TaskName>@v<version>#<canonical JSON of extractIdentity(input)>`. The runner
+resumes a task by that key: an identical command - even after the first one
+completed - is treated as a replay and returns the stored result instead of
+executing again.
+
+Consequences:
+
+- `identityFields` must include every intent field that changes what the
+  request does. An identity of only `webViewId` makes two different loads, or
+  two different script evaluations, collapse into one task.
+- A command that must run once per invocation (for example creating a second
+  view with the same configuration) needs a per-invocation discriminator in its
+  input, not just the resource id.
+- The identity is structural on purpose: trace and span ids must never enter it.
+
+Observed while testing user scripts: a second `evaluateJavaScript` on the same
+view returned the first call's value, and a second `create` with the same
+runner and configuration resumed the first view. Both use cases currently
+extract identity from `webViewId` alone; widening their identity (and giving
+create an instance discriminator) is tracked in the test list.
+
 ## Generation workflow
 
 | Artifact | Command |

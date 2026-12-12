@@ -1021,3 +1021,25 @@ the matching rows were marked DONE with their evidence.
 - follow-up: A12's document-end half and A13 (per-view isolation) are not tested yet; U23
   (empty source / duplicate id) has no validation.
 - commit: pending
+
+## Cycle 96: A13 blocked by durable identity collisions
+
+No code changed: the attempt is recorded because the failure is a design finding, not a
+flaky test.
+
+- attempted: extend the user-script E2E test with a document-end script and a per-view
+  isolation test on the iPhone 17 simulator.
+- observed (2 failed):
+  - the second `evaluateJavaScript` on one view returned the FIRST call's value
+    (`JavaScriptString(value: start)` where `String(window.endState)` was requested);
+  - the second view created with the same runner and configuration was the SAME view:
+    a script added to the first was visible in the second (`window.scoped` was `first`).
+- cause: `ZfaTask.taskId` is `name@v#canonicalIdentity`, and the runner resumes a completed
+  task by that key. Our intents extract identity from `webViewId` alone, so a repeated
+  command on one view - and a second create with the same configuration - replays the
+  first result instead of executing.
+- action: the test edits were reverted (the tree keeps only passing tests); the semantics
+  are documented in `docs/architecture.md` under "Durable identity".
+- follow-up: widen the identity of the read-style use cases (evaluate JavaScript, load,
+  capture read, navigation read) to their full request, and give create a per-invocation
+  discriminator; then re-land the document-end and isolation tests.
