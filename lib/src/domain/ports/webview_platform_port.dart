@@ -1,6 +1,7 @@
 import 'package:zuraffa_core/zuraffa_core.dart';
 
 import '../entities/navigation_state/navigation_state.dart';
+import '../entities/web_view_event/web_view_event.dart';
 import '../entities/web_view_handle/web_view_handle.dart';
 import '../intents/create_webview_intent.dart';
 import '../intents/dispose_webview_intent.dart';
@@ -18,6 +19,11 @@ import '../intents/stop_loading_intent.dart';
 /// over an injected transport. Adapters never add policy
 /// (contracts/platform-port.md).
 abstract interface class WebViewPlatformPort {
+  /// The event stream of [webViewId], in engine order.
+  ///
+  /// The stream is closed when the view is disposed and emits nothing after.
+  Stream<WebViewEvent> eventsOf(String webViewId);
+
   /// The platform this adapter serves (`android`, `ios`, `macos`, `web`,
   /// `windows`, `linux`).
   String get platform;

@@ -204,3 +204,17 @@ existed and failed before the implementation.
 - note: the settings payload crosses as JSON (`settingsJson`) because an intent field
   cannot be a sibling value object (research R15); the adapter reconstructs `WebViewSettings`.
 - commit: pending
+
+## Cycle 16: Web adapter over the host seam
+
+- test: `test/data/platforms/web/web_webview_adapter_test.dart` (new, 6 tests)
+- red: `WebWebViewAdapter` and `WebContentHost` did not exist
+- green: 6 passed: create registers a live handle, invalid settings JSON is refused without
+  touching the host, an unknown view is refused as `webview.disposed`, host failures propagate
+  unchanged, dispose releases once + is idempotent + closes events, and every navigation command
+  delegates exactly once in order.
+- refactor: the port gained `eventsOf(webViewId)`; the shared recording double carries a
+  broadcast controller.
+- note: the shared parameterized contract suite (T029/U90) is still to be written; this test
+  covers the adapter's own behaviors only.
+- commit: pending

@@ -1,0 +1,43 @@
+import 'package:zuraffa_core/zuraffa_core.dart';
+
+import '../../../domain/entities/navigation_state/navigation_state.dart';
+import '../../../domain/entities/web_view_event/web_view_event.dart';
+
+/// The browser-DOM edge of the Web adapter.
+///
+/// The production implementation drives a real iframe through `package:web`;
+/// tests inject a deterministic double. Every method returns a typed result, so
+/// the browser exception vocabulary never leaves this seam.
+abstract interface class WebContentHost {
+  /// Creates a browsing context and returns its id.
+  Future<Result<String, AppFailure>> createView({
+    required String initialUrl,
+    required String settingsJson,
+  });
+
+  /// Releases the browsing context.
+  Future<Result<void, AppFailure>> disposeView(String webViewId);
+
+  /// Navigates to [uri].
+  Future<Result<void, AppFailure>> navigate(String webViewId, Uri uri);
+
+  /// Reloads the current document.
+  Future<Result<void, AppFailure>> reload(String webViewId);
+
+  /// Stops loading.
+  Future<Result<void, AppFailure>> stop(String webViewId);
+
+  /// Navigates history one entry back.
+  Future<Result<void, AppFailure>> goBack(String webViewId);
+
+  /// Navigates history one entry forward.
+  Future<Result<void, AppFailure>> goForward(String webViewId);
+
+  /// Reads the current navigation state.
+  Future<Result<NavigationState, AppFailure>> readNavigationState(
+    String webViewId,
+  );
+
+  /// The events of one browsing context, in engine order.
+  Stream<WebViewEvent> eventsOf(String webViewId);
+}

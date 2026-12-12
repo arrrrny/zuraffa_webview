@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/src/domain/entities/navigation_state/navigation_state.dart';
+import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_handle/web_view_handle.dart';
 import 'package:zuraffa_webview/src/domain/intents/create_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/dispose_webview_intent.dart';
@@ -80,8 +83,20 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
   final List<String> requestIds = <String>[];
   ZfaContext? lastContext;
 
+  final StreamController<WebViewEvent> _events =
+      StreamController<WebViewEvent>.broadcast();
+
   @override
   String get platform => 'fake';
+
+  @override
+  Stream<WebViewEvent> eventsOf(String webViewId) => _events.stream;
+
+  /// Emits [event] on the recorded event stream.
+  void emit(WebViewEvent event) => _events.add(event);
+
+  /// Closes the recorded event stream.
+  Future<void> closeEvents() => _events.close();
 
   @override
   Future<Result<NavigationState, AppFailure>> readNavigationState(
