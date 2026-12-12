@@ -316,3 +316,9 @@ existed and failed before the implementation.
 
 - test: `.../script_injection_time_exhaustive_test.dart`, `.../user_script_invariants_test.dart`
 - red first for both; green via `zfa make entity:` + build -> 1 + 3 passed
+
+## Cycle 27: BridgeDirection union and BridgeMessage entity
+
+- test: `.../bridge_direction_exhaustive_test.dart`, `.../bridge_message_invariants_test.dart`
+- red first for both; green via `zfa make entity:` + build -> 1 + 4 passed (fields, reply
+  correlation with an error code, structural equality, wire round-trip of the direction)
