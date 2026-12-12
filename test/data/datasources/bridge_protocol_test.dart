@@ -151,4 +151,67 @@ void main() {
       expect(result.errorOrNull?.code, 'webview.timeout');
     });
   });
+
+  test('a non-positive payload cap is rejected', () {
+    expect(
+      () => BridgeProtocol(allowedOrigins: const [], maxPayloadBytes: 0),
+      throwsArgumentError,
+    );
+  });
+
+  test('isEnabled follows the allowlist and disposal', () {
+    final enabled = BridgeProtocol(allowedOrigins: const ['https://a.test']);
+    final disabled = BridgeProtocol(allowedOrigins: const []);
+    expect(enabled.isEnabled, isTrue);
+    expect(disabled.isEnabled, isFalse);
+    enabled.dispose();
+    expect(enabled.isEnabled, isFalse);
+  });
+
+  test('unregistering an unknown handler is typed notFound', () {
+    final protocol = BridgeProtocol(allowedOrigins: const ['https://a.test']);
+
+    final result = protocol.unregisterHandler('ghost');
+
+    expect(result.errorOrNull?.code, 'webview.bridgeHandlerGone');
+  });
+
+  test('a throwing handler becomes a typed failure reply', () async {
+    final protocol = BridgeProtocol(allowedOrigins: const ['https://a.test'])
+      ..registerHandler('h', (_) => Future<String>.error(StateError('boom')));
+
+    final result = await protocol.handlePageRequest(request(handler: 'h'));
+
+    expect(result.isErr, isTrue);
+    expect(result.errorOrNull, isNotNull);
+  });
+
+  test('sendToPage validates disposal, allowlist, cap and JSON', () async {
+    final disposed = BridgeProtocol(allowedOrigins: const ['https://a.test'])
+      ..dispose();
+    final disabled = BridgeProtocol(allowedOrigins: const []);
+    final capped = BridgeProtocol(
+      allowedOrigins: const ['https://a.test'],
+      maxPayloadBytes: 2,
+    );
+    final invalid = BridgeProtocol(allowedOrigins: const ['https://a.test']);
+
+    expect((await disposed.sendToPage(handler: 'h', payloadJson: '{}').reply)
+        .errorOrNull?.code, 'webview.disposed');
+    expect((await disabled.sendToPage(handler: 'h', payloadJson: '{}').reply)
+        .errorOrNull?.code, 'webview.bridgeDisabled');
+    expect((await capped.sendToPage(handler: 'h', payloadJson: '{"a":1}').reply)
+        .errorOrNull?.code, 'webview.resultTooLarge');
+    expect((await invalid.sendToPage(handler: 'h', payloadJson: 'nope').reply)
+        .errorOrNull?.code, 'webview.invalidRequest');
+  });
+
+  test('dispose settles an outstanding app-to-page reply', () async {
+    final protocol = BridgeProtocol(allowedOrigins: const ['https://a.test']);
+    final sent = protocol.sendToPage(handler: 'h', payloadJson: '{}');
+
+    protocol.dispose();
+
+    expect((await sent.reply).errorOrNull?.code, 'webview.disposed');
+  });
 }
