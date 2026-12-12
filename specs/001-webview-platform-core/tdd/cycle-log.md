@@ -827,3 +827,15 @@ existed and failed before the implementation.
 - U107 stays PENDING on the origin guard: the adapter's origin check is not exercised by
   this controller-level test.
 - commit: pending
+
+## Cycle 80: A2 composed load and navigation pins
+
+- test: `test/acceptance/embedded_webview_acceptance_test.dart` (new, 2 tests)
+- red: none - both behaviors already existed on the composed controller -> adapter -> host
+  path; recorded as test-after pins, not test-first evidence.
+- green: a load reaches the host as one `navigate` and its `loadStarted` event surfaces on
+  the controller; back/forward/reload/stop each reach the host exactly once
+  -> 2 passed, 0 failed
+- follow-up: A5's "navigation state changes only from engine events" half is covered by the
+  controller event tests, not by this file.
+- commit: pending

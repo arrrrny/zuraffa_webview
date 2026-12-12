@@ -25,10 +25,10 @@ needs.
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
 | A1 | Mounting a configured WebView issues exactly one create with the fully resolved configuration and delivers a `created` event carrying a stable handle | US1-AC1 | example | PENDING | |
-| A2 | Loading a URL forwards the exact request to the port and emits `loadStarted` for the same URI | US1-AC2 | example | PENDING | |
+| A2 | Loading a URL forwards the exact request to the port and emits `loadStarted` for the same URI | US1-AC2 | example | DONE | `test/acceptance/embedded_webview_acceptance_test.dart` |
 | A3 | During a load the developer observes ordered progress events ending in one `loadStopped` with final URL, title and 100% progress | US1-AC3 | example | PENDING | |
 | A4 | A failed load emits a typed `loadFailed` with a classified error and the view accepts the next load | US1-AC4 | example | PENDING | |
-| A5 | Back, forward, reload and stop each reach the port exactly once, and navigation state changes only from engine events | US1-AC5 | example | PENDING | |
+| A5 | Back, forward, reload and stop each reach the port exactly once, and navigation state changes only from engine events | US1-AC5 | example | DONE | `test/acceptance/embedded_webview_acceptance_test.dart` |
 | A6 | Disposing a view releases its resources, delivers no further events, and a second dispose is a no-op | US1-AC6 | example | PENDING | |
 | A7 | Disposing during an in-flight operation settles that operation with a typed disposed error instead of hanging | US1-AC7 | example | PENDING | |
 | A8 | Applying a settings change produces an immutable new configuration and sends only the changed fields to the port | US1-AC8 | example | PENDING | |
