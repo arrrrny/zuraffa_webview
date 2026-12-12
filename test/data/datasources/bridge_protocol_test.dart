@@ -180,7 +180,7 @@ void main() {
     final protocol = BridgeProtocol(allowedOrigins: const ['https://a.test'])
       ..registerHandler('h', (_) => Future<String>.error(StateError('boom')));
 
-    final result = await protocol.handlePageRequest(request(handler: 'h'));
+    final result = await protocol.handlePageRequest(request(handler: 'h', origin: 'https://a.test'));
 
     expect(result.isErr, isTrue);
     expect(result.errorOrNull, isNotNull);
@@ -219,7 +219,17 @@ void main() {
     final protocol = BridgeProtocol(allowedOrigins: const ['https://a.test'])
       ..registerHandler('h', (_) async => throw StateError('boom'));
 
-    final result = await protocol.handlePageRequest(request(handler: 'h'));
+    final result = await protocol.handlePageRequest(request(handler: 'h', origin: 'https://a.test'));
+
+    expect(result.isErr, isTrue);
+  });
+
+
+  test('a handler error is normalized', () async {
+    final protocol = BridgeProtocol(allowedOrigins: const ['https://a.test'])
+      ..registerHandler('h', (_) => Future<String>.error(StateError('distinct-boom')));
+
+    final result = await protocol.handlePageRequest(request(handler: 'h', origin: 'https://a.test'));
 
     expect(result.isErr, isTrue);
   });

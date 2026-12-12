@@ -343,4 +343,19 @@ void main() {
 
     expect(created.isErr, isTrue);
   });
+
+
+  test('a malformed error reply is normalized', () async {
+    messenger.setMockMethodCallHandler(
+      channel,
+      (call) async => {'ok': false, 'code': 42, 'message': 'x'},
+    );
+
+    final created = await host().createView(
+      initialUrl: 'about:blank',
+      settingsJson: '{}',
+    );
+
+    expect(created.isErr, isTrue);
+  });
 }
