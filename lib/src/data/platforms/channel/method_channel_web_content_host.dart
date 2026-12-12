@@ -1,0 +1,223 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:zuraffa_core/zuraffa_core.dart';
+
+import '../../../domain/entities/navigation_state/navigation_state.dart';
+import '../../../domain/entities/platform_capabilities/platform_capabilities.dart';
+import '../../../domain/entities/web_view_event/web_view_event.dart';
+import '../../datasources/webview_failure_mapper.dart';
+import '../web/web_content_host.dart';
+
+/// A [WebContentHost] over one Flutter [MethodChannel].
+///
+/// One Dart side serves every native adapter (Android, iOS, macOS, Windows,
+/// Linux): commands travel as versioned envelopes and native events arrive on
+/// the same channel as `event` calls. The channel is injected so tests can
+/// intercept it with the default binary messenger and no native code runs
+/// (contracts/platform-port.md).
+final class MethodChannelWebContentHost implements WebContentHost {
+  MethodChannelWebContentHost({
+    required MethodChannel channel,
+    required PlatformCapabilities capabilities,
+    WebViewFailureMapper mapper = const WebViewFailureMapper(),
+    this.timeout = const Duration(seconds: 10),
+  }) : _channel = channel,
+       _capabilities = capabilities,
+       _mapper = mapper {
+    _channel.setMethodCallHandler(_handleNativeCall);
+  }
+
+  final MethodChannel _channel;
+  final PlatformCapabilities _capabilities;
+  final WebViewFailureMapper _mapper;
+
+  /// Deadline for one command round-trip.
+  final Duration timeout;
+
+  final Map<String, StreamController<WebViewEvent>> _events =
+      <String, StreamController<WebViewEvent>>{};
+  int _nextCommandId = 0;
+
+  @override
+  PlatformCapabilities get capabilities => _capabilities;
+
+  @override
+  Stream<WebViewEvent> eventsOf(String webViewId) =>
+      (_events[webViewId] ??= StreamController<WebViewEvent>.broadcast()).stream;
+
+  @override
+  Future<Result<String, AppFailure>> createView({
+    required String initialUrl,
+    required String settingsJson,
+  }) async {
+    final result = await _invoke('createView', {
+      'initialUrl': initialUrl,
+      'settingsJson': settingsJson,
+    });
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    final id = result.valueOrNull;
+    if (id is! String || id.isEmpty) {
+      return Result.err(
+        _mapper.map(
+          platformCode: 'unknown',
+          message: 'createView returned no handle',
+        ),
+      );
+    }
+    return Result.ok(id);
+  }
+
+  @override
+  Future<Result<void, AppFailure>> disposeView(String webViewId) async {
+    final result = await _invoke('disposeView', {'webViewId': webViewId});
+    await _events.remove(webViewId)?.close();
+    return result.isErr ? Result.err(result.errorOrNull!) : Result.ok(null);
+  }
+
+  @override
+  Future<Result<void, AppFailure>> navigate(String webViewId, Uri uri) =>
+      _void('loadRequest', {'webViewId': webViewId, 'uri': uri.toString()});
+
+  @override
+  Future<Result<void, AppFailure>> reload(String webViewId) =>
+      _void('reload', {'webViewId': webViewId});
+
+  @override
+  Future<Result<void, AppFailure>> stop(String webViewId) =>
+      _void('stopLoading', {'webViewId': webViewId});
+
+  @override
+  Future<Result<void, AppFailure>> goBack(String webViewId) =>
+      _void('goBack', {'webViewId': webViewId});
+
+  @override
+  Future<Result<void, AppFailure>> goForward(String webViewId) =>
+      _void('goForward', {'webViewId': webViewId});
+
+  @override
+  Future<Result<NavigationState, AppFailure>> readNavigationState(
+    String webViewId,
+  ) async {
+    final result = await _invoke('readNavigationState', {
+      'webViewId': webViewId,
+    });
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    try {
+      final raw = (result.valueOrNull as Map).cast<String, Object?>();
+      return Result.ok(NavigationState.fromWire(raw).getOrThrow());
+    } on Object catch (error, stackTrace) {
+      return Result.err(AppFailure.from(error, stackTrace));
+    }
+  }
+
+  Future<Result<void, AppFailure>> _void(
+    String operation,
+    Map<String, Object?> payload,
+  ) async {
+    final result = await _invoke(operation, payload);
+    return result.isErr ? Result.err(result.errorOrNull!) : Result.ok(null);
+  }
+
+  Future<Result<Object?, AppFailure>> _invoke(
+    String operation,
+    Map<String, Object?> payload,
+  ) async {
+    final id = 'cmd-${_nextCommandId++}';
+    try {
+      final reply = await _channel
+          .invokeMethod<Map<Object?, Object?>>('invoke', <String, Object?>{
+            'v': 1,
+            'id': id,
+            'op': operation,
+            'payload': payload,
+          })
+          .timeout(timeout);
+      if (reply == null) {
+        return Result.err(
+          _mapper.map(
+            platformCode: 'unknown',
+            message: 'The native host returned an empty reply',
+          ),
+        );
+      }
+      if (reply['ok'] == true) return Result.ok(reply['value']);
+      return Result.err(
+        _mapper.map(
+          platformCode: reply['code'] as String?,
+          message: reply['message'] as String?,
+          statusCode: reply['statusCode'] as int?,
+        ),
+      );
+    } on MissingPluginException {
+      return Result.err(
+        _mapper.map(
+          platformCode: 'unsupported',
+          message: 'No native host for ${_channel.name}',
+        ),
+      );
+    } on PlatformException catch (error) {
+      return Result.err(
+        _mapper.map(platformCode: error.code, message: error.message),
+      );
+    } on TimeoutException {
+      return Result.err(_mapper.map(platformCode: 'timeout'));
+    } on Object catch (error) {
+      return Result.err(AppFailure.from(error));
+    }
+  }
+
+  Future<void> _handleNativeCall(MethodCall call) async {
+    if (call.method != 'event') return;
+    final arguments = call.arguments;
+    if (arguments is! Map) return;
+    final map = arguments.cast<Object?, Object?>();
+    final webViewId = map['webViewId'];
+    if (webViewId is! String) return;
+    final event = _decodeEvent(webViewId, map);
+    if (event == null) return;
+    (_events[webViewId] ??= StreamController<WebViewEvent>.broadcast()).add(
+      event,
+    );
+  }
+
+  WebViewEvent? _decodeEvent(String webViewId, Map<Object?, Object?> map) {
+    final payload =
+        (map['payload'] as Map?)?.cast<Object?, Object?>() ??
+        const <Object?, Object?>{};
+    Uri? uriOf(Object? raw) => raw is String ? Uri.tryParse(raw) : null;
+
+    switch (map['type']) {
+      case 'created':
+        return Created.fromTrusted(webViewId: webViewId);
+      case 'loadStarted':
+        final url = uriOf(payload['url']);
+        if (url == null) return null;
+        return LoadStarted.fromTrusted(webViewId: webViewId, url: url);
+      case 'progressChanged':
+        final progress = payload['progress'];
+        if (progress is! num) return null;
+        return ProgressChanged.fromTrusted(
+          webViewId: webViewId,
+          progress: progress.toDouble(),
+        );
+      case 'loadStopped':
+        return LoadStopped.fromTrusted(
+          webViewId: webViewId,
+          url: uriOf(payload['url']),
+          title: payload['title'] as String?,
+        );
+      case 'loadFailed':
+        return LoadFailed.fromTrusted(
+          webViewId: webViewId,
+          code: '${payload['code'] ?? 'webview.loadFailed'}',
+          message: '${payload['message'] ?? 'Load failed'}',
+          statusCode: payload['statusCode'] as int?,
+        );
+      case 'disposed':
+        return Disposed.fromTrusted(webViewId: webViewId);
+      default:
+        return null;
+    }
+  }
+}

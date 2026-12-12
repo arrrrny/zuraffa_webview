@@ -1,0 +1,133 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zuraffa_webview/src/data/platforms/channel/method_channel_web_content_host.dart';
+import 'package:zuraffa_webview/src/domain/entities/platform_capabilities/platform_capabilities.dart';
+import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
+
+const channelName = 'dev.zuraffa.test/webview';
+
+PlatformCapabilities capabilities() => PlatformCapabilities.fromTrusted(
+  platform: 'macos',
+  supportedOperations: const ['createView', 'loadRequest', 'readNavigationState', 'disposeView'],
+  supportsEmbedded: true,
+  supportsHeadless: true,
+  supportsBrowser: true,
+  supportsBridge: false,
+  supportsCapture: false,
+  supportsInterception: false,
+  supportsFileAccess: true,
+  notes: null,
+);
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  const channel = MethodChannel(channelName);
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+
+  MethodChannelWebContentHost host({Duration? timeout}) =>
+      MethodChannelWebContentHost(
+        channel: channel,
+        capabilities: capabilities(),
+        timeout: timeout ?? const Duration(seconds: 5),
+      );
+
+  tearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+  test('createView sends one typed envelope and decodes the handle', () async {
+    MethodCall? received;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      received = call;
+      return {'ok': true, 'value': 'w1'};
+    });
+
+    final created = await host().createView(
+      initialUrl: 'https://a.test/',
+      settingsJson: '{"javaScriptEnabled":true}',
+    );
+
+    expect(created.valueOrNull, 'w1');
+    expect(received!.method, 'invoke');
+    final args = (received!.arguments as Map).cast<String, Object?>();
+    expect(args['op'], 'createView');
+    expect(args['v'], 1);
+    expect(args['id'], isNotEmpty);
+    expect((args['payload'] as Map)['initialUrl'], 'https://a.test/');
+  });
+
+  test('an error envelope becomes its documented typed failure', () async {
+    messenger.setMockMethodCallHandler(
+      channel,
+      (call) async => {'ok': false, 'code': 'timeout', 'message': 'slow'},
+    );
+
+    final created = await host().createView(
+      initialUrl: 'about:blank',
+      settingsJson: '{}',
+    );
+
+    expect(created.isErr, isTrue);
+    expect(created.errorOrNull?.code, 'webview.timeout');
+  });
+
+  test('a PlatformException maps through the failure mapper', () async {
+    messenger.setMockMethodCallHandler(
+      channel,
+      (call) async => throw PlatformException(code: 'permission', message: 'no'),
+    );
+
+    final created = await host().createView(
+      initialUrl: 'about:blank',
+      settingsJson: '{}',
+    );
+
+    expect(created.errorOrNull?.code, 'webview.crossOrigin');
+  });
+
+  test('a missing native host is a typed unsupported failure', () async {
+    // No mock handler registered: the messenger answers MissingPluginException.
+    final created = await host().createView(
+      initialUrl: 'about:blank',
+      settingsJson: '{}',
+    );
+
+    expect(created.isErr, isTrue);
+    expect(created.errorOrNull?.code, 'webview.unsupported');
+  });
+
+  test('a slow native call times out typed', () async {
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      return {'ok': true, 'value': 'late'};
+    });
+
+    final created = await host(
+      timeout: const Duration(milliseconds: 20),
+    ).createView(initialUrl: 'about:blank', settingsJson: '{}');
+
+    expect(created.isErr, isTrue);
+    expect(created.errorOrNull?.code, 'webview.timeout');
+  });
+
+  test('a native event is decoded into the view event stream', () async {
+    final h = host();
+    final events = <WebViewEvent>[];
+    h.eventsOf('w1').listen(events.add);
+
+    await messenger.handlePlatformMessage(
+      channelName,
+      const StandardMethodCodec().encodeMethodCall(
+        MethodCall('event', {
+          'webViewId': 'w1',
+          'type': 'progressChanged',
+          'payload': {'progress': 0.5},
+        }),
+      ),
+      (_) {},
+    );
+    await Future<void>.delayed(Duration.zero);
+
+    expect(events.single, isA<ProgressChanged>());
+    expect((events.single as ProgressChanged).progress, 0.5);
+  });
+}

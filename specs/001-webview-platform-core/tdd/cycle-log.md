@@ -388,3 +388,15 @@ existed and failed before the implementation.
 - green: the documented native codes (NSURLError, Chromium net errors, adapter codes) map to their
   public failures; an HTTP status is carried only from 400 upward (399 stays unknown); an unknown
   code reaches the diagnostics sink and never appears in the user-facing message
+
+## Cycle 37: MethodChannelWebContentHost
+
+- test: `test/data/platforms/channel/method_channel_web_content_host_test.dart` (new, 6 tests),
+  using the real `MethodChannel` intercepted by the default binary messenger (no native code)
+- red: the type did not exist
+- green: one typed envelope per command (v/id/op/payload), ok and error replies decoded, platform
+  exceptions mapped, missing host -> `webview.unsupported`, 20 ms deadline -> `webview.timeout`,
+  and a native `event` call decoded into the per-view event stream (`progressChanged` pinned)
+- refactor: none
+- scope note: this is the Dart half shared by the Android/iOS/macOS/Windows/Linux adapters; the
+  native halves and the per-adapter contract runs are still to come.
