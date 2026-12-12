@@ -185,12 +185,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) async {
-    if (!_live.contains(intent.webViewId)) {
-      return Result.err(_disposedFailure());
-    }
-    if (!capabilities.supportedOperations.contains('evaluateJavaScript')) {
-      return Result.err(_unsupportedFailure('evaluateJavaScript'));
-    }
+    return _run('evaluateJavaScript', intent.webViewId, () async {
     final result = await _host.evaluateJavaScript(intent.webViewId, intent.script);
     if (result.isErr) {
       final failure = result.errorOrNull!;
@@ -202,20 +197,14 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
       return Result.err(failure);
     }
     return Result.ok(mapJavaScriptResult(result.valueOrNull));
-  }
+  });}
 
   @override
   Future<Result<Cookie, AppFailure>> setCookie(
     SetCookieIntent intent, {
     required String requestId,
     required ZfaContext context,
-  }) async {
-    if (!_live.contains(intent.webViewId)) {
-      return Result.err(_disposedFailure());
-    }
-    if (!capabilities.supportedOperations.contains('setCookie')) {
-      return Result.err(_unsupportedFailure('setCookie'));
-    }
+  }) => _run('setCookie', intent.webViewId, () async {
     final result = await _host.setCookie(intent.webViewId, {
       'name': intent.name,
       'value': intent.value,
@@ -240,7 +229,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
         sameSite: _sameSitePolicy(intent.sameSite),
       ),
     );
-  }
+  });
 
   @override
   Future<Result<CookieCollection, AppFailure>> readCookies(
@@ -257,12 +246,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
         ),
       );
     }
-    if (!_live.contains(intent.webViewId)) {
-      return Result.err(_disposedFailure());
-    }
-    if (!capabilities.supportedOperations.contains('readCookies')) {
-      return Result.err(_unsupportedFailure('readCookies'));
-    }
+    return _run('readCookies', intent.webViewId, () async {
     final result = await _host.readCookies(intent.webViewId, url);
     if (result.isErr) return Result.err(result.errorOrNull!);
     final raw = result.valueOrNull;
@@ -275,7 +259,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
         ],
       ),
     );
-  }
+  });}
 
   Cookie _cookieFromNative(Map<Object?, Object?> map) => Cookie.fromTrusted(
     name: map['name'] as String? ?? '',
@@ -301,12 +285,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) async {
-    if (!_live.contains(intent.webViewId)) {
-      return Result.err(_disposedFailure());
-    }
-    if (!capabilities.supportedOperations.contains('writeStorage')) {
-      return Result.err(_unsupportedFailure('writeStorage'));
-    }
+    return _run('writeStorage', intent.webViewId, () async {
     final area = intent.area;
     if (area != 'local' && area != 'session') {
       return Result.err(
@@ -334,7 +313,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     return Result.ok(
       StorageSnapshot.fromTrusted(area: area, entries: entries),
     );
-  }
+  });}
 
   @override
   Future<Result<StorageSnapshot, AppFailure>> readStorage(
@@ -342,12 +321,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) async {
-    if (!_live.contains(intent.webViewId)) {
-      return Result.err(_disposedFailure());
-    }
-    if (!capabilities.supportedOperations.contains('readStorage')) {
-      return Result.err(_unsupportedFailure('readStorage'));
-    }
+    return _run('readStorage', intent.webViewId, () async {
     final area = intent.area;
     if (area != 'local' && area != 'session') {
       return Result.err(
@@ -372,7 +346,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     } on FormatException {
       return Result.err(_invalidStoragePayload());
     }
-  }
+  });}
 
   @override
   Future<Result<StorageSnapshot, AppFailure>> clearStorage(
@@ -380,12 +354,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) async {
-    if (!_live.contains(intent.webViewId)) {
-      return Result.err(_disposedFailure());
-    }
-    if (!capabilities.supportedOperations.contains('clearStorage')) {
-      return Result.err(_unsupportedFailure('clearStorage'));
-    }
+    return _run('clearStorage', intent.webViewId, () async {
     final area = intent.area;
     if (area != 'local' && area != 'session') {
       return Result.err(
@@ -403,17 +372,17 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
         entries: const <String, String>{},
       ),
     );
-  }
+  });}
 
   AppFailure _invalidStoragePayload() => AppFailure.unexpected(
     message: 'entriesJson is not a JSON object',
     code: 'webview.invalidRequest',
   );
 
-  Future<Result<NavigationState, AppFailure>> _guard(
+  Future<Result<T, AppFailure>> _run<T>(
     String capability,
     String webViewId,
-    Future<Result<NavigationState, AppFailure>> Function() operation,
+    Future<Result<T, AppFailure>> Function() body,
   ) {
     if (!_live.contains(webViewId)) {
       return Future.value(Result.err(_disposedFailure()));
@@ -421,8 +390,14 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     if (!capabilities.supportedOperations.contains(capability)) {
       return Future.value(Result.err(_unsupportedFailure(capability)));
     }
-    return operation();
+    return body();
   }
+
+  Future<Result<NavigationState, AppFailure>> _guard(
+    String capability,
+    String webViewId,
+    Future<Result<NavigationState, AppFailure>> Function() operation,
+  ) => _run(capability, webViewId, operation);
 
   Future<Result<NavigationState, AppFailure>> _thenRead(
     Result<void, AppFailure> result,

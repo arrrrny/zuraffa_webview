@@ -408,4 +408,18 @@ void main() {
 
     expect(result.errorOrNull?.code, 'webview.disposed');
   });
+
+
+  test('an operation outside the descriptor is refused', () async {
+    host.capabilities = host.capabilities.copyWith(supportedOperations: const ['createView']);
+    await adapter.createView(create(), requestId: 'r0', context: context);
+
+    final result = await adapter.readStorage(
+      ReadStorageIntent(webViewId: 'w1', area: 'local'),
+      requestId: 'r1',
+      context: context,
+    );
+
+    expect(result.errorOrNull?.code, 'webview.unsupported');
+  });
 }
