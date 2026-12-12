@@ -1078,3 +1078,17 @@ flaky test.
   still imports `package:test` (the dev-dependency workaround stays).
 - both acceptance rows A12 and A13 are now DONE.
 - commit: pending
+
+## Cycle 99: U127 the DI module registers every use case
+
+- test: `test/di/webview_module_test.dart` (existing bootstrap smoke test now exercises
+  every registration)
+- red: none observed as an assertion - the module compiled and threw nothing with eight
+  registrations, so the gap was completeness, not a failure. Recorded honestly.
+- green: `WebViewModule.register` now registers all 21 generated use cases (create,
+  headless create, dispose, load, reload, stop, read state, back, forward, evaluate,
+  cookies set/read/delete, storage write/read/clear, capture start/stop/read, browser
+  open/close) through one generic `_register` helper.
+- U127 stays PENDING: the row also claims a repository and six adapters are registered,
+  which this architecture does not have (one port is selected by platform instead).
+- commit: pending
