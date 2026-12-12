@@ -97,9 +97,9 @@ Consequences:
 
 Observed while testing user scripts: a second `evaluateJavaScript` on the same
 view returned the first call's value, and a second `create` with the same
-runner and configuration resumed the first view. Both use cases currently
-extract identity from `webViewId` alone; widening their identity (and giving
-create an instance discriminator) is tracked in the test list.
+runner and configuration resumed the first view. `EvaluateJavaScript` now
+extracts identity from `webViewId` plus `script`; `create` still identifies by
+its configuration alone and needs a per-invocation discriminator.
 
 ## Generation workflow
 

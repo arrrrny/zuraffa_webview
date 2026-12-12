@@ -22,6 +22,7 @@ final class EvaluateJavaScriptUseCase
       input: input,
       extractIdentity: (input) => <String, Object?>{
         'webViewId': input.webViewId,
+        'script': input.script,
       },
       encodeInitialInput: (value) => value.toWire(),
       decodeFinalOutput: (wire) => JavaScriptResult.fromWire(

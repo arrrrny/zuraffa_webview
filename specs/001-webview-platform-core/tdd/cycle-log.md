@@ -1043,3 +1043,22 @@ flaky test.
 - follow-up: widen the identity of the read-style use cases (evaluate JavaScript, load,
   capture read, navigation read) to their full request, and give create a per-invocation
   discriminator; then re-land the document-end and isolation tests.
+
+## Cycle 97: U104 evaluate identity includes the script
+
+- test: `test/presentation/webview/webview_controller_test.dart::two different scripts on one view both reach the port`
+- red: 1 failed - with a real `ZfaTaskRunner` the second evaluation returned the first
+  call's memoized result (`port.evaluateCalls` was 1, expected 2): both calls shared the
+  task id `EvaluateJavaScript@v1#{"webViewId":"w1"}`
+- green: the use case was regenerated with `identityFields: ["webViewId","script"]`
+  (`zfa make usecase:EvaluateJavaScript --only --spec ...`); the two calls now have
+  distinct task ids -> the test passes.
+- generator notes: the `usecase` step defaults `outputType` and `intentType` from its
+  target (`Update<Name>`, `<Name>Repository`), so a spec must name `outputType`,
+  `intentType` and `dependencies` explicitly; and `zfa make` refuses to write when its
+  generated test scaffold already exists (the existing scaffold was removed first).
+- the regenerated test scaffold still imports `package:test`, so the `test` dev
+  dependency workaround stays (TOOLCHAIN.md #4).
+- follow-up: `create` still collides - two creates with the same runner and configuration
+  resume one task; it needs a per-invocation discriminator. A13's isolation test waits on it.
+- commit: pending

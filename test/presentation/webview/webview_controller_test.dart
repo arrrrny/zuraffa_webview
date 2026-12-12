@@ -44,6 +44,21 @@ void main() {
       await controller.dispose();
     });
 
+    test('two different scripts on one view both reach the port', () async {
+      final port = RecordingWebViewPort();
+      final runner = ZfaTaskRunner(
+        storage: InMemoryTaskStorage(),
+        ownerId: 'identity',
+      );
+      final created = await WebViewController.create(port: port, runner: runner);
+      final controller = created.valueOrNull!;
+
+      await controller.evaluateJavaScript(script: '1+1');
+      await controller.evaluateJavaScript(script: '2+2');
+
+      expect(port.evaluateCalls, 2);
+    });
+
     test('evaluateJavaScript is refused after dispose', () async {
       final port = RecordingWebViewPort();
       final controller = (await WebViewController.create(
