@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import 'package:zuraffa_core/zuraffa_core.dart';
+import 'package:zuraffa_webview/src/domain/entities/java_script_result/java_script_result.dart';
 import 'package:zuraffa_webview/src/domain/entities/navigation_state/navigation_state.dart';
 import 'package:zuraffa_webview/src/domain/entities/platform_capabilities/platform_capabilities.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_handle/web_view_handle.dart';
 import 'package:zuraffa_webview/src/domain/intents/create_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/dispose_webview_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/evaluate_javascript_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/go_back_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/go_forward_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/load_request_intent.dart';
@@ -73,6 +75,7 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
   int goForwardCalls = 0;
   int disposeCalls = 0;
   int createCalls = 0;
+  int evaluateCalls = 0;
   ReadNavigationStateIntent? readIntent;
   LoadRequestIntent? loadIntent;
   ReloadIntent? reloadIntent;
@@ -81,6 +84,9 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
   GoForwardIntent? goForwardIntent;
   DisposeWebViewIntent? disposeIntent;
   CreateWebViewIntent? createIntent;
+  EvaluateJavaScriptIntent? evaluateIntent;
+  Result<JavaScriptResult, AppFailure> evaluateResult =
+      Result.ok(const JavaScriptNull());
   final List<String> requestIds = <String>[];
   ZfaContext? lastContext;
 
@@ -211,6 +217,19 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
     requestIds.add(requestId);
     lastContext = context;
     return disposeResult;
+  }
+
+  @override
+  Future<Result<JavaScriptResult, AppFailure>> evaluateJavaScript(
+    EvaluateJavaScriptIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    evaluateCalls++;
+    evaluateIntent = intent;
+    requestIds.add(requestId);
+    lastContext = context;
+    return evaluateResult;
   }
 
   @override

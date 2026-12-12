@@ -23,6 +23,7 @@ final class FakeWebViewContentHost implements WebViewContentHost {
       'stopLoading',
       'goBack',
       'goForward',
+      'evaluateJavaScript',
     ],
     supportsEmbedded: true,
     supportsHeadless: false,
@@ -36,6 +37,8 @@ final class FakeWebViewContentHost implements WebViewContentHost {
 
   Result<String, AppFailure>? createResult;
   Result<void, AppFailure> voidResult = Result.ok(null);
+  Result<Object?, AppFailure> javaScriptResult = Result.ok('hello');
+  final List<(String, String)> evaluatedScripts = <(String, String)>[];
   Result<NavigationState, AppFailure> stateResult = Result.ok(
     NavigationState.fromTrusted(
       url: Uri.parse('https://a.test/'),
@@ -102,6 +105,15 @@ final class FakeWebViewContentHost implements WebViewContentHost {
   ) async {
     calls.add('read($webViewId)');
     return stateResult;
+  }
+
+  @override
+  Future<Result<Object?, AppFailure>> evaluateJavaScript(
+    String webViewId,
+    String script,
+  ) async {
+    evaluatedScripts.add((webViewId, script));
+    return javaScriptResult;
   }
 
   @override

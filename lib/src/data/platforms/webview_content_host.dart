@@ -37,6 +37,14 @@ abstract interface class WebViewContentHost {
   /// Navigates history one entry forward.
   Future<Result<void, AppFailure>> goForward(String webViewId);
 
+  /// Evaluates [script] in the page of [webViewId] and returns the raw value.
+  ///
+  /// The caller maps it into the typed `JavaScriptResult` union.
+  Future<Result<Object?, AppFailure>> evaluateJavaScript(
+    String webViewId,
+    String script,
+  );
+
   /// Reads the current navigation state.
   Future<Result<NavigationState, AppFailure>> readNavigationState(
     String webViewId,

@@ -96,6 +96,15 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
       _void('goForward', {'webViewId': webViewId});
 
   @override
+  Future<Result<Object?, AppFailure>> evaluateJavaScript(
+    String webViewId,
+    String script,
+  ) => _invoke('evaluateJavaScript', {
+    'webViewId': webViewId,
+    'script': script,
+  });
+
+  @override
   Future<Result<NavigationState, AppFailure>> readNavigationState(
     String webViewId,
   ) async {

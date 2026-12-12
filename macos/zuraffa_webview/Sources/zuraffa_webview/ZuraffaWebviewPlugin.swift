@@ -96,6 +96,20 @@ final class WebViewHost: NSObject, WKNavigationDelegate {
       guard let webView = view(payload, result) else { return }
       if webView.canGoForward { webView.goForward() }
       result(Self.ok(NSNull()))
+    case "evaluateJavaScript":
+      guard let webView = view(payload, result),
+        let script = payload["script"] as? String
+      else { return }
+      webView.evaluateJavaScript(script) { value, error in
+        if let error = error {
+          result([
+            "ok": false, "code": "javascriptException",
+            "message": error.localizedDescription,
+          ])
+        } else {
+          result(["ok": true, "value": value ?? NSNull()])
+        }
+      }
     case "readNavigationState":
       guard let webView = view(payload, result) else { return }
       result(Self.ok(Self.snapshot(webView)))

@@ -1,11 +1,13 @@
 import 'package:zuraffa_core/zuraffa_core.dart';
 
+import '../entities/java_script_result/java_script_result.dart';
 import '../entities/navigation_state/navigation_state.dart';
 import '../entities/platform_capabilities/platform_capabilities.dart';
 import '../entities/web_view_event/web_view_event.dart';
 import '../entities/web_view_handle/web_view_handle.dart';
 import '../intents/create_webview_intent.dart';
 import '../intents/dispose_webview_intent.dart';
+import '../intents/evaluate_javascript_intent.dart';
 import '../intents/go_back_intent.dart';
 import '../intents/go_forward_intent.dart';
 import '../intents/load_request_intent.dart';
@@ -93,6 +95,13 @@ abstract interface class WebViewPlatformPort {
   /// Creates a view for [CreateWebViewIntent] and returns its handle.
   Future<Result<WebViewHandle, AppFailure>> createView(
     CreateWebViewIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Evaluates [EvaluateJavaScriptIntent.script] in its view.
+  Future<Result<JavaScriptResult, AppFailure>> evaluateJavaScript(
+    EvaluateJavaScriptIntent intent, {
     required String requestId,
     required ZfaContext context,
   });

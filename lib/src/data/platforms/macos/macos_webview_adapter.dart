@@ -21,6 +21,7 @@ PlatformCapabilities macosWebViewCapabilities() =>
         'goForward',
         'readNavigationState',
         'disposeView',
+        'evaluateJavaScript',
       ],
       supportsEmbedded: true,
       supportsHeadless: true,

@@ -450,3 +450,13 @@ existed and failed before the implementation.
 - naming note: the generator's snake_case is `java_script_result` (JavaScript -> java_script);
   all paths follow the generator, not the prose name.
 - follow-up: U21 stays PENDING (wire round-trip of every shape not yet asserted).
+
+## Cycle 43: JavaScript evaluation end to end (U104)
+
+- test: `test/data/platforms/channel/..._test.dart` (2 new), `test/data/platforms/web/..._test.dart`
+  (2 new), `test/domain/usecases/evaluate_javascript_usecase_test.dart` (new, 3)
+- red first for the generated pieces; the host interface method and the use case were generated
+- green: 19 passed across the touched suites
+- design: a native JavaScript exception is mapped to a dedicated public code and then surfaced
+  as the union's `JavaScriptException` leaf (Ok), while transport failures stay `Err`
+- native: WKWebView `evaluateJavaScript` on both Apple hosts; macOS and iOS example builds pass

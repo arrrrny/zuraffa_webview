@@ -2,12 +2,14 @@ import 'dart:convert';
 
 import 'package:zuraffa_core/zuraffa_core.dart';
 
+import '../../domain/entities/java_script_result/java_script_result.dart';
 import '../../domain/entities/navigation_state/navigation_state.dart';
 import '../../domain/entities/platform_capabilities/platform_capabilities.dart';
 import '../../domain/entities/web_view_event/web_view_event.dart';
 import '../../domain/entities/web_view_handle/web_view_handle.dart';
 import '../../domain/intents/create_webview_intent.dart';
 import '../../domain/intents/dispose_webview_intent.dart';
+import '../../domain/intents/evaluate_javascript_intent.dart';
 import '../../domain/intents/go_back_intent.dart';
 import '../../domain/intents/go_forward_intent.dart';
 import '../../domain/intents/load_request_intent.dart';
@@ -15,6 +17,7 @@ import '../../domain/intents/read_navigation_state_intent.dart';
 import '../../domain/intents/reload_intent.dart';
 import '../../domain/intents/stop_loading_intent.dart';
 import '../../domain/ports/webview_platform_port.dart';
+import '../datasources/javascript_result_mapper.dart';
 import '../datasources/webview_event_stream.dart';
 import 'webview_content_host.dart';
 
@@ -167,30 +170,41 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     () => _host.readNavigationState(intent.webViewId),
   );
 
+  @override
+  Future<Result<JavaScriptResult, AppFailure>> evaluateJavaScript(
+    EvaluateJavaScriptIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    if (!_live.contains(intent.webViewId)) {
+      return Result.err(_disposedFailure());
+    }
+    if (!capabilities.supportedOperations.contains('evaluateJavaScript')) {
+      return Result.err(_unsupportedFailure('evaluateJavaScript'));
+    }
+    final result = await _host.evaluateJavaScript(intent.webViewId, intent.script);
+    if (result.isErr) {
+      final failure = result.errorOrNull!;
+      if (failure.code == 'webview.javascriptException') {
+        return Result.ok(
+          JavaScriptException.fromTrusted(message: failure.message, stack: null),
+        );
+      }
+      return Result.err(failure);
+    }
+    return Result.ok(mapJavaScriptResult(result.valueOrNull));
+  }
+
   Future<Result<NavigationState, AppFailure>> _guard(
     String capability,
     String webViewId,
     Future<Result<NavigationState, AppFailure>> Function() operation,
   ) {
     if (!_live.contains(webViewId)) {
-      return Future.value(
-        Result.err(
-          AppFailure.conflict(
-            message: 'The WebView has been disposed',
-            code: 'webview.disposed',
-          ),
-        ),
-      );
+      return Future.value(Result.err(_disposedFailure()));
     }
     if (!capabilities.supportedOperations.contains(capability)) {
-      return Future.value(
-        Result.err(
-          AppFailure.unexpected(
-            message: 'The platform does not support $capability',
-            code: 'webview.unsupported',
-          ),
-        ),
-      );
+      return Future.value(Result.err(_unsupportedFailure(capability)));
     }
     return operation();
   }
@@ -203,6 +217,16 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     }
     return Future.value(Result.ok(_idleState()));
   }
+
+  AppFailure _disposedFailure() => AppFailure.conflict(
+    message: 'The WebView has been disposed',
+    code: 'webview.disposed',
+  );
+
+  AppFailure _unsupportedFailure(String operation) => AppFailure.unexpected(
+    message: 'The platform does not support $operation',
+    code: 'webview.unsupported',
+  );
 
   NavigationState _idleState() => NavigationState.fromTrusted(
     url: null,

@@ -2,9 +2,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/src/data/platforms/host_webview_adapter.dart';
+import 'package:zuraffa_webview/src/domain/entities/java_script_result/java_script_result.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
 import 'package:zuraffa_webview/src/domain/intents/create_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/dispose_webview_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/evaluate_javascript_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/go_back_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/go_forward_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/load_request_intent.dart';
@@ -160,5 +162,35 @@ void main() {
     expect(reload.isErr, isTrue);
     expect(reload.errorOrNull?.code, 'webview.unsupported');
     expect(host.calls.where((c) => c.startsWith('reload')), isEmpty);
+  });
+
+  test('evaluateJavaScript maps the host value into the typed union', () async {
+    host.javaScriptResult = Result.ok(41);
+    await adapter.createView(create(), requestId: 'r0', context: context);
+
+    final result = await adapter.evaluateJavaScript(
+      EvaluateJavaScriptIntent(webViewId: 'w1', script: '21*2'),
+      requestId: 'r1',
+      context: context,
+    );
+
+    expect(result.valueOrNull, equals(JavaScriptNumber.fromTrusted(value: 41)));
+    expect(host.evaluatedScripts.single, ('w1', '21*2'));
+  });
+
+  test('a JavaScript exception becomes the typed union leaf', () async {
+    host.javaScriptResult = Result.err(
+      AppFailure.unexpected(message: 'boom', code: 'webview.javascriptException'),
+    );
+    await adapter.createView(create(), requestId: 'r0', context: context);
+
+    final result = await adapter.evaluateJavaScript(
+      EvaluateJavaScriptIntent(webViewId: 'w1', script: 'throw 1'),
+      requestId: 'r1',
+      context: context,
+    );
+
+    expect(result.isOk, isTrue);
+    expect((result.valueOrNull as JavaScriptException).message, 'boom');
   });
 }

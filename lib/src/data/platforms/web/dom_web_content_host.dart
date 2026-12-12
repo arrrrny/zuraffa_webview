@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:js_interop';
+import 'dart:js_interop_unsafe';
 
 import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:web/web.dart' as web;
@@ -131,6 +132,26 @@ final class DomWebViewContentHost implements WebViewContentHost {
     final view = _views[webViewId];
     if (view == null) return Result.err(_gone());
     return _readState(view.iframe, webViewId);
+  }
+
+  @override
+  Future<Result<Object?, AppFailure>> evaluateJavaScript(
+    String webViewId,
+    String script,
+  ) async {
+    final view = _views[webViewId];
+    if (view == null) return Result.err(_gone());
+    try {
+      final window = view.iframe.contentWindow;
+      if (window == null) return Result.err(_crossOrigin());
+      final value = (window as JSObject).callMethod<JSAny?>(
+        'eval'.toJS,
+        script.toJS,
+      );
+      return Result.ok(value.dartify());
+    } on Object {
+      return Result.err(_crossOrigin());
+    }
   }
 
   @override

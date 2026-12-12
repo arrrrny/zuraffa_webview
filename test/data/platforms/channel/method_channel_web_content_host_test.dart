@@ -158,4 +158,32 @@ void main() {
     expect(events.single, isA<ProgressChanged>());
     expect((events.single as ProgressChanged).progress, 0.5);
   });
+
+  test('evaluateJavaScript sends the script and returns the raw value', () async {
+    MethodCall? received;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      received = call;
+      return {'ok': true, 'value': 2};
+    });
+
+    final result = await host().evaluateJavaScript('w1', '1+1');
+
+    expect(result.valueOrNull, 2);
+    final args = (received!.arguments as Map).cast<String, Object?>();
+    expect(args['op'], 'evaluateJavaScript');
+    expect((args['payload'] as Map)['script'], '1+1');
+    expect((args['payload'] as Map)['webViewId'], 'w1');
+  });
+
+  test('evaluateJavaScript maps a native error reply', () async {
+    messenger.setMockMethodCallHandler(
+      channel,
+      (call) async => {'ok': false, 'code': 'toolarge', 'message': 'big'},
+    );
+
+    final result = await host().evaluateJavaScript('w1', 'x');
+
+    expect(result.isErr, isTrue);
+    expect(result.errorOrNull?.code, 'webview.resultTooLarge');
+  });
 }

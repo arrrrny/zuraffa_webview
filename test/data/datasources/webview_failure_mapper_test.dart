@@ -17,6 +17,7 @@ void main() {
       expect(mapper.map(platformCode: 'permission').code, 'webview.crossOrigin');
       expect(mapper.map(platformCode: 'unsupported').code, 'webview.unsupported');
       expect(mapper.map(platformCode: 'storage').code, 'webview.storageUnavailable');
+      expect(mapper.map(platformCode: 'javascriptException').code, 'webview.javascriptException');
     });
 
     test('an HTTP status is carried only from 400 upward', () {

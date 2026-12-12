@@ -53,6 +53,11 @@ final class WebViewFailureMapper {
           message: detail,
           code: 'webview.crossOrigin',
         );
+      case 'javascriptexception':
+        return AppFailure.unexpected(
+          message: detail,
+          code: 'webview.javascriptException',
+        );
       case 'unsupported':
         return AppFailure.unexpected(
           message: detail,
