@@ -41,3 +41,11 @@ existed and failed before the implementation.
   walking the example app's platform build symlinks (842 inputs, 397 s).
 - follow-up: the leaf-detail behavior U4 stays PENDING for the loop.
 - commit: pending
+
+## Notes and deviations
+
+- Cycle 2's first commit captured a deleted Zorphy part: a `build_runner --delete-conflicting-outputs`
+  run had removed the previously generated `web_view_handle.zorphy.dart`, and the gate command was
+  piped into `tail`, whose exit status (0) masked the failing suite before `&& git commit`.
+  The part was regenerated in 2 s and the suite re-run (12 passed). Rule going forward: capture a
+  test command's exit code directly, never through a pipeline.
