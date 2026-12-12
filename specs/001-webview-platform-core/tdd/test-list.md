@@ -92,16 +92,14 @@ Grouped by the component from `plan.md` that owns each behavior.
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
-| U5 | Progress exactly 0.0 and exactly 1.0 are accepted | FR-005 | example | PENDING | |
-| U6 | Progress -0.01 and 1.01 are rejected | FR-005 | example | PENDING | |
-| U7 | `copyWith` changes only the named fields and equality is structural | FR-005 | example | PENDING | |
+| U7 | `copyWith` changes only the named fields and equality is structural | FR-005 | example | DONE | `test/domain/entities/navigation_state/navigation_state_invariants_test.dart` |
 
 ### `lib/src/domain/entities/webview_event/`
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
 | U8 | The ordering helper reports `created` as first and `disposed` as last, and rejects any event after `disposed` | FR-006, FR-008 | example | PENDING | |
-| U9 | Every event leaf is constructible and carries its payload | FR-006 | example | PENDING | |
+| U9 | Every event leaf is constructible and carries its payload | FR-006 | example | DONE | `test/domain/entities/web_view_event/web_view_event_exhaustive_test.dart` |
 
 ### `lib/src/domain/entities/webview_settings/`
 
@@ -340,6 +338,8 @@ Grouped by the component from `plan.md` that owns each behavior.
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
 | U2 | Create refuses a handle whose id is empty (kept stable; homed here because Zorphy emits no field constraints) | FR-001 | example | PENDING | |
+| U5 | Progress exactly 0.0 and exactly 1.0 are accepted (kept stable; homed here because Zorphy emits no field constraints) | FR-005 | example | PENDING | |
+| U6 | Progress -0.01 and 1.01 are rejected (kept stable; homed here) | FR-005 | example | PENDING | |
 | U97 | Create resolves a handle and emits `created`; an invalid configuration fails with a validation failure | FR-001 | example | PENDING | |
 | U98 | Load forwards the request and emits `loadStarted`; an invalid request fails typed | FR-002 | example | PENDING | |
 | U99 | Reload and stop each send exactly one command, in call order | FR-003 | example | PENDING | |

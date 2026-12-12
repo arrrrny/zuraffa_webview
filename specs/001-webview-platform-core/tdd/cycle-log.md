@@ -49,3 +49,29 @@ existed and failed before the implementation.
   piped into `tail`, whose exit status (0) masked the failing suite before `&& git commit`.
   The part was regenerated in 2 s and the suite re-run (12 passed). Rule going forward: capture a
   test command's exit code directly, never through a pipeline.
+
+## Cycle 3: U7 NavigationState equality and copyWith
+
+- test: `test/domain/entities/navigation_state/navigation_state_invariants_test.dart` (new)
+- red: `flutter test test/domain/entities/navigation_state` -> `Error when reading '...navigation_state.dart': No such file or directory` (exit 1)
+- green: `zfa make entity:NavigationState --spec '{"archetype":"value","fields":{...}}'`
+  + `dart run build_runner build` (10 s) -> 2 passed, 0 failed
+- refactor: none
+- follow-up: U5/U6 (progress bounds) re-homed to the use-case section: Zorphy emits no field
+  constraints, so an entity cannot enforce them.
+- commit: pending
+
+## Cycle 4: U9 WebViewEvent is a closed lifecycle union
+
+- test: `test/domain/entities/web_view_event/web_view_event_exhaustive_test.dart` (new)
+- red: `flutter test test/domain/entities/web_view_event` -> `Type 'WebViewEvent' not found` (exit 1)
+- green: `zfa make entity:WebViewEvent --spec '{"archetype":"union",...}'` + `dart run build_runner build`
+  (13 s) -> 1 passed
+- refactor: none
+- misfire handled: Zorphy's archetype lint `ZORPHY_LINT_NO_BOOL_FLAGS` refused `isLoading` on a union
+  branch (it is a lifecycle flag, not a domain boolean). The field was removed from the event DTO:
+  `LoadStarted`/`LoadStopped`/`LoadFailed` already carry the lifecycle. The generated source was
+  deleted and regenerated with the corrected spec.
+- note: build_runner 2.17 no longer accepts `--delete-conflicting-outputs` (it warns and ignores it).
+- follow-up: U8 (event ordering helper) stays PENDING.
+- commit: pending
