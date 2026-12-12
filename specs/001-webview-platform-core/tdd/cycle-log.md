@@ -519,3 +519,12 @@ existed and failed before the implementation.
 - green: 22 passed across the touched suites
 - native: `localStorage.clear()`/`sessionStorage.clear()` on both Apple hosts; both builds pass
 - the storage trio (write, read, clear) is now complete on the VM and on both Apple platforms
+
+## Cycle 50: SecretRedactor (U49-U53)
+
+- test: `test/data/datasources/secret_redactor_test.dart` (new, 5 tests)
+- red: the type did not exist
+- green: 5 passed
+- design: two independent conservative rules - a sensitive key NAME (normalized so
+  `x-api-key`, `X_API_KEY` and `xapikey` are one) and a token-SHAPED value (JWT, GitHub-style,
+  bearer/basic) - plus query-parameter redaction by name; the marker never carries the value.

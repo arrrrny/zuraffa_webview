@@ -219,11 +219,11 @@ Grouped by the component from `plan.md` that owns each behavior.
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
-| U49 | Sensitive header names are redacted case-insensitively | FR-040 | example | PENDING | |
-| U50 | Token-shaped values are redacted even under an innocuous key | FR-040 | example | PENDING | |
-| U51 | Non-sensitive values are preserved unchanged | FR-040 | example | PENDING | |
-| U52 | Sensitive query parameters are redacted by name | FR-040 | example | PENDING | |
-| U53 | A redacted result contains a marker, never the original value | FR-040 | example | PENDING | |
+| U49 | Sensitive header names are redacted case-insensitively | FR-040 | example | DONE | `test/data/datasources/secret_redactor_test.dart` |
+| U50 | Token-shaped values are redacted even under an innocuous key | FR-040 | example | DONE | `test/data/datasources/secret_redactor_test.dart` |
+| U51 | Non-sensitive values are preserved unchanged | FR-040 | example | DONE | `test/data/datasources/secret_redactor_test.dart` |
+| U52 | Sensitive query parameters are redacted by name | FR-040 | example | DONE | `test/data/datasources/secret_redactor_test.dart` |
+| U53 | A redacted result contains a marker, never the original value | FR-040 | example | DONE | `test/data/datasources/secret_redactor_test.dart` |
 
 ### `lib/src/data/datasources/webview_command_queue.dart`
 
