@@ -10,6 +10,7 @@ import '../entities/platform_capabilities/platform_capabilities.dart';
 import '../entities/web_view_event/web_view_event.dart';
 import '../entities/web_view_handle/web_view_handle.dart';
 import '../intents/clear_storage_intent.dart';
+import '../intents/close_browser_intent.dart';
 import '../intents/create_headless_webview_intent.dart';
 import '../intents/create_webview_intent.dart';
 import '../intents/delete_cookie_intent.dart';
@@ -18,6 +19,7 @@ import '../intents/evaluate_javascript_intent.dart';
 import '../intents/go_back_intent.dart';
 import '../intents/go_forward_intent.dart';
 import '../intents/load_request_intent.dart';
+import '../intents/open_browser_intent.dart';
 import '../intents/read_captured_exchanges_intent.dart';
 import '../intents/read_cookies_intent.dart';
 import '../intents/read_navigation_state_intent.dart';
@@ -187,6 +189,20 @@ abstract interface class WebViewPlatformPort {
   /// Reads the capture log of a view.
   Future<Result<CaptureLog, AppFailure>> readCapturedExchanges(
     ReadCapturedExchangesIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Opens a browser surface at [OpenBrowserIntent.url].
+  Future<Result<WebViewHandle, AppFailure>> openBrowser(
+    OpenBrowserIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Closes the browser of [CloseBrowserIntent.webViewId].
+  Future<Result<WebViewHandle, AppFailure>> closeBrowser(
+    CloseBrowserIntent intent, {
     required String requestId,
     required ZfaContext context,
   });

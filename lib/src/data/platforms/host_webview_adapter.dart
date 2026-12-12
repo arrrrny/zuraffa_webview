@@ -15,12 +15,14 @@ import '../../domain/entities/web_view_handle/web_view_handle.dart';
 import '../../domain/intents/create_headless_webview_intent.dart';
 import '../../domain/intents/create_webview_intent.dart';
 import '../../domain/intents/clear_storage_intent.dart';
+import '../../domain/intents/close_browser_intent.dart';
 import '../../domain/intents/delete_cookie_intent.dart';
 import '../../domain/intents/dispose_webview_intent.dart';
 import '../../domain/intents/evaluate_javascript_intent.dart';
 import '../../domain/intents/go_back_intent.dart';
 import '../../domain/intents/go_forward_intent.dart';
 import '../../domain/intents/load_request_intent.dart';
+import '../../domain/intents/open_browser_intent.dart';
 import '../../domain/intents/read_captured_exchanges_intent.dart';
 import '../../domain/intents/read_cookies_intent.dart';
 import '../../domain/intents/read_navigation_state_intent.dart';
@@ -512,6 +514,32 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
       ),
     );
   }
+
+  @override
+  Future<Result<WebViewHandle, AppFailure>> openBrowser(
+    OpenBrowserIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => createView(
+    CreateWebViewIntent(
+      profileId: 'default',
+      initialUrl: intent.url,
+      settingsJson: '{}',
+    ),
+    requestId: requestId,
+    context: context,
+  );
+
+  @override
+  Future<Result<WebViewHandle, AppFailure>> closeBrowser(
+    CloseBrowserIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => disposeView(
+    DisposeWebViewIntent(webViewId: intent.webViewId),
+    requestId: requestId,
+    context: context,
+  );
 
   Future<Result<T, AppFailure>> _run<T>(
     String capability,

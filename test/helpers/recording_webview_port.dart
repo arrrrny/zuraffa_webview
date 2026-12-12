@@ -12,7 +12,9 @@ import 'package:zuraffa_webview/src/domain/entities/storage_snapshot/storage_sna
 import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_handle/web_view_handle.dart';
 import 'package:zuraffa_webview/src/domain/intents/create_headless_webview_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/close_browser_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/create_webview_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/open_browser_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/clear_storage_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/delete_cookie_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/dispose_webview_intent.dart';
@@ -91,6 +93,10 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
   int disposeCalls = 0;
   int createCalls = 0;
   int createHeadlessCalls = 0;
+  int openBrowserCalls = 0;
+  int closeBrowserCalls = 0;
+  OpenBrowserIntent? openBrowserIntent;
+  CloseBrowserIntent? closeBrowserIntent;
   CreateHeadlessWebViewIntent? createHeadlessIntent;
   Result<WebViewHandle, AppFailure> createHeadlessResult =
       Result.ok(WebViewHandle.fromTrusted(id: 'w2'));
@@ -426,6 +432,32 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
     requestIds.add(requestId);
     lastContext = context;
     return startCaptureResult;
+  }
+
+  @override
+  Future<Result<WebViewHandle, AppFailure>> openBrowser(
+    OpenBrowserIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    openBrowserCalls++;
+    openBrowserIntent = intent;
+    requestIds.add(requestId);
+    lastContext = context;
+    return createHeadlessResult;
+  }
+
+  @override
+  Future<Result<WebViewHandle, AppFailure>> closeBrowser(
+    CloseBrowserIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    closeBrowserCalls++;
+    closeBrowserIntent = intent;
+    requestIds.add(requestId);
+    lastContext = context;
+    return disposeResult;
   }
 
   @override
