@@ -45,6 +45,12 @@ abstract interface class WebViewContentHost {
     String script,
   );
 
+  /// Stores one cookie in the profile of [webViewId].
+  Future<Result<void, AppFailure>> setCookie(
+    String webViewId,
+    Map<String, Object?> cookie,
+  );
+
   /// Reads the current navigation state.
   Future<Result<NavigationState, AppFailure>> readNavigationState(
     String webViewId,

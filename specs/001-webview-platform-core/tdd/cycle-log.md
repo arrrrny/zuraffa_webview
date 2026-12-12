@@ -460,3 +460,14 @@ existed and failed before the implementation.
 - design: a native JavaScript exception is mapped to a dedicated public code and then surfaced
   as the union's `JavaScriptException` leaf (Ok), while transport failures stay `Err`
 - native: WKWebView `evaluateJavaScript` on both Apple hosts; macOS and iOS example builds pass
+
+## Cycle 44: setCookie end to end
+
+- test: `test/domain/usecases/set_cookie_usecase_test.dart` (new, 3) and the Web adapter suite (+1)
+- red: `SetCookieIntent`/`SetCookieUseCase` did not exist; the adapter refused the operation because
+  the fake host's descriptor did not list it (correct behavior, fixed in the double)
+- green: 17 passed across the touched suites
+- design: the native host only acknowledges the write; the adapter returns the typed `Cookie`
+  built from the intent, with the String policy mapped to its union leaf (four cases plus the
+  unspecified fallback)
+- native: `WKHTTPCookieStore.setCookie` on both Apple hosts; both example builds pass

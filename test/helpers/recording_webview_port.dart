@@ -1,14 +1,17 @@
 import 'dart:async';
 
 import 'package:zuraffa_core/zuraffa_core.dart';
+import 'package:zuraffa_webview/src/domain/entities/cookie/cookie.dart';
 import 'package:zuraffa_webview/src/domain/entities/java_script_result/java_script_result.dart';
 import 'package:zuraffa_webview/src/domain/entities/navigation_state/navigation_state.dart';
 import 'package:zuraffa_webview/src/domain/entities/platform_capabilities/platform_capabilities.dart';
+import 'package:zuraffa_webview/src/domain/entities/same_site_policy/same_site_policy.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_handle/web_view_handle.dart';
 import 'package:zuraffa_webview/src/domain/intents/create_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/dispose_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/evaluate_javascript_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/set_cookie_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/go_back_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/go_forward_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/load_request_intent.dart';
@@ -76,6 +79,7 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
   int disposeCalls = 0;
   int createCalls = 0;
   int evaluateCalls = 0;
+  int setCookieCalls = 0;
   ReadNavigationStateIntent? readIntent;
   LoadRequestIntent? loadIntent;
   ReloadIntent? reloadIntent;
@@ -85,6 +89,19 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
   DisposeWebViewIntent? disposeIntent;
   CreateWebViewIntent? createIntent;
   EvaluateJavaScriptIntent? evaluateIntent;
+  SetCookieIntent? setCookieIntent;
+  Result<Cookie, AppFailure> setCookieResult = Result.ok(
+    Cookie.fromTrusted(
+      name: 'session',
+      value: 'v1',
+      domain: 'example.com',
+      path: '/',
+      expiresAt: null,
+      secure: false,
+      httpOnly: false,
+      sameSite: const UnspecifiedPolicy(),
+    ),
+  );
   Result<JavaScriptResult, AppFailure> evaluateResult =
       Result.ok(const JavaScriptNull());
   final List<String> requestIds = <String>[];
@@ -230,6 +247,19 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
     requestIds.add(requestId);
     lastContext = context;
     return evaluateResult;
+  }
+
+  @override
+  Future<Result<Cookie, AppFailure>> setCookie(
+    SetCookieIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    setCookieCalls++;
+    setCookieIntent = intent;
+    requestIds.add(requestId);
+    lastContext = context;
+    return setCookieResult;
   }
 
   @override

@@ -3,10 +3,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/src/data/platforms/host_webview_adapter.dart';
 import 'package:zuraffa_webview/src/domain/entities/java_script_result/java_script_result.dart';
+import 'package:zuraffa_webview/src/domain/entities/same_site_policy/same_site_policy.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
 import 'package:zuraffa_webview/src/domain/intents/create_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/dispose_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/evaluate_javascript_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/set_cookie_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/go_back_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/go_forward_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/load_request_intent.dart';
@@ -192,5 +194,39 @@ void main() {
 
     expect(result.isOk, isTrue);
     expect((result.valueOrNull as JavaScriptException).message, 'boom');
+  });
+
+  test('setCookie forwards every field and maps the policy', () async {
+    await adapter.createView(create(), requestId: 'r0', context: context);
+    const cases = <(String, Type)>[
+      ('none', NonePolicy),
+      ('lax', LaxPolicy),
+      ('strict', StrictPolicy),
+      ('mystery', UnspecifiedPolicy),
+    ];
+
+    for (final (raw, expected) in cases) {
+      final result = await adapter.setCookie(
+        SetCookieIntent(
+          webViewId: 'w1',
+          name: 'session',
+          value: 'v1',
+          domain: 'example.com',
+          path: '/',
+          expiresAt: null,
+          secure: true,
+          httpOnly: true,
+          sameSite: raw,
+        ),
+        requestId: 'r-$raw',
+        context: context,
+      );
+
+      expect(result.valueOrNull?.sameSite.runtimeType, expected, reason: raw);
+    }
+    final stored = host.storedCookies.first.$2;
+    expect(stored['name'], 'session');
+    expect(stored['secure'], true);
+    expect(host.storedCookies, hasLength(4));
   });
 }

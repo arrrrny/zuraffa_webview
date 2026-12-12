@@ -2,8 +2,10 @@ import 'dart:convert';
 
 import 'package:zuraffa_core/zuraffa_core.dart';
 
+import '../../domain/entities/cookie/cookie.dart';
 import '../../domain/entities/java_script_result/java_script_result.dart';
 import '../../domain/entities/navigation_state/navigation_state.dart';
+import '../../domain/entities/same_site_policy/same_site_policy.dart';
 import '../../domain/entities/platform_capabilities/platform_capabilities.dart';
 import '../../domain/entities/web_view_event/web_view_event.dart';
 import '../../domain/entities/web_view_handle/web_view_handle.dart';
@@ -15,6 +17,7 @@ import '../../domain/intents/go_forward_intent.dart';
 import '../../domain/intents/load_request_intent.dart';
 import '../../domain/intents/read_navigation_state_intent.dart';
 import '../../domain/intents/reload_intent.dart';
+import '../../domain/intents/set_cookie_intent.dart';
 import '../../domain/intents/stop_loading_intent.dart';
 import '../../domain/ports/webview_platform_port.dart';
 import '../datasources/javascript_result_mapper.dart';
@@ -194,6 +197,51 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     }
     return Result.ok(mapJavaScriptResult(result.valueOrNull));
   }
+
+  @override
+  Future<Result<Cookie, AppFailure>> setCookie(
+    SetCookieIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    if (!_live.contains(intent.webViewId)) {
+      return Result.err(_disposedFailure());
+    }
+    if (!capabilities.supportedOperations.contains('setCookie')) {
+      return Result.err(_unsupportedFailure('setCookie'));
+    }
+    final result = await _host.setCookie(intent.webViewId, {
+      'name': intent.name,
+      'value': intent.value,
+      'domain': intent.domain,
+      'path': intent.path,
+      'expiresAt': intent.expiresAt,
+      'secure': intent.secure,
+      'httpOnly': intent.httpOnly,
+      'sameSite': intent.sameSite,
+    });
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    final expiresAt = intent.expiresAt;
+    return Result.ok(
+      Cookie.fromTrusted(
+        name: intent.name,
+        value: intent.value,
+        domain: intent.domain,
+        path: intent.path,
+        expiresAt: expiresAt == null ? null : DateTime.tryParse(expiresAt),
+        secure: intent.secure,
+        httpOnly: intent.httpOnly,
+        sameSite: _sameSitePolicy(intent.sameSite),
+      ),
+    );
+  }
+
+  static SameSitePolicy _sameSitePolicy(String raw) => switch (raw.toLowerCase()) {
+    'none' => const NonePolicy(),
+    'lax' => const LaxPolicy(),
+    'strict' => const StrictPolicy(),
+    _ => const UnspecifiedPolicy(),
+  };
 
   Future<Result<NavigationState, AppFailure>> _guard(
     String capability,

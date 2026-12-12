@@ -22,6 +22,7 @@ PlatformCapabilities iosWebViewCapabilities() =>
         'readNavigationState',
         'disposeView',
         'evaluateJavaScript',
+        'setCookie',
       ],
       supportsEmbedded: true,
       supportsHeadless: true,

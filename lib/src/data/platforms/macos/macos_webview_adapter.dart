@@ -22,6 +22,7 @@ PlatformCapabilities macosWebViewCapabilities() =>
         'readNavigationState',
         'disposeView',
         'evaluateJavaScript',
+        'setCookie',
       ],
       supportsEmbedded: true,
       supportsHeadless: true,
