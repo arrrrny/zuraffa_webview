@@ -1,16 +1,8 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/zuraffa_webview.dart';
 
 void main() => runApp(const ExampleApp());
-
-/// The adapter for the running platform, or null where none is installed yet.
-WebViewPlatformPort? adapterForPlatform() {
-  if (defaultTargetPlatform == TargetPlatform.iOS) return createIosWebViewAdapter();
-  if (defaultTargetPlatform == TargetPlatform.macOS) return createMacosWebViewAdapter();
-  return null;
-}
 
 class ExampleApp extends StatelessWidget {
   const ExampleApp({super.key});
@@ -35,7 +27,7 @@ class _WebViewDemoPageState extends State<WebViewDemoPage> {
   String _status = 'No view';
   String _url = 'https://example.com';
 
-  WebViewPlatformPort? get _adapter => adapterForPlatform();
+  WebViewPlatformPort? get _adapter => createWebViewAdapterForPlatform();
 
   Future<void> _open() async {
     final adapter = _adapter;

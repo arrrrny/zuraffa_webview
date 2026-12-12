@@ -547,3 +547,11 @@ existed and failed before the implementation.
   recording, newest-first bounded reads with a limit, stop clears and ignores later
   records, double stop is a no-op, a second start keeps the buffer, start after stop
   is a fresh buffer
+
+## Cycle 53: platform adapter selector
+
+- test: `test/data/platforms/platform_adapter_selector_test.dart` (new, 3 tests)
+- red: the selector did not exist; the first green attempt failed because the test had not
+  initialized the Flutter binding (MethodChannel handler registration needs a messenger)
+- green: iOS and macOS adapters selected with their descriptors, null on android/windows/linux
+  and on Web (blocked by zuraffa#2434); the example now uses the public selector

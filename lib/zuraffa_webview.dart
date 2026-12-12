@@ -7,6 +7,7 @@ library;
 
 // Platform adapters and the host-backed port.
 export 'src/data/platforms/host_webview_adapter.dart';
+export 'src/data/platforms/platform_adapter_selector.dart';
 export 'src/data/platforms/ios/ios_webview_adapter.dart';
 export 'src/data/platforms/macos/macos_webview_adapter.dart';
 export 'src/data/datasources/webview_event_stream.dart';
