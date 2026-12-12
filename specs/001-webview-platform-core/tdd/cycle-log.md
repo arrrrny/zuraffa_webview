@@ -839,3 +839,12 @@ existed and failed before the implementation.
 - follow-up: A5's "navigation state changes only from engine events" half is covered by the
   controller event tests, not by this file.
 - commit: pending
+
+## Cycle 81: U111 capture operations on the controller
+
+- test: `test/presentation/webview/webview_controller_test.dart::capture operations reach the port once each`
+- red: the controller test did not compile: `startCapture`, `stopCapture` and
+  `readCapturedExchanges` are not defined on `WebViewController`
+- green: the controller exposes the three generated capture use cases with the typed
+  post-dispose refusal; the capacity reaches the intent unchanged -> 12 passed, 0 failed
+- commit: pending

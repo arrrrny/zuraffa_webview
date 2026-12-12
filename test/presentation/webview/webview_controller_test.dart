@@ -116,6 +116,27 @@ void main() {
       await controller.dispose();
     });
 
+    test('capture operations reach the port once each', () async {
+      final port = RecordingWebViewPort();
+      final controller = (await WebViewController.create(
+        port: port,
+        runner: testTaskRunner(),
+      )).valueOrNull!;
+
+      final started = await controller.startCapture(capacity: 10);
+      final read = await controller.readCapturedExchanges();
+      final stopped = await controller.stopCapture();
+
+      expect(started.isOk, isTrue);
+      expect(read.isOk, isTrue);
+      expect(stopped.isOk, isTrue);
+      expect(port.startCaptureCalls, 1);
+      expect(port.startCaptureIntent?.capacity, 10);
+      expect(port.readCapturedExchangesCalls, 1);
+      expect(port.stopCaptureCalls, 1);
+      await controller.dispose();
+    });
+
     test('cookie operations are refused after dispose', () async {
       final port = RecordingWebViewPort();
       final controller = (await WebViewController.create(

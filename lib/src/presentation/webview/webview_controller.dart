@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 
+import '../../domain/entities/capture_log/capture_log.dart';
 import '../../domain/entities/cookie/cookie.dart';
 import '../../domain/entities/cookie_collection/cookie_collection.dart';
 import '../../domain/entities/java_script_result/java_script_result.dart';
@@ -20,8 +21,11 @@ import '../../domain/intents/evaluate_javascript_intent.dart';
 import '../../domain/intents/go_back_intent.dart';
 import '../../domain/intents/go_forward_intent.dart';
 import '../../domain/intents/load_request_intent.dart';
+import '../../domain/intents/read_captured_exchanges_intent.dart';
 import '../../domain/intents/read_cookies_intent.dart';
 import '../../domain/intents/read_navigation_state_intent.dart';
+import '../../domain/intents/start_capture_intent.dart';
+import '../../domain/intents/stop_capture_intent.dart';
 import '../../domain/intents/read_storage_intent.dart';
 import '../../domain/intents/set_cookie_intent.dart';
 import '../../domain/intents/write_storage_intent.dart';
@@ -36,11 +40,14 @@ import '../../domain/usecases/evaluate_java_script.dart';
 import '../../domain/usecases/go_back.dart';
 import '../../domain/usecases/go_forward.dart';
 import '../../domain/usecases/load_request.dart';
+import '../../domain/usecases/read_captured_exchanges.dart';
 import '../../domain/usecases/read_cookies.dart';
 import '../../domain/usecases/read_navigation_state.dart';
 import '../../domain/usecases/read_storage.dart';
 import '../../domain/usecases/reload.dart';
 import '../../domain/usecases/set_cookie.dart';
+import '../../domain/usecases/start_capture.dart';
+import '../../domain/usecases/stop_capture.dart';
 import '../../domain/usecases/write_storage.dart';
 import '../../domain/usecases/stop_loading.dart';
 
@@ -257,6 +264,43 @@ final class WebViewController {
     if (refusal != null) return Future.value(refusal);
     return ClearStorageUseCase(_runner, _port).call(
       ClearStorageIntent(webViewId: handle.id, area: area),
+      _context,
+    );
+  }
+
+  /// Starts capturing this view's traffic.
+  Future<Result<CaptureLog, AppFailure>> startCapture({
+    int? capacity,
+    int? bodyByteLimit,
+  }) {
+    final refusal = _refuseIfDisposed<CaptureLog>();
+    if (refusal != null) return Future.value(refusal);
+    return StartCaptureUseCase(_runner, _port).call(
+      StartCaptureIntent(
+        webViewId: handle.id,
+        capacity: capacity,
+        bodyByteLimit: bodyByteLimit,
+      ),
+      _context,
+    );
+  }
+
+  /// Stops capturing and returns what was captured.
+  Future<Result<CaptureLog, AppFailure>> stopCapture() {
+    final refusal = _refuseIfDisposed<CaptureLog>();
+    if (refusal != null) return Future.value(refusal);
+    return StopCaptureUseCase(_runner, _port).call(
+      StopCaptureIntent(webViewId: handle.id),
+      _context,
+    );
+  }
+
+  /// Reads the captured exchanges, newest first.
+  Future<Result<CaptureLog, AppFailure>> readCapturedExchanges({int? limit}) {
+    final refusal = _refuseIfDisposed<CaptureLog>();
+    if (refusal != null) return Future.value(refusal);
+    return ReadCapturedExchangesUseCase(_runner, _port).call(
+      ReadCapturedExchangesIntent(webViewId: handle.id, limit: limit),
       _context,
     );
   }
