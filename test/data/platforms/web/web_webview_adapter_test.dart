@@ -84,7 +84,7 @@ void main() {
   });
 
   test('a host failure propagates unchanged', () async {
-    final failure = AppFailure.network(message: 'offline');
+    final failure = AppFailure.network(message: 'offline', code: 'webview.loadFailed');
     host.createResult = Result.err(failure);
 
     final created = await adapter.createView(create(), requestId: 'r1', context: context);
@@ -421,5 +421,56 @@ void main() {
     );
 
     expect(result.errorOrNull?.code, 'webview.unsupported');
+  });
+
+
+  test('a dated cookie keeps its expiry', () async {
+    await adapter.createView(create(), requestId: 'r0', context: context);
+
+    final cookie = await adapter.setCookie(
+      SetCookieIntent(webViewId: 'w1', name: 'n', value: 'v', domain: 'a.test', path: '/', expiresAt: '2030-01-01T00:00:00.000Z', secure: false, httpOnly: false, sameSite: 'lax'),
+      requestId: 'r1',
+      context: context,
+    );
+
+    expect(cookie.valueOrNull?.expiresAt, DateTime.utc(2030));
+  });
+
+
+  test('host error paths stay typed', () async {
+    await adapter.createView(create(), requestId: 'r0', context: context);
+
+    host.voidResult = Result.err(AppFailure.storage(message: 'disk', code: 'webview.storageUnavailable'));
+    final reload = await adapter.reload(
+      ReloadIntent(webViewId: 'w1'),
+      requestId: 'r1',
+      context: context,
+    );
+
+    host.javaScriptResult = Result.err(AppFailure.network(message: 'offline', code: 'webview.loadFailed'));
+    final eval = await adapter.evaluateJavaScript(
+      EvaluateJavaScriptIntent(webViewId: 'w1', script: '1'),
+      requestId: 'r2',
+      context: context,
+    );
+
+
+    final bad = await adapter.writeStorage(
+      WriteStorageIntent(webViewId: 'w1', area: 'local', entriesJson: '[]'),
+      requestId: 'r3',
+      context: context,
+    );
+
+    final dispose = await adapter.disposeView(
+      DisposeWebViewIntent(webViewId: 'w1'),
+      requestId: 'r4',
+      context: context,
+    );
+
+
+    expect(reload.errorOrNull?.code, 'webview.storageUnavailable');
+    expect(eval.errorOrNull?.code, 'webview.loadFailed');
+    expect(bad.errorOrNull?.code, 'webview.invalidRequest');
+    expect(dispose.errorOrNull?.code, 'webview.storageUnavailable');
   });
 }
