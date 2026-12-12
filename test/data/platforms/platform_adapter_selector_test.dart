@@ -24,16 +24,25 @@ void main() {
       expect(adapter?.capabilities.platform, 'macos');
     });
 
-    test('returns null where no adapter is installed yet', () {
-      for (final platform in [
-        TargetPlatform.android,
-        TargetPlatform.windows,
-        TargetPlatform.linux,
+    test('returns an adapter for every installed platform', () {
+      for (final (platform, name) in [
+        (TargetPlatform.android, 'android'),
+        (TargetPlatform.iOS, 'ios'),
+        (TargetPlatform.macOS, 'macos'),
+        (TargetPlatform.windows, 'windows'),
+        (TargetPlatform.linux, 'linux'),
       ]) {
         debugDefaultTargetPlatformOverride = platform;
 
-        expect(createWebViewAdapterForPlatform(), isNull, reason: '$platform');
+        expect(
+          createWebViewAdapterForPlatform()?.capabilities.platform,
+          name,
+          reason: '$platform',
+        );
       }
+
+      debugDefaultTargetPlatformOverride = TargetPlatform.fuchsia;
+      expect(createWebViewAdapterForPlatform(), isNull);
     });
   });
 }
