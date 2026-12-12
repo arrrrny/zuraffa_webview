@@ -1118,3 +1118,18 @@ flaky test.
 - note: the WebViewEvent union has no shared `webViewId` field, so the filter matches every
   leaf explicitly; a new leaf is a compile error there by design.
 - commit: pending
+
+## Cycle 102: U54 the command queue
+
+- test: `test/data/datasources/webview_command_queue_test.dart` (new, 5 tests)
+- red: the test file failed to load - `WebViewCommandQueue` did not exist
+- green: `WebViewCommandQueue` chains commands in call order, gives every caller its
+  own result, settles a superseded navigation as `webview.cancelled`, keeps running
+  after a failed command, and rejects everything after `close` as `webview.disposed`
+  -> 5 passed, 0 failed
+- test fixes during the cycle (not production bugs): the supersede test awaited the next
+  command before releasing the first one's gate (a deadlock in the test), and the failure
+  assertion expected a code the constructed `AppFailure` did not carry.
+- note: a superseded command's caller settles immediately, but its body still runs to
+  completion - Dart cannot abandon an awaited future.
+- commit: pending

@@ -229,11 +229,11 @@ Grouped by the component from `plan.md` that owns each behavior.
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
-| U54 | Commands execute in call order | FR-044 | example | PENDING | |
-| U55 | Concurrent calls resolve to their own callers with no cross-wiring | FR-044 | example | PENDING | |
-| U56 | A newer navigation supersedes an in-flight load, which settles as cancelled | FR-044 | example | PENDING | |
-| U57 | One failed command does not poison later commands | FR-044 | example | PENDING | |
-| U58 | After close, later commands are rejected with a typed disposed failure | FR-009 | example | PENDING | |
+| U54 | Commands execute in call order | FR-044 | example | DONE | `test/data/datasources/webview_command_queue_test.dart` |
+| U55 | Concurrent calls resolve to their own callers with no cross-wiring | FR-044 | example | DONE | `test/data/datasources/webview_command_queue_test.dart` |
+| U56 | A newer navigation supersedes an in-flight load, which settles as cancelled | FR-044 | example | DONE | `test/data/datasources/webview_command_queue_test.dart` |
+| U57 | One failed command does not poison later commands | FR-044 | example | DONE | `test/data/datasources/webview_command_queue_test.dart` |
+| U58 | After close, later commands are rejected with a typed disposed failure | FR-009 | example | DONE | `test/data/datasources/webview_command_queue_test.dart` |
 
 ### `lib/src/data/datasources/webview_lifecycle_owner.dart`
 
