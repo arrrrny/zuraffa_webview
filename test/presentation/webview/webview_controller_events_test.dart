@@ -84,5 +84,43 @@ void main() {
     test('events exposes one cached stream', () {
       expect(controller.events, same(controller.events));
     });
+
+  test('progress, failure and disposed events update the state', () async {
+    port.emit(ProgressChanged.fromTrusted(webViewId: 'w1', progress: 0.25));
+    await Future<void>.delayed(Duration.zero);
+    expect(controller.navigationState.value.progress, 0.25);
+    expect(controller.navigationState.value.isLoading, isTrue);
+
+    port.emit(LoadFailed.fromTrusted(
+        webViewId: 'w1', code: 'x', message: 'm', statusCode: null));
+    await Future<void>.delayed(Duration.zero);
+    expect(controller.navigationState.value.isLoading, isFalse);
+
+    port.emit(Disposed.fromTrusted(webViewId: 'w1'));
+    await Future<void>.delayed(Duration.zero);
+    expect(controller.navigationState.value.isLoading, isFalse);
+  });
+
+  test('every navigation method is refused after dispose', () async {
+    await controller.dispose();
+
+    final results = await Future.wait([
+      controller.loadRequest(uri: 'https://a.test/'),
+      controller.reload(),
+      controller.stopLoading(),
+      controller.goBack(),
+      controller.goForward(),
+    ]);
+
+    for (final result in results) {
+      expect(result.isErr, isTrue);
+      expect(result.errorOrNull?.code, 'webview.disposed');
+    }
+    expect(
+      port.loadCalls + port.reloadCalls + port.stopCalls +
+          port.goBackCalls + port.goForwardCalls,
+      0,
+    );
+  });
   });
 }
