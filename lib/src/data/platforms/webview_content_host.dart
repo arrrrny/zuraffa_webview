@@ -74,6 +74,14 @@ abstract interface class WebViewContentHost {
     String payloadJson,
   );
 
+  /// Deletes one cookie from the profile of [webViewId].
+  Future<Result<void, AppFailure>> deleteCookie(
+    String webViewId,
+    String name,
+    String? domain,
+    String? path,
+  );
+
   /// Reads the current navigation state.
   Future<Result<NavigationState, AppFailure>> readNavigationState(
     String webViewId,

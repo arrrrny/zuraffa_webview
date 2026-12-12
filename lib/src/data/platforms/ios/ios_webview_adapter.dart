@@ -24,6 +24,7 @@ PlatformCapabilities iosWebViewCapabilities() =>
         'evaluateJavaScript',
         'setCookie',
         'readCookies',
+        'deleteCookie',
         'writeStorage',
         'readStorage',
         'clearStorage',

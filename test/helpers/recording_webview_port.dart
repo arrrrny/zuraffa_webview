@@ -13,6 +13,7 @@ import 'package:zuraffa_webview/src/domain/entities/web_view_handle/web_view_han
 import 'package:zuraffa_webview/src/domain/intents/create_headless_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/create_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/clear_storage_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/delete_cookie_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/dispose_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/evaluate_javascript_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/read_cookies_intent.dart';
@@ -92,6 +93,10 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
   Completer<void>? createGate;
   int evaluateCalls = 0;
   int setCookieCalls = 0;
+  int deleteCookieCalls = 0;
+  DeleteCookieIntent? deleteCookieIntent;
+  Result<WebViewHandle, AppFailure> deleteCookieResult =
+      Result.ok(WebViewHandle.fromTrusted(id: 'w1'));
   int readCookiesCalls = 0;
   int writeStorageCalls = 0;
   int readStorageCalls = 0;
@@ -357,6 +362,19 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
     requestIds.add(requestId);
     lastContext = context;
     return createHeadlessResult;
+  }
+
+  @override
+  Future<Result<WebViewHandle, AppFailure>> deleteCookie(
+    DeleteCookieIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    deleteCookieCalls++;
+    deleteCookieIntent = intent;
+    requestIds.add(requestId);
+    lastContext = context;
+    return deleteCookieResult;
   }
 
   @override

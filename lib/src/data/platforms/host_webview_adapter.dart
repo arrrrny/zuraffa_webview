@@ -14,6 +14,7 @@ import '../../domain/entities/web_view_handle/web_view_handle.dart';
 import '../../domain/intents/create_headless_webview_intent.dart';
 import '../../domain/intents/create_webview_intent.dart';
 import '../../domain/intents/clear_storage_intent.dart';
+import '../../domain/intents/delete_cookie_intent.dart';
 import '../../domain/intents/dispose_webview_intent.dart';
 import '../../domain/intents/evaluate_javascript_intent.dart';
 import '../../domain/intents/go_back_intent.dart';
@@ -331,6 +332,28 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     'strict' => const StrictPolicy(),
     _ => const UnspecifiedPolicy(),
   };
+
+  @override
+  Future<Result<WebViewHandle, AppFailure>> deleteCookie(
+    DeleteCookieIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    if (!_live.contains(intent.webViewId)) {
+      return Result.err(_disposedFailure());
+    }
+    if (!capabilities.supportedOperations.contains('deleteCookie')) {
+      return Result.err(_unsupportedFailure('deleteCookie'));
+    }
+    final result = await _host.deleteCookie(
+      intent.webViewId,
+      intent.name,
+      intent.domain,
+      intent.path,
+    );
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    return Result.ok(WebViewHandle.fromTrusted(id: intent.webViewId));
+  }
 
   @override
   Future<Result<StorageSnapshot, AppFailure>> writeStorage(

@@ -162,6 +162,22 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
   }
 
   @override
+  Future<Result<void, AppFailure>> deleteCookie(
+    String webViewId,
+    String name,
+    String? domain,
+    String? path,
+  ) async {
+    final result = await _invoke('deleteCookie', {
+      'webViewId': webViewId,
+      'name': name,
+      'domain': domain,
+      'path': path,
+    });
+    return result.isErr ? Result.err(result.errorOrNull!) : Result.ok(null);
+  }
+
+  @override
   Future<Result<NavigationState, AppFailure>> readNavigationState(
     String webViewId,
   ) async {

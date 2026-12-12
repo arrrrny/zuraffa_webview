@@ -8,6 +8,7 @@ import 'package:zuraffa_webview/src/domain/entities/java_script_result/java_scri
 import 'package:zuraffa_webview/src/domain/entities/same_site_policy/same_site_policy.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
 import 'package:zuraffa_webview/src/domain/intents/create_webview_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/delete_cookie_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/dispose_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/evaluate_javascript_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/read_cookies_intent.dart';
@@ -519,5 +520,24 @@ void main() {
     expect(invalid.errorOrNull?.code, 'webview.invalidRequest');
     expect(valid.isOk, isTrue);
     expect(registry.maxLiveInstances, 4);
+  });
+
+
+  test('deleteCookie forwards the scope and returns the handle', () async {
+    await adapter.createView(create(), requestId: 'r0', context: context);
+
+    final result = await adapter.deleteCookie(
+      DeleteCookieIntent(
+        webViewId: 'w1',
+        name: 'session',
+        domain: 'example.com',
+        path: '/',
+      ),
+      requestId: 'r1',
+      context: context,
+    );
+
+    expect(result.valueOrNull?.id, 'w1');
+    expect(host.deletedCookies.single, ('w1', 'session', 'example.com', '/'));
   });
 }

@@ -24,6 +24,7 @@ PlatformCapabilities macosWebViewCapabilities() =>
         'evaluateJavaScript',
         'setCookie',
         'readCookies',
+        'deleteCookie',
         'writeStorage',
         'readStorage',
         'clearStorage',

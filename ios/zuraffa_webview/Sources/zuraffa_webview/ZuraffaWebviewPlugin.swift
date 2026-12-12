@@ -218,6 +218,30 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
           result(["ok": true, "value": NSNull()])
         }
       }
+    case "deleteCookie":
+      guard let name = payload["name"] as? String else {
+        result(["ok": false, "code": "invalidRequest", "message": "Missing name"])
+        return
+      }
+      let domain = payload["domain"] as? String
+      let path = payload["path"] as? String
+      WKWebsiteDataStore.default().httpCookieStore.getAllCookies { cookies in
+        let matching = cookies.filter { cookie in
+          cookie.name == name
+            && (domain == nil || cookie.domain == domain)
+            && (path == nil || cookie.path == path)
+        }
+        let group = DispatchGroup()
+        for cookie in matching {
+          group.enter()
+          WKWebsiteDataStore.default().httpCookieStore.delete(cookie) {
+            group.leave()
+          }
+        }
+        group.notify(queue: .main) {
+          result(["ok": true, "value": NSNull()])
+        }
+      }
     case "readNavigationState":
       guard let webView = view(payload, result) else { return }
       result(Self.ok(Self.snapshot(webView)))

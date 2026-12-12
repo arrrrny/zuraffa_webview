@@ -305,6 +305,28 @@ final class DomWebViewContentHost implements WebViewContentHost {
   }
 
   @override
+  Future<Result<void, AppFailure>> deleteCookie(
+    String webViewId,
+    String name,
+    String? domain,
+    String? path,
+  ) async {
+    final view = _views[webViewId];
+    if (view == null) return Result.err(_gone());
+    try {
+      final document = view.iframe.contentDocument;
+      if (document == null) return Result.err(_crossOrigin());
+      final scope =
+          '${domain == null ? '' : '; Domain=$domain'}${path == null ? '' : '; Path=$path'}';
+      document.cookie =
+          '$name=; Expires=Thu, 01 Jan 1970 00:00:00 GMT$scope';
+      return Result.ok(null);
+    } on Object {
+      return Result.err(_crossOrigin());
+    }
+  }
+
+  @override
   Stream<WebViewEvent> eventsOf(String webViewId) =>
       _views[webViewId]?.events.stream ?? const Stream<WebViewEvent>.empty();
 

@@ -26,6 +26,7 @@ final class FakeWebViewContentHost implements WebViewContentHost {
       'evaluateJavaScript',
       'setCookie',
       'readCookies',
+      'deleteCookie',
       'writeStorage',
       'readStorage',
       'clearStorage',
@@ -53,6 +54,8 @@ final class FakeWebViewContentHost implements WebViewContentHost {
   Result<Object?, AppFailure> storageReadResult = Result.ok('{"k":"v"}');
   final List<(String, String)> storageReads = <(String, String)>[];
   final List<(String, String)> storageClears = <(String, String)>[];
+  final List<(String, String, String?, String?)> deletedCookies =
+      <(String, String, String?, String?)>[];
   final List<(String, String, String)> bridgeMessages =
       <(String, String, String)>[];
   Result<NavigationState, AppFailure> stateResult = Result.ok(
@@ -179,6 +182,17 @@ final class FakeWebViewContentHost implements WebViewContentHost {
     String payloadJson,
   ) async {
     bridgeMessages.add((webViewId, handler, payloadJson));
+    return voidResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> deleteCookie(
+    String webViewId,
+    String name,
+    String? domain,
+    String? path,
+  ) async {
+    deletedCookies.add((webViewId, name, domain, path));
     return voidResult;
   }
 

@@ -11,6 +11,7 @@ import '../entities/web_view_handle/web_view_handle.dart';
 import '../intents/clear_storage_intent.dart';
 import '../intents/create_headless_webview_intent.dart';
 import '../intents/create_webview_intent.dart';
+import '../intents/delete_cookie_intent.dart';
 import '../intents/dispose_webview_intent.dart';
 import '../intents/evaluate_javascript_intent.dart';
 import '../intents/go_back_intent.dart';
@@ -154,6 +155,13 @@ abstract interface class WebViewPlatformPort {
   /// Creates a headless view under the process-wide live-instance cap.
   Future<Result<WebViewHandle, AppFailure>> createHeadlessView(
     CreateHeadlessWebViewIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Deletes a cookie and returns the view handle.
+  Future<Result<WebViewHandle, AppFailure>> deleteCookie(
+    DeleteCookieIntent intent, {
     required String requestId,
     required ZfaContext context,
   });
