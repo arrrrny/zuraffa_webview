@@ -1,6 +1,10 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 
 import '../../domain/entities/navigation_state/navigation_state.dart';
+import '../../domain/entities/web_view_event/web_view_event.dart';
 import '../../domain/entities/web_view_handle/web_view_handle.dart';
 import '../../domain/intents/create_webview_intent.dart';
 import '../../domain/intents/dispose_webview_intent.dart';
@@ -33,14 +37,35 @@ final class WebViewController {
     ZfaContext? context,
   }) : _port = port,
        _runner = runner,
-       _context = context ?? ZfaContext.root(traceId: 'webview-${handle.id}');
+       _context = context ?? ZfaContext.root(traceId: 'webview-${handle.id}') {
+    _eventSubscription = events.listen(_onEvent);
+  }
 
   /// The identity of the view this controller owns.
   final WebViewHandle handle;
   final WebViewPlatformPort _port;
   final ZfaTaskRunner _runner;
   final ZfaContext _context;
+  final ValueNotifier<NavigationState> _navigationState =
+      ValueNotifier<NavigationState>(
+        NavigationState.fromTrusted(
+          url: null,
+          title: null,
+          isLoading: false,
+          progress: 0,
+          canGoBack: false,
+          canGoForward: false,
+        ),
+      );
+  Stream<WebViewEvent>? _events;
+  StreamSubscription<WebViewEvent>? _eventSubscription;
   bool _disposed = false;
+
+  /// The live navigation state, driven only by engine events.
+  ValueListenable<NavigationState> get navigationState => _navigationState;
+
+  /// The events of this view, in engine order.
+  Stream<WebViewEvent> get events => _events ??= _port.eventsOf(handle.id);
 
   /// Whether [dispose] has run.
   bool get isDisposed => _disposed;
@@ -157,10 +182,59 @@ final class WebViewController {
   Future<Result<WebViewHandle, AppFailure>> dispose() async {
     if (_disposed) return Result.ok(handle);
     _disposed = true;
+    await _eventSubscription?.cancel();
+    _eventSubscription = null;
+    _navigationState.dispose();
     return DisposeWebViewUseCase(_runner, _port).call(
       DisposeWebViewIntent(webViewId: handle.id),
       _context,
     );
+  }
+
+  void _onEvent(WebViewEvent event) {
+    if (_disposed) return;
+    final current = _navigationState.value;
+    switch (event) {
+      case LoadStarted(:final url):
+        _navigationState.value = current.copyWith(
+          url: url,
+          isLoading: true,
+          progress: 0,
+        );
+      case ProgressChanged(:final progress):
+        _navigationState.value = current.copyWith(
+          progress: progress,
+          isLoading: progress < 1,
+        );
+      case LoadStopped(:final url, :final title):
+        _navigationState.value = current.copyWith(
+          url: url ?? current.url,
+          title: title,
+          isLoading: false,
+          progress: 1,
+        );
+      case LoadFailed():
+        _navigationState.value = current.copyWith(isLoading: false);
+      case NavigationStateChanged(
+        :final url,
+        :final title,
+        :final progress,
+        :final canGoBack,
+        :final canGoForward,
+      ):
+        _navigationState.value = NavigationState.fromTrusted(
+          url: url,
+          title: title,
+          isLoading: progress < 1,
+          progress: progress,
+          canGoBack: canGoBack,
+          canGoForward: canGoForward,
+        );
+      case Disposed():
+        _navigationState.value = current.copyWith(isLoading: false);
+      case Created() || BridgeMessageReceived() || CaptureRecorded():
+        break;
+    }
   }
 
   Result<T, AppFailure>? _refuseIfDisposed<T>() {

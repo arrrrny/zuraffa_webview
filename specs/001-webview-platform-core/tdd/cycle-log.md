@@ -244,3 +244,15 @@ existed and failed before the implementation.
 - follow-up: the controller does not yet expose the event stream or a navigation-state
   listenable, nor capabilities (U114 stays PENDING).
 - commit: pending
+
+## Cycle 19: controller observability (U114 partial)
+
+- test: `test/presentation/webview/webview_controller_events_test.dart` (new, 4 tests)
+- red: `navigationState` did not exist on the controller
+- green: 8 presentation tests pass: idle initial state, NavigationStateChanged updates
+  url/title/progress/history, LoadStarted/LoadStopped drive the loading flag, events after
+  dispose are not applied, and `events` is one cached stream.
+- design: the navigation listenable is driven ONLY by engine events; the controller cancels its
+  subscription and disposes the notifier on dispose.
+- remaining for U114: `capabilities` (needs the PlatformCapabilities entity and a port member).
+- commit: pending
