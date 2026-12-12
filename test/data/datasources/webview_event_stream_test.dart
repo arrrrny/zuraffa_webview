@@ -52,10 +52,12 @@ void main() {
       var done = false;
       events.stream.listen((_) {}, onDone: () => done = true);
 
+      expect(source.hasListener, isTrue);
       await events.dispose();
       await Future<void>.delayed(Duration.zero);
 
       expect(done, isTrue);
+      expect(source.hasListener, isFalse);
     });
 
     test('dispose is idempotent', () async {

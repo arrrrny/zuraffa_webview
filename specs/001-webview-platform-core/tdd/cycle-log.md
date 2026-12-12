@@ -170,3 +170,13 @@ existed and failed before the implementation.
 - refactor: none
 - insight: union leaves use `fromTrusted`; intents are the exception with plain constructors.
 - commit: pending
+
+## Cycle 13: U59/U60/U62 lifecycle owner
+
+- test: `test/data/datasources/webview_lifecycle_owner_test.dart` (new, 5 tests) plus a
+  `source.hasListener` assertion in the event stream test
+- red: `WebViewLifecycleOwner` did not exist (compile error)
+- green: 5 passed; `test/data/datasources` -> 9 passed
+- design note: `run` returns the completer future (not the operation's), so disposal settles the
+  caller immediately while the late platform answer is ignored; resource releases are isolated.
+- commit: pending
