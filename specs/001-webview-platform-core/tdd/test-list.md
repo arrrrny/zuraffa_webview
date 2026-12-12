@@ -172,13 +172,13 @@ Grouped by the component from `plan.md` that owns each behavior.
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
-| U32 | Rules order by position and the action union switches exhaustively | FR-042 | example | PENDING | |
+| U32 | Rules order by position and the action union switches exhaustively | FR-042 | example | DONE | `test/data/datasources/interception_evaluator_test.dart`, `test/domain/entities/interception_action/interception_action_exhaustive_test.dart` |
 
 ### `lib/src/domain/entities/browser_chrome_options/`
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
-| U33 | Defaults are documented and equality is structural | FR-031 | example | PENDING | |
+| U33 | Defaults are documented and equality is structural | FR-031 | example | DONE | `test/domain/entities/browser_chrome_options/browser_chrome_options_invariants_test.dart`, `test/presentation/browser/in_app_browser_test.dart` |
 
 ### `lib/src/domain/entities/` (generated unions)
 

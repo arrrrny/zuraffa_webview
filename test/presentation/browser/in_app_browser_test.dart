@@ -10,15 +10,19 @@ import '../../helpers/recording_webview_port.dart';
 Widget wrap(Widget child) =>
     Directionality(textDirection: TextDirection.ltr, child: child);
 
-BrowserChromeOptions chrome({bool showToolbar = true, String? title}) =>
-    BrowserChromeOptions.fromTrusted(
-      title: title,
-      showToolbar: showToolbar,
-      backgroundColor: 0xFFFFFFFF,
-      foregroundColor: 0xFF000000,
-      showShareAction: false,
-      showCopyAction: false,
-    );
+BrowserChromeOptions chrome({
+  bool showToolbar = true,
+  String? title,
+  int backgroundColor = 0xFFFFFFFF,
+  int foregroundColor = 0xFF000000,
+}) => BrowserChromeOptions.fromTrusted(
+  title: title,
+  showToolbar: showToolbar,
+  backgroundColor: backgroundColor,
+  foregroundColor: foregroundColor,
+  showShareAction: false,
+  showCopyAction: false,
+);
 
 void main() {
   late RecordingWebViewPort port;
@@ -132,5 +136,41 @@ void main() {
     );
     await tester.pump();
     expect(find.text('Docs'), findsOneWidget);
+  });
+
+  testWidgets('chrome colors default and override the rendered surface', (
+    tester,
+  ) async {
+    await tester.pumpWidget(wrap(InAppBrowser(controller: controller)));
+    await tester.pump();
+    expect(
+      tester.widget<ColoredBox>(find.byType(ColoredBox).first).color,
+      const Color(0xFFFFFFFF),
+    );
+    expect(
+      tester.widget<Text>(find.text('0%')).style?.color,
+      const Color(0xFF000000),
+    );
+
+    await tester.pumpWidget(
+      wrap(
+        InAppBrowser(
+          controller: controller,
+          chrome: chrome(
+            backgroundColor: 0xFF112233,
+            foregroundColor: 0xFF445566,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(
+      tester.widget<ColoredBox>(find.byType(ColoredBox).first).color,
+      const Color(0xFF112233),
+    );
+    expect(
+      tester.widget<Text>(find.text('0%')).style?.color,
+      const Color(0xFF445566),
+    );
   });
 }

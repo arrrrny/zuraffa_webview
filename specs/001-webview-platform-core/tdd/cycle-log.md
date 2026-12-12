@@ -730,3 +730,14 @@ existed and failed before the implementation.
 - native verification: `flutter build macos --debug`, `flutter build ios --simulator --debug`
   and `flutter build apk --debug` all succeeded.
 - commit: pending
+
+## Cycle 73: U33 chrome colors pinned
+
+- test: `test/presentation/browser/in_app_browser_test.dart::chrome colors default and override the rendered surface`
+- red: none - the behavior already existed; this is a characterization pin (recorded as
+  test-after, not test-first evidence).
+- green: default surface `0xFFFFFFFF` / foreground `0xFF000000`, overridden by the supplied
+  chrome -> 6 passed, 0 failed
+- reconciled (existing evidence): U32 (the evaluator sorts by position and the action union has
+  its exhaustive test) -> DONE.
+- commit: pending
