@@ -57,9 +57,6 @@ flutter:
         pluginClass: ZuraffaWebviewPlugin
       windows:
         pluginClass: ZuraffaWebviewPluginCApi
-      web:
-        pluginClass: ZuraffaWebviewWeb
-        fileName: zuraffa_webview_web.dart
 
   # To add assets to your plugin package, add an assets section, like this:
   # assets:

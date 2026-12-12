@@ -70,7 +70,11 @@ final class WebViewHost: NSObject, WKNavigationDelegate {
       guard let webView = view(payload, result), let raw = payload["uri"] as? String,
         let url = URL(string: raw)
       else { return }
-      webView.load(URLRequest(url: url))
+      if url.isFileURL {
+        webView.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
+      } else {
+        webView.load(URLRequest(url: url))
+      }
       result(Self.ok(NSNull()))
     case "reload":
       guard let webView = view(payload, result) else { return }

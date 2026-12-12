@@ -1,61 +1,119 @@
-import 'package:material_ui/material_ui.dart';
-
-import 'dart:async';
-
-import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/zuraffa_webview.dart';
 
-void main() {
-  runApp(const MyApp());
+void main() => runApp(const ExampleApp());
+
+/// The adapter for the running platform, or null where none is installed yet.
+WebViewPlatformPort? adapterForPlatform() {
+  if (defaultTargetPlatform == TargetPlatform.iOS) return createIosWebViewAdapter();
+  if (defaultTargetPlatform == TargetPlatform.macOS) return createMacosWebViewAdapter();
+  return null;
 }
 
-class MyApp extends StatefulWidget {
-  const MyApp({super.key});
+class ExampleApp extends StatelessWidget {
+  const ExampleApp({super.key});
 
   @override
-  State<MyApp> createState() => _MyAppState();
+  Widget build(BuildContext context) => MaterialApp(
+    title: 'zuraffa_webview demo',
+    home: const WebViewDemoPage(),
+  );
 }
 
-class _MyAppState extends State<MyApp> {
-  String _platformVersion = 'Unknown';
-  final _zuraffaWebviewPlugin = ZuraffaWebview();
+/// Drives one headless view: open, load, read state, dispose.
+class WebViewDemoPage extends StatefulWidget {
+  const WebViewDemoPage({super.key});
 
   @override
-  void initState() {
-    super.initState();
-    initPlatformState();
+  State<WebViewDemoPage> createState() => _WebViewDemoPageState();
+}
+
+class _WebViewDemoPageState extends State<WebViewDemoPage> {
+  WebViewController? _controller;
+  String _status = 'No view';
+  String _url = 'https://example.com';
+
+  WebViewPlatformPort? get _adapter => adapterForPlatform();
+
+  Future<void> _open() async {
+    final adapter = _adapter;
+    if (adapter == null) {
+      setState(() => _status = 'No adapter for this platform yet');
+      return;
+    }
+    final created = await WebViewController.create(
+      port: adapter,
+      runner: ZfaTaskRunner(
+        storage: InMemoryTaskStorage(),
+        ownerId: 'example',
+      ),
+    );
+    setState(() {
+      _controller = created.valueOrNull;
+      _status = created.isOk
+          ? 'Opened ${created.valueOrNull!.handle.id}'
+          : 'Open failed: ${created.errorOrNull!.message}';
+    });
   }
 
-  // Platform messages are asynchronous, so we initialize in an async method.
-  Future<void> initPlatformState() async {
-    String platformVersion;
-    // Platform messages may fail, so we use a try/catch PlatformException.
-    // We also handle the message potentially returning null.
-    try {
-      platformVersion =
-          await _zuraffaWebviewPlugin.getPlatformVersion() ??
-          'Unknown platform version';
-    } on PlatformException {
-      platformVersion = 'Failed to get platform version.';
-    }
+  Future<void> _load() async {
+    final controller = _controller;
+    if (controller == null) return;
+    final result = await controller.loadRequest(uri: _url);
+    setState(() => _status = result.isOk ? 'Loading $_url' : 'Load failed: ${result.errorOrNull!.message}');
+  }
 
-    // If the widget was removed from the tree while the asynchronous platform
-    // message was in flight, we want to discard the reply rather than calling
-    // setState to update our non-existent appearance.
-    if (!mounted) return;
-
+  Future<void> _readState() async {
+    final controller = _controller;
+    if (controller == null) return;
+    final result = await controller.readNavigationState();
+    final state = result.valueOrNull;
     setState(() {
-      _platformVersion = platformVersion;
+      _status = result.isOk
+          ? 'url=${state!.url} title=${state.title} progress=${state.progress}'
+          : 'Read failed: ${result.errorOrNull!.message}';
+    });
+  }
+
+  Future<void> _dispose() async {
+    final controller = _controller;
+    if (controller == null) return;
+    final result = await controller.dispose();
+    setState(() {
+      _controller = null;
+      _status = result.isOk ? 'Disposed' : 'Dispose failed: ${result.errorOrNull!.message}';
     });
   }
 
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      home: Scaffold(
-        appBar: AppBar(title: const Text('Plugin example app')),
-        body: Center(child: Text('Running on: $_platformVersion\n')),
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('zuraffa_webview')),
+    body: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            decoration: const InputDecoration(labelText: 'URL'),
+            controller: TextEditingController(text: _url),
+            onChanged: (value) => _url = value,
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            children: [
+              FilledButton(onPressed: _open, child: const Text('Open')),
+              FilledButton(onPressed: _load, child: const Text('Load')),
+              FilledButton(onPressed: _readState, child: const Text('Read state')),
+              FilledButton(onPressed: _dispose, child: const Text('Dispose')),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Text(_status),
+        ],
       ),
-    );
-  }
+    ),
+  );
 }
