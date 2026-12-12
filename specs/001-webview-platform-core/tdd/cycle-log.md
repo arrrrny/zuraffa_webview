@@ -528,3 +528,13 @@ existed and failed before the implementation.
 - design: two independent conservative rules - a sensitive key NAME (normalized so
   `x-api-key`, `X_API_KEY` and `xapikey` are one) and a token-SHAPED value (JWT, GitHub-style,
   bearer/basic) - plus query-parameter redaction by name; the marker never carries the value.
+
+## Cycle 51: CaptureRecorder (U30)
+
+- test: `test/data/datasources/capture_recorder_test.dart` (new, 4 tests)
+- red: the type did not exist
+- green: redaction BEFORE storage (headers and query parameters marked in
+  `redactedFields`), a clean exchange unchanged, the buffer bounded, and an
+  oversized body dropped while metadata survives
+- design: the recorder composes SecretRedactor + CaptureBuffer; the buffer stays the
+  single owner of body limits

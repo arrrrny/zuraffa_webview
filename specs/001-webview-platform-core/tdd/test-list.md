@@ -165,7 +165,7 @@ Grouped by the component from `plan.md` that owns each behavior.
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
-| U30 | A body is present only for a textual content type within the cap; a binary response keeps its size with no body | FR-039 | example | PENDING | |
+| U30 | A body is present only for a textual content type within the cap; a binary response keeps its size with no body | FR-039 | example | DONE | `test/data/datasources/capture_buffer_test.dart`, `capture_recorder_test.dart` |
 | U31 | Ids are unique and duration is never negative | FR-039 | example | PENDING | |
 
 ### `lib/src/domain/entities/interception_rule/`
