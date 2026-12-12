@@ -20,6 +20,7 @@ import 'package:zuraffa_webview/src/domain/intents/evaluate_javascript_intent.da
 import 'package:zuraffa_webview/src/domain/intents/read_cookies_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/set_cookie_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/start_capture_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/stop_capture_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/read_storage_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/write_storage_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/go_back_intent.dart';
@@ -97,6 +98,8 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
   int setCookieCalls = 0;
   int deleteCookieCalls = 0;
   int startCaptureCalls = 0;
+  int stopCaptureCalls = 0;
+  StopCaptureIntent? stopCaptureIntent;
   StartCaptureIntent? startCaptureIntent;
   Result<CaptureLog, AppFailure> startCaptureResult =
       Result.ok(CaptureLog.fromTrusted(exchanges: const []));
@@ -391,6 +394,19 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
   }) async {
     startCaptureCalls++;
     startCaptureIntent = intent;
+    requestIds.add(requestId);
+    lastContext = context;
+    return startCaptureResult;
+  }
+
+  @override
+  Future<Result<CaptureLog, AppFailure>> stopCapture(
+    StopCaptureIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    stopCaptureCalls++;
+    stopCaptureIntent = intent;
     requestIds.add(requestId);
     lastContext = context;
     return startCaptureResult;

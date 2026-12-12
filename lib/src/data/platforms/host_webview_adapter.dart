@@ -482,6 +482,20 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     );
   }
 
+  @override
+  Future<Result<CaptureLog, AppFailure>> stopCapture(
+    StopCaptureIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) {
+    final session = _captureSessions.remove(intent.webViewId);
+    final log = session == null
+        ? CaptureLog.fromTrusted(exchanges: const [])
+        : CaptureLog.fromTrusted(exchanges: session.read());
+    session?.stop();
+    return Future.value(Result.ok(log));
+  }
+
   Future<Result<T, AppFailure>> _run<T>(
     String capability,
     String webViewId,
