@@ -30,7 +30,11 @@ by the consumer, not the implementer.
 
 No production line is written before a failing test proves it is needed. The
 red-green-refactor cycle is recorded in `tdd/cycle-log.md` with evidence. Line
-coverage of the plugin's Dart code is 100%; a drop fails the gate. Tests are
+coverage of the plugin's HAND-WRITTEN Dart code is 100%; a drop fails the gate.
+Generator output (`*.zorphy.dart`, `*.g.dart`, and the emitted use cases under
+`domain/usecases/`) is excluded: it is owned and tested by the generators'
+own suites upstream, and re-testing every generated branch here would duplicate
+them without adding assurance. Tests are
 deterministic: no real network, no wall clock without injection, no sleeps to paper
 over races. A behavior is not done until its test fails without it and passes with it.
 
@@ -90,4 +94,4 @@ affected code; the version is bumped with every amendment. Reviews check the
 constitution explicitly. When a practice conflicts with it, the practice changes,
 not the constitution.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-12 | **Last Amended**: 2026-12-12
+**Version**: 1.1.0 | **Ratified**: 2026-12-12 | **Last Amended**: 2026-12-12 (coverage scope: hand-written code only, generated output excluded with rationale)
