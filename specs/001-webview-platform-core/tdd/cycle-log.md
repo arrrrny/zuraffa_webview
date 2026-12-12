@@ -27,3 +27,17 @@ existed and failed before the implementation.
 - misfires: `zfa entity create` and `zfa build` are absent in 8.0.0-dev.26 (comment on
   zuraffa_codegen#491); `zfa make entity:` wrote the entity but not its Zorphy part.
 - commit: pending
+
+## Cycle 2: U3 WebResourceError is a closed union
+
+- test: `test/domain/entities/web_resource_error/web_resource_error_exhaustive_test.dart::is a closed union with one leaf per failure kind` (new)
+- red: `flutter test test/domain/entities/web_resource_error --concurrency=2`
+  -> compile error, the union types do not exist (1 failed)
+- green: `zfa make entity:WebResourceError --spec '{"archetype":"union","explicitSubTypes":[...],"hierarchy":[...]}'`
+  emitted the root plus 12 leaves; `dart run build_runner build --delete-conflicting-outputs`
+  generated the Zorphy part (132 s, after build.yaml was scoped to lib/ and test/).
+  `flutter test test/domain/entities/web_resource_error --concurrency=2` -> 1 passed, 0 failed
+- refactor: `build.yaml` now bounds the Zorphy builder to `lib/**` and `test/**`; it had been
+  walking the example app's platform build symlinks (842 inputs, 397 s).
+- follow-up: the leaf-detail behavior U4 stays PENDING for the loop.
+- commit: pending

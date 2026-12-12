@@ -90,7 +90,7 @@ Fields: `url` (`Uri?`), `title` (`String?`), `isLoading` (`bool`), `progress` (`
 
 Variants: `NetworkError(message, statusCode?)`, `TimeoutError(message)`,
 `HttpError(message, statusCode)`, `CancelledError(message)`, `TlsError(message)`,
-`UnsupportedError(message, capability)`, `PermissionError(message, origin?)`,
+`PlatformUnsupportedError(message, capability)`, `PermissionError(message, origin?)`,
 `DisposedError(message)`, `CapacityExceededError(message, cap)`,
 `ResultTooLargeError(message, limitBytes)`, `BridgeOriginDeniedError(origin)`,
 `UnknownPlatformError(message, platformCode?)`.

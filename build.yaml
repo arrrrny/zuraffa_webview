@@ -1,5 +1,8 @@
 targets:
   $default:
+    sources:
+      - lib/**
+      - test/**
     builders:
       zorphy:zorphy:
         enabled: true

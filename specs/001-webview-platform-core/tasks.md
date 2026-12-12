@@ -46,8 +46,8 @@ under `test/`.
 
 - [x] T013 TEST [red] `test/domain/entities/webview_handle/webview_handle_test.dart`: non-empty id, equality, wire round-trip [U1]
 - [x] T014 Generate `WebViewHandle` via `zfa entity create -n WebViewHandle --field id:String` at `lib/src/domain/entities/webview_handle/webview_handle.dart` [U1]
-- [ ] T015 TEST [red] `test/domain/entities/web_resource_error/web_resource_error_test.dart`: every union leaf is constructible and exhaustively switchable [U3][U4]
-- [ ] T016 Generate `WebResourceError` union (`zfa entity create --archetype union`) with the leaves in data-model.md §7 [U3][U4]
+- [x] T015 TEST [red] `test/domain/entities/web_resource_error/web_resource_error_test.dart`: every union leaf is constructible and exhaustively switchable [U3]
+- [x] T016 Generate `WebResourceError` union (`zfa entity create --archetype union`) with the leaves in data-model.md §7 [U3]
 - [ ] T017 TEST [red] `test/domain/entities/navigation_state/navigation_state_test.dart`: progress bounds 0..1, equality, copyWith [U5][U6][U7]
 - [ ] T018 Generate `NavigationState` via `zfa entity create -n NavigationState` [U5][U6][U7]
 - [ ] T019 TEST [red] `test/domain/entities/webview_event/webview_event_test.dart`: union exhaustiveness and ordering helpers (created first, disposed last) [U8][U9]
