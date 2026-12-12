@@ -399,6 +399,34 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
     return deleteCookieResult;
   }
 
+  int registerBridgeHandlerCalls = 0;
+  int unregisterBridgeHandlerCalls = 0;
+  String? registeredBridgeHandler;
+  String? unregisteredBridgeHandler;
+  Future<String> Function(String payloadJson)? bridgeCallback;
+
+  @override
+  Future<Result<void, AppFailure>> registerBridgeHandler(
+    String webViewId,
+    String handler,
+    Future<String> Function(String payloadJson) callback,
+  ) async {
+    registerBridgeHandlerCalls++;
+    registeredBridgeHandler = handler;
+    bridgeCallback = callback;
+    return Result.ok(null);
+  }
+
+  @override
+  Future<Result<void, AppFailure>> unregisterBridgeHandler(
+    String webViewId,
+    String handler,
+  ) async {
+    unregisterBridgeHandlerCalls++;
+    unregisteredBridgeHandler = handler;
+    return Result.ok(null);
+  }
+
   @override
   Future<Result<CaptureLog, AppFailure>> startCapture(
     StartCaptureIntent intent, {

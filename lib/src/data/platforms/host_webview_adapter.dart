@@ -66,6 +66,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
       <String, CaptureSession>{};
   final Map<String, CaptureFeed> _captureFeeds = <String, CaptureFeed>{};
   final Map<String, BridgeRuntime> _bridges = <String, BridgeRuntime>{};
+  final Map<String, BridgeProtocol> _bridgeProtocols =
+      <String, BridgeProtocol>{};
   final Map<String, Set<_PendingOperation>> _pending =
       <String, Set<_PendingOperation>>{};
 
@@ -163,6 +165,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
       return Result.ok(WebViewHandle.fromTrusted(id: id));
     }
     _settlePending(id);
+    _bridgeProtocols.remove(id);
     await _bridges.remove(id)?.dispose();
     final result = await _host.disposeView(id);
     await _events.remove(id)?.dispose();
@@ -541,10 +544,12 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     final origins = (settings['bridgeAllowedOrigins'] as List? ?? const [])
         .whereType<String>()
         .toList(growable: false);
+    final protocol = BridgeProtocol(allowedOrigins: origins);
+    _bridgeProtocols[id] = protocol;
     _bridges[id] = BridgeRuntime(
       host: _host,
       webViewId: id,
-      protocol: BridgeProtocol(allowedOrigins: origins),
+      protocol: protocol,
     )..attach();
   }
 
@@ -614,6 +619,34 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
         ),
       ),
     );
+  }
+
+  @override
+  Future<Result<void, AppFailure>> registerBridgeHandler(
+    String webViewId,
+    String handler,
+    Future<String> Function(String payloadJson) callback,
+  ) async {
+    final protocol = _bridgeProtocols[webViewId];
+    if (protocol == null) {
+      return Result.err(_unsupportedFailure('registerBridgeHandler'));
+    }
+    return protocol.registerHandler(
+      handler,
+      (message) => callback(message.payloadJson),
+    );
+  }
+
+  @override
+  Future<Result<void, AppFailure>> unregisterBridgeHandler(
+    String webViewId,
+    String handler,
+  ) async {
+    final protocol = _bridgeProtocols[webViewId];
+    if (protocol == null) {
+      return Result.err(_unsupportedFailure('unregisterBridgeHandler'));
+    }
+    return protocol.unregisterHandler(handler);
   }
 
   @override

@@ -193,6 +193,21 @@ abstract interface class WebViewPlatformPort {
   });
 
   /// Opens a browser surface at [OpenBrowserIntent.url].
+  /// Registers [handler] on the page bridge of [webViewId].
+  ///
+  /// [callback] receives the page's JSON payload and returns the JSON reply.
+  Future<Result<void, AppFailure>> registerBridgeHandler(
+    String webViewId,
+    String handler,
+    Future<String> Function(String payloadJson) callback,
+  );
+
+  /// Removes a previously registered bridge [handler].
+  Future<Result<void, AppFailure>> unregisterBridgeHandler(
+    String webViewId,
+    String handler,
+  );
+
   Future<Result<WebViewHandle, AppFailure>> openBrowser(
     OpenBrowserIntent intent, {
     required String requestId,

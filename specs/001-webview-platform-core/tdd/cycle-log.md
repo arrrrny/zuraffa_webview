@@ -889,3 +889,17 @@ existed and failed before the implementation.
 - green: after `dispose`, an event emitted by the port no longer reaches the navigation
   state -> 13 passed, 0 failed
 - commit: pending
+
+## Cycle 86: A30 bridge handler registration
+
+- test: `test/data/platforms/web/web_webview_adapter_test.dart::a registered bridge handler answers the page`
+  and `test/presentation/webview/webview_controller_test.dart::bridge handler registration reaches the port once each`
+- red: the adapter test did not compile: `registerBridgeHandler` is not defined; after the
+  port gained it, the first assertion failed because the nested reply payload is escaped
+- green: `WebViewPlatformPort` declares `registerBridgeHandler` / `unregisterBridgeHandler`,
+  the adapter forwards them to the view's `BridgeProtocol`, and the controller exposes both
+  with the typed post-dispose refusal. A page call to a registered handler runs it and the
+  host receives `{replyTo, payloadJson}` -> adapter 39 passed; controller 14 passed
+- follow-up: `sendBridgeMessage` (app -> page) still has no port operation, so U110 and A34
+  stay PENDING.
+- commit: pending

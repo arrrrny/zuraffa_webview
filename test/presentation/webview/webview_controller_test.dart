@@ -117,6 +117,30 @@ void main() {
       await controller.dispose();
     });
 
+    test('bridge handler registration reaches the port once each', () async {
+      final port = RecordingWebViewPort();
+      final controller = (await WebViewController.create(
+        port: port,
+        runner: testTaskRunner(),
+      )).valueOrNull!;
+
+      final registered = await controller.registerBridgeHandler(
+        handler: 'echo',
+        onCall: (payloadJson) async => payloadJson,
+      );
+      final unregistered = await controller.unregisterBridgeHandler(
+        handler: 'echo',
+      );
+
+      expect(registered.isOk, isTrue);
+      expect(unregistered.isOk, isTrue);
+      expect(port.registerBridgeHandlerCalls, 1);
+      expect(port.registeredBridgeHandler, 'echo');
+      expect(port.unregisterBridgeHandlerCalls, 1);
+      expect(port.unregisteredBridgeHandler, 'echo');
+      await controller.dispose();
+    });
+
     test('capture operations reach the port once each', () async {
       final port = RecordingWebViewPort();
       final controller = (await WebViewController.create(

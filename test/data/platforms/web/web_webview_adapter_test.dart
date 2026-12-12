@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:zuraffa_webview/src/domain/intents/close_browser_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/open_browser_intent.dart';
@@ -784,6 +785,44 @@ void main() {
     final reply = host.bridgeMessages.single;
     expect(reply.$2, 'missing');
     expect(reply.$3, contains('webview.bridgeHandlerGone'));
+  });
+
+  test('a registered bridge handler answers the page', () async {
+    await adapter.createView(
+      create(
+        settingsJson:
+            '{"bridgeEnabled":true,"bridgeAllowedOrigins":["https://a.test"]}',
+      ),
+      requestId: 'r0',
+      context: context,
+    );
+
+    final registered = await adapter.registerBridgeHandler(
+      'w1',
+      'echo',
+      (payloadJson) async => '{"echo":$payloadJson}',
+    );
+    expect(registered.isOk, isTrue);
+
+    host.emit(
+      BridgeMessageReceived.fromTrusted(
+        webViewId: 'w1',
+        messageId: 'm1',
+        handler: 'echo',
+        payloadJson: '{"a":1}',
+        origin: 'https://a.test',
+      ),
+    );
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+
+    final reply = host.bridgeMessages.single;
+    expect(reply.$2, 'echo');
+    final envelope = jsonDecode(reply.$3) as Map<String, Object?>;
+    expect(envelope['replyTo'], 'm1');
+    expect(jsonDecode(envelope['payloadJson'] as String), {
+      'echo': {'a': 1},
+    });
   });
 
   test('disposing during an in-flight load settles it as disposed', () async {

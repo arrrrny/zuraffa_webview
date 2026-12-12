@@ -268,6 +268,25 @@ final class WebViewController {
     );
   }
 
+  /// Registers [onCall] as the page bridge handler named [handler].
+  Future<Result<void, AppFailure>> registerBridgeHandler({
+    required String handler,
+    required Future<String> Function(String payloadJson) onCall,
+  }) {
+    final refusal = _refuseIfDisposed<void>();
+    if (refusal != null) return Future.value(refusal);
+    return _port.registerBridgeHandler(handle.id, handler, onCall);
+  }
+
+  /// Removes a previously registered bridge handler.
+  Future<Result<void, AppFailure>> unregisterBridgeHandler({
+    required String handler,
+  }) {
+    final refusal = _refuseIfDisposed<void>();
+    if (refusal != null) return Future.value(refusal);
+    return _port.unregisterBridgeHandler(handle.id, handler);
+  }
+
   /// Starts capturing this view's traffic.
   Future<Result<CaptureLog, AppFailure>> startCapture({
     int? capacity,
