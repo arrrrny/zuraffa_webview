@@ -372,3 +372,11 @@ existed and failed before the implementation.
   settlement with duplicates and late replies ignored
 - design: expiry is an explicit `expire(id)` so the settlement logic is deterministic; the
   adapter owns the timer.
+
+## Cycle 35: InterceptionEvaluator (U73-U76)
+
+- test: `test/data/datasources/interception_evaluator_test.dart` (new, 5 tests)
+- red: the type did not exist
+- green: first matching rule wins regardless of list order, unmatched is allowed, the glob is
+  scoped to scheme+host, a wildcard-free pattern matches exactly, and a disabled evaluator allows
+  everything without inspecting rules

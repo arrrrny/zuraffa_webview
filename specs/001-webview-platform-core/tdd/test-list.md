@@ -273,10 +273,10 @@ Grouped by the component from `plan.md` that owns each behavior.
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
-| U73 | The first matching rule wins | FR-042 | example | PENDING | |
-| U74 | An unmatched request is allowed | FR-042 | example | PENDING | |
-| U75 | Block and redirect actions produce their documented outcomes | FR-042 | example | PENDING | |
-| U76 | With interception disabled no rule is evaluated and no request is modified | FR-043 | example | PENDING | |
+| U73 | The first matching rule wins | FR-042 | example | DONE | `test/data/datasources/interception_evaluator_test.dart` |
+| U74 | An unmatched request is allowed | FR-042 | example | DONE | `test/data/datasources/interception_evaluator_test.dart` |
+| U75 | Block and redirect actions produce their documented outcomes | FR-042 | example | DONE | `test/data/datasources/interception_evaluator_test.dart` |
+| U76 | With interception disabled no rule is evaluated and no request is modified | FR-043 | example | DONE | `test/data/datasources/interception_evaluator_test.dart` |
 
 ### `lib/src/data/datasources/bridge_protocol.dart`
 
