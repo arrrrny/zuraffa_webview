@@ -882,6 +882,44 @@ void main() {
     gate.complete();
   });
 
+  test('a disposed headless view releases its cap slot', () async {
+    final first = await adapter.createHeadlessView(
+      CreateHeadlessWebViewIntent(
+        profileId: 'default',
+        initialUrl: null,
+        settingsJson: '{}',
+        maxLiveInstances: 1,
+      ),
+      requestId: 'h0',
+      context: context,
+    );
+    await adapter.disposeView(
+      DisposeWebViewIntent(webViewId: first.valueOrNull!.id),
+      requestId: 'd0',
+      context: context,
+    );
+    final baseline = host.calls.where((c) => c.startsWith('dispose(')).length;
+
+    for (var i = 1; i <= 5; i++) {
+      host.viewId = 'h$i';
+      final created = await adapter.createHeadlessView(
+        CreateHeadlessWebViewIntent(
+          profileId: 'default',
+          initialUrl: null,
+          settingsJson: '{}',
+          maxLiveInstances: 5,
+        ),
+        requestId: 'h$i',
+        context: context,
+      );
+      expect(created.isOk, isTrue);
+    }
+
+    final evictions =
+        host.calls.where((c) => c.startsWith('dispose(')).length - baseline;
+    expect(evictions, 0);
+  });
+
   group('loadRequest validation (U13-U15)', () {
     setUp(
       () => adapter.createView(create(), requestId: 'r0', context: context),

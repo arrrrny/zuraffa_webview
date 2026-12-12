@@ -946,3 +946,16 @@ existed and failed before the implementation.
 - follow-up: A24 stays PENDING - teardown of a headless view's timers and callbacks has no
   headless-specific test yet.
 - commit: pending
+
+## Cycle 91: A24 headless disposal releases its cap slot
+
+- test: `test/data/platforms/web/web_webview_adapter_test.dart::a disposed headless view releases its cap slot`
+- red: 1 failed - `evictions` was 1: the disposed headless id was never removed from
+  `HeadlessInstanceRegistry`, so the next creates still ran at the old cap and evicted each
+  other
+- green: `HostWebViewAdapter.disposeView` calls `_headless.release(id)`, so a disposed
+  headless view frees its slot and a later cap change applies
+  -> 42 passed, 0 failed
+- note: the leak was invisible through the port's return values; the test observes it
+  through the host's eviction calls.
+- commit: pending

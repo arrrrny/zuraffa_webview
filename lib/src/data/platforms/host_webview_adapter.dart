@@ -166,6 +166,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
       return Result.ok(WebViewHandle.fromTrusted(id: id));
     }
     _settlePending(id);
+    _headless.release(id);
     _bridgeProtocols.remove(id);
     await _bridges.remove(id)?.dispose();
     final result = await _host.disposeView(id);
