@@ -563,3 +563,14 @@ existed and failed before the implementation.
   (handler and origin pinned), and `sendBridgeMessage` emits the op envelope
 - hosts: channel sends the op; DOM posts a `zuraffaWebview.message` into the iframe; the fake records
 - follow-up: the Swift WKScriptMessageHandler injection and the app-side BridgeRuntime are next.
+
+## Cycle 55: BridgeRuntime
+
+- test: `test/data/datasources/bridge_runtime_test.dart` (new, 6 tests)
+- red: the type did not exist
+- green: a page call runs the handler and posts its reply; an unknown handler and a
+  denied origin post typed error replies and run nothing; non-bridge events are
+  ignored; events after dispose are ignored and dispose is idempotent; the handler
+  receives the typed BridgeMessage (handler, origin, payload).
+- design: all policy stays in BridgeProtocol; the runtime only moves messages and
+  owns the subscription.
