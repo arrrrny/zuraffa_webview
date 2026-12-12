@@ -296,3 +296,18 @@ existed and failed before the implementation.
 - refactor: none
 - follow-up: U17 stays PENDING (invalid-request propagation is validated by the create use case);
   U18 (profileId default) is homed on the create use case.
+
+## Cycle 24: SameSitePolicy union
+
+- test: `test/domain/entities/same_site_policy/same_site_policy_exhaustive_test.dart` (new)
+- red: the type did not exist
+- green: `zfa make entity:SameSitePolicy` (4 leaves) + build -> 1 passed
+
+## Cycle 25: Cookie entity (U27)
+
+- test: `test/domain/entities/cookie/cookie_invariants_test.dart` (new, 4 tests)
+- red: the type did not exist
+- green: `zfa make entity:Cookie` with the typed `sameSite` field + build (18 s) -> 4 passed:
+  every attribute carried, structural equality, session cookie (null expiry), wire round-trip
+- follow-up: U25 (identity by name/domain/path) and U26 (expiry filtering) are store behaviors and
+  stay on the cookie-store component.
