@@ -150,8 +150,8 @@ Grouped by the component from `plan.md` that owns each behavior.
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
-| U25 | Cookie identity is `(name, domain, path)`: same name on different paths are distinct; same triple upserts | FR-019, FR-020 | example | PENDING | |
-| U26 | A cookie expiring in the past or exactly now is excluded from reads, while one expiring one second later is included | FR-018 | example | PENDING | |
+| U25 | Cookie identity is `(name, domain, path)`: same name on different paths are distinct; same triple upserts | FR-019, FR-020 | example | DONE | `test/data/datasources/cookie_jar_test.dart` |
+| U26 | A cookie expiring in the past or exactly now is excluded from reads, while one expiring one second later is included | FR-018 | example | DONE | `test/data/datasources/cookie_jar_test.dart` |
 | U27 | Every attribute survives a read/write round-trip and a session cookie with null expiry is included | FR-020 | example | DONE | `test/domain/entities/cookie/cookie_invariants_test.dart` |
 
 ### `lib/src/domain/entities/bridge_message/`

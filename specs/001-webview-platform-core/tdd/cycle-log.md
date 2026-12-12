@@ -471,3 +471,12 @@ existed and failed before the implementation.
   built from the intent, with the String policy mapped to its union leaf (four cases plus the
   unspecified fallback)
 - native: `WKHTTPCookieStore.setCookie` on both Apple hosts; both example builds pass
+
+## Cycle 45: CookieJar identity and matching (U25, U26)
+
+- test: `test/data/datasources/cookie_jar_test.dart` (new, 6 tests)
+- red: `CookieJar` did not exist
+- green: `(name, domain, path)` identity with in-place upsert; expiry boundary
+  (past and exactly-now excluded, future and session kept); domain suffix matching
+  without lookalikes; segment-aware path matching; removal by name/domain/path;
+  clear. 6 passed.
