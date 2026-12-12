@@ -349,3 +349,14 @@ existed and failed before the implementation.
 - workaround: implementation and test stay in the tree; the web lane resumes when #2434 is fixed.
   The VM suite is unaffected (verified by the file name and a VM run).
 - commit: pending
+
+## Cycle 33: CaptureBuffer (U69-U72)
+
+- test: `test/data/datasources/capture_buffer_test.dart` (new, 7 tests)
+- red: `CaptureBuffer` did not exist
+- green: bounded ring keeps exactly N and evicts oldest, newest-first reads with a limit,
+  body stored only for textual content within the byte cap (exactly at the cap kept, one over
+  dropped, binary dropped while keeping size), unknown id typed notFound, non-positive
+  capacity rejected, clear empties
+- refactor: the content-type rule was added after the first green run, with its own test, before
+  marking U71 done

@@ -264,10 +264,10 @@ Grouped by the component from `plan.md` that owns each behavior.
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
-| U69 | Exactly N entries are kept and the N+1th evicts the oldest | FR-041 | example | PENDING | |
-| U70 | Reads return newest-first | FR-041 | example | PENDING | |
-| U71 | Bodies are stored only for textual content within the cap | FR-039 | example | PENDING | |
-| U72 | A body is retrievable by id and an unknown id fails typed | FR-041 | example | PENDING | |
+| U69 | Exactly N entries are kept and the N+1th evicts the oldest | FR-041 | example | DONE | `test/data/datasources/capture_buffer_test.dart` |
+| U70 | Reads return newest-first | FR-041 | example | DONE | `test/data/datasources/capture_buffer_test.dart` |
+| U71 | Bodies are stored only for textual content within the cap | FR-039 | example | DONE | `test/data/datasources/capture_buffer_test.dart` |
+| U72 | A body is retrievable by id and an unknown id fails typed | FR-041 | example | DONE | `test/data/datasources/capture_buffer_test.dart` |
 
 ### `lib/src/data/datasources/interception_evaluator.dart`
 
