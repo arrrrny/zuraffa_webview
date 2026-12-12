@@ -55,6 +55,57 @@ void main() {
       expect(port.evaluateCalls, 0);
     });
 
+    test('cookie operations reach the port once each', () async {
+      final port = RecordingWebViewPort();
+      final controller = (await WebViewController.create(
+        port: port,
+        runner: testTaskRunner(),
+      )).valueOrNull!;
+
+      final read = await controller.readCookies(
+        url: Uri.parse('https://a.test/'),
+      );
+      final set = await controller.setCookie(
+        name: 'sid',
+        value: 'v1',
+        domain: 'a.test',
+        path: '/',
+      );
+      final deleted = await controller.deleteCookie(
+        name: 'sid',
+        domain: 'a.test',
+        path: '/',
+      );
+
+      expect(read.isOk, isTrue);
+      expect(set.isOk, isTrue);
+      expect(deleted.isOk, isTrue);
+      expect(port.readCookiesCalls, 1);
+      expect(port.setCookieCalls, 1);
+      expect(port.deleteCookieCalls, 1);
+      expect(port.readCookiesIntent?.url, 'https://a.test/');
+      expect(port.setCookieIntent?.name, 'sid');
+      expect(port.setCookieIntent?.sameSite, 'unspecified');
+      expect(port.deleteCookieIntent?.name, 'sid');
+      await controller.dispose();
+    });
+
+    test('cookie operations are refused after dispose', () async {
+      final port = RecordingWebViewPort();
+      final controller = (await WebViewController.create(
+        port: port,
+        runner: testTaskRunner(),
+      )).valueOrNull!;
+      await controller.dispose();
+
+      final read = await controller.readCookies(
+        url: Uri.parse('https://a.test/'),
+      );
+
+      expect(read.errorOrNull?.code, 'webview.disposed');
+      expect(port.readCookiesCalls, 0);
+    });
+
     test('an html request carries html and no uri', () async {
       final port = RecordingWebViewPort();
       final controller = (await WebViewController.create(

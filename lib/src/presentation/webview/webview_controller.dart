@@ -3,29 +3,37 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 
+import '../../domain/entities/cookie/cookie.dart';
+import '../../domain/entities/cookie_collection/cookie_collection.dart';
 import '../../domain/entities/java_script_result/java_script_result.dart';
 import '../../domain/entities/navigation_state/navigation_state.dart';
 import '../../domain/entities/platform_capabilities/platform_capabilities.dart';
 import '../../domain/entities/web_view_event/web_view_event.dart';
 import '../../domain/entities/web_view_handle/web_view_handle.dart';
 import '../../domain/intents/create_webview_intent.dart';
+import '../../domain/intents/delete_cookie_intent.dart';
 import '../../domain/intents/dispose_webview_intent.dart';
 import '../../domain/intents/evaluate_javascript_intent.dart';
 import '../../domain/intents/go_back_intent.dart';
 import '../../domain/intents/go_forward_intent.dart';
 import '../../domain/intents/load_request_intent.dart';
+import '../../domain/intents/read_cookies_intent.dart';
 import '../../domain/intents/read_navigation_state_intent.dart';
+import '../../domain/intents/set_cookie_intent.dart';
 import '../../domain/intents/reload_intent.dart';
 import '../../domain/intents/stop_loading_intent.dart';
 import '../../domain/ports/webview_platform_port.dart';
 import '../../domain/usecases/create_web_view.dart';
+import '../../domain/usecases/delete_cookie.dart';
 import '../../domain/usecases/dispose_web_view.dart';
 import '../../domain/usecases/evaluate_java_script.dart';
 import '../../domain/usecases/go_back.dart';
 import '../../domain/usecases/go_forward.dart';
 import '../../domain/usecases/load_request.dart';
+import '../../domain/usecases/read_cookies.dart';
 import '../../domain/usecases/read_navigation_state.dart';
 import '../../domain/usecases/reload.dart';
+import '../../domain/usecases/set_cookie.dart';
 import '../../domain/usecases/stop_loading.dart';
 
 /// The app-facing controller of one live WebView.
@@ -140,6 +148,66 @@ final class WebViewController {
     if (refusal != null) return Future.value(refusal);
     return EvaluateJavaScriptUseCase(_runner, _port).call(
       EvaluateJavaScriptIntent(webViewId: handle.id, script: script),
+      _context,
+    );
+  }
+
+  /// Reads the cookies visible to [url].
+  Future<Result<CookieCollection, AppFailure>> readCookies({
+    required Uri url,
+  }) {
+    final refusal = _refuseIfDisposed<CookieCollection>();
+    if (refusal != null) return Future.value(refusal);
+    return ReadCookiesUseCase(_runner, _port).call(
+      ReadCookiesIntent(webViewId: handle.id, url: url.toString()),
+      _context,
+    );
+  }
+
+  /// Creates or updates the cookie identified by `(name, domain, path)`.
+  Future<Result<Cookie, AppFailure>> setCookie({
+    required String name,
+    required String value,
+    required String domain,
+    required String path,
+    DateTime? expiresAt,
+    bool secure = false,
+    bool httpOnly = false,
+    String sameSite = 'unspecified',
+  }) {
+    final refusal = _refuseIfDisposed<Cookie>();
+    if (refusal != null) return Future.value(refusal);
+    return SetCookieUseCase(_runner, _port).call(
+      SetCookieIntent(
+        webViewId: handle.id,
+        name: name,
+        value: value,
+        domain: domain,
+        path: path,
+        expiresAt: expiresAt?.toUtc().toIso8601String(),
+        secure: secure,
+        httpOnly: httpOnly,
+        sameSite: sameSite,
+      ),
+      _context,
+    );
+  }
+
+  /// Deletes the cookie named [name], optionally scoped by domain and path.
+  Future<Result<WebViewHandle, AppFailure>> deleteCookie({
+    required String name,
+    String? domain,
+    String? path,
+  }) {
+    final refusal = _refuseIfDisposed<WebViewHandle>();
+    if (refusal != null) return Future.value(refusal);
+    return DeleteCookieUseCase(_runner, _port).call(
+      DeleteCookieIntent(
+        webViewId: handle.id,
+        name: name,
+        domain: domain,
+        path: path,
+      ),
       _context,
     );
   }

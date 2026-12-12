@@ -801,3 +801,17 @@ existed and failed before the implementation.
   `remote` load type with a `file://` URI, which the Cycle 65 scheme validation now refuses;
   the test declares `loadType: 'file'`, which is the correct request shape.
 - commit: pending
+
+## Cycle 78: U106 cookie operations on the controller
+
+- test: `test/presentation/webview/webview_controller_test.dart` (2 new tests)
+- red: the controller test did not compile: `readCookies`, `setCookie` and `deleteCookie` are
+  not defined on `WebViewController`
+- green: the controller exposes the three generated cookie use cases with the same typed
+  post-dispose refusal as navigation; `setCookie` maps a `DateTime` expiry to the intent's
+  ISO-8601 string and defaults `sameSite` to `unspecified`
+  -> 10 passed, 0 failed
+- note: `deleteCookie` returns `WebViewHandle` because that is the generated use case's
+  output type, not a Cookie.
+- U106 stays PENDING: its "clear" half has no use case yet.
+- commit: pending
