@@ -13,4 +13,5 @@ abstract class $SetCookieIntent {
   bool get secure;
   bool get httpOnly;
   String get sameSite;
+  String? get requestNonce;
 }

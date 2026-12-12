@@ -75,6 +75,29 @@ void main() {
       expect(port.readCalls, 2);
     });
 
+    test('two identical cookie writes reach the port twice', () async {
+      final port = RecordingWebViewPort();
+      final runner = ZfaTaskRunner(
+        storage: InMemoryTaskStorage(),
+        ownerId: 'identity-set',
+      );
+      final controller = (await WebViewController.create(
+        port: port,
+        runner: runner,
+      )).valueOrNull!;
+
+      for (var i = 0; i < 2; i++) {
+        await controller.setCookie(
+          name: 'sid',
+          value: '1',
+          domain: 'a.test',
+          path: '/',
+        );
+      }
+
+      expect(port.setCookieCalls, 2);
+    });
+
     test('two cookie reads reach the port twice', () async {
       final port = RecordingWebViewPort();
       final runner = ZfaTaskRunner(

@@ -248,6 +248,7 @@ final class WebViewController {
         secure: secure,
         httpOnly: httpOnly,
         sameSite: sameSite,
+        requestNonce: 'set-cookie-${_instanceCounter++}',
       ),
       _context,
     );
@@ -267,6 +268,7 @@ final class WebViewController {
         name: name,
         domain: domain,
         path: path,
+        requestNonce: 'delete-cookie-${_instanceCounter++}',
       ),
       _context,
     );

@@ -292,6 +292,35 @@ void main() {
       contains('sid'),
     );
 
+    // The same (name, domain, path) updates in place instead of duplicating.
+    final replaced = await controller.setCookie(
+      name: 'sid',
+      value: '2',
+      domain: 'a.test',
+      path: '/',
+    );
+    expect(replaced.isOk, isTrue, reason: '${replaced.errorOrNull}');
+    final updated = await controller.readCookies(
+      url: Uri.parse('https://a.test/'),
+    );
+    final sids = updated.valueOrNull?.cookies.where((c) => c.name == 'sid');
+    expect(sids, hasLength(1));
+    expect(sids!.single.value, '2');
+
+    final deleted = await controller.deleteCookie(
+      name: 'sid',
+      domain: 'a.test',
+      path: '/',
+    );
+    expect(deleted.isOk, isTrue, reason: '${deleted.errorOrNull}');
+    final afterDelete = await controller.readCookies(
+      url: Uri.parse('https://a.test/'),
+    );
+    expect(
+      afterDelete.valueOrNull?.cookies.map((cookie) => cookie.name),
+      isNot(contains('sid')),
+    );
+
     await controller.dispose();
   });
 }

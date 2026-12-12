@@ -1190,3 +1190,18 @@ flaky test.
 - follow-up: the remaining repeatable intents still need the same nonce; U106 also still
   lacks a clear-all operation.
 - commit: pending
+
+## Cycle 107: U106 cookie writes are not replays
+
+- test: `test/presentation/webview/webview_controller_test.dart::two identical cookie writes reach the port twice`
+  and the re-landed upsert/delete assertions in `example/integration_test/webview_core_test.dart`.
+- red: with a real runner the second identical `setCookie` never reached the port.
+- green: `SetCookieIntent` and `DeleteCookieIntent` gained an optional `requestNonce`, both use
+  cases identify by `webViewId` + `requestNonce`, and the controller passes a fresh one per
+  call -> controller 22 passed.
+- E2E (iPhone 17 simulator, 5 passed): setting the same `(name, domain, path)` again reads back
+  exactly one cookie with the NEW value (the stale read from Cycle 104 is gone), and deleting
+  it removes it. A16 and A17 are therefore DONE.
+- follow-up: the other repeatable intents (storage, capture, reload/stop/back/forward, browser)
+  still need the same nonce.
+- commit: pending

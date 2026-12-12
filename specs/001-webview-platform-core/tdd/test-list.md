@@ -39,8 +39,8 @@ needs.
 | A13 | A user script added to one view is absent from every other view | US2-AC5 | example | DONE | `example/integration_test/webview_core_test.dart` |
 | A14 | Evaluating or injecting on a disposed view fails with a typed disposed error | US2-AC6 | example | DONE | `test/presentation/webview/webview_controller_test.dart` |
 | A15 | Reading cookies returns each cookie's name, value, domain, path, expiry, secure, httpOnly and sameSite | US3-AC1 | example | PENDING | |
-| A16 | Setting a cookie updates an existing `(name, domain, path)` entry in place while a different path creates a distinct entry | US3-AC2 | example | PENDING | |
-| A17 | Deleting a cookie by name (optionally domain/path) or clearing all removes exactly the intended entries | US3-AC3 | example | PENDING | |
+| A16 | Setting a cookie updates an existing `(name, domain, path)` entry in place while a different path creates a distinct entry | US3-AC2 | example | DONE | `example/integration_test/webview_core_test.dart` |
+| A17 | Deleting a cookie by name (optionally domain/path) or clearing all removes exactly the intended entries | US3-AC3 | example | DONE | `example/integration_test/webview_core_test.dart` |
 | A18 | Two views in one profile share cookies while views in different profiles do not | US3-AC4 | example | PENDING | |
 | A19 | Storage writes are visible only from the page's origin, and a write for another origin is refused with a typed error | US3-AC5 | example | PENDING | |
 | A20 | Credential-like cookie and storage values never appear unredacted in any emitted event or log | US3-AC6 | example | DONE | `test/data/datasources/secret_redactor_test.dart` |
