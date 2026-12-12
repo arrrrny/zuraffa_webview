@@ -123,7 +123,7 @@ Grouped by the component from `plan.md` that owns each behavior.
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
 | U17 | A configuration composes settings and an optional request, and an invalid request makes the configuration invalid | FR-001 | example | PENDING | |
-| U18 | `profileId` defaults to `default` and is preserved when supplied | FR-021 | example | PENDING | |
+| U18 | `profileId` defaults to `default` and is preserved when supplied | FR-021 | example | DONE | `test/presentation/webview/webview_controller_test.dart` |
 
 ### `lib/src/domain/entities/platform_capabilities/`
 
@@ -136,7 +136,7 @@ Grouped by the component from `plan.md` that owns each behavior.
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
-| U21 | String, number, boolean, list, map and null each map to exactly one leaf and round-trip unchanged | FR-013 | example | PENDING | |
+| U21 | String, number, boolean, list, map and null each map to exactly one leaf and round-trip unchanged | FR-013 | example | DONE | `test/data/datasources/javascript_result_mapper_test.dart`, `test/domain/entities/java_script_result/java_script_result_exhaustive_test.dart` |
 | U22 | The exception leaf carries a message and an optional stack | FR-014 | example | DONE | `test/data/datasources/javascript_result_mapper_test.dart` |
 
 ### `lib/src/domain/entities/user_script/`
@@ -144,7 +144,7 @@ Grouped by the component from `plan.md` that owns each behavior.
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
 | U23 | An empty source is rejected and a registry rejects a duplicate id | FR-015, FR-016 | example | PENDING | |
-| U24 | The injection-time union switches exhaustively | FR-015 | example | PENDING | |
+| U24 | The injection-time union switches exhaustively | FR-015 | example | DONE | `test/domain/entities/script_injection_time/script_injection_time_exhaustive_test.dart` |
 
 ### `lib/src/domain/entities/cookie/`
 
@@ -158,8 +158,8 @@ Grouped by the component from `plan.md` that owns each behavior.
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
-| U28 | A payload that is not valid JSON is rejected | FR-038 | example | PENDING | |
-| U29 | Replies correlate by `replyTo` and the direction union switches exhaustively | FR-035, FR-036 | example | PENDING | |
+| U28 | A payload that is not valid JSON is rejected | FR-038 | example | DONE | `test/data/datasources/bridge_protocol_test.dart` |
+| U29 | Replies correlate by `replyTo` and the direction union switches exhaustively | FR-035, FR-036 | example | DONE | `test/domain/entities/bridge_message/bridge_message_invariants_test.dart`, `test/data/datasources/bridge_protocol_test.dart` |
 
 ### `lib/src/domain/entities/captured_exchange/`
 

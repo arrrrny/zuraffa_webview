@@ -634,3 +634,21 @@ existed and failed before the implementation.
 - follow-up: U14 stays PENDING - the host contract has no HTML-string load path yet, so
   "html requires html and rejects a URI" cannot be enforced or observed.
 - commit: pending
+
+## Cycle 66: U18 profile id, U29 direction switch, plus traceability reconciliation
+
+- test: `test/presentation/webview/webview_controller_test.dart::create preserves a supplied profile id`
+  and `test/domain/entities/bridge_message/bridge_message_invariants_test.dart::the direction union switches exhaustively`
+- red: none - both behaviors already existed; these are characterization tests that pin them
+  (the controller's `profileId` parameter and the sealed direction union). Recorded honestly as
+  test-after pins, not as test-first evidence.
+- green: `flutter test test/presentation/webview/webview_controller_test.dart` -> 5 passed;
+  `flutter test test/domain/entities/bridge_message` -> 5 passed
+- reconciled (existing evidence, no new code): U21 (mapper + exhaustive union tests), U24
+  (`script_injection_time_exhaustive_test.dart`), U28 (`bridge_protocol_test.dart` payload cap
+  and non-JSON refusal), U29 (correlation in the entity and protocol tests).
+- still PENDING with a real gap: U8 (no ordering helper), U10/U11 (no settings default or
+  bridge-origin validation), U14 (no HTML load path), U16 (Zorphy `Map.of` headers stay
+  mutable), U17 (no configuration validity rule), U31 (no id/duration invariant), U33 (chrome
+  defaults only partially asserted), U34 (`WebViewLoadType` and `WebViewHttpMethod` do not exist).
+- commit: pending

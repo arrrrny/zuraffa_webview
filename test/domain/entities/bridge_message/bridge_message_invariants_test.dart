@@ -43,5 +43,15 @@ void main() {
 
       expect(decoded.valueOrNull, equals(message()));
     });
+
+    test('the direction union switches exhaustively', () {
+      String describe(BridgeDirection direction) => switch (direction) {
+        PageToApp() => 'page-to-app',
+        AppToPage() => 'app-to-page',
+      };
+
+      expect(describe(const PageToApp()), 'page-to-app');
+      expect(describe(const AppToPage()), 'app-to-page');
+    });
   });
 }

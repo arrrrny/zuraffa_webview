@@ -26,6 +26,18 @@ void main() {
       },
     );
 
+    test('create preserves a supplied profile id', () async {
+      final port = RecordingWebViewPort();
+
+      await WebViewController.create(
+        port: port,
+        runner: testTaskRunner(),
+        profileId: 'work',
+      );
+
+      expect(port.createIntent?.profileId, 'work');
+    });
+
     test(
       'create propagates a typed failure and returns no controller',
       () async {
