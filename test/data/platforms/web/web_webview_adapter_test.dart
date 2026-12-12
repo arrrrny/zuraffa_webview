@@ -590,4 +590,14 @@ void main() {
       requestId: 'c', context: context);
     expect(r.errorOrNull?.code, 'webview.unsupported');
   });
+
+
+  test('stopping capture without a session is an empty success', () async {
+    final result = await adapter.stopCapture(
+      StopCaptureIntent(webViewId: 'none'),
+      requestId: 'r',
+      context: context,
+    );
+    expect(result.valueOrNull?.exchanges, isEmpty);
+  });
 }
