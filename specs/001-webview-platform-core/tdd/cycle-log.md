@@ -218,3 +218,16 @@ existed and failed before the implementation.
 - note: the shared parameterized contract suite (T029/U90) is still to be written; this test
   covers the adapter's own behaviors only.
 - commit: pending
+
+## Cycle 17: shared port contract (U38, U90)
+
+- test: `test/helpers/platform_port_contract.dart` (the parameterized suite) and
+  `test/data/platforms/web/web_adapter_contract_test.dart` (its first adapter)
+- red: the harness and suite did not exist
+- green: `flutter test test/data/platforms/web` -> 10 passed (6 adapter + 4 contract):
+  create-then-read, idempotent dispose, every operation after dispose fails with
+  `webview.disposed`, and events are ordered and stop after dispose.
+- refactor: `FakeWebContentHost` extracted to `test/helpers/`.
+- remaining contract gaps: capability gating (U36) needs the capabilities descriptor; a
+  second adapter must run the same suite for US8-AC2 to be fully met.
+- commit: pending

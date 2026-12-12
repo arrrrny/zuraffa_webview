@@ -2,97 +2,18 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
-import 'package:zuraffa_webview/src/data/platforms/web/web_content_host.dart';
 import 'package:zuraffa_webview/src/data/platforms/web/web_webview_adapter.dart';
-import 'package:zuraffa_webview/src/domain/entities/navigation_state/navigation_state.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
 import 'package:zuraffa_webview/src/domain/intents/create_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/dispose_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/go_back_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/go_forward_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/load_request_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/read_navigation_state_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/reload_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/stop_loading_intent.dart';
-import 'package:zuraffa_webview/src/domain/intents/read_navigation_state_intent.dart';
 
-final class FakeWebContentHost implements WebContentHost {
-  Result<String, AppFailure> createResult = Result.ok('w1');
-  Result<void, AppFailure> voidResult = Result.ok(null);
-  Result<NavigationState, AppFailure> stateResult = Result.ok(
-    NavigationState.fromTrusted(
-      url: Uri.parse('https://a.test/'),
-      title: 'A',
-      isLoading: false,
-      progress: 1,
-      canGoBack: false,
-      canGoForward: false,
-    ),
-  );
-
-  final List<String> calls = <String>[];
-  final StreamController<WebViewEvent> _events =
-      StreamController<WebViewEvent>.broadcast();
-
-  @override
-  Future<Result<String, AppFailure>> createView({
-    required String initialUrl,
-    required String settingsJson,
-  }) async {
-    calls.add('create($initialUrl,$settingsJson)');
-    return createResult;
-  }
-
-  @override
-  Future<Result<void, AppFailure>> disposeView(String webViewId) async {
-    calls.add('dispose($webViewId)');
-    return voidResult;
-  }
-
-  @override
-  Future<Result<void, AppFailure>> navigate(String webViewId, Uri uri) async {
-    calls.add('navigate($webViewId,$uri)');
-    return voidResult;
-  }
-
-  @override
-  Future<Result<void, AppFailure>> reload(String webViewId) async {
-    calls.add('reload($webViewId)');
-    return voidResult;
-  }
-
-  @override
-  Future<Result<void, AppFailure>> stop(String webViewId) async {
-    calls.add('stop($webViewId)');
-    return voidResult;
-  }
-
-  @override
-  Future<Result<void, AppFailure>> goBack(String webViewId) async {
-    calls.add('back($webViewId)');
-    return voidResult;
-  }
-
-  @override
-  Future<Result<void, AppFailure>> goForward(String webViewId) async {
-    calls.add('forward($webViewId)');
-    return voidResult;
-  }
-
-  @override
-  Future<Result<NavigationState, AppFailure>> readNavigationState(
-    String webViewId,
-  ) async {
-    calls.add('read($webViewId)');
-    return stateResult;
-  }
-
-  @override
-  Stream<WebViewEvent> eventsOf(String webViewId) => _events.stream;
-
-  void emit(WebViewEvent event) => _events.add(event);
-
-  Future<void> close() => _events.close();
-}
+import '../../../helpers/fake_web_content_host.dart';
 
 void main() {
   late FakeWebContentHost host;
