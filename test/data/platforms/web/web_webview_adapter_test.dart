@@ -369,4 +369,25 @@ void main() {
     expect(host.storageClears.single, ('w1', 'session'));
     expect(badArea.isErr, isTrue);
   });
+  test('platform is web and an invalid uri is refused', () async {
+    expect(adapter.platform, 'web');
+    await adapter.createView(create(), requestId: 'r0', context: context);
+
+    final result = await adapter.loadRequest(
+      LoadRequestIntent(
+        webViewId: 'w1',
+        loadType: 'remote',
+        uri: 'http://[::1',
+        method: 'get',
+        headersJson: '{}',
+        body: null,
+        html: null,
+        baseUri: null,
+      ),
+      requestId: 'r1',
+      context: context,
+    );
+
+    expect(result.errorOrNull?.code, 'webview.invalidRequest');
+  });
 }
