@@ -400,3 +400,12 @@ existed and failed before the implementation.
 - refactor: none
 - scope note: this is the Dart half shared by the Android/iOS/macOS/Windows/Linux adapters; the
   native halves and the per-adapter contract runs are still to come.
+
+## Cycle 38: native Apple hosts (macOS, iOS)
+
+- no Dart behavior id: native hosts are outside Dart coverage by design and are
+  verified by compiling the example app
+- macOS: `flutter build macos --debug` -> built (SPM only, no Podfile, no podspec)
+- iOS: `flutter build ios --simulator --debug` -> built (Xcode 26.1 s, SPM only)
+- the hosts answer the versioned envelope on `dev.zuraffa.webview/{macos,ios}` with headless
+  WKWebView lifecycle, navigation, snapshot and event forwarding

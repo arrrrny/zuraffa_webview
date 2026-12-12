@@ -1,13 +1,214 @@
 import Flutter
 import UIKit
+import WebKit
 
-public class ZuraffaWebviewPlugin: NSObject, FlutterPlugin, ZuraffaWebviewPluginApi {
-  public static func register(with registrar: FlutterPluginRegistrar) {
-    let instance = ZuraffaWebviewPlugin()
-    ZuraffaWebviewPluginApiSetup.setUp(binaryMessenger: registrar.messenger(), api: instance)
+/// Registers the `dev.zuraffa.webview/ios` channel.
+///
+/// One channel carries commands as versioned envelopes and forwards engine
+/// events back to Dart. The Dart side is `MethodChannelWebViewContentHost`.
+public class ZuraffaWebviewPlugin: NSObject, FlutterPlugin {
+  private let host: WebViewHost
+
+  init(channel: FlutterMethodChannel) {
+    host = WebViewHost(channel: channel)
+    super.init()
   }
 
-  public func getPlatformVersion() throws -> String {
-    return "iOS " + UIDevice.current.systemVersion
+  public static func register(with registrar: FlutterPluginRegistrar) {
+    let channel = FlutterMethodChannel(
+      name: "dev.zuraffa.webview/ios",
+      binaryMessenger: registrar.messenger())
+    let instance = ZuraffaWebviewPlugin(channel: channel)
+    registrar.addMethodCallDelegate(instance, channel: channel)
+  }
+
+  public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    guard call.method == "invoke" else {
+      result(FlutterMethodNotImplemented)
+      return
+    }
+    guard let envelope = call.arguments as? [String: Any],
+      let id = envelope["id"] as? String,
+      let op = envelope["op"] as? String
+    else {
+      result([
+        "ok": false, "code": "invalidRequest",
+        "message": "Malformed command envelope",
+      ])
+      return
+    }
+    let payload = envelope["payload"] as? [String: Any] ?? [:]
+    host.handle(op: op, payload: payload, id: id, result: result)
+  }
+}
+
+/// Owns the live `WKWebView` instances of the iOS adapter.
+///
+/// Views are created headless so automation works without any UI; embedding is a
+/// presentation concern. Every failure crosses the channel as a typed envelope.
+final class WebViewHost: NSObject, WKNavigationDelegate {
+  private let channel: FlutterMethodChannel
+  private var webViews: [String: WKWebView] = [:]
+  private var progressObservers: [String: NSKeyValueObservation] = [:]
+  private var nextId = 0
+
+  init(channel: FlutterMethodChannel) {
+    self.channel = channel
+    super.init()
+  }
+
+  func handle(
+    op: String, payload: [String: Any], id: String,
+    result: @escaping FlutterResult
+  ) {
+    switch op {
+    case "createView":
+      createView(payload: payload, result: result)
+    case "disposeView":
+      disposeView(payload: payload, result: result)
+    case "loadRequest":
+      guard let webView = view(payload, result), let raw = payload["uri"] as? String,
+        let url = URL(string: raw)
+      else { return }
+      webView.load(URLRequest(url: url))
+      result(Self.ok(NSNull()))
+    case "reload":
+      guard let webView = view(payload, result) else { return }
+      webView.reload()
+      result(Self.ok(NSNull()))
+    case "stopLoading":
+      guard let webView = view(payload, result) else { return }
+      webView.stopLoading()
+      result(Self.ok(NSNull()))
+    case "goBack":
+      guard let webView = view(payload, result) else { return }
+      if webView.canGoBack { webView.goBack() }
+      result(Self.ok(NSNull()))
+    case "goForward":
+      guard let webView = view(payload, result) else { return }
+      if webView.canGoForward { webView.goForward() }
+      result(Self.ok(NSNull()))
+    case "readNavigationState":
+      guard let webView = view(payload, result) else { return }
+      result(Self.ok(Self.snapshot(webView)))
+    default:
+      result([
+        "ok": false, "code": "unsupported",
+        "message": "The iOS host does not support \(op)",
+      ])
+    }
+  }
+
+  private func createView(payload: [String: Any], result: @escaping FlutterResult) {
+    let id = "ios-\(nextId)"
+    nextId += 1
+    let configuration = WKWebViewConfiguration()
+    configuration.websiteDataStore = .default()
+    let webView = WKWebView(frame: .zero, configuration: configuration)
+    webView.navigationDelegate = self
+    webViews[id] = webView
+    progressObservers[id] = webView.observe(\.estimatedProgress, options: [.new]) {
+      [weak self] view, _ in
+      self?.emit(
+        id: id, type: "progressChanged",
+        payload: ["progress": view.estimatedProgress])
+    }
+    if let initialUrl = payload["initialUrl"] as? String,
+      let url = URL(string: initialUrl)
+    {
+      webView.load(URLRequest(url: url))
+    }
+    emit(id: id, type: "created", payload: [:])
+    result(Self.ok(id))
+  }
+
+  private func disposeView(payload: [String: Any], result: @escaping FlutterResult) {
+    guard let id = payload["webViewId"] as? String,
+      let webView = webViews.removeValue(forKey: id)
+    else {
+      // Idempotent: disposing twice is a no-op success.
+      result(Self.ok(NSNull()))
+      return
+    }
+    progressObservers.removeValue(forKey: id)?.invalidate()
+    webView.stopLoading()
+    webView.navigationDelegate = nil
+    emit(id: id, type: "disposed", payload: [:])
+    result(Self.ok(NSNull()))
+  }
+
+  private func view(_ payload: [String: Any], _ result: @escaping FlutterResult)
+    -> WKWebView?
+  {
+    guard let id = payload["webViewId"] as? String, let webView = webViews[id] else {
+      result([
+        "ok": false, "code": "disposed", "message": "Unknown WebView",
+      ])
+      return nil
+    }
+    return webView
+  }
+
+  private func id(of webView: WKWebView) -> String? {
+    webViews.first(where: { $0.value === webView })?.key
+  }
+
+  private func emit(id: String, type: String, payload: [String: Any]) {
+    channel.invokeMethod(
+      "event", arguments: ["webViewId": id, "type": type, "payload": payload])
+  }
+
+  private static func ok(_ value: Any) -> [String: Any] {
+    ["ok": true, "value": value]
+  }
+
+  private static func snapshot(_ webView: WKWebView) -> [String: Any] {
+    [
+      "url": webView.url?.absoluteString ?? NSNull(),
+      "title": webView.title ?? NSNull(),
+      "isLoading": webView.isLoading,
+      "progress": webView.estimatedProgress,
+      "canGoBack": webView.canGoBack,
+      "canGoForward": webView.canGoForward,
+    ]
+  }
+
+  private func fail(_ webView: WKWebView, _ error: Error) {
+    guard let id = id(of: webView) else { return }
+    let nsError = error as NSError
+    emit(
+      id: id, type: "loadFailed",
+      payload: [
+        "code": "\(nsError.code)", "message": nsError.localizedDescription,
+      ])
+  }
+
+  func webView(_ webView: WKWebView, didStartProvisionalNavigation: WKNavigation!)
+  {
+    guard let id = id(of: webView), let url = webView.url else { return }
+    emit(id: id, type: "loadStarted", payload: ["url": url.absoluteString])
+  }
+
+  func webView(_ webView: WKWebView, didFinish: WKNavigation!) {
+    guard let id = id(of: webView) else { return }
+    emit(
+      id: id, type: "loadStopped",
+      payload: [
+        "url": webView.url?.absoluteString ?? NSNull(),
+        "title": webView.title ?? NSNull(),
+      ])
+  }
+
+  func webView(
+    _ webView: WKWebView, didFail: WKNavigation!, withError error: Error
+  ) {
+    fail(webView, error)
+  }
+
+  func webView(
+    _ webView: WKWebView, didFailProvisionalNavigation: WKNavigation!,
+    withError error: Error
+  ) {
+    fail(webView, error)
   }
 }
