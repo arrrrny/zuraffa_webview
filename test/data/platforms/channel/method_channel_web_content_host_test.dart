@@ -109,6 +109,34 @@ void main() {
     expect(created.errorOrNull?.code, 'webview.timeout');
   });
 
+  test('readNavigationState decodes the native snapshot field by field',
+      () async {
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      final op = (call.arguments as Map)['op'];
+      if (op == 'createView') return {'ok': true, 'value': 'w1'};
+      return {
+        'ok': true,
+        'value': {
+          'url': 'https://a.test/',
+          'title': 'A',
+          'isLoading': false,
+          'progress': 1.5,
+          'canGoBack': true,
+          'canGoForward': false,
+        },
+      };
+    });
+    final h = host();
+    await h.createView(initialUrl: 'about:blank', settingsJson: '{}');
+
+    final state = await h.readNavigationState('w1');
+
+    expect(state.valueOrNull?.url, Uri.parse('https://a.test/'));
+    expect(state.valueOrNull?.title, 'A');
+    expect(state.valueOrNull?.progress, 1);
+    expect(state.valueOrNull?.canGoBack, isTrue);
+  });
+
   test('a native event is decoded into the view event stream', () async {
     final h = host();
     final events = <WebViewEvent>[];

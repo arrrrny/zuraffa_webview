@@ -104,11 +104,31 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
     });
     if (result.isErr) return Result.err(result.errorOrNull!);
     try {
-      final raw = (result.valueOrNull as Map).cast<String, Object?>();
-      return Result.ok(NavigationState.fromWire(raw).getOrThrow());
+      return Result.ok(_stateFrom(result.valueOrNull));
     } on Object catch (error, stackTrace) {
       return Result.err(AppFailure.from(error, stackTrace));
     }
+  }
+
+  /// Decodes the native navigation snapshot field by field.
+  ///
+  /// It deliberately does not reuse the Zorphy wire codec: the native side is
+  /// not a Zorphy producer, and a missing/renamed key must degrade to a default
+  /// rather than throw across the channel. Progress is clamped to its invariant
+  /// range.
+  NavigationState _stateFrom(Object? raw) {
+    final map = (raw as Map).cast<Object?, Object?>();
+    final url = map['url'];
+    final title = map['title'];
+    final progress = map['progress'];
+    return NavigationState.fromTrusted(
+      url: url is String ? Uri.tryParse(url) : null,
+      title: title is String ? title : null,
+      isLoading: map['isLoading'] == true,
+      progress: progress is num ? progress.toDouble().clamp(0, 1) : 0,
+      canGoBack: map['canGoBack'] == true,
+      canGoForward: map['canGoForward'] == true,
+    );
   }
 
   Future<Result<void, AppFailure>> _void(
