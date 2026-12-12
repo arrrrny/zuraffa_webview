@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/src/domain/entities/navigation_state/navigation_state.dart';
+import 'package:zuraffa_webview/src/domain/entities/platform_capabilities/platform_capabilities.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_handle/web_view_handle.dart';
 import 'package:zuraffa_webview/src/domain/intents/create_webview_intent.dart';
@@ -85,6 +86,29 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
 
   final StreamController<WebViewEvent> _events =
       StreamController<WebViewEvent>.broadcast();
+
+  @override
+  PlatformCapabilities capabilities = PlatformCapabilities.fromTrusted(
+    platform: 'fake',
+    supportedOperations: const [
+      'readNavigationState',
+      'loadRequest',
+      'reload',
+      'stopLoading',
+      'goBack',
+      'goForward',
+      'createView',
+      'disposeView',
+    ],
+    supportsEmbedded: true,
+    supportsHeadless: true,
+    supportsBrowser: true,
+    supportsBridge: true,
+    supportsCapture: true,
+    supportsInterception: true,
+    supportsFileAccess: true,
+    notes: null,
+  );
 
   @override
   String get platform => 'fake';

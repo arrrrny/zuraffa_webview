@@ -256,3 +256,21 @@ existed and failed before the implementation.
   subscription and disposes the notifier on dispose.
 - remaining for U114: `capabilities` (needs the PlatformCapabilities entity and a port member).
 - commit: pending
+
+## Cycle 20: PlatformCapabilities entity
+
+- test: `test/domain/entities/platform_capabilities/platform_capabilities_invariants_test.dart` (new)
+- red: the type did not exist
+- green: `zfa make entity:PlatformCapabilities --spec '{"archetype":"value",...}'` + build -> 2 passed
+- commit: included in cycle 21
+
+## Cycle 21: capability gating (U19/U20/U36) and controller capabilities (U114)
+
+- test: `test/data/platforms/web/web_webview_adapter_test.dart` (one new test) and the controller suite
+- red: the port/host/controller had no capabilities member; the adapter had no gating
+- green: the Web adapter refuses an operation absent from the host descriptor with
+  `webview.unsupported` and never calls the host; an empty descriptor supports nothing.
+  `flutter test test/data/platforms/web test/presentation` -> 19 passed
+- design: capabilities are declared by the engine (host) and forwarded by the adapter; the
+  adapter enforces them at the guard, so a capability cannot be claimed and not dispatched.
+- commit: pending

@@ -1,6 +1,7 @@
 import 'package:zuraffa_core/zuraffa_core.dart';
 
 import '../../../domain/entities/navigation_state/navigation_state.dart';
+import '../../../domain/entities/platform_capabilities/platform_capabilities.dart';
 import '../../../domain/entities/web_view_event/web_view_event.dart';
 
 /// The browser-DOM edge of the Web adapter.
@@ -9,6 +10,9 @@ import '../../../domain/entities/web_view_event/web_view_event.dart';
 /// tests inject a deterministic double. Every method returns a typed result, so
 /// the browser exception vocabulary never leaves this seam.
 abstract interface class WebContentHost {
+  /// What the browser engine can do on this page.
+  PlatformCapabilities get capabilities;
+
   /// Creates a browsing context and returns its id.
   Future<Result<String, AppFailure>> createView({
     required String initialUrl,

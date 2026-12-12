@@ -129,8 +129,8 @@ Grouped by the component from `plan.md` that owns each behavior.
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
-| U19 | A listed operation reports supported and an unlisted one reports unsupported | FR-046 | example | PENDING | |
-| U20 | An empty supported list supports nothing | FR-046 | example | PENDING | |
+| U19 | A listed operation reports supported and an unlisted one reports unsupported | FR-046 | example | DONE | `test/data/platforms/web/web_webview_adapter_test.dart` |
+| U20 | An empty supported list supports nothing | FR-046 | example | DONE | `test/data/platforms/web/web_webview_adapter_test.dart` |
 
 ### `lib/src/domain/entities/javascript_result/`
 
@@ -191,7 +191,7 @@ Grouped by the component from `plan.md` that owns each behavior.
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
 | U35 | Every capability operation dispatches exactly one command through `invoke` | FR-044 | contract | PENDING | |
-| U36 | An operation outside the capability descriptor fails with `webview.unsupported` | FR-046 | contract | PENDING | |
+| U36 | An operation outside the capability descriptor fails with `webview.unsupported` | FR-046 | contract | DONE | `test/data/platforms/web/web_webview_adapter_test.dart` |
 | U37 | The event stream is scoped to one handle and preserves emission order | FR-006 | contract | PENDING | |
 | U38 | Invoking on a disposed handle fails with `webview.disposed` | FR-009 | contract | DONE | `test/data/platforms/web/web_adapter_contract_test.dart` |
 
@@ -362,7 +362,7 @@ Grouped by the component from `plan.md` that owns each behavior.
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
-| U114 | The controller exposes handle, events, navigation state and capabilities | FR-005 | example | PENDING | |
+| U114 | The controller exposes handle, events, navigation state and capabilities | FR-005 | example | DONE | `test/presentation/webview/webview_controller_events_test.dart`, `webview_controller_test.dart` |
 | U115 | Disposal happens exactly once and later calls fail typed | FR-009 | example | DONE | `test/presentation/webview/webview_controller_test.dart` |
 | U116 | Disposal cancels every stream subscription | FR-008 | example | PENDING | |
 

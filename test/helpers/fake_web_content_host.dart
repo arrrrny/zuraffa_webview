@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/src/data/platforms/web/web_content_host.dart';
 import 'package:zuraffa_webview/src/domain/entities/navigation_state/navigation_state.dart';
+import 'package:zuraffa_webview/src/domain/entities/platform_capabilities/platform_capabilities.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
 
 /// A deterministic [WebContentHost] that records calls and lets tests script
@@ -11,6 +12,27 @@ final class FakeWebContentHost implements WebContentHost {
   FakeWebContentHost({this.viewId = 'w1'});
 
   final String viewId;
+
+  @override
+  PlatformCapabilities capabilities = PlatformCapabilities.fromTrusted(
+    platform: 'web',
+    supportedOperations: const [
+      'readNavigationState',
+      'loadRequest',
+      'reload',
+      'stopLoading',
+      'goBack',
+      'goForward',
+    ],
+    supportsEmbedded: true,
+    supportsHeadless: false,
+    supportsBrowser: true,
+    supportsBridge: false,
+    supportsCapture: false,
+    supportsInterception: false,
+    supportsFileAccess: false,
+    notes: null,
+  );
 
   Result<String, AppFailure>? createResult;
   Result<void, AppFailure> voidResult = Result.ok(null);

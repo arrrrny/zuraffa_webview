@@ -1,6 +1,7 @@
 import 'package:zuraffa_core/zuraffa_core.dart';
 
 import '../entities/navigation_state/navigation_state.dart';
+import '../entities/platform_capabilities/platform_capabilities.dart';
 import '../entities/web_view_event/web_view_event.dart';
 import '../entities/web_view_handle/web_view_handle.dart';
 import '../intents/create_webview_intent.dart';
@@ -23,6 +24,9 @@ abstract interface class WebViewPlatformPort {
   ///
   /// The stream is closed when the view is disposed and emits nothing after.
   Stream<WebViewEvent> eventsOf(String webViewId);
+
+  /// What this adapter supports, declared by the platform engine.
+  PlatformCapabilities get capabilities;
 
   /// The platform this adapter serves (`android`, `ios`, `macos`, `web`,
   /// `windows`, `linux`).

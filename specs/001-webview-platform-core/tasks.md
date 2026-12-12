@@ -58,8 +58,8 @@ under `test/`.
 - [ ] T024 Generate `WebViewRequest`, `WebViewLoadType`, `WebViewHttpMethod` via `zfa entity create` [U13][U14][U15][U16]
 - [ ] T025 TEST [red] `test/domain/entities/webview_configuration/webview_configuration_test.dart`: composition and validation delegation [U17][U18]
 - [ ] T026 Generate `WebViewConfiguration` via `zfa entity create` [U17][U18]
-- [ ] T027 TEST [red] `test/domain/entities/platform_capabilities/platform_capabilities_test.dart`: unsupported operation gating [U19][U20]
-- [ ] T028 Generate `PlatformCapabilities` via `zfa entity create` [U19][U20]
+- [x] T027 TEST [red] `test/domain/entities/platform_capabilities/platform_capabilities_test.dart`: unsupported operation gating [U19][U20]
+- [x] T028 Generate `PlatformCapabilities` via `zfa entity create` [U19][U20]
 
 ### Port, envelope and failure mapping
 

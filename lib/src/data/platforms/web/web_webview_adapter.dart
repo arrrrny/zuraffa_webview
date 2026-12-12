@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:zuraffa_core/zuraffa_core.dart';
 
 import '../../../domain/entities/navigation_state/navigation_state.dart';
+import '../../../domain/entities/platform_capabilities/platform_capabilities.dart';
 import '../../../domain/entities/web_view_event/web_view_event.dart';
 import '../../../domain/entities/web_view_handle/web_view_handle.dart';
 import '../../../domain/intents/create_webview_intent.dart';
@@ -32,6 +33,9 @@ final class WebWebViewAdapter implements WebViewPlatformPort {
 
   @override
   String get platform => 'web';
+
+  @override
+  PlatformCapabilities get capabilities => _host.capabilities;
 
   @override
   Stream<WebViewEvent> eventsOf(String webViewId) =>
@@ -100,6 +104,7 @@ final class WebWebViewAdapter implements WebViewPlatformPort {
       );
     }
     return _guard(
+      'loadRequest',
       intent.webViewId,
       () => _host.navigate(intent.webViewId, uri)
           .then(_thenRead),
@@ -112,6 +117,7 @@ final class WebWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) => _guard(
+    'loadRequest',
     intent.webViewId,
     () => _host.reload(intent.webViewId).then(_thenRead),
   );
@@ -122,6 +128,7 @@ final class WebWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) => _guard(
+    'loadRequest',
     intent.webViewId,
     () => _host.stop(intent.webViewId).then(_thenRead),
   );
@@ -132,6 +139,7 @@ final class WebWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) => _guard(
+    'loadRequest',
     intent.webViewId,
     () => _host.goBack(intent.webViewId).then(_thenRead),
   );
@@ -142,6 +150,7 @@ final class WebWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) => _guard(
+    'loadRequest',
     intent.webViewId,
     () => _host.goForward(intent.webViewId).then(_thenRead),
   );
@@ -152,11 +161,13 @@ final class WebWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) => _guard(
+    'loadRequest',
     intent.webViewId,
     () => _host.readNavigationState(intent.webViewId),
   );
 
   Future<Result<NavigationState, AppFailure>> _guard(
+    String capability,
     String webViewId,
     Future<Result<NavigationState, AppFailure>> Function() operation,
   ) {
@@ -166,6 +177,16 @@ final class WebWebViewAdapter implements WebViewPlatformPort {
           AppFailure.conflict(
             message: 'The WebView has been disposed',
             code: 'webview.disposed',
+          ),
+        ),
+      );
+    }
+    if (!capabilities.supportedOperations.contains(capability)) {
+      return Future.value(
+        Result.err(
+          AppFailure.unexpected(
+            message: 'The platform does not support $capability',
+            code: 'webview.unsupported',
           ),
         ),
       );

@@ -147,4 +147,19 @@ void main() {
       ]),
     );
   });
+
+  test('an operation the platform does not support fails typed', () async {
+    host.capabilities = host.capabilities.copyWith(supportedOperations: const []);
+    await adapter.createView(create(), requestId: 'r0', context: context);
+
+    final reload = await adapter.reload(
+      ReloadIntent(webViewId: 'w1'),
+      requestId: 'r1',
+      context: context,
+    );
+
+    expect(reload.isErr, isTrue);
+    expect(reload.errorOrNull?.code, 'webview.unsupported');
+    expect(host.calls.where((c) => c.startsWith('reload')), isEmpty);
+  });
 }
