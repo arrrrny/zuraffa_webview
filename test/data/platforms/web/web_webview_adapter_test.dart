@@ -9,6 +9,7 @@ import 'package:zuraffa_webview/src/data/platforms/host_webview_adapter.dart';
 import 'package:zuraffa_webview/src/data/datasources/headless_instance_registry.dart';
 import 'package:zuraffa_webview/src/domain/intents/create_headless_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/entities/java_script_result/java_script_result.dart';
+import 'package:zuraffa_webview/src/domain/entities/navigation_state/navigation_state.dart';
 import 'package:zuraffa_webview/src/domain/entities/same_site_policy/same_site_policy.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
 import 'package:zuraffa_webview/src/domain/intents/create_webview_intent.dart';
@@ -754,5 +755,68 @@ void main() {
       context: context,
     );
     expect(result.valueOrNull?.exchanges, isEmpty);
+  });
+
+  group('loadRequest validation (U13-U15)', () {
+    setUp(
+      () => adapter.createView(create(), requestId: 'r0', context: context),
+    );
+
+    Future<Result<NavigationState, AppFailure>> load({
+      String uri = 'https://b.test/',
+      String loadType = 'remote',
+      String method = 'get',
+      String? body,
+    }) => adapter.loadRequest(
+      LoadRequestIntent(
+        webViewId: 'w1',
+        loadType: loadType,
+        uri: uri,
+        method: method,
+        headersJson: '{}',
+        body: body,
+        html: null,
+        baseUri: null,
+      ),
+      requestId: 'r1',
+      context: context,
+    );
+
+    List<String> navigations() =>
+        host.calls.where((call) => call.startsWith('navigate')).toList();
+
+    test('a remote request requires an absolute http(s) URI', () async {
+      for (final uri in <String>[
+        'ftp://b.test/file',
+        'file:///tmp/x.html',
+        '/relative/path',
+        'not a uri',
+      ]) {
+        final result = await load(uri: uri);
+        expect(result.errorOrNull?.code, 'webview.invalidRequest', reason: uri);
+      }
+      expect(navigations(), isEmpty);
+    });
+
+    test('a POST requires a body', () async {
+      final missing = await load(method: 'post');
+      expect(missing.errorOrNull?.code, 'webview.invalidRequest');
+
+      final present = await load(method: 'post', body: 'a=1');
+      expect(present.isOk, isTrue);
+      expect(navigations(), hasLength(1));
+    });
+
+    test('a GET never carries a body', () async {
+      final result = await load(body: 'a=1');
+      expect(result.errorOrNull?.code, 'webview.invalidRequest');
+      expect(navigations(), isEmpty);
+    });
+
+    test('a valid remote request navigates exactly once', () async {
+      final result = await load(uri: 'https://b.test/page');
+      expect(result.isOk, isTrue);
+      expect(navigations().single, 'navigate(w1,https://b.test/page)');
+    });
   });
 }

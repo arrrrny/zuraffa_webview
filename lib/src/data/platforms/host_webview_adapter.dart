@@ -177,13 +177,26 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   }) {
     final uri = Uri.tryParse(intent.uri ?? '');
     if (uri == null) {
+      return Future.value(Result.err(_invalidRequest('uri is not a URI')));
+    }
+    if (intent.loadType == 'remote' &&
+        (!uri.hasAuthority ||
+            !(uri.isScheme('http') || uri.isScheme('https')))) {
       return Future.value(
         Result.err(
-          AppFailure.unexpected(
-            message: 'uri is not a valid URI',
-            code: 'webview.invalidRequest',
-          ),
+          _invalidRequest('a remote request requires an absolute http(s) URI'),
         ),
+      );
+    }
+    final method = intent.method.toLowerCase();
+    if (method == 'post' && (intent.body == null || intent.body!.isEmpty)) {
+      return Future.value(
+        Result.err(_invalidRequest('a POST requires a body')),
+      );
+    }
+    if (method != 'post' && intent.body != null && intent.body!.isNotEmpty) {
+      return Future.value(
+        Result.err(_invalidRequest('only a POST carries a body')),
       );
     }
     return _guard(
@@ -486,6 +499,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     code: 'webview.invalidRequest',
   );
 
+  AppFailure _invalidRequest(String message) =>
+      AppFailure.unexpected(message: message, code: 'webview.invalidRequest');
+
   @override
   Future<Result<CaptureLog, AppFailure>> startCapture(
     StartCaptureIntent intent, {
@@ -510,11 +526,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     _captureFeeds
         .putIfAbsent(
           webViewId,
-          () => CaptureFeed(
-            host: _host,
-            webViewId: webViewId,
-            session: session,
-          ),
+          () =>
+              CaptureFeed(host: _host, webViewId: webViewId, session: session),
         )
         .start();
     await _host.evaluateJavaScript(webViewId, captureInstrumentationScript);

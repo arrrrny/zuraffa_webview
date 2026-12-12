@@ -619,3 +619,18 @@ existed and failed before the implementation.
 ## Cycles 62-63: WebViewModule DI
 - eight registrations on the bootstrap supervisor.
 - every decoder goes through one unit-tested codec.
+
+## Cycle 65: U13 (and the POST half of U15) request validation
+
+- test: `test/data/platforms/web/web_webview_adapter_test.dart` (new group `loadRequest validation (U13-U15)`)
+- red: `flutter test test/data/platforms/web/web_webview_adapter_test.dart --concurrency=2`
+  -> `Expected: 'webview.invalidRequest' Actual: <null>` for the ftp URL, the relative
+  path, an unparsable URI and a POST without a body (2 failed)
+- green: `HostWebViewAdapter.loadRequest` now refuses a remote load without an absolute
+  http(s) URI, a POST without a body, and a non-POST carrying one; every refusal is
+  `webview.invalidRequest` and never reaches the host
+  `flutter test test/data/platforms/web/web_webview_adapter_test.dart --concurrency=2` -> 35 passed, 0 failed
+- refactor: the repeated failure construction was extracted into `_invalidRequest`.
+- follow-up: U14 stays PENDING - the host contract has no HTML-string load path yet, so
+  "html requires html and rejects a URI" cannot be enforced or observed.
+- commit: pending
