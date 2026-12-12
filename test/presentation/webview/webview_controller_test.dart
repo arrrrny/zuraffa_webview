@@ -44,6 +44,20 @@ void main() {
       await controller.dispose();
     });
 
+    test('two creates with the same configuration reach the port twice',
+        () async {
+      final port = RecordingWebViewPort();
+      final runner = ZfaTaskRunner(
+        storage: InMemoryTaskStorage(),
+        ownerId: 'identity-create',
+      );
+
+      await WebViewController.create(port: port, runner: runner);
+      await WebViewController.create(port: port, runner: runner);
+
+      expect(port.createCalls, 2);
+    });
+
     test('two different scripts on one view both reach the port', () async {
       final port = RecordingWebViewPort();
       final runner = ZfaTaskRunner(

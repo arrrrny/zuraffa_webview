@@ -1062,3 +1062,19 @@ flaky test.
 - follow-up: `create` still collides - two creates with the same runner and configuration
   resume one task; it needs a per-invocation discriminator. A13's isolation test waits on it.
 - commit: pending
+
+## Cycle 98: A13 create identity discriminator
+
+- test: `test/presentation/webview/webview_controller_test.dart::two creates with the same configuration reach the port twice`
+  and `example/integration_test/webview_core_test.dart` (document-end assertion + isolation).
+- red: 1 failed - with a real runner the second identical create resumed the first task
+  (`port.createCalls` was 1, expected 2), so both controllers shared one view.
+- green: `CreateWebViewIntent` gained an optional `instanceId`, the create use case now
+  identifies by `profileId` + `instanceId`, and `WebViewController.create` passes a unique
+  `instance-N` per call -> the test passes.
+- E2E (iPhone 17 simulator): 4 passed - the document-end script observed a parsed DOM, and a
+  script added to the first view was absent from the second (`window.scoped` was undefined).
+- generator note: regenerating the create use case also regenerated its test scaffold, which
+  still imports `package:test` (the dev-dependency workaround stays).
+- both acceptance rows A12 and A13 are now DONE.
+- commit: pending

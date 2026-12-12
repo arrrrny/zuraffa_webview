@@ -22,6 +22,7 @@ final class CreateWebViewUseCase
       input: input,
       extractIdentity: (input) => <String, Object?>{
         'profileId': input.profileId,
+        'instanceId': input.instanceId,
       },
       encodeInitialInput: (value) => value.toWire(),
       decodeFinalOutput: (wire) => WebViewHandle.fromWire(

@@ -35,8 +35,8 @@ needs.
 | A9 | Evaluating JavaScript returns string, number, boolean, list, map and null results with their types preserved | US2-AC1 | example | PENDING | |
 | A10 | A page script exception surfaces as a typed JavaScript error with message and stack, and the app does not crash | US2-AC2 | example | PENDING | |
 | A11 | A script result above the configured ceiling fails with a typed result-too-large error instead of truncating | US2-AC3 | example | DONE | `test/data/platforms/web/web_webview_adapter_test.dart` |
-| A12 | A document-start user script runs before page scripts and a document-end script runs after the DOM is ready | US2-AC4 | example | PENDING | |
-| A13 | A user script added to one view is absent from every other view | US2-AC5 | example | PENDING | |
+| A12 | A document-start user script runs before page scripts and a document-end script runs after the DOM is ready | US2-AC4 | example | DONE | `example/integration_test/webview_core_test.dart` |
+| A13 | A user script added to one view is absent from every other view | US2-AC5 | example | DONE | `example/integration_test/webview_core_test.dart` |
 | A14 | Evaluating or injecting on a disposed view fails with a typed disposed error | US2-AC6 | example | DONE | `test/presentation/webview/webview_controller_test.dart` |
 | A15 | Reading cookies returns each cookie's name, value, domain, path, expiry, secure, httpOnly and sameSite | US3-AC1 | example | PENDING | |
 | A16 | Setting a cookie updates an existing `(name, domain, path)` entry in place while a different path creates a distinct entry | US3-AC2 | example | PENDING | |

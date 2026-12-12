@@ -7,4 +7,5 @@ abstract class $CreateWebViewIntent {
   String get profileId;
   String? get initialUrl;
   String get settingsJson;
+  String? get instanceId;
 }

@@ -14,57 +14,65 @@ import 'package:zuraffa_webview/zuraffa_webview.dart';
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('headless WKWebView loads a local page, reports state, disposes',
-      (tester) async {
-    final directory = await Directory.systemTemp.createTemp('zuraffa_webview');
-    final page = File('${directory.path}/probe.html')
-      ..writeAsStringSync(
-        '<!doctype html><html><head><title>Probe</title></head>'
-        '<body><h1>hello</h1></body></html>',
+  testWidgets(
+    'headless WKWebView loads a local page, reports state, disposes',
+    (tester) async {
+      final directory = await Directory.systemTemp.createTemp(
+        'zuraffa_webview',
+      );
+      final page = File('${directory.path}/probe.html')
+        ..writeAsStringSync(
+          '<!doctype html><html><head><title>Probe</title></head>'
+          '<body><h1>hello</h1></body></html>',
+        );
+
+      final adapter = defaultTargetPlatform == TargetPlatform.iOS
+          ? createIosWebViewAdapter()
+          : createMacosWebViewAdapter();
+      final runner = ZfaTaskRunner(
+        storage: InMemoryTaskStorage(),
+        ownerId: 'acceptance',
       );
 
-    final adapter = defaultTargetPlatform == TargetPlatform.iOS
-        ? createIosWebViewAdapter()
-        : createMacosWebViewAdapter();
-    final runner = ZfaTaskRunner(
-      storage: InMemoryTaskStorage(),
-      ownerId: 'acceptance',
-    );
+      final created = await WebViewController.create(
+        port: adapter,
+        runner: runner,
+      );
+      expect(created.isOk, isTrue, reason: '${created.errorOrNull}');
+      final controller = created.valueOrNull!;
 
-    final created = await WebViewController.create(port: adapter, runner: runner);
-    expect(created.isOk, isTrue, reason: '${created.errorOrNull}');
-    final controller = created.valueOrNull!;
+      // A fresh WKWebView also finishes an initial about:blank document, so
+      // wait for the load of the page this test actually navigates to.
+      final loaded = controller.events
+          .firstWhere(
+            (event) =>
+                event is LoadStopped &&
+                event.url?.path.endsWith('probe.html') == true,
+          )
+          .timeout(const Duration(seconds: 30));
+      final dispatched = await controller.loadRequest(
+        uri: Uri.file(page.path).toString(),
+        loadType: 'file',
+      );
+      expect(dispatched.isOk, isTrue, reason: '${dispatched.errorOrNull}');
+      final stopped = await loaded;
 
-    // A fresh WKWebView also finishes an initial about:blank document, so
-    // wait for the load of the page this test actually navigates to.
-    final loaded = controller.events
-        .firstWhere(
-          (event) =>
-              event is LoadStopped &&
-              event.url?.path.endsWith('probe.html') == true,
-        )
-        .timeout(const Duration(seconds: 30));
-    final dispatched = await controller.loadRequest(
-      uri: Uri.file(page.path).toString(),
-      loadType: 'file',
-    );
-    expect(dispatched.isOk, isTrue, reason: '${dispatched.errorOrNull}');
-    final stopped = await loaded;
+      // The URL is deterministic at didFinish; the document title is set
+      // asynchronously by the engine and is not a reliable signal here.
+      expect((stopped as LoadStopped).url?.path, endsWith('probe.html'));
 
-    // The URL is deterministic at didFinish; the document title is set
-    // asynchronously by the engine and is not a reliable signal here.
-    expect((stopped as LoadStopped).url?.path, endsWith('probe.html'));
+      final state = await controller.readNavigationState();
+      expect(state.valueOrNull?.url?.toString(), startsWith('file://'));
 
-    final state = await controller.readNavigationState();
-    expect(state.valueOrNull?.url?.toString(), startsWith('file://'));
+      final disposed = await controller.dispose();
+      expect(disposed.isOk, isTrue);
+      await directory.delete(recursive: true);
+    },
+  );
 
-    final disposed = await controller.dispose();
-    expect(disposed.isOk, isTrue);
-    await directory.delete(recursive: true);
-  });
-
-  testWidgets('headless WKWebView loads an html string and evaluates script',
-      (tester) async {
+  testWidgets('headless WKWebView loads an html string and evaluates script', (
+    tester,
+  ) async {
     final adapter = defaultTargetPlatform == TargetPlatform.iOS
         ? createIosWebViewAdapter()
         : createMacosWebViewAdapter();
@@ -73,7 +81,10 @@ void main() {
       ownerId: 'acceptance-html',
     );
 
-    final created = await WebViewController.create(port: adapter, runner: runner);
+    final created = await WebViewController.create(
+      port: adapter,
+      runner: runner,
+    );
     expect(created.isOk, isTrue, reason: '${created.errorOrNull}');
     final controller = created.valueOrNull!;
 
@@ -87,7 +98,8 @@ void main() {
     final dispatched = await controller.loadRequest(
       uri: null,
       loadType: 'html',
-      html: '<!doctype html><html><head><title>Inline</title></head>'
+      html:
+          '<!doctype html><html><head><title>Inline</title></head>'
           '<body><h1>inline</h1></body></html>',
       baseUri: 'https://a.test/',
     );
@@ -104,8 +116,9 @@ void main() {
     expect(disposed.isOk, isTrue);
   });
 
-  testWidgets('a document-start user script runs before the page',
-      (tester) async {
+  testWidgets('a document-start user script runs before the page', (
+    tester,
+  ) async {
     final adapter = defaultTargetPlatform == TargetPlatform.iOS
         ? createIosWebViewAdapter()
         : createMacosWebViewAdapter();
@@ -114,7 +127,10 @@ void main() {
       ownerId: 'acceptance-script',
     );
 
-    final created = await WebViewController.create(port: adapter, runner: runner);
+    final created = await WebViewController.create(
+      port: adapter,
+      runner: runner,
+    );
     expect(created.isOk, isTrue, reason: '${created.errorOrNull}');
     final controller = created.valueOrNull!;
 
@@ -128,6 +144,16 @@ void main() {
       ),
     );
     expect(added.isOk, isTrue, reason: '${added.errorOrNull}');
+    final addedEnd = await controller.addUserScript(
+      UserScript.fromTrusted(
+        id: 'probe-end',
+        source: 'window.endState = document.readyState;',
+        injectionTime: const DocumentEnd(),
+        allowList: const [],
+        blockList: const [],
+      ),
+    );
+    expect(addedEnd.isOk, isTrue, reason: '${addedEnd.errorOrNull}');
 
     final loaded = controller.events
         .firstWhere(
@@ -137,7 +163,8 @@ void main() {
     final dispatched = await controller.loadRequest(
       uri: null,
       loadType: 'html',
-      html: '<html><body><script>window.seen = String(window.probe);</script>'
+      html:
+          '<html><body><script>window.seen = String(window.probe);</script>'
           '</body></html>',
       baseUri: 'https://a.test/',
     );
@@ -148,7 +175,67 @@ void main() {
     final seen = await controller.evaluateJavaScript(script: 'window.seen');
     expect(seen.valueOrNull.toString(), contains('start'));
 
+    // A document-end script runs once the DOM is parsed.
+    final endState = await controller.evaluateJavaScript(
+      script: 'String(window.endState)',
+    );
+    expect(
+      endState.valueOrNull.toString(),
+      anyOf(contains('interactive'), contains('complete')),
+    );
+
     final disposed = await controller.dispose();
     expect(disposed.isOk, isTrue);
+  });
+
+  testWidgets('a user script is scoped to its own view', (tester) async {
+    final adapter = defaultTargetPlatform == TargetPlatform.iOS
+        ? createIosWebViewAdapter()
+        : createMacosWebViewAdapter();
+    final runner = ZfaTaskRunner(
+      storage: InMemoryTaskStorage(),
+      ownerId: 'acceptance-scope',
+    );
+    final first = (await WebViewController.create(
+      port: adapter,
+      runner: runner,
+    )).valueOrNull!;
+    final second = (await WebViewController.create(
+      port: adapter,
+      runner: runner,
+    )).valueOrNull!;
+
+    final added = await first.addUserScript(
+      UserScript.fromTrusted(
+        id: 'scoped',
+        source: 'window.scoped = "first";',
+        injectionTime: const DocumentStart(),
+        allowList: const [],
+        blockList: const [],
+      ),
+    );
+    expect(added.isOk, isTrue, reason: '${added.errorOrNull}');
+
+    final loaded = second.events
+        .firstWhere(
+          (event) => event is LoadStopped && event.url?.host == 'a.test',
+        )
+        .timeout(const Duration(seconds: 30));
+    final dispatched = await second.loadRequest(
+      uri: null,
+      loadType: 'html',
+      html: '<html><body>second</body></html>',
+      baseUri: 'https://a.test/',
+    );
+    expect(dispatched.isOk, isTrue, reason: '${dispatched.errorOrNull}');
+    await loaded;
+
+    final probe = await second.evaluateJavaScript(
+      script: 'String(window.scoped)',
+    );
+    expect(probe.valueOrNull.toString(), contains('undefined'));
+
+    await first.dispose();
+    await second.dispose();
   });
 }

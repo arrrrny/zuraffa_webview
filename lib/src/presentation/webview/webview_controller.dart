@@ -87,6 +87,8 @@ final class WebViewController {
           canGoForward: false,
         ),
       );
+  /// Distinguishes otherwise identical create requests.
+  static int _instanceCounter = 0;
   Stream<WebViewEvent>? _events;
   StreamSubscription<WebViewEvent>? _eventSubscription;
   bool _disposed = false;
@@ -117,6 +119,9 @@ final class WebViewController {
         profileId: profileId,
         initialUrl: initialUrl,
         settingsJson: settingsJson,
+        // Each call is a distinct view: without a discriminator the durable
+        // task identity would make a second identical create a replay.
+        instanceId: 'instance-${_instanceCounter++}',
       ),
       context ?? ZfaContext.root(traceId: 'webview-create'),
     );

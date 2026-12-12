@@ -27,6 +27,7 @@ class CreateWebViewIntent implements ZorphyIntentBase {
     required this.profileId,
     this.initialUrl,
     required this.settingsJson,
+    this.instanceId,
   });
 
   final String profileId;
@@ -34,6 +35,8 @@ class CreateWebViewIntent implements ZorphyIntentBase {
   final String? initialUrl;
 
   final String settingsJson;
+
+  final String? instanceId;
 
   static const ZorphyIntentDescriptor<CreateWebViewIntent> descriptor =
       _CreateWebViewIntentDescriptor._();
@@ -88,6 +91,7 @@ class CreateWebViewIntent implements ZorphyIntentBase {
           'profileId',
           'initialUrl',
           'settingsJson',
+          'instanceId',
           'kind',
         }.contains(key)) {
           violations.add(
@@ -122,6 +126,15 @@ class CreateWebViewIntent implements ZorphyIntentBase {
       '/settingsJson',
       violations,
     );
+    final Object? raw_instanceId = rawMap['instanceId'];
+    String? _instanceId;
+    if (raw_instanceId != null) {
+      _instanceId = _boundaryAs<String>(
+        raw_instanceId,
+        '/instanceId',
+        violations,
+      );
+    }
     if (violations.isNotEmpty) {
       return BoundaryErr<CreateWebViewIntent>(
         targetType: 'CreateWebViewIntent',
@@ -133,6 +146,7 @@ class CreateWebViewIntent implements ZorphyIntentBase {
         profileId: _profileId!,
         initialUrl: _initialUrl,
         settingsJson: _settingsJson!,
+        instanceId: _instanceId,
       ),
     );
   }
@@ -155,6 +169,10 @@ class CreateWebViewIntent implements ZorphyIntentBase {
         return _initialUrl == null ? null : _initialUrl;
       })(),
       'settingsJson': this.settingsJson,
+      'instanceId': (() {
+        final _instanceId = this.instanceId;
+        return _instanceId == null ? null : _instanceId;
+      })(),
     };
   }
 
@@ -165,6 +183,10 @@ class CreateWebViewIntent implements ZorphyIntentBase {
       return _initialUrl == null ? null : _initialUrl;
     })(),
     'settingsJson': this.settingsJson,
+    'instanceId': (() {
+      final _instanceId = this.instanceId;
+      return _instanceId == null ? null : _instanceId;
+    })(),
   });
 }
 
@@ -198,6 +220,7 @@ class CreateWebViewIntentMockData {
       profileId: 'profileid-${seed}',
       initialUrl: 'initialurl-${seed}',
       settingsJson: 'settingsjson-${seed}',
+      instanceId: 'instanceid-${seed}',
     );
   }
 
@@ -232,6 +255,7 @@ class CreateWebViewIntentWireFixtures {
     maps.add(Map<String, Object?>.of(base)..['initialUrl'] = 12345);
     maps.add(Map<String, Object?>.of(base)..remove('settingsJson'));
     maps.add(Map<String, Object?>.of(base)..['settingsJson'] = 12345);
+    maps.add(Map<String, Object?>.of(base)..['instanceId'] = 12345);
     return maps;
   }
 }
