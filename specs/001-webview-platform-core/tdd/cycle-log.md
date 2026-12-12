@@ -409,3 +409,17 @@ existed and failed before the implementation.
 - iOS: `flutter build ios --simulator --debug` -> built (Xcode 26.1 s, SPM only)
 - the hosts answer the versioned envelope on `dev.zuraffa.webview/{macos,ios}` with headless
   WKWebView lifecycle, navigation, snapshot and event forwarding
+
+## Cycle 39: WebView widget lifecycle (U117-U119)
+
+- test: `test/presentation/webview/webview_widget_test.dart` (new, 4 tests)
+- red: `WebView` did not exist
+- green: mount creates exactly one view with the resolved config and the surface receives
+  its handle; unmount disposes the self-created controller once; a caller-owned controller
+  is never disposed; a failed create renders the typed failure.
+- lessons:
+  - `pumpAndSettle` can never settle while a durable task is in flight: the tests pump a
+    bounded number of frames instead.
+  - the disposal chain runs through the durable runner, so a widget test must flush real
+    async with `tester.runAsync` before asserting on the port.
+- follow-up: U120 (configuration change applies a diff) is still PENDING.

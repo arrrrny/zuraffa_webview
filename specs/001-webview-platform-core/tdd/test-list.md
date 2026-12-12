@@ -370,9 +370,9 @@ Grouped by the component from `plan.md` that owns each behavior.
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
-| U117 | Mounting issues exactly one create with the resolved configuration | FR-001 | example | PENDING | |
-| U118 | Unmounting never disposes a caller-owned controller | FR-007 | example | PENDING | |
-| U119 | Unmounting disposes a self-created controller | FR-007 | example | PENDING | |
+| U117 | Mounting issues exactly one create with the resolved configuration | FR-001 | example | DONE | `test/presentation/webview/webview_widget_test.dart` |
+| U118 | Unmounting never disposes a caller-owned controller | FR-007 | example | DONE | `test/presentation/webview/webview_widget_test.dart` |
+| U119 | Unmounting disposes a self-created controller | FR-007 | example | DONE | `test/presentation/webview/webview_widget_test.dart` |
 | U120 | A configuration change re-applies the diff instead of recreating the view (or recreates, per the documented rule) | FR-012 | example | PENDING | |
 
 ### `lib/src/presentation/webview/headless_webview.dart`
