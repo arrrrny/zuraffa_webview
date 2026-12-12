@@ -1164,3 +1164,18 @@ flaky test.
 - follow-up: regenerate the read-style use cases as non-durable (`"durable": false`) or give
   every intent a per-invocation nonce, then re-land the upsert/delete acceptance test.
   A16, A17 and A19 stay PENDING until then.
+
+## Cycle 105: U101 a read is not a replay
+
+- test: `test/presentation/webview/webview_controller_test.dart::two navigation-state reads reach the port twice`
+- red: with a real runner the second read never reached the port (it resumed the
+  first read's completed durable task).
+- green: `ReadNavigationStateIntent` gained an optional `requestNonce`, the use case
+  identifies by `webViewId` + `requestNonce`, and the controller passes a fresh
+  `read-<n>` per call -> the test passes; controller 20 passed.
+- upstream: filed arrrrny/zuraffa_codegen#574 - an ephemeral use case is emitted as an
+  `UnimplementedError` scaffold, so making reads non-durable is not an option under the
+  no-hand-written-use-cases rule.
+- follow-up: the other repeatable intents (read cookies/storage, capture, reload, set/delete
+  cookie, ...) still identity by `webViewId` alone and need the same nonce.
+- commit: pending

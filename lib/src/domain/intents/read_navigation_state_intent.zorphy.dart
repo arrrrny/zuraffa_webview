@@ -23,9 +23,11 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
 }
 
 class ReadNavigationStateIntent implements ZorphyIntentBase {
-  ReadNavigationStateIntent({required this.webViewId});
+  ReadNavigationStateIntent({required this.webViewId, this.requestNonce});
 
   final String webViewId;
+
+  final String? requestNonce;
 
   static const ZorphyIntentDescriptor<ReadNavigationStateIntent> descriptor =
       _ReadNavigationStateIntentDescriptor._();
@@ -76,7 +78,7 @@ class ReadNavigationStateIntent implements ZorphyIntentBase {
     }
     if (mode == ZorphyWireMode.strict) {
       for (final key in rawMap.keys) {
-        if (!<String>{'webViewId', 'kind'}.contains(key)) {
+        if (!<String>{'webViewId', 'requestNonce', 'kind'}.contains(key)) {
           violations.add(
             FieldViolation(
               path: '/${ZorphyPatchWire.pointerToken(key)}',
@@ -94,6 +96,15 @@ class ReadNavigationStateIntent implements ZorphyIntentBase {
       '/webViewId',
       violations,
     );
+    final Object? raw_requestNonce = rawMap['requestNonce'];
+    String? _requestNonce;
+    if (raw_requestNonce != null) {
+      _requestNonce = _boundaryAs<String>(
+        raw_requestNonce,
+        '/requestNonce',
+        violations,
+      );
+    }
     if (violations.isNotEmpty) {
       return BoundaryErr<ReadNavigationStateIntent>(
         targetType: 'ReadNavigationStateIntent',
@@ -101,7 +112,10 @@ class ReadNavigationStateIntent implements ZorphyIntentBase {
       );
     }
     return BoundaryOk<ReadNavigationStateIntent>(
-      ReadNavigationStateIntent(webViewId: _webViewId!),
+      ReadNavigationStateIntent(
+        webViewId: _webViewId!,
+        requestNonce: _requestNonce,
+      ),
     );
   }
 
@@ -118,11 +132,20 @@ class ReadNavigationStateIntent implements ZorphyIntentBase {
     return <String, Object?>{
       'kind': 'read_navigation_state_intent',
       'webViewId': this.webViewId,
+      'requestNonce': (() {
+        final _requestNonce = this.requestNonce;
+        return _requestNonce == null ? null : _requestNonce;
+      })(),
     };
   }
 
-  String intentDigest() =>
-      ZorphyIntentDigest.compute(intentName, {'webViewId': this.webViewId});
+  String intentDigest() => ZorphyIntentDigest.compute(intentName, {
+    'webViewId': this.webViewId,
+    'requestNonce': (() {
+      final _requestNonce = this.requestNonce;
+      return _requestNonce == null ? null : _requestNonce;
+    })(),
+  });
 }
 
 class _ReadNavigationStateIntentDescriptor
@@ -153,7 +176,10 @@ class ReadNavigationStateIntentMockData {
   ReadNavigationStateIntentMockData._();
 
   static ReadNavigationStateIntent single({int seed = 0, int depth = 0}) {
-    return ReadNavigationStateIntent(webViewId: 'webviewid-${seed}');
+    return ReadNavigationStateIntent(
+      webViewId: 'webviewid-${seed}',
+      requestNonce: 'requestnonce-${seed}',
+    );
   }
 
   static ReadNavigationStateIntent? maybeSingle({int seed = 0, int depth = 0}) {
@@ -184,6 +210,7 @@ class ReadNavigationStateIntentWireFixtures {
     final maps = <Map<String, Object?>>[];
     maps.add(Map<String, Object?>.of(base)..remove('webViewId'));
     maps.add(Map<String, Object?>.of(base)..['webViewId'] = 12345);
+    maps.add(Map<String, Object?>.of(base)..['requestNonce'] = 12345);
     return maps;
   }
 }

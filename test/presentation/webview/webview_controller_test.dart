@@ -58,6 +58,23 @@ void main() {
       expect(port.createCalls, 2);
     });
 
+    test('two navigation-state reads reach the port twice', () async {
+      final port = RecordingWebViewPort();
+      final runner = ZfaTaskRunner(
+        storage: InMemoryTaskStorage(),
+        ownerId: 'identity-read',
+      );
+      final controller = (await WebViewController.create(
+        port: port,
+        runner: runner,
+      )).valueOrNull!;
+
+      await controller.readNavigationState();
+      await controller.readNavigationState();
+
+      expect(port.readCalls, 2);
+    });
+
     test('two different scripts on one view both reach the port', () async {
       final port = RecordingWebViewPort();
       final runner = ZfaTaskRunner(

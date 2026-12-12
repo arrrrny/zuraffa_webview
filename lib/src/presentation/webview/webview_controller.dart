@@ -443,7 +443,14 @@ final class WebViewController {
     return ReadNavigationStateUseCase(
       _runner,
       _port,
-    ).call(ReadNavigationStateIntent(webViewId: handle.id), _context);
+    ).call(
+      ReadNavigationStateIntent(
+        webViewId: handle.id,
+        // A read with the same input would replay the first snapshot.
+        requestNonce: 'read-${_instanceCounter++}',
+      ),
+      _context,
+    );
   }
 
   /// Disposes the view exactly once.
