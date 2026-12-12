@@ -925,3 +925,13 @@ existed and failed before the implementation.
 - follow-up: A22 (identical results in headless and embedded views) needs an engine-level
   comparison and stays PENDING; A23-A25 are covered by the headless registry suite.
 - commit: pending
+
+## Cycle 89: A29 navigation scheme guard
+
+- test: `test/data/platforms/web/web_webview_adapter_test.dart::opening the browser on a disallowed scheme is refused`
+- red: 1 failed - `openBrowser` forwarded `javascript:alert(1)` to the host and created a view
+- green: `NavigationSchemePolicy` allows only browsing schemes (http, https, file, about,
+  asset, chrome; an absent scheme passes) and is applied by `openBrowser` and by
+  `loadRequest` before the host call, so a refused navigation leaves the current page
+  untouched with `webview.schemeDenied` -> 41 passed, 0 failed
+- commit: pending

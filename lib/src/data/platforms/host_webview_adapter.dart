@@ -41,6 +41,7 @@ import '../datasources/capture_feed.dart';
 import '../datasources/capture_instrumentation_script.dart';
 import '../datasources/capture_session.dart';
 import '../datasources/headless_instance_registry.dart';
+import '../datasources/navigation_scheme_policy.dart';
 import '../datasources/javascript_result_mapper.dart';
 import '../datasources/web_view_settings_policy.dart';
 import '../datasources/webview_event_stream.dart';
@@ -223,6 +224,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
         ),
       );
     }
+    final allowed = const NavigationSchemePolicy().check(uri);
+    if (allowed.isErr) return Future.value(Result.err(allowed.errorOrNull!));
     final method = intent.method.toLowerCase();
     if (method == 'post' && (intent.body == null || intent.body!.isEmpty)) {
       return Future.value(
@@ -546,11 +549,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
         .toList(growable: false);
     final protocol = BridgeProtocol(allowedOrigins: origins);
     _bridgeProtocols[id] = protocol;
-    _bridges[id] = BridgeRuntime(
-      host: _host,
-      webViewId: id,
-      protocol: protocol,
-    )..attach();
+    _bridges[id] = BridgeRuntime(host: _host, webViewId: id, protocol: protocol)
+      ..attach();
   }
 
   @override
@@ -666,15 +666,23 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     OpenBrowserIntent intent, {
     required String requestId,
     required ZfaContext context,
-  }) => createView(
-    CreateWebViewIntent(
-      profileId: 'default',
-      initialUrl: intent.url,
-      settingsJson: '{}',
-    ),
-    requestId: requestId,
-    context: context,
-  );
+  }) {
+    final uri = Uri.tryParse(intent.url);
+    if (uri == null) {
+      return Future.value(Result.err(_invalidRequest('url is not a URI')));
+    }
+    final allowed = const NavigationSchemePolicy().check(uri);
+    if (allowed.isErr) return Future.value(Result.err(allowed.errorOrNull!));
+    return createView(
+      CreateWebViewIntent(
+        profileId: 'default',
+        initialUrl: intent.url,
+        settingsJson: '{}',
+      ),
+      requestId: requestId,
+      context: context,
+    );
+  }
 
   @override
   Future<Result<WebViewHandle, AppFailure>> closeBrowser(

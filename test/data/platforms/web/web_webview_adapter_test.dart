@@ -787,6 +787,17 @@ void main() {
     expect(reply.$3, contains('webview.bridgeHandlerGone'));
   });
 
+  test('opening the browser on a disallowed scheme is refused', () async {
+    final refused = await adapter.openBrowser(
+      OpenBrowserIntent(url: 'javascript:alert(1)', chromeJson: null),
+      requestId: 'b1',
+      context: context,
+    );
+
+    expect(refused.errorOrNull?.code, 'webview.schemeDenied');
+    expect(host.calls, isEmpty);
+  });
+
   test('an app-to-page bridge message reaches the host once', () async {
     await adapter.createView(create(), requestId: 'r0', context: context);
 
