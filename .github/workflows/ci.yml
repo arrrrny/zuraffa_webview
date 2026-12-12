@@ -21,6 +21,8 @@ jobs:
       - run: flutter pub get
       - run: dart format --output=none --set-exit-if-changed lib test
       - run: flutter analyze --no-fatal-infos
+      - name: Provenance gate
+        run: bash tool/check_provenance.sh
 
   test:
     name: test
