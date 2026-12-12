@@ -9,6 +9,7 @@ import '../entities/platform_capabilities/platform_capabilities.dart';
 import '../entities/web_view_event/web_view_event.dart';
 import '../entities/web_view_handle/web_view_handle.dart';
 import '../intents/clear_storage_intent.dart';
+import '../intents/create_headless_webview_intent.dart';
 import '../intents/create_webview_intent.dart';
 import '../intents/dispose_webview_intent.dart';
 import '../intents/evaluate_javascript_intent.dart';
@@ -145,6 +146,14 @@ abstract interface class WebViewPlatformPort {
   /// Clears [ClearStorageIntent.area] for its page.
   Future<Result<StorageSnapshot, AppFailure>> clearStorage(
     ClearStorageIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+
+  /// Creates a headless view under the process-wide live-instance cap.
+  Future<Result<WebViewHandle, AppFailure>> createHeadlessView(
+    CreateHeadlessWebViewIntent intent, {
     required String requestId,
     required ZfaContext context,
   });

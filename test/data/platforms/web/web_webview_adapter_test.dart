@@ -2,6 +2,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/src/data/platforms/host_webview_adapter.dart';
+import 'package:zuraffa_webview/src/data/datasources/headless_instance_registry.dart';
+import 'package:zuraffa_webview/src/domain/intents/create_headless_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/entities/java_script_result/java_script_result.dart';
 import 'package:zuraffa_webview/src/domain/entities/same_site_policy/same_site_policy.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
@@ -472,5 +474,33 @@ void main() {
     expect(eval.errorOrNull?.code, 'webview.loadFailed');
     expect(bad.errorOrNull?.code, 'webview.invalidRequest');
     expect(dispose.errorOrNull?.code, 'webview.storageUnavailable');
+  });
+  test('headless create over the cap releases the LRU', () async {
+    final registry = HeadlessInstanceRegistry(maxLiveInstances: 1);
+    final capped = HostWebViewAdapter(host, headless: registry);
+    final intent = CreateHeadlessWebViewIntent(
+      profileId: 'default', initialUrl: null, settingsJson: '{}', maxLiveInstances: null);
+    host.viewId = 'w1';
+    await capped.createHeadlessView(intent, requestId: 'r1', context: context);
+    host.viewId = 'w2';
+    final second = await capped.createHeadlessView(intent, requestId: 'r2', context: context);
+
+    expect(second.valueOrNull?.id, 'w2');
+    expect(registry.liveIds, ['w2']);
+    expect(host.calls.where((c) => c == 'dispose(w1)'), hasLength(1));
+  });
+
+  test('headless create fails typed when nothing is releasable', () async {
+    final registry = HeadlessInstanceRegistry(maxLiveInstances: 1, canRelease: (_) => false);
+    final capped = HostWebViewAdapter(host, headless: registry);
+    final intent = CreateHeadlessWebViewIntent(
+      profileId: 'default', initialUrl: null, settingsJson: '{}', maxLiveInstances: null);
+    host.viewId = 'w1';
+    await capped.createHeadlessView(intent, requestId: 'r1', context: context);
+    host.viewId = 'w2';
+    final second = await capped.createHeadlessView(intent, requestId: 'r2', context: context);
+
+    expect(second.errorOrNull?.code, 'webview.capacityExceeded');
+    expect(host.calls, contains('dispose(w2)'));
   });
 }

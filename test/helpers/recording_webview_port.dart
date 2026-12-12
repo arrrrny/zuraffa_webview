@@ -10,6 +10,7 @@ import 'package:zuraffa_webview/src/domain/entities/same_site_policy/same_site_p
 import 'package:zuraffa_webview/src/domain/entities/storage_snapshot/storage_snapshot.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_handle/web_view_handle.dart';
+import 'package:zuraffa_webview/src/domain/intents/create_headless_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/create_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/clear_storage_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/dispose_webview_intent.dart';
@@ -84,6 +85,10 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
   int goForwardCalls = 0;
   int disposeCalls = 0;
   int createCalls = 0;
+  int createHeadlessCalls = 0;
+  CreateHeadlessWebViewIntent? createHeadlessIntent;
+  Result<WebViewHandle, AppFailure> createHeadlessResult =
+      Result.ok(WebViewHandle.fromTrusted(id: 'w2'));
   Completer<void>? createGate;
   int evaluateCalls = 0;
   int setCookieCalls = 0;
@@ -339,6 +344,19 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
     requestIds.add(requestId);
     lastContext = context;
     return clearStorageResult;
+  }
+
+  @override
+  Future<Result<WebViewHandle, AppFailure>> createHeadlessView(
+    CreateHeadlessWebViewIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    createHeadlessCalls++;
+    createHeadlessIntent = intent;
+    requestIds.add(requestId);
+    lastContext = context;
+    return createHeadlessResult;
   }
 
   @override

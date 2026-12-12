@@ -11,6 +11,7 @@ import '../../domain/entities/storage_snapshot/storage_snapshot.dart';
 import '../../domain/entities/platform_capabilities/platform_capabilities.dart';
 import '../../domain/entities/web_view_event/web_view_event.dart';
 import '../../domain/entities/web_view_handle/web_view_handle.dart';
+import '../../domain/intents/create_headless_webview_intent.dart';
 import '../../domain/intents/create_webview_intent.dart';
 import '../../domain/intents/clear_storage_intent.dart';
 import '../../domain/intents/dispose_webview_intent.dart';
@@ -26,6 +27,7 @@ import '../../domain/intents/set_cookie_intent.dart';
 import '../../domain/intents/stop_loading_intent.dart';
 import '../../domain/intents/write_storage_intent.dart';
 import '../../domain/ports/webview_platform_port.dart';
+import '../datasources/headless_instance_registry.dart';
 import '../datasources/javascript_result_mapper.dart';
 import '../datasources/webview_event_stream.dart';
 import 'webview_content_host.dart';
@@ -38,9 +40,11 @@ import 'webview_content_host.dart';
 /// method channel on native platforms). A host that cannot perform an
 /// operation answers with a typed failure instead of pretending.
 final class HostWebViewAdapter implements WebViewPlatformPort {
-  HostWebViewAdapter(this._host);
+  HostWebViewAdapter(this._host, {HeadlessInstanceRegistry? headless})
+    : _headless = headless ?? HeadlessInstanceRegistry();
 
   final WebViewContentHost _host;
+  final HeadlessInstanceRegistry _headless;
   final Set<String> _live = <String>{};
   final Map<String, WebViewEventStream> _events = <String, WebViewEventStream>{};
 
@@ -79,6 +83,55 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     final id = created.valueOrNull!;
     _live.add(id);
     return Result.ok(WebViewHandle.fromTrusted(id: id));
+  }
+
+  @override
+  Future<Result<WebViewHandle, AppFailure>> createHeadlessView(
+    CreateHeadlessWebViewIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    final cap = intent.maxLiveInstances;
+    if (cap != null && _headless.liveCount == 0) {
+      if (cap < 1) {
+        return Result.err(
+          AppFailure.unexpected(
+            message: 'maxLiveInstances must be at least 1',
+            code: 'webview.invalidRequest',
+          ),
+        );
+      }
+      _headless.maxLiveInstances = cap;
+    }
+    final created = await createView(
+      CreateWebViewIntent(
+        profileId: intent.profileId,
+        initialUrl: intent.initialUrl,
+        settingsJson: intent.settingsJson,
+      ),
+      requestId: requestId,
+      context: context,
+    );
+    if (created.isErr) return created;
+    final id = created.valueOrNull!.id;
+    final acquired = _headless.acquire(id);
+    if (acquired.isErr) {
+      await disposeView(
+        DisposeWebViewIntent(webViewId: id),
+        requestId: requestId,
+        context: context,
+      );
+      return Result.err(acquired.errorOrNull!);
+    }
+    final victim = acquired.valueOrNull;
+    if (victim != null) {
+      await disposeView(
+        DisposeWebViewIntent(webViewId: victim),
+        requestId: requestId,
+        context: context,
+      );
+    }
+    return created;
   }
 
   @override

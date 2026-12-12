@@ -11,7 +11,7 @@ import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_even
 final class FakeWebViewContentHost implements WebViewContentHost {
   FakeWebViewContentHost({this.viewId = 'w1'});
 
-  final String viewId;
+  String viewId;
 
   @override
   PlatformCapabilities capabilities = PlatformCapabilities.fromTrusted(
