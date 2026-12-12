@@ -215,7 +215,11 @@ final class WebViewController {
     final refusal = _refuseIfDisposed<CookieCollection>();
     if (refusal != null) return Future.value(refusal);
     return ReadCookiesUseCase(_runner, _port).call(
-      ReadCookiesIntent(webViewId: handle.id, url: url.toString()),
+      ReadCookiesIntent(
+        webViewId: handle.id,
+        url: url.toString(),
+        requestNonce: 'cookies-${_instanceCounter++}',
+      ),
       _context,
     );
   }

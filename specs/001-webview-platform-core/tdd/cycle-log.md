@@ -1179,3 +1179,14 @@ flaky test.
 - follow-up: the other repeatable intents (read cookies/storage, capture, reload, set/delete
   cookie, ...) still identity by `webViewId` alone and need the same nonce.
 - commit: pending
+
+## Cycle 106: U106 cookie reads are not replays
+
+- test: `test/presentation/webview/webview_controller_test.dart::two cookie reads reach the port twice`
+- red: with a real runner the second `readCookies` for the same URL never reached the port.
+- green: `ReadCookiesIntent` gained an optional `requestNonce`, the use case identifies by
+  `webViewId` + `url` + `requestNonce`, and the controller passes a fresh `cookies-<n>`
+  per call -> controller 21 passed.
+- follow-up: the remaining repeatable intents still need the same nonce; U106 also still
+  lacks a clear-all operation.
+- commit: pending

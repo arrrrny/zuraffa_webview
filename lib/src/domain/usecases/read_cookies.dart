@@ -22,6 +22,8 @@ final class ReadCookiesUseCase
       input: input,
       extractIdentity: (input) => <String, Object?>{
         'webViewId': input.webViewId,
+        'url': input.url,
+        'requestNonce': input.requestNonce,
       },
       encodeInitialInput: (value) => value.toWire(),
       decodeFinalOutput: (wire) => CookieCollection.fromWire(

@@ -23,11 +23,17 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
 }
 
 class ReadCookiesIntent implements ZorphyIntentBase {
-  ReadCookiesIntent({required this.webViewId, required this.url});
+  ReadCookiesIntent({
+    required this.webViewId,
+    required this.url,
+    this.requestNonce,
+  });
 
   final String webViewId;
 
   final String url;
+
+  final String? requestNonce;
 
   static const ZorphyIntentDescriptor<ReadCookiesIntent> descriptor =
       _ReadCookiesIntentDescriptor._();
@@ -78,7 +84,12 @@ class ReadCookiesIntent implements ZorphyIntentBase {
     }
     if (mode == ZorphyWireMode.strict) {
       for (final key in rawMap.keys) {
-        if (!<String>{'webViewId', 'url', 'kind'}.contains(key)) {
+        if (!<String>{
+          'webViewId',
+          'url',
+          'requestNonce',
+          'kind',
+        }.contains(key)) {
           violations.add(
             FieldViolation(
               path: '/${ZorphyPatchWire.pointerToken(key)}',
@@ -98,6 +109,15 @@ class ReadCookiesIntent implements ZorphyIntentBase {
     );
     final Object? raw_url = rawMap['url'];
     final String? _url = _boundaryAs<String>(raw_url, '/url', violations);
+    final Object? raw_requestNonce = rawMap['requestNonce'];
+    String? _requestNonce;
+    if (raw_requestNonce != null) {
+      _requestNonce = _boundaryAs<String>(
+        raw_requestNonce,
+        '/requestNonce',
+        violations,
+      );
+    }
     if (violations.isNotEmpty) {
       return BoundaryErr<ReadCookiesIntent>(
         targetType: 'ReadCookiesIntent',
@@ -105,7 +125,11 @@ class ReadCookiesIntent implements ZorphyIntentBase {
       );
     }
     return BoundaryOk<ReadCookiesIntent>(
-      ReadCookiesIntent(webViewId: _webViewId!, url: _url!),
+      ReadCookiesIntent(
+        webViewId: _webViewId!,
+        url: _url!,
+        requestNonce: _requestNonce,
+      ),
     );
   }
 
@@ -123,12 +147,20 @@ class ReadCookiesIntent implements ZorphyIntentBase {
       'kind': 'read_cookies_intent',
       'webViewId': this.webViewId,
       'url': this.url,
+      'requestNonce': (() {
+        final _requestNonce = this.requestNonce;
+        return _requestNonce == null ? null : _requestNonce;
+      })(),
     };
   }
 
   String intentDigest() => ZorphyIntentDigest.compute(intentName, {
     'webViewId': this.webViewId,
     'url': this.url,
+    'requestNonce': (() {
+      final _requestNonce = this.requestNonce;
+      return _requestNonce == null ? null : _requestNonce;
+    })(),
   });
 }
 
@@ -161,6 +193,7 @@ class ReadCookiesIntentMockData {
     return ReadCookiesIntent(
       webViewId: 'webviewid-${seed}',
       url: 'url-${seed}',
+      requestNonce: 'requestnonce-${seed}',
     );
   }
 
@@ -194,6 +227,7 @@ class ReadCookiesIntentWireFixtures {
     maps.add(Map<String, Object?>.of(base)..['webViewId'] = 12345);
     maps.add(Map<String, Object?>.of(base)..remove('url'));
     maps.add(Map<String, Object?>.of(base)..['url'] = 12345);
+    maps.add(Map<String, Object?>.of(base)..['requestNonce'] = 12345);
     return maps;
   }
 }
