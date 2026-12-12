@@ -1,3 +1,5 @@
+import 'package:zorphy_annotation/zorphy_annotation.dart';
+import 'package:meta/meta.dart';
 import 'package:zuraffa/zuraffa.dart';
 
 import '../domain/entities/web_view_handle/web_view_handle.dart';
@@ -30,47 +32,52 @@ final class WebViewModule {
   /// The durable runner the use cases execute on.
   final ZfaTaskRunner runner;
 
+  /// Wraps a Zorphy boundary decoder as a strict intent decoder.
+  @visibleForTesting
+  static I Function(Map<String, Object?>) codec<I>(
+    ZorphyBoundaryResult<I> Function(Map<String, Object?> raw) fromWire,
+  ) => (wire) => fromWire(wire).getOrThrow();
+
   /// Registers every WebView use case on [bootstrap].
   void register(ZuraffaBootstrap bootstrap) {
     bootstrap.registerUseCase<CreateWebViewIntent, WebViewHandle>(
       intentName: 'CreateWebViewIntent',
-      decodeIntent: (wire) => CreateWebViewIntent.fromWire(wire).getOrThrow(),
+      decodeIntent: WebViewModule.codec(CreateWebViewIntent.fromWire),
       useCase: CreateWebViewUseCase(runner, port).toUseCase(),
     );
     bootstrap.registerUseCase<DisposeWebViewIntent, WebViewHandle>(
       intentName: 'DisposeWebViewIntent',
-      decodeIntent: (wire) => DisposeWebViewIntent.fromWire(wire).getOrThrow(),
+      decodeIntent: WebViewModule.codec(DisposeWebViewIntent.fromWire),
       useCase: DisposeWebViewUseCase(runner, port).toUseCase(),
     );
     bootstrap.registerUseCase<LoadRequestIntent, NavigationState>(
       intentName: 'LoadRequestIntent',
-      decodeIntent: (wire) => LoadRequestIntent.fromWire(wire).getOrThrow(),
+      decodeIntent: WebViewModule.codec(LoadRequestIntent.fromWire),
       useCase: LoadRequestUseCase(runner, port).toUseCase(),
     );
     bootstrap.registerUseCase<ReloadIntent, NavigationState>(
       intentName: 'ReloadIntent',
-      decodeIntent: (wire) => ReloadIntent.fromWire(wire).getOrThrow(),
+      decodeIntent: WebViewModule.codec(ReloadIntent.fromWire),
       useCase: ReloadUseCase(runner, port).toUseCase(),
     );
     bootstrap.registerUseCase<StopLoadingIntent, NavigationState>(
       intentName: 'StopLoadingIntent',
-      decodeIntent: (wire) => StopLoadingIntent.fromWire(wire).getOrThrow(),
+      decodeIntent: WebViewModule.codec(StopLoadingIntent.fromWire),
       useCase: StopLoadingUseCase(runner, port).toUseCase(),
     );
     bootstrap.registerUseCase<ReadNavigationStateIntent, NavigationState>(
       intentName: 'ReadNavigationStateIntent',
-      decodeIntent: (wire) =>
-          ReadNavigationStateIntent.fromWire(wire).getOrThrow(),
+      decodeIntent: WebViewModule.codec(ReadNavigationStateIntent.fromWire),
       useCase: ReadNavigationStateUseCase(runner, port).toUseCase(),
     );
     bootstrap.registerUseCase<GoBackIntent, NavigationState>(
       intentName: 'GoBackIntent',
-      decodeIntent: (wire) => GoBackIntent.fromWire(wire).getOrThrow(),
+      decodeIntent: WebViewModule.codec(GoBackIntent.fromWire),
       useCase: GoBackUseCase(runner, port).toUseCase(),
     );
     bootstrap.registerUseCase<GoForwardIntent, NavigationState>(
       intentName: 'GoForwardIntent',
-      decodeIntent: (wire) => GoForwardIntent.fromWire(wire).getOrThrow(),
+      decodeIntent: WebViewModule.codec(GoForwardIntent.fromWire),
       useCase: GoForwardUseCase(runner, port).toUseCase(),
     );
   }
