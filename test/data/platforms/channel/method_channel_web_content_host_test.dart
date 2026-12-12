@@ -231,4 +231,53 @@ void main() {
     expect(payload['handler'], 'session.changed');
     expect(payload['payloadJson'], '{"a":1}');
   });
+
+  test('every navigation op sends its envelope', () async {
+    final ops = <String>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      ops.add((call.arguments as Map)['op'] as String);
+      return {'ok': true, 'value': null};
+    });
+
+    final h = host();
+    await h.navigate('w1', Uri.parse('https://a.test/'));
+    await h.reload('w1');
+    await h.stop('w1');
+    await h.goBack('w1');
+    await h.goForward('w1');
+
+    expect(ops, ['loadRequest', 'reload', 'stopLoading', 'goBack', 'goForward']);
+  });
+
+  test('every native event type decodes', () async {
+    final h = host();
+    final events = <WebViewEvent>[];
+    h.eventsOf('w1').listen(events.add);
+    Future<void> send(String type, [Map<String, Object?> payload = const {}]) =>
+        messenger.handlePlatformMessage(
+          channelName,
+          const StandardMethodCodec().encodeMethodCall(
+            MethodCall('event', {
+              'webViewId': 'w1',
+              'type': type,
+              'payload': payload,
+            }),
+          ),
+          (_) {},
+        );
+
+    await send('created');
+    await send('loadStarted', {'url': 'https://a.test/'});
+    await send('loadStopped', {'url': 'https://a.test/', 'title': 'A'});
+    await send('loadFailed', {'code': 'x', 'message': 'm'});
+    await send('bridgeMessage', {'handler': 'h'});
+    await send('unknown');
+    await send('disposed');
+    await Future<void>.delayed(Duration.zero);
+
+    expect(
+      events.map((e) => e.runtimeType.toString()),
+      ['Created', 'LoadStarted', 'LoadStopped', 'LoadFailed', 'Disposed'],
+    );
+  });
 }
