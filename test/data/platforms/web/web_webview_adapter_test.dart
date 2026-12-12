@@ -757,6 +757,33 @@ void main() {
     expect(result.valueOrNull?.exchanges, isEmpty);
   });
 
+  test('a bridge call with no handler is answered with a typed error', () async {
+    await adapter.createView(
+      create(
+        settingsJson:
+            '{"bridgeEnabled":true,"bridgeAllowedOrigins":["https://a.test"]}',
+      ),
+      requestId: 'r0',
+      context: context,
+    );
+
+    host.emit(
+      BridgeMessageReceived.fromTrusted(
+        webViewId: 'w1',
+        messageId: 'm1',
+        handler: 'missing',
+        payloadJson: '{"a":1}',
+        origin: 'https://a.test',
+      ),
+    );
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+
+    final reply = host.bridgeMessages.single;
+    expect(reply.$2, 'missing');
+    expect(reply.$3, contains('webview.bridgeHandlerGone'));
+  });
+
   group('loadRequest validation (U13-U15)', () {
     setUp(
       () => adapter.createView(create(), requestId: 'r0', context: context),

@@ -54,7 +54,7 @@ needs.
 | A28 | Supplied chrome options (title, toolbar visibility, colors, actions) are reflected in the rendered browser | US5-AC3 | example | PENDING | |
 | A29 | Navigating a disallowed URL scheme is refused with a typed error and the current page is unchanged | US5-AC4 | example | PENDING | |
 | A30 | A page call to a registered bridge handler runs it and resolves the page promise with the typed reply | US6-AC1 | example | PENDING | |
-| A31 | A page call to an unknown handler receives a typed error reply naming the handler and runs nothing | US6-AC2 | example | PENDING | |
+| A31 | A page call to an unknown handler receives a typed error reply naming the handler and runs nothing | US6-AC2 | example | DONE | `test/data/platforms/web/web_webview_adapter_test.dart`, `test/data/datasources/bridge_protocol_test.dart` |
 | A32 | A bridge call from a non-allowlisted origin is refused and no handler runs | US6-AC3 | example | PENDING | |
 | A33 | Non-JSON or oversized bridge payloads are refused with a typed error in both directions | US6-AC4 | example | PENDING | |
 | A34 | An app-to-page message is delivered to the page listener exactly once | US6-AC5 | example | PENDING | |

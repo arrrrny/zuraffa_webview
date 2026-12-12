@@ -848,3 +848,14 @@ existed and failed before the implementation.
 - green: the controller exposes the three generated capture use cases with the typed
   post-dispose refusal; the capacity reaches the intent unchanged -> 12 passed, 0 failed
 - commit: pending
+
+## Cycle 82: A31 the page bridge is served by the adapter
+
+- test: `test/data/platforms/web/web_webview_adapter_test.dart::a bridge call with no handler is answered with a typed error`
+- red: 1 failed - the page's `BridgeMessageReceived` event produced no reply on the host
+- green: `HostWebViewAdapter` now attaches a `BridgeRuntime` per view when the resolved
+  settings enable the bridge, and disposes it with the view; an unknown handler is answered
+  with `webview.bridgeHandlerGone` naming it -> 37 passed, 0 failed
+- follow-up: handler REGISTRATION is still not reachable from the port, so A30/A33/A34 and
+  U110 stay PENDING; only the page-to-app error path is wired.
+- commit: pending

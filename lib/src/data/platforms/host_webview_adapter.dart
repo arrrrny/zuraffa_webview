@@ -34,6 +34,8 @@ import '../../domain/intents/stop_capture_intent.dart';
 import '../../domain/intents/stop_loading_intent.dart';
 import '../../domain/intents/write_storage_intent.dart';
 import '../../domain/ports/webview_platform_port.dart';
+import '../datasources/bridge_protocol.dart';
+import '../datasources/bridge_runtime.dart';
 import '../datasources/capture_feed.dart';
 import '../datasources/capture_instrumentation_script.dart';
 import '../datasources/capture_session.dart';
@@ -62,6 +64,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   final Map<String, CaptureSession> _captureSessions =
       <String, CaptureSession>{};
   final Map<String, CaptureFeed> _captureFeeds = <String, CaptureFeed>{};
+  final Map<String, BridgeRuntime> _bridges = <String, BridgeRuntime>{};
 
   @override
   String get platform => _host.capabilities.platform;
@@ -92,6 +95,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     if (created.isErr) return Result.err(created.errorOrNull!);
     final id = created.valueOrNull!;
     _live.add(id);
+    _attachBridge(id, settings.valueOrNull!);
     return Result.ok(WebViewHandle.fromTrusted(id: id));
   }
 
@@ -155,6 +159,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
       // Idempotent: a second dispose is a no-op success (FR-007).
       return Result.ok(WebViewHandle.fromTrusted(id: id));
     }
+    await _bridges.remove(id)?.dispose();
     final result = await _host.disposeView(id);
     await _events.remove(id)?.dispose();
     await _captureFeeds.remove(id)?.stop();
@@ -524,6 +529,20 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
 
   AppFailure _invalidRequest(String message) =>
       AppFailure.unexpected(message: message, code: 'webview.invalidRequest');
+
+  /// Serves the page bridge for [id] when the resolved settings enable it.
+  void _attachBridge(String id, String settingsJson) {
+    final settings = (jsonDecode(settingsJson) as Map).cast<String, Object?>();
+    if (settings['bridgeEnabled'] != true) return;
+    final origins = (settings['bridgeAllowedOrigins'] as List? ?? const [])
+        .whereType<String>()
+        .toList(growable: false);
+    _bridges[id] = BridgeRuntime(
+      host: _host,
+      webViewId: id,
+      protocol: BridgeProtocol(allowedOrigins: origins),
+    )..attach();
+  }
 
   @override
   Future<Result<CaptureLog, AppFailure>> startCapture(
