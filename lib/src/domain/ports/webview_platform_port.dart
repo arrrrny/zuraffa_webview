@@ -4,6 +4,7 @@ import '../entities/cookie/cookie.dart';
 import '../entities/cookie_collection/cookie_collection.dart';
 import '../entities/java_script_result/java_script_result.dart';
 import '../entities/navigation_state/navigation_state.dart';
+import '../entities/storage_snapshot/storage_snapshot.dart';
 import '../entities/platform_capabilities/platform_capabilities.dart';
 import '../entities/web_view_event/web_view_event.dart';
 import '../entities/web_view_handle/web_view_handle.dart';
@@ -16,6 +17,7 @@ import '../intents/load_request_intent.dart';
 import '../intents/read_cookies_intent.dart';
 import '../intents/read_navigation_state_intent.dart';
 import '../intents/set_cookie_intent.dart';
+import '../intents/write_storage_intent.dart';
 import '../intents/reload_intent.dart';
 import '../intents/stop_loading_intent.dart';
 
@@ -120,6 +122,13 @@ abstract interface class WebViewPlatformPort {
   /// Reads the cookies visible to [ReadCookiesIntent.url].
   Future<Result<CookieCollection, AppFailure>> readCookies(
     ReadCookiesIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Writes [WriteStorageIntent] entries into the page's web storage.
+  Future<Result<StorageSnapshot, AppFailure>> writeStorage(
+    WriteStorageIntent intent, {
     required String requestId,
     required ZfaContext context,
   });

@@ -7,6 +7,7 @@ import '../../domain/entities/cookie_collection/cookie_collection.dart';
 import '../../domain/entities/java_script_result/java_script_result.dart';
 import '../../domain/entities/navigation_state/navigation_state.dart';
 import '../../domain/entities/same_site_policy/same_site_policy.dart';
+import '../../domain/entities/storage_snapshot/storage_snapshot.dart';
 import '../../domain/entities/platform_capabilities/platform_capabilities.dart';
 import '../../domain/entities/web_view_event/web_view_event.dart';
 import '../../domain/entities/web_view_handle/web_view_handle.dart';
@@ -21,6 +22,7 @@ import '../../domain/intents/read_navigation_state_intent.dart';
 import '../../domain/intents/reload_intent.dart';
 import '../../domain/intents/set_cookie_intent.dart';
 import '../../domain/intents/stop_loading_intent.dart';
+import '../../domain/intents/write_storage_intent.dart';
 import '../../domain/ports/webview_platform_port.dart';
 import '../datasources/javascript_result_mapper.dart';
 import '../datasources/webview_event_stream.dart';
@@ -290,6 +292,52 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     'strict' => const StrictPolicy(),
     _ => const UnspecifiedPolicy(),
   };
+
+  @override
+  Future<Result<StorageSnapshot, AppFailure>> writeStorage(
+    WriteStorageIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    if (!_live.contains(intent.webViewId)) {
+      return Result.err(_disposedFailure());
+    }
+    if (!capabilities.supportedOperations.contains('writeStorage')) {
+      return Result.err(_unsupportedFailure('writeStorage'));
+    }
+    final area = intent.area;
+    if (area != 'local' && area != 'session') {
+      return Result.err(
+        AppFailure.unexpected(
+          message: 'Unknown storage area $area',
+          code: 'webview.invalidRequest',
+        ),
+      );
+    }
+    final Map<String, String> entries;
+    try {
+      final decoded = jsonDecode(intent.entriesJson);
+      if (decoded is! Map) {
+        return Result.err(_invalidStoragePayload());
+      }
+      entries = <String, String>{
+        for (final entry in decoded.entries)
+          '${entry.key}': entry.value is String ? entry.value as String : '${entry.value}',
+      };
+    } on FormatException {
+      return Result.err(_invalidStoragePayload());
+    }
+    final result = await _host.writeStorage(intent.webViewId, area, entries);
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    return Result.ok(
+      StorageSnapshot.fromTrusted(area: area, entries: entries),
+    );
+  }
+
+  AppFailure _invalidStoragePayload() => AppFailure.unexpected(
+    message: 'entriesJson is not a JSON object',
+    code: 'webview.invalidRequest',
+  );
 
   Future<Result<NavigationState, AppFailure>> _guard(
     String capability,

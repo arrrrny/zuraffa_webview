@@ -10,6 +10,7 @@ import 'package:zuraffa_webview/src/domain/intents/dispose_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/evaluate_javascript_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/read_cookies_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/set_cookie_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/write_storage_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/go_back_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/go_forward_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/load_request_intent.dart';
@@ -280,5 +281,37 @@ void main() {
 
     expect(malformed.isErr, isTrue);
     expect(empty.valueOrNull?.cookies, isEmpty);
+  });
+
+  test('writeStorage validates the payload and forwards entries', () async {
+    await adapter.createView(create(), requestId: 'r0', context: context);
+
+    final ok = await adapter.writeStorage(
+      WriteStorageIntent(
+        webViewId: 'w1',
+        area: 'session',
+        entriesJson: '{"k":"v","n":1}',
+      ),
+      requestId: 'r1',
+      context: context,
+    );
+    expect(ok.valueOrNull?.area, 'session');
+    expect(ok.valueOrNull?.entries, {'k': 'v', 'n': '1'});
+    expect(host.storageWrites.single.$2, 'session');
+    expect(host.storageWrites.single.$3, {'k': 'v', 'n': '1'});
+
+    final badJson = await adapter.writeStorage(
+      WriteStorageIntent(webViewId: 'w1', area: 'local', entriesJson: 'nope'),
+      requestId: 'r2',
+      context: context,
+    );
+    expect(badJson.errorOrNull?.code, 'webview.invalidRequest');
+
+    final badArea = await adapter.writeStorage(
+      WriteStorageIntent(webViewId: 'w1', area: 'weird', entriesJson: '{}'),
+      requestId: 'r3',
+      context: context,
+    );
+    expect(badArea.errorOrNull?.code, 'webview.invalidRequest');
   });
 }

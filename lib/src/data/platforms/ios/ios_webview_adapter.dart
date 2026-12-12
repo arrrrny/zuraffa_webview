@@ -24,6 +24,7 @@ PlatformCapabilities iosWebViewCapabilities() =>
         'evaluateJavaScript',
         'setCookie',
         'readCookies',
+        'writeStorage',
       ],
       supportsEmbedded: true,
       supportsHeadless: true,

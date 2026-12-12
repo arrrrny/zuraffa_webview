@@ -7,6 +7,7 @@ import 'package:zuraffa_webview/src/domain/entities/java_script_result/java_scri
 import 'package:zuraffa_webview/src/domain/entities/navigation_state/navigation_state.dart';
 import 'package:zuraffa_webview/src/domain/entities/platform_capabilities/platform_capabilities.dart';
 import 'package:zuraffa_webview/src/domain/entities/same_site_policy/same_site_policy.dart';
+import 'package:zuraffa_webview/src/domain/entities/storage_snapshot/storage_snapshot.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_handle/web_view_handle.dart';
 import 'package:zuraffa_webview/src/domain/intents/create_webview_intent.dart';
@@ -14,6 +15,7 @@ import 'package:zuraffa_webview/src/domain/intents/dispose_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/evaluate_javascript_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/read_cookies_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/set_cookie_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/write_storage_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/go_back_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/go_forward_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/load_request_intent.dart';
@@ -83,6 +85,7 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
   int evaluateCalls = 0;
   int setCookieCalls = 0;
   int readCookiesCalls = 0;
+  int writeStorageCalls = 0;
   ReadNavigationStateIntent? readIntent;
   LoadRequestIntent? loadIntent;
   ReloadIntent? reloadIntent;
@@ -94,6 +97,10 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
   EvaluateJavaScriptIntent? evaluateIntent;
   SetCookieIntent? setCookieIntent;
   ReadCookiesIntent? readCookiesIntent;
+  WriteStorageIntent? writeStorageIntent;
+  Result<StorageSnapshot, AppFailure> writeStorageResult = Result.ok(
+    StorageSnapshot.fromTrusted(area: 'local', entries: const {'k': 'v'}),
+  );
   Result<CookieCollection, AppFailure> readCookiesResult = Result.ok(
     CookieCollection.fromTrusted(cookies: const []),
   );
@@ -280,6 +287,19 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
     requestIds.add(requestId);
     lastContext = context;
     return readCookiesResult;
+  }
+
+  @override
+  Future<Result<StorageSnapshot, AppFailure>> writeStorage(
+    WriteStorageIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    writeStorageCalls++;
+    writeStorageIntent = intent;
+    requestIds.add(requestId);
+    lastContext = context;
+    return writeStorageResult;
   }
 
   @override

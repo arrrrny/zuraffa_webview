@@ -24,6 +24,7 @@ PlatformCapabilities macosWebViewCapabilities() =>
         'evaluateJavaScript',
         'setCookie',
         'readCookies',
+        'writeStorage',
       ],
       supportsEmbedded: true,
       supportsHeadless: true,

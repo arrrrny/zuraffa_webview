@@ -490,3 +490,14 @@ existed and failed before the implementation.
   generated with a nested `List<Cookie>`; the adapter decodes each native cookie map field by field
 - native: `WKHTTPCookieStore.getAllCookies` filtered by domain/path on both Apple hosts; both example
   builds pass
+
+## Cycle 47: writeStorage end to end
+
+- test: `test/domain/usecases/write_storage_usecase_test.dart` (new, 3), `StorageSnapshot` (3),
+  and the Web adapter suite (+1)
+- red: the types did not exist; the adapter refused until the fake descriptor listed the op
+- green: 20 passed across the touched suites
+- design: `entriesJson` is decoded at the adapter (a Map check, values coerced to String), the
+  area is validated (`local`/`session`) and the returned `StorageSnapshot` is the written view
+- native: `localStorage`/`sessionStorage` setItem through `evaluateJavaScript` with escaped
+  literals on both Apple hosts; both example builds pass

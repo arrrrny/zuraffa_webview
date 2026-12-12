@@ -158,6 +158,23 @@ final class WebViewHost: NSObject, WKNavigationDelegate {
         }
         DispatchQueue.main.async { result(["ok": true, "value": matching]) }
       }
+    case "writeStorage":
+      guard let webView = view(payload, result),
+        let area = payload["area"] as? String,
+        let entries = payload["entries"] as? [String: String]
+      else { return }
+      let store = area == "session" ? "sessionStorage" : "localStorage"
+      var script = ""
+      for (key, value) in entries {
+        script += "\(store).setItem('\(Self.escape(key))', '\(Self.escape(value))');"
+      }
+      webView.evaluateJavaScript(script) { _, error in
+        if let error = error {
+          result(["ok": false, "code": "storage", "message": error.localizedDescription])
+        } else {
+          result(["ok": true, "value": NSNull()])
+        }
+      }
     case "readNavigationState":
       guard let webView = view(payload, result) else { return }
       result(Self.ok(Self.snapshot(webView)))
@@ -233,6 +250,13 @@ final class WebViewHost: NSObject, WKNavigationDelegate {
 
   private static func ok(_ value: Any) -> [String: Any] {
     ["ok": true, "value": value]
+  }
+
+  private static func escape(_ value: String) -> String {
+    value
+      .replacingOccurrences(of: "\\", with: "\\\\")
+      .replacingOccurrences(of: "'", with: "\\'")
+      .replacingOccurrences(of: "\n", with: "\\n")
   }
 
   private static func snapshot(_ webView: WKWebView) -> [String: Any] {

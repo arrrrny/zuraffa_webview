@@ -121,6 +121,20 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
       _invoke('readCookies', {'webViewId': webViewId, 'url': url.toString()});
 
   @override
+  Future<Result<void, AppFailure>> writeStorage(
+    String webViewId,
+    String area,
+    Map<String, String> entries,
+  ) async {
+    final result = await _invoke('writeStorage', {
+      'webViewId': webViewId,
+      'area': area,
+      'entries': entries,
+    });
+    return result.isErr ? Result.err(result.errorOrNull!) : Result.ok(null);
+  }
+
+  @override
   Future<Result<NavigationState, AppFailure>> readNavigationState(
     String webViewId,
   ) async {
