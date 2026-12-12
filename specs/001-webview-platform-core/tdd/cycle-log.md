@@ -586,3 +586,13 @@ existed and failed before the implementation.
 - verified by compiling: `flutter build macos` and `flutter build ios --simulator` both pass
 - friction: the shim block was placed outside/inside the wrong Swift scopes three times by
   blind text patching; each was caught by the compiler and corrected by inspecting the file
+
+## Cycle 59: HeadlessInstanceRegistry and HeadlessWebViewSettings (U65-U68, U121-U123)
+
+- test: `test/data/datasources/headless_instance_registry_test.dart` (new, 7 tests)
+- red: both types did not exist
+- green: exact cap then LRU release naming, re-acquire touches the id, no releasable
+  instance -> `webview.capacityExceeded`, release frees a slot, cap below one rejected,
+  change while live rejected, change while empty accepted. 7 passed.
+- design: the registry DECIDES the victim; the caller performs the release, so the
+  registry never performs platform work.

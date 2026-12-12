@@ -255,10 +255,10 @@ Grouped by the component from `plan.md` that owns each behavior.
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
-| U65 | Exactly cap instances are accepted and cap+1 is refused or releases | FR-027 | example | PENDING | |
-| U66 | Over cap, the least-recently-used instance is released first | FR-027 | example | PENDING | |
-| U67 | With no releasable instance, creation fails with `webview.capacityExceeded` | FR-027 | example | PENDING | |
-| U68 | A disposed instance leaves the registry immediately | FR-028 | example | PENDING | |
+| U65 | Exactly cap instances are accepted and cap+1 is refused or releases | FR-027 | example | DONE | `test/data/datasources/headless_instance_registry_test.dart` |
+| U66 | Over cap, the least-recently-used instance is released first | FR-027 | example | DONE | `test/data/datasources/headless_instance_registry_test.dart` |
+| U67 | With no releasable instance, creation fails with `webview.capacityExceeded` | FR-027 | example | DONE | `test/data/datasources/headless_instance_registry_test.dart` |
+| U68 | A disposed instance leaves the registry immediately | FR-028 | example | DONE | `test/data/datasources/headless_instance_registry_test.dart` |
 
 ### `lib/src/data/datasources/capture_buffer.dart`
 
@@ -379,9 +379,9 @@ Grouped by the component from `plan.md` that owns each behavior.
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
-| U121 | A cap below 1 is rejected | FR-027 | example | PENDING | |
-| U122 | Changing the cap after any instance is live is rejected | FR-027 | example | PENDING | |
-| U123 | Changing the cap before any instance is live is accepted | FR-027 | example | PENDING | |
+| U121 | A cap below 1 is rejected | FR-027 | example | DONE | `test/data/datasources/headless_instance_registry_test.dart` |
+| U122 | Changing the cap after any instance is live is rejected | FR-027 | example | DONE | `test/data/datasources/headless_instance_registry_test.dart` |
+| U123 | Changing the cap before any instance is live is accepted | FR-027 | example | DONE | `test/data/datasources/headless_instance_registry_test.dart` |
 
 ### `lib/src/presentation/browser/in_app_browser.dart`
 
