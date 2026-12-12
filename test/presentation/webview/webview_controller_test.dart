@@ -141,6 +141,24 @@ void main() {
       await controller.dispose();
     });
 
+    test('sendBridgeMessage reaches the port once', () async {
+      final port = RecordingWebViewPort();
+      final controller = (await WebViewController.create(
+        port: port,
+        runner: testTaskRunner(),
+      )).valueOrNull!;
+
+      final sent = await controller.sendBridgeMessage(
+        handler: 'session.changed',
+        payloadJson: '{"a":1}',
+      );
+
+      expect(sent.isOk, isTrue);
+      expect(port.sendBridgeMessageCalls, 1);
+      expect(port.sentBridgeMessage, ('w1', 'session.changed', '{"a":1}'));
+      await controller.dispose();
+    });
+
     test('capture operations reach the port once each', () async {
       final port = RecordingWebViewPort();
       final controller = (await WebViewController.create(

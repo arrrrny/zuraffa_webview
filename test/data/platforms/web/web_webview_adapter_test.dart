@@ -787,6 +787,19 @@ void main() {
     expect(reply.$3, contains('webview.bridgeHandlerGone'));
   });
 
+  test('an app-to-page bridge message reaches the host once', () async {
+    await adapter.createView(create(), requestId: 'r0', context: context);
+
+    final sent = await adapter.sendBridgeMessage(
+      'w1',
+      'session.changed',
+      '{"a":1}',
+    );
+
+    expect(sent.isOk, isTrue);
+    expect(host.bridgeMessages.single, ('w1', 'session.changed', '{"a":1}'));
+  });
+
   test('a registered bridge handler answers the page', () async {
     await adapter.createView(
       create(

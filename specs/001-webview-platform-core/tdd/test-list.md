@@ -57,7 +57,7 @@ needs.
 | A31 | A page call to an unknown handler receives a typed error reply naming the handler and runs nothing | US6-AC2 | example | DONE | `test/data/platforms/web/web_webview_adapter_test.dart`, `test/data/datasources/bridge_protocol_test.dart` |
 | A32 | A bridge call from a non-allowlisted origin is refused and no handler runs | US6-AC3 | example | PENDING | |
 | A33 | Non-JSON or oversized bridge payloads are refused with a typed error in both directions | US6-AC4 | example | PENDING | |
-| A34 | An app-to-page message is delivered to the page listener exactly once | US6-AC5 | example | PENDING | |
+| A34 | An app-to-page message is delivered to the page listener exactly once | US6-AC5 | example | DONE | `test/data/platforms/web/web_webview_adapter_test.dart`, `test/data/datasources/bridge_protocol_test.dart` |
 | A35 | With the bridge disabled nothing is exposed to the page | US6-AC6 | example | PENDING | |
 | A36 | A captured entry carries URL, method, status, content type, size, timing and correlation id, with a body only when textual and within the cap | US7-AC1 | example | PENDING | |
 | A37 | Sensitive headers, query parameters and cookies are redacted in every captured record | US7-AC2 | example | PENDING | |

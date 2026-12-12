@@ -903,3 +903,14 @@ existed and failed before the implementation.
 - follow-up: `sendBridgeMessage` (app -> page) still has no port operation, so U110 and A34
   stay PENDING.
 - commit: pending
+
+## Cycle 87: A34 app-to-page bridge send
+
+- test: `test/data/platforms/web/web_webview_adapter_test.dart::an app-to-page bridge message reaches the host once`
+  and `test/presentation/webview/webview_controller_test.dart::sendBridgeMessage reaches the port once`
+- red: the adapter test did not compile: `sendBridgeMessage` is not defined on the port
+- green: `WebViewPlatformPort` declares `sendBridgeMessage(webViewId, handler, payloadJson)`,
+  the adapter forwards it to the host after the live-view check, and the controller exposes
+  it with the typed post-dispose refusal -> adapter 40 passed; controller 15 passed
+- follow-up: U110 stays PENDING on its "settle outstanding calls" half.
+- commit: pending

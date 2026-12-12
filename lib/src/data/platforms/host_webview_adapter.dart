@@ -650,6 +650,18 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   }
 
   @override
+  Future<Result<void, AppFailure>> sendBridgeMessage(
+    String webViewId,
+    String handler,
+    String payloadJson,
+  ) async {
+    if (!_live.contains(webViewId)) {
+      return Result.err(_disposedFailure());
+    }
+    return _host.sendBridgeMessage(webViewId, handler, payloadJson);
+  }
+
+  @override
   Future<Result<WebViewHandle, AppFailure>> openBrowser(
     OpenBrowserIntent intent, {
     required String requestId,

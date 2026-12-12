@@ -208,6 +208,13 @@ abstract interface class WebViewPlatformPort {
     String handler,
   );
 
+  /// Posts one bridge message to the page listener of [webViewId].
+  Future<Result<void, AppFailure>> sendBridgeMessage(
+    String webViewId,
+    String handler,
+    String payloadJson,
+  );
+
   Future<Result<WebViewHandle, AppFailure>> openBrowser(
     OpenBrowserIntent intent, {
     required String requestId,

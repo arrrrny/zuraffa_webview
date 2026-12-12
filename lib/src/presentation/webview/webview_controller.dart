@@ -287,6 +287,16 @@ final class WebViewController {
     return _port.unregisterBridgeHandler(handle.id, handler);
   }
 
+  /// Posts one bridge message to the page listener.
+  Future<Result<void, AppFailure>> sendBridgeMessage({
+    required String handler,
+    required String payloadJson,
+  }) {
+    final refusal = _refuseIfDisposed<void>();
+    if (refusal != null) return Future.value(refusal);
+    return _port.sendBridgeMessage(handle.id, handler, payloadJson);
+  }
+
   /// Starts capturing this view's traffic.
   Future<Result<CaptureLog, AppFailure>> startCapture({
     int? capacity,

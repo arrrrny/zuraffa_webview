@@ -427,6 +427,20 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
     return Result.ok(null);
   }
 
+  int sendBridgeMessageCalls = 0;
+  (String, String, String)? sentBridgeMessage;
+
+  @override
+  Future<Result<void, AppFailure>> sendBridgeMessage(
+    String webViewId,
+    String handler,
+    String payloadJson,
+  ) async {
+    sendBridgeMessageCalls++;
+    sentBridgeMessage = (webViewId, handler, payloadJson);
+    return Result.ok(null);
+  }
+
   @override
   Future<Result<CaptureLog, AppFailure>> startCapture(
     StartCaptureIntent intent, {
