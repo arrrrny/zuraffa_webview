@@ -959,3 +959,15 @@ existed and failed before the implementation.
 - note: the leak was invisible through the port's return values; the test observes it
   through the host's eviction calls.
 - commit: pending
+
+## Cycle 92: A11 oversized script result
+
+- test: `test/data/platforms/web/web_webview_adapter_test.dart::an oversized script result fails typed instead of truncating`
+  and `::a script exception becomes a typed JavaScriptException`
+- red: 1 failed - a 1 MiB + 1 result came back as a normal `StringResult`
+- green: `HostWebViewAdapter` measures the UTF-8 size of the result's JSON form against
+  `maxJavaScriptResultBytes` (1 MiB) and answers `webview.resultTooLarge` instead of
+  returning an oversized value -> 44 passed, 0 failed
+- A10 stays PENDING: the exception is typed with its message, but the stack is not carried
+  (the native error does not expose one on this path).
+- commit: pending

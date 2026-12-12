@@ -34,7 +34,7 @@ needs.
 | A8 | Applying a settings change produces an immutable new configuration and sends only the changed fields to the port | US1-AC8 | example | PENDING | |
 | A9 | Evaluating JavaScript returns string, number, boolean, list, map and null results with their types preserved | US2-AC1 | example | PENDING | |
 | A10 | A page script exception surfaces as a typed JavaScript error with message and stack, and the app does not crash | US2-AC2 | example | PENDING | |
-| A11 | A script result above the configured ceiling fails with a typed result-too-large error instead of truncating | US2-AC3 | example | PENDING | |
+| A11 | A script result above the configured ceiling fails with a typed result-too-large error instead of truncating | US2-AC3 | example | DONE | `test/data/platforms/web/web_webview_adapter_test.dart` |
 | A12 | A document-start user script runs before page scripts and a document-end script runs after the DOM is ready | US2-AC4 | example | PENDING | |
 | A13 | A user script added to one view is absent from every other view | US2-AC5 | example | PENDING | |
 | A14 | Evaluating or injecting on a disposed view fails with a typed disposed error | US2-AC6 | example | PENDING | |

@@ -920,6 +920,38 @@ void main() {
     expect(evictions, 0);
   });
 
+  test('a script exception becomes a typed JavaScriptException', () async {
+    await adapter.createView(create(), requestId: 'r0', context: context);
+    host.javaScriptResult = Result.err(
+      AppFailure.unexpected(
+        message: 'boom',
+        code: 'webview.javascriptException',
+      ),
+    );
+
+    final result = await adapter.evaluateJavaScript(
+      EvaluateJavaScriptIntent(webViewId: 'w1', script: 'throw 1'),
+      requestId: 'r1',
+      context: context,
+    );
+
+    expect(result.valueOrNull, isA<JavaScriptException>());
+    expect((result.valueOrNull! as JavaScriptException).message, 'boom');
+  });
+
+  test('an oversized script result fails typed instead of truncating', () async {
+    await adapter.createView(create(), requestId: 'r0', context: context);
+    host.javaScriptResult = Result.ok('x' * (1024 * 1024 + 1));
+
+    final result = await adapter.evaluateJavaScript(
+      EvaluateJavaScriptIntent(webViewId: 'w1', script: 'big()'),
+      requestId: 'r1',
+      context: context,
+    );
+
+    expect(result.errorOrNull?.code, 'webview.resultTooLarge');
+  });
+
   group('loadRequest validation (U13-U15)', () {
     setUp(
       () => adapter.createView(create(), requestId: 'r0', context: context),

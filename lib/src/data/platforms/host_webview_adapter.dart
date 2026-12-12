@@ -58,6 +58,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   HostWebViewAdapter(this._host, {HeadlessInstanceRegistry? headless})
     : _headless = headless ?? HeadlessInstanceRegistry();
 
+  /// Ceiling for one script result, in UTF-8 bytes of its JSON form (FR-017).
+  static const int maxJavaScriptResultBytes = 1024 * 1024;
+
   final WebViewContentHost _host;
   final HeadlessInstanceRegistry _headless;
   final Set<String> _live = <String>{};
@@ -323,7 +326,19 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
         }
         return Result.err(failure);
       }
-      return Result.ok(mapJavaScriptResult(result.valueOrNull));
+      final value = result.valueOrNull;
+      final size = _jsonSize(value);
+      if (size != null && size > maxJavaScriptResultBytes) {
+        return Result.err(
+          AppFailure.boundaryViolation(
+            message:
+                'The script result exceeds $maxJavaScriptResultBytes bytes',
+            violations: const [],
+            code: 'webview.resultTooLarge',
+          ),
+        );
+      }
+      return Result.ok(mapJavaScriptResult(value));
     });
   }
 
@@ -540,6 +555,15 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
 
   AppFailure _invalidRequest(String message) =>
       AppFailure.unexpected(message: message, code: 'webview.invalidRequest');
+
+  /// The UTF-8 size of [value]'s JSON form, or null when it is not encodable.
+  static int? _jsonSize(Object? value) {
+    try {
+      return utf8.encode(jsonEncode(value)).length;
+    } on Object {
+      return null;
+    }
+  }
 
   /// Serves the page bridge for [id] when the resolved settings enable it.
   void _attachBridge(String id, String settingsJson) {
