@@ -390,4 +390,22 @@ void main() {
 
     expect(result.errorOrNull?.code, 'webview.invalidRequest');
   });
+
+
+  test('a data operation refuses a disposed view', () async {
+    await adapter.createView(create(), requestId: 'r0', context: context);
+    await adapter.disposeView(
+      DisposeWebViewIntent(webViewId: 'w1'),
+      requestId: 'd',
+      context: context,
+    );
+
+    final result = await adapter.evaluateJavaScript(
+      EvaluateJavaScriptIntent(webViewId: 'w1', script: '1'),
+      requestId: 'a',
+      context: context,
+    );
+
+    expect(result.errorOrNull?.code, 'webview.disposed');
+  });
 }
