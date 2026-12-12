@@ -311,3 +311,8 @@ existed and failed before the implementation.
   every attribute carried, structural equality, session cookie (null expiry), wire round-trip
 - follow-up: U25 (identity by name/domain/path) and U26 (expiry filtering) are store behaviors and
   stay on the cookie-store component.
+
+## Cycle 26: ScriptInjectionTime union and UserScript entity
+
+- test: `.../script_injection_time_exhaustive_test.dart`, `.../user_script_invariants_test.dart`
+- red first for both; green via `zfa make entity:` + build -> 1 + 3 passed
