@@ -871,3 +871,12 @@ existed and failed before the implementation.
 - reconciled: A6 (dispose is idempotent and events stop afterwards) is covered by the shared
   port contract plus the adapter tests.
 - commit: pending
+
+## Cycle 84: U4 leaf details
+
+- test: `test/domain/entities/web_resource_error/web_resource_error_exhaustive_test.dart` (one test added)
+- red: none - the leaves already carried their fields; recorded as a test-after pin.
+- green: HTTP status, unsupported capability, unknown platform code, capacity cap and denied
+  origin are asserted on their leaves; the full suite passes -> 362 passed, 0 failed.
+- extra verification: the injected capture script was syntax-checked with `node --check` (OK).
+- commit: pending

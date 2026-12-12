@@ -23,5 +23,35 @@ void main() {
     test('is a closed union with one leaf per failure kind', () {
       expect(classify, isA<String Function(WebResourceError)>());
     });
+
+    test('each leaf carries its required detail', () {
+      expect(
+        HttpError.fromTrusted(message: 'm', statusCode: 404).statusCode,
+        404,
+      );
+      expect(
+        PlatformUnsupportedError.fromTrusted(
+          message: 'm',
+          capability: 'capture',
+        ).capability,
+        'capture',
+      );
+      expect(
+        UnknownPlatformError.fromTrusted(
+          message: 'm',
+          platformCode: 'native-7',
+        ).platformCode,
+        'native-7',
+      );
+      expect(
+        CapacityExceededError.fromTrusted(message: 'm', cap: 3).cap,
+        3,
+      );
+      expect(
+        PermissionError.fromTrusted(message: 'm', origin: 'https://a.test')
+            .origin,
+        'https://a.test',
+      );
+    });
   });
 }

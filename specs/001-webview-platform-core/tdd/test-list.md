@@ -86,7 +86,7 @@ Grouped by the component from `plan.md` that owns each behavior.
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
 | U3 | Every error leaf is constructible and the union switches exhaustively with no default arm | FR-006 | example | DONE | `test/domain/entities/web_resource_error/web_resource_error_exhaustive_test.dart` |
-| U4 | Each leaf carries its required detail (HTTP status for an HTTP error, capability for unsupported, platform code when known) | FR-048 | example | PENDING | |
+| U4 | Each leaf carries its required detail (HTTP status for an HTTP error, capability for unsupported, platform code when known) | FR-048 | example | DONE | `test/domain/entities/web_resource_error/web_resource_error_exhaustive_test.dart` |
 
 ### `lib/src/domain/entities/navigation_state/`
 
