@@ -286,3 +286,13 @@ existed and failed before the implementation.
 - refactor: the zuraffa_codegen#498 workaround is removed now that the generator resolves
   sibling types (verified by the successful build); data-model.md updated
 - commit: pending
+
+## Cycle 23: WebViewConfiguration composes typed siblings
+
+- test: `test/domain/entities/web_view_configuration/web_view_configuration_invariants_test.dart` (new)
+- red: the type did not exist
+- green: `zfa make entity:WebViewConfiguration --spec '{"archetype":"value","fields":{"settings":"WebViewSettings","initialRequest":"WebViewRequest?","profileId":"String"}}'`
+  + build (17 s) -> 4 passed, including a wire round-trip of the nested values across libraries
+- refactor: none
+- follow-up: U17 stays PENDING (invalid-request propagation is validated by the create use case);
+  U18 (profileId default) is homed on the create use case.
