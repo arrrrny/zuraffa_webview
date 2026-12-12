@@ -815,3 +815,15 @@ existed and failed before the implementation.
   output type, not a Cookie.
 - U106 stays PENDING: its "clear" half has no use case yet.
 - commit: pending
+
+## Cycle 79: U107 storage operations on the controller
+
+- test: `test/presentation/webview/webview_controller_test.dart::storage operations reach the port once each`
+- red: the controller test did not compile: `writeStorage`, `readStorage` and `clearStorage`
+  are not defined on `WebViewController`
+- green: the controller exposes the three generated storage use cases with the typed
+  post-dispose refusal; `writeStorage` encodes its entries map as the intent's JSON
+  -> 11 passed, 0 failed
+- U107 stays PENDING on the origin guard: the adapter's origin check is not exercised by
+  this controller-level test.
+- commit: pending

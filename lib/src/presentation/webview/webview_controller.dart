@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
@@ -8,8 +9,10 @@ import '../../domain/entities/cookie_collection/cookie_collection.dart';
 import '../../domain/entities/java_script_result/java_script_result.dart';
 import '../../domain/entities/navigation_state/navigation_state.dart';
 import '../../domain/entities/platform_capabilities/platform_capabilities.dart';
+import '../../domain/entities/storage_snapshot/storage_snapshot.dart';
 import '../../domain/entities/web_view_event/web_view_event.dart';
 import '../../domain/entities/web_view_handle/web_view_handle.dart';
+import '../../domain/intents/clear_storage_intent.dart';
 import '../../domain/intents/create_webview_intent.dart';
 import '../../domain/intents/delete_cookie_intent.dart';
 import '../../domain/intents/dispose_webview_intent.dart';
@@ -19,10 +22,13 @@ import '../../domain/intents/go_forward_intent.dart';
 import '../../domain/intents/load_request_intent.dart';
 import '../../domain/intents/read_cookies_intent.dart';
 import '../../domain/intents/read_navigation_state_intent.dart';
+import '../../domain/intents/read_storage_intent.dart';
 import '../../domain/intents/set_cookie_intent.dart';
+import '../../domain/intents/write_storage_intent.dart';
 import '../../domain/intents/reload_intent.dart';
 import '../../domain/intents/stop_loading_intent.dart';
 import '../../domain/ports/webview_platform_port.dart';
+import '../../domain/usecases/clear_storage.dart';
 import '../../domain/usecases/create_web_view.dart';
 import '../../domain/usecases/delete_cookie.dart';
 import '../../domain/usecases/dispose_web_view.dart';
@@ -32,8 +38,10 @@ import '../../domain/usecases/go_forward.dart';
 import '../../domain/usecases/load_request.dart';
 import '../../domain/usecases/read_cookies.dart';
 import '../../domain/usecases/read_navigation_state.dart';
+import '../../domain/usecases/read_storage.dart';
 import '../../domain/usecases/reload.dart';
 import '../../domain/usecases/set_cookie.dart';
+import '../../domain/usecases/write_storage.dart';
 import '../../domain/usecases/stop_loading.dart';
 
 /// The app-facing controller of one live WebView.
@@ -208,6 +216,47 @@ final class WebViewController {
         domain: domain,
         path: path,
       ),
+      _context,
+    );
+  }
+
+  /// Writes [entries] into [area] of the page's web storage.
+  Future<Result<StorageSnapshot, AppFailure>> writeStorage({
+    required String area,
+    required Map<String, String> entries,
+  }) {
+    final refusal = _refuseIfDisposed<StorageSnapshot>();
+    if (refusal != null) return Future.value(refusal);
+    return WriteStorageUseCase(_runner, _port).call(
+      WriteStorageIntent(
+        webViewId: handle.id,
+        area: area,
+        entriesJson: jsonEncode(entries),
+      ),
+      _context,
+    );
+  }
+
+  /// Reads [area] of the page's web storage.
+  Future<Result<StorageSnapshot, AppFailure>> readStorage({
+    required String area,
+  }) {
+    final refusal = _refuseIfDisposed<StorageSnapshot>();
+    if (refusal != null) return Future.value(refusal);
+    return ReadStorageUseCase(_runner, _port).call(
+      ReadStorageIntent(webViewId: handle.id, area: area),
+      _context,
+    );
+  }
+
+  /// Clears [area] of the page's web storage.
+  Future<Result<StorageSnapshot, AppFailure>> clearStorage({
+    required String area,
+  }) {
+    final refusal = _refuseIfDisposed<StorageSnapshot>();
+    if (refusal != null) return Future.value(refusal);
+    return ClearStorageUseCase(_runner, _port).call(
+      ClearStorageIntent(webViewId: handle.id, area: area),
       _context,
     );
   }

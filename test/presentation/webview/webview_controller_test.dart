@@ -90,6 +90,32 @@ void main() {
       await controller.dispose();
     });
 
+    test('storage operations reach the port once each', () async {
+      final port = RecordingWebViewPort();
+      final controller = (await WebViewController.create(
+        port: port,
+        runner: testTaskRunner(),
+      )).valueOrNull!;
+
+      final wrote = await controller.writeStorage(
+        area: 'local',
+        entries: {'k': 'v'},
+      );
+      final read = await controller.readStorage(area: 'local');
+      final cleared = await controller.clearStorage(area: 'local');
+
+      expect(wrote.isOk, isTrue);
+      expect(read.isOk, isTrue);
+      expect(cleared.isOk, isTrue);
+      expect(port.writeStorageCalls, 1);
+      expect(port.readStorageCalls, 1);
+      expect(port.clearStorageCalls, 1);
+      expect(port.writeStorageIntent?.entriesJson, '{"k":"v"}');
+      expect(port.readStorageIntent?.area, 'local');
+      expect(port.clearStorageIntent?.area, 'local');
+      await controller.dispose();
+    });
+
     test('cookie operations are refused after dispose', () async {
       final port = RecordingWebViewPort();
       final controller = (await WebViewController.create(
