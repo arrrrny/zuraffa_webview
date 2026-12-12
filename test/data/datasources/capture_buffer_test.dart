@@ -90,6 +90,18 @@ void main() {
       expect(buffer.length, 0);
       expect(buffer.read(), isEmpty);
     });
+
+    test('a re-added id replaces the earlier entry', () {
+      final buffer = CaptureBuffer(capacity: 5);
+
+      buffer.add(exchange(1, body: 'first'));
+      buffer.add(exchange(2));
+      buffer.add(exchange(1, body: 'second'));
+
+      expect(buffer.length, 2);
+      expect(buffer.read().map((e) => e.id), ['e1', 'e2']);
+      expect(buffer.body('e1').valueOrNull, 'second');
+    });
   });
 
   test('rejects a non-positive body cap and reads zero entries', () {

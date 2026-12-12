@@ -38,6 +38,7 @@ final class CaptureBuffer {
   /// Appends [exchange], evicting the oldest entry when full.
   void add(CapturedExchange exchange) {
     final bounded = _bounded(exchange);
+    _entries.removeWhere((entry) => entry.id == bounded.id);
     if (_entries.length >= capacity) _entries.removeFirst();
     _entries.addLast(bounded);
   }

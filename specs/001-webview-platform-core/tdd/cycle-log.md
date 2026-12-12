@@ -683,3 +683,13 @@ existed and failed before the implementation.
   their String wire fields; the typed unions live on the domain entities. The regenerated
   intent was reverted, and the untouched use case restored.
 - commit: pending
+
+## Cycle 69: U31 unique ids and non-negative duration
+
+- test: `test/data/datasources/capture_buffer_test.dart::a re-added id replaces the earlier entry`
+  and `test/data/datasources/capture_recorder_test.dart::a negative duration is clamped to zero`
+- red: `flutter test test/data/datasources/capture_buffer_test.dart test/data/datasources/capture_recorder_test.dart --concurrency=2`
+  -> `Expected: ['e1', 'e2'] Actual: ['e1', 'e2', 'e1']` and `Expected: <0> Actual: <-5>` (2 failed)
+- green: `CaptureBuffer.add` evicts an existing entry with the same id before appending, and
+  `CaptureRecorder.record` clamps a negative duration to zero -> 15 passed, 0 failed
+- commit: pending

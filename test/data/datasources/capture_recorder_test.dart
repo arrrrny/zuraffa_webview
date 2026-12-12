@@ -121,5 +121,19 @@ void main() {
       expect(exchange.body, isNull);
       expect(exchange.sizeBytes, 10);
     });
+
+    test('a negative duration is clamped to zero', () {
+      final exchange = recorder().record(
+        id: 'e1',
+        webViewId: 'w1',
+        requestUri: Uri.parse('https://a.test/'),
+        method: 'GET',
+        requestHeaders: const {},
+        startedAt: startedAt,
+        durationMs: -5,
+      );
+
+      expect(exchange.durationMs, 0);
+    });
   });
 }

@@ -60,7 +60,7 @@ final class CaptureRecorder {
       contentType: contentType,
       sizeBytes: sizeBytes,
       startedAt: startedAt,
-      durationMs: durationMs,
+      durationMs: durationMs < 0 ? 0 : durationMs,
       body: redactedBody,
       redactedFields: redactedFields,
     );
