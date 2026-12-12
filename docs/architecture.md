@@ -98,8 +98,15 @@ Consequences:
 Observed while testing user scripts: a second `evaluateJavaScript` on the same
 view returned the first call's value, and a second `create` with the same
 runner and configuration resumed the first view. `EvaluateJavaScript` now
-extracts identity from `webViewId` plus `script`; `create` still identifies by
-its configuration alone and needs a per-invocation discriminator.
+extracts identity from `webViewId` plus `script`, and `create` carries a
+per-invocation `instanceId`.
+
+A read has no such discriminator: `readCookies(webViewId, url)` twice is the
+same task id, so the second read returns the first snapshot - observed on the
+simulator as a cookie read returning the pre-update value even though the
+update had succeeded. Read-style use cases must therefore not be durable (or
+must carry a per-invocation nonce); regenerating them with `"durable": false`
+is the next correction.
 
 ## Generation workflow
 

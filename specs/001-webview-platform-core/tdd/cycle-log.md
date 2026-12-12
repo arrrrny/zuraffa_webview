@@ -1148,3 +1148,19 @@ flaky test.
   delete and clear-all), A18 (profile isolation), A19 (storage origin guard), A20's engine
   half (redaction is unit-tested).
 - commit: pending
+
+## Cycle 104: A16 the stale-read root cause is durable identity
+
+- attempted: extend the simulator acceptance test with cookie upsert, delete and a
+  read-back after each.
+- observed: after a successful `setCookie(name: sid, value: 2)`, `readCookies` still answered
+  `sid=1`. A 300 ms delay and an expiry date on the second set changed nothing, and the
+  second set itself reported ok.
+- cause: not `WKHTTPCookieStore`. The read use case extracts identity from `webViewId` alone,
+  so the second `readCookies` on the same view resumed the FIRST read's durable task and
+  returned its memoized snapshot. The same applies to every read-style use case.
+- action: the probe was reverted (the tree keeps only passing tests) and the conclusion is
+  documented in `docs/architecture.md` under "Durable identity".
+- follow-up: regenerate the read-style use cases as non-durable (`"durable": false`) or give
+  every intent a per-invocation nonce, then re-land the upsert/delete acceptance test.
+  A16, A17 and A19 stay PENDING until then.
