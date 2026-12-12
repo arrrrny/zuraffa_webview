@@ -1,0 +1,30 @@
+# Dart / Flutter
+.dart_tool/
+.packages
+.pub-cache/
+.pub/
+build/
+coverage/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.iml
+.idea/
+.vscode/
+*.lock.bak
+
+# Generated build outputs are committed only when the project decides to;
+# build_runner intermediates are not.
+*.g.dart.tmp
+
+# Platform build outputs
+android/.gradle/
+android/local.properties
+ios/Pods/
+ios/.symlinks/
+macos/Pods/
+windows/flutter/ephemeral/
+linux/flutter/ephemeral/
+**/Flutter/ephemeral/
+
+# OS / editor
+.DS_Store
