@@ -159,3 +159,14 @@ existed and failed before the implementation.
   reproduction to confirm it is a defect rather than chain semantics).
 - refactor: shared recording port extended for both methods.
 - commit: pending
+
+## Cycle 12: U61 post-dispose event silence
+
+- test: `test/data/datasources/webview_event_stream_test.dart` (new): ordered forwarding, events after
+  dispose dropped, stream closed on dispose, idempotent dispose
+- red: `WebViewEventStream` did not exist; then compile errors because Zorphy union leaves expose
+  `fromTrusted` (not a raw constructor), the same boundary rule as entities
+- green: `flutter test test/data/datasources/webview_event_stream_test.dart` -> 4 passed
+- refactor: none
+- insight: union leaves use `fromTrusted`; intents are the exception with plain constructors.
+- commit: pending

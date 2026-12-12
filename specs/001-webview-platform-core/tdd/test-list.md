@@ -241,7 +241,7 @@ Grouped by the component from `plan.md` that owns each behavior.
 | --- | --- | --- | --- | --- | --- |
 | U59 | Disposal settles every pending operation with `webview.disposed` | FR-007 | example | PENDING | |
 | U60 | A second dispose is a no-op | FR-007 | example | PENDING | |
-| U61 | Events arriving after disposal are dropped | FR-008 | example | PENDING | |
+| U61 | Events arriving after disposal are dropped | FR-008 | example | DONE | `test/data/datasources/webview_event_stream_test.dart` |
 | U62 | Every timer and subscription is cancelled on disposal | FR-028 | example | PENDING | |
 
 ### `lib/src/data/repositories/data_webview_repository.dart`
