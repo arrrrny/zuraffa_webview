@@ -768,3 +768,17 @@ existed and failed before the implementation.
 - U97 stays PENDING: its "emits created" half is owned by the native hosts (Apple and
   Android emit the event), so it needs an E2E host run rather than a fake-port assertion.
 - commit: pending
+
+## Cycle 76: U84 the shared port contract on the native adapters
+
+- test: `test/helpers/channel_port_harness.dart` (new) plus
+  `test/data/platforms/{android,ios,macos}/*_adapter_contract_test.dart` (new)
+- red: `flutter test test/data/platforms/android/android_adapter_contract_test.dart --concurrency=2`
+  -> 1 failed: `Invalid argument (event): not emitted by this harness: Instance of 'Disposed'`
+  (the harness could not push the post-dispose event the contract emits)
+- green: the harness answers the envelope operations over a mocked channel and emits
+  `created` / `progressChanged` / `disposed` back over it; the shared contract passes on
+  Android, iOS and macOS -> 12 passed, 0 failed
+- follow-up: U93 (Windows) and U95 (Linux) stay PENDING - those adapters declare no supported
+  operations until their native hosts exist, so the shared contract cannot pass there yet.
+- commit: pending

@@ -294,21 +294,21 @@ Grouped by the component from `plan.md` that owns each behavior.
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
-| U84 | The Android adapter passes the shared port contract over a transport double | US8-AC2 | contract | PENDING | |
+| U84 | The Android adapter passes the shared port contract over a transport double | US8-AC2 | contract | DONE | `test/data/platforms/android/android_adapter_contract_test.dart` |
 | U85 | Android native error codes map to their documented failures | FR-048 | example | PENDING | |
 
 ### `lib/src/data/platforms/ios/`
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
-| U86 | The iOS adapter passes the shared port contract | US8-AC2 | contract | PENDING | |
+| U86 | The iOS adapter passes the shared port contract | US8-AC2 | contract | DONE | `test/data/platforms/ios/ios_adapter_contract_test.dart` |
 | U87 | iOS native error codes map to their documented failures | FR-048 | example | PENDING | |
 
 ### `lib/src/data/platforms/macos/`
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
-| U88 | The macOS adapter passes the shared port contract | US8-AC2 | contract | PENDING | |
+| U88 | The macOS adapter passes the shared port contract | US8-AC2 | contract | DONE | `test/data/platforms/macos/macos_adapter_contract_test.dart` |
 | U89 | macOS native error codes map to their documented failures | FR-048 | example | PENDING | |
 
 ### `lib/src/data/platforms/web/`
