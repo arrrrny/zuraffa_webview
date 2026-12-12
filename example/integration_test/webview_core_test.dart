@@ -238,4 +238,60 @@ void main() {
     await first.dispose();
     await second.dispose();
   });
+
+  testWidgets('storage and cookies round-trip through the native host', (
+    tester,
+  ) async {
+    final adapter = defaultTargetPlatform == TargetPlatform.iOS
+        ? createIosWebViewAdapter()
+        : createMacosWebViewAdapter();
+    final runner = ZfaTaskRunner(
+      storage: InMemoryTaskStorage(),
+      ownerId: 'acceptance-storage',
+    );
+    final controller = (await WebViewController.create(
+      port: adapter,
+      runner: runner,
+    )).valueOrNull!;
+
+    final loaded = controller.events
+        .firstWhere(
+          (event) => event is LoadStopped && event.url?.host == 'a.test',
+        )
+        .timeout(const Duration(seconds: 30));
+    await controller.loadRequest(
+      uri: null,
+      loadType: 'html',
+      html: '<html><body>storage</body></html>',
+      baseUri: 'https://a.test/',
+    );
+    await loaded;
+
+    final wrote = await controller.writeStorage(
+      area: 'local',
+      entries: {'k': 'v'},
+    );
+    expect(wrote.isOk, isTrue, reason: '${wrote.errorOrNull}');
+    final read = await controller.readStorage(area: 'local');
+    expect(read.valueOrNull?.entries['k'], 'v');
+    final cleared = await controller.clearStorage(area: 'local');
+    expect(cleared.isOk, isTrue, reason: '${cleared.errorOrNull}');
+
+    final set = await controller.setCookie(
+      name: 'sid',
+      value: '1',
+      domain: 'a.test',
+      path: '/',
+    );
+    expect(set.isOk, isTrue, reason: '${set.errorOrNull}');
+    final cookies = await controller.readCookies(
+      url: Uri.parse('https://a.test/'),
+    );
+    expect(
+      cookies.valueOrNull?.cookies.map((cookie) => cookie.name),
+      contains('sid'),
+    );
+
+    await controller.dispose();
+  });
 }

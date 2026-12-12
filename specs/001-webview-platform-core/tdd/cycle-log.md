@@ -1133,3 +1133,18 @@ flaky test.
 - note: a superseded command's caller settles immediately, but its body still runs to
   completion - Dart cannot abandon an awaited future.
 - commit: pending
+
+## Cycle 103: A15 storage and cookies on a real engine
+
+- test: `example/integration_test/webview_core_test.dart::storage and cookies round-trip through the native host`
+- red: none - this extends the E2E acceptance surface; recorded as verification, not as a
+  test-first cycle.
+- green (iPhone 17 simulator, 5 passed):
+  - a local storage write is read back with the same entry, and clearing succeeds;
+  - a cookie set through the host is visible to a subsequent read for its URL.
+- it also confirms the earlier cycles on a real engine: html load, document-start and
+  document-end user scripts, and per-view script isolation.
+- still PENDING with a real gap: A16 (cookie upsert by name/domain/path), A17 (cookie
+  delete and clear-all), A18 (profile isolation), A19 (storage origin guard), A20's engine
+  half (redaction is unit-tested).
+- commit: pending
