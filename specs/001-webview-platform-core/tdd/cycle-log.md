@@ -667,3 +667,19 @@ existed and failed before the implementation.
   migrating them to the unions is the next cycle. The leaf names `File`, `Get`, `Post` are
   generic and must not be exported from the barrel without a prefix or a rename.
 - commit: pending
+
+## Cycle 68: U34 WebViewRequest carries the generated unions
+
+- test: `test/domain/entities/web_view_request/web_view_request_invariants_test.dart` and
+  `test/domain/entities/web_view_configuration/web_view_configuration_invariants_test.dart`
+  (updated to the typed leaves)
+- red: `flutter analyze` -> `The argument type 'String' can't be assigned to the parameter type 'WebViewLoadType'` (3 errors)
+- green: `zfa make entity:WebViewRequest --spec '{"archetype":"value","fields":{"loadType":"WebViewLoadType",...,"method":"WebViewHttpMethod",...}}'`
+  + `dart run build_runner build` -> analyzer has no errors or warnings;
+  `flutter test test/domain/entities/web_view_request test/domain/entities/web_view_configuration` -> 5 passed
+- lesson (Zorphy constraint, not a defect): migrating `LoadRequestIntent` to the same unions is
+  refused by Zorphy - `ZORPHY_E004: intent field "method" has type "WebViewHttpMethod" with no
+  canonical command wire envelope` (fix hint: use a `@ZorphyValue` command payload). Intents keep
+  their String wire fields; the typed unions live on the domain entities. The regenerated
+  intent was reverted, and the untouched use case restored.
+- commit: pending

@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_webview/src/domain/entities/mixed_content_mode/mixed_content_mode.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_configuration/web_view_configuration.dart';
+import 'package:zuraffa_webview/src/domain/entities/web_view_http_method/web_view_http_method.dart';
+import 'package:zuraffa_webview/src/domain/entities/web_view_load_type/web_view_load_type.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_request/web_view_request.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_settings/web_view_settings.dart';
 
@@ -19,9 +21,9 @@ WebViewSettings settings() => WebViewSettings.fromTrusted(
 );
 
 WebViewRequest request() => WebViewRequest.fromTrusted(
-  loadType: 'remote',
+  loadType: const Remote(),
   uri: Uri.parse('https://example.com/'),
-  method: 'get',
+  method: const Get(),
   headers: const {},
   body: null,
   html: null,

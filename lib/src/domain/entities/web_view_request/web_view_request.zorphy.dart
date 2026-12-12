@@ -23,11 +23,11 @@ final class WebViewRequest implements ZorphyValueBase {
     this.baseUri,
   }) : headers = Map<String, String>.of(headers);
 
-  final String loadType;
+  final WebViewLoadType loadType;
 
   final Uri? uri;
 
-  final String method;
+  final WebViewHttpMethod method;
 
   final Map<String, String> headers;
 
@@ -150,22 +150,49 @@ final class WebViewRequest implements ZorphyValueBase {
       }
     }
     final Object? raw_loadType = rawMap['loadType'];
-    final String? _loadType = _boundaryAs<String>(
+    WebViewLoadType? _loadType;
+    final map_loadType = _boundaryObject(
       raw_loadType,
       loadTypePointer,
       violations,
     );
+    if (map_loadType != null) {
+      WebViewLoadType.fromWire(
+        map_loadType,
+        mode: mode,
+        depth: depth + 1,
+        maxDepth: maxDepth,
+      ).fold(
+        (value) {
+          _loadType = value;
+        },
+        (error) => violations.addAll(
+          _boundaryPrefix(error.violations, loadTypePointer),
+        ),
+      );
+    }
     final Object? raw_uri = rawMap['uri'];
     Uri? _uri;
     if (raw_uri != null) {
       _uri = _boundaryAs<Uri>(raw_uri, uriPointer, violations);
     }
     final Object? raw_method = rawMap['method'];
-    final String? _method = _boundaryAs<String>(
-      raw_method,
-      methodPointer,
-      violations,
-    );
+    WebViewHttpMethod? _method;
+    final map_method = _boundaryObject(raw_method, methodPointer, violations);
+    if (map_method != null) {
+      WebViewHttpMethod.fromWire(
+        map_method,
+        mode: mode,
+        depth: depth + 1,
+        maxDepth: maxDepth,
+      ).fold(
+        (value) {
+          _method = value;
+        },
+        (error) =>
+            violations.addAll(_boundaryPrefix(error.violations, methodPointer)),
+      );
+    }
     final Object? raw_headers = rawMap['headers'];
     Map<String, String>? _headers;
     final map_headers = _boundaryObject(
@@ -230,12 +257,15 @@ final class WebViewRequest implements ZorphyValueBase {
       );
     }
     final map = <String, Object?>{};
-    map['loadType'] = this.loadType;
+    map['loadType'] = this.loadType.toWire(
+      depth: depth + 1,
+      maxDepth: maxDepth,
+    );
     final _uri = this.uri;
     if (_uri != null) {
       map['uri'] = _uri;
     }
-    map['method'] = this.method;
+    map['method'] = this.method.toWire(depth: depth + 1, maxDepth: maxDepth);
     map['headers'] = this.headers;
     final _body = this.body;
     if (_body != null) {
@@ -269,11 +299,35 @@ final class WebViewRequest implements ZorphyValueBase {
   ///
   /// A pointer this node does not carry answers `null`.
   static ZorphyLens<WebViewRequest, Object?>? resolvePath(String pointer) {
+    final separator = pointer.indexOf('/', 1);
+    if (separator > 0) {
+      final remainder = pointer.substring(separator);
+      if (pointer.startsWith('/loadType/')) {
+        final nested = WebViewLoadType.resolvePath(remainder);
+        if (nested == null) return null;
+        return ZorphyLens<WebViewRequest, WebViewLoadType>(
+          path: loadTypePointer,
+          get: (root) => root.loadType,
+          set: (root, value) =>
+              root.copyWith(loadType: value as WebViewLoadType),
+        ).then(nested);
+      }
+      if (pointer.startsWith('/method/')) {
+        final nested = WebViewHttpMethod.resolvePath(remainder);
+        if (nested == null) return null;
+        return ZorphyLens<WebViewRequest, WebViewHttpMethod>(
+          path: methodPointer,
+          get: (root) => root.method,
+          set: (root, value) =>
+              root.copyWith(method: value as WebViewHttpMethod),
+        ).then(nested);
+      }
+    }
     return switch (pointer) {
       loadTypePointer => ZorphyLens<WebViewRequest, Object?>(
         path: loadTypePointer,
         get: (root) => root.loadType,
-        set: (root, value) => root.copyWith(loadType: value as String),
+        set: (root, value) => root.copyWith(loadType: value as WebViewLoadType),
       ),
       uriPointer => ZorphyLens<WebViewRequest, Object?>(
         path: uriPointer,
@@ -283,7 +337,7 @@ final class WebViewRequest implements ZorphyValueBase {
       methodPointer => ZorphyLens<WebViewRequest, Object?>(
         path: methodPointer,
         get: (root) => root.method,
-        set: (root, value) => root.copyWith(method: value as String),
+        set: (root, value) => root.copyWith(method: value as WebViewHttpMethod),
       ),
       headersPointer => ZorphyLens<WebViewRequest, Object?>(
         path: headersPointer,
@@ -313,9 +367,9 @@ final class WebViewRequest implements ZorphyValueBase {
 
 abstract interface class WebViewRequestCopyWith {
   WebViewRequest call({
-    String? loadType,
+    WebViewLoadType? loadType,
     Uri? uri,
-    String? method,
+    WebViewHttpMethod? method,
     Map<String, String>? headers,
     String? body,
     String? html,
@@ -340,9 +394,11 @@ final class _WebViewRequestCopyWith implements WebViewRequestCopyWith {
   }) {
     _value;
     return WebViewRequest.fromTrusted(
-      loadType: loadType == null ? _value.loadType : loadType as String,
+      loadType: loadType == null
+          ? _value.loadType
+          : loadType as WebViewLoadType,
       uri: _zorphyCopyWithIdentical(uri, _sentinel) ? _value.uri : uri as Uri?,
-      method: method == null ? _value.method : method as String,
+      method: method == null ? _value.method : method as WebViewHttpMethod,
       headers: headers == null
           ? _value.headers
           : headers as Map<String, String>,
@@ -363,12 +419,8 @@ class WebViewRequestMockData {
   WebViewRequestMockData._();
 
   static WebViewRequest single({int seed = 0, int depth = 0}) {
-    return WebViewRequest.fromTrusted(
-      loadType: 'loadtype-${seed}',
-      method: 'method-${seed}',
-      headers: {'headers-${seed}': 'headers-${seed}'},
-      body: 'body-${seed}',
-      html: 'html-${seed}',
+    throw UnsupportedError(
+      'WebViewRequestMockData has no seedable value: loadType is WebViewLoadType, which this emitter cannot seed',
     );
   }
 
@@ -390,6 +442,22 @@ String _boundaryDescribe(Object? value) {
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
+}
+
+List<FieldViolation> _boundaryPrefix(
+  List<FieldViolation> violations,
+  String path,
+) {
+  return violations
+      .map(
+        (violation) => FieldViolation(
+          path: path + violation.path,
+          expected: violation.expected,
+          actual: violation.actual,
+          code: violation.code,
+        ),
+      )
+      .toList();
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
@@ -427,17 +495,19 @@ Map<String, Object?>? _boundaryObject(
 final class WebViewRequestLenses {
   const WebViewRequestLenses();
 
-  ZorphyLens<WebViewRequest, String> get loadType =>
-      const ZorphyLens<WebViewRequest, String>(
+  ZorphyLens<WebViewRequest, WebViewLoadType> get loadType =>
+      const ZorphyLens<WebViewRequest, WebViewLoadType>(
         path: WebViewRequest.loadTypePointer,
         get: _getLoadType,
         set: _setLoadType,
       );
 
-  static String _getLoadType(WebViewRequest root) => root.loadType;
+  static WebViewLoadType _getLoadType(WebViewRequest root) => root.loadType;
 
-  static WebViewRequest _setLoadType(WebViewRequest root, String value) =>
-      root.copyWith(loadType: value);
+  static WebViewRequest _setLoadType(
+    WebViewRequest root,
+    WebViewLoadType value,
+  ) => root.copyWith(loadType: value);
 
   ZorphyLens<WebViewRequest, Uri?> get uri =>
       const ZorphyLens<WebViewRequest, Uri?>(
@@ -451,17 +521,19 @@ final class WebViewRequestLenses {
   static WebViewRequest _setUri(WebViewRequest root, Uri? value) =>
       root.copyWith(uri: value);
 
-  ZorphyLens<WebViewRequest, String> get method =>
-      const ZorphyLens<WebViewRequest, String>(
+  ZorphyLens<WebViewRequest, WebViewHttpMethod> get method =>
+      const ZorphyLens<WebViewRequest, WebViewHttpMethod>(
         path: WebViewRequest.methodPointer,
         get: _getMethod,
         set: _setMethod,
       );
 
-  static String _getMethod(WebViewRequest root) => root.method;
+  static WebViewHttpMethod _getMethod(WebViewRequest root) => root.method;
 
-  static WebViewRequest _setMethod(WebViewRequest root, String value) =>
-      root.copyWith(method: value);
+  static WebViewRequest _setMethod(
+    WebViewRequest root,
+    WebViewHttpMethod value,
+  ) => root.copyWith(method: value);
 
   ZorphyLens<WebViewRequest, Map<String, String>> get headers =>
       const ZorphyLens<WebViewRequest, Map<String, String>>(
@@ -522,8 +594,8 @@ final class WebViewRequestLenses {
 /// `desc`, resolve wire pointers through
 /// `WebViewRequestFields.all`.
 abstract final class WebViewRequestFields {
-  static const ZorphyField<WebViewRequest, String> loadType =
-      ZorphyField<WebViewRequest, String>(
+  static const ZorphyField<WebViewRequest, WebViewLoadType> loadType =
+      ZorphyField<WebViewRequest, WebViewLoadType>(
         name: 'loadType',
         jsonKey: 'loadType',
         pointer: WebViewRequest.loadTypePointer,
@@ -540,8 +612,8 @@ abstract final class WebViewRequestFields {
         set: _setUri,
       );
 
-  static const ZorphyField<WebViewRequest, String> method =
-      ZorphyField<WebViewRequest, String>(
+  static const ZorphyField<WebViewRequest, WebViewHttpMethod> method =
+      ZorphyField<WebViewRequest, WebViewHttpMethod>(
         name: 'method',
         jsonKey: 'method',
         pointer: WebViewRequest.methodPointer,
@@ -596,20 +668,24 @@ abstract final class WebViewRequestFields {
         baseUri.asObject,
       ]);
 
-  static String _getLoadType(WebViewRequest root) => root.loadType;
+  static WebViewLoadType _getLoadType(WebViewRequest root) => root.loadType;
 
-  static WebViewRequest _setLoadType(WebViewRequest root, String value) =>
-      root.copyWith(loadType: value);
+  static WebViewRequest _setLoadType(
+    WebViewRequest root,
+    WebViewLoadType value,
+  ) => root.copyWith(loadType: value);
 
   static Uri? _getUri(WebViewRequest root) => root.uri;
 
   static WebViewRequest _setUri(WebViewRequest root, Uri? value) =>
       root.copyWith(uri: value);
 
-  static String _getMethod(WebViewRequest root) => root.method;
+  static WebViewHttpMethod _getMethod(WebViewRequest root) => root.method;
 
-  static WebViewRequest _setMethod(WebViewRequest root, String value) =>
-      root.copyWith(method: value);
+  static WebViewRequest _setMethod(
+    WebViewRequest root,
+    WebViewHttpMethod value,
+  ) => root.copyWith(method: value);
 
   static Map<String, String> _getHeaders(WebViewRequest root) => root.headers;
 
