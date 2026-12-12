@@ -193,7 +193,7 @@ Grouped by the component from `plan.md` that owns each behavior.
 | U35 | Every capability operation dispatches exactly one command through `invoke` | FR-044 | contract | PENDING | |
 | U36 | An operation outside the capability descriptor fails with `webview.unsupported` | FR-046 | contract | PENDING | |
 | U37 | The event stream is scoped to one handle and preserves emission order | FR-006 | contract | PENDING | |
-| U38 | Invoking on a disposed handle fails with `webview.disposed` | FR-009 | contract | PENDING | |
+| U38 | Invoking on a disposed handle fails with `webview.disposed` | FR-009 | contract | DONE | `test/data/platforms/web/web_adapter_contract_test.dart` |
 
 ### `lib/src/data/datasources/webview_channel_envelope.dart`
 
@@ -315,7 +315,7 @@ Grouped by the component from `plan.md` that owns each behavior.
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
-| U90 | The Web adapter passes the shared port contract over a fake DOM host | US8-AC2 | contract | PENDING | |
+| U90 | The Web adapter passes the shared port contract over a fake DOM host | US8-AC2 | contract | DONE | `test/data/platforms/web/web_adapter_contract_test.dart` |
 | U91 | On a cross-origin iframe, cookie writes, storage and script evaluation fail with a typed permission failure | FR-046 | example | PENDING | |
 | U92 | On a same-origin iframe, script evaluation and storage succeed | FR-046 | example | PENDING | |
 
