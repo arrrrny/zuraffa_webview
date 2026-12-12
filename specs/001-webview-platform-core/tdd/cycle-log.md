@@ -615,3 +615,7 @@ existed and failed before the implementation.
 - green: back/forward are enabled only from `canGoBack`/`canGoForward`, dimmed and inert
   otherwise -> 5 passed
 - A26, A27, A28 and U124-U126 are now all satisfied by the widget suite.
+
+## Cycles 62-63: WebViewModule DI
+- eight registrations on the bootstrap supervisor.
+- every decoder goes through one unit-tested codec.
