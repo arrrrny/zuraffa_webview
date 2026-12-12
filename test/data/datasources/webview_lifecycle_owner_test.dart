@@ -70,4 +70,27 @@ void main() {
       expect(released, ['first', 'second']);
     });
   });
+  test('a resource added after dispose runs immediately and isolates errors',
+      () async {
+    final owner = WebViewLifecycleOwner();
+    await owner.dispose();
+    var ran = false;
+
+    owner.addResource(() {
+      ran = true;
+      throw StateError('ignored');
+    });
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+
+    expect(ran, isTrue);
+  });
+  test('a throwing operation becomes a typed failure', () async {
+    final owner = WebViewLifecycleOwner();
+
+    final result = await owner.run<String>(
+      () => Future<Result<String, AppFailure>>.error(StateError('boom')),
+    );
+
+    expect(result.isErr, isTrue);
+  });
 }

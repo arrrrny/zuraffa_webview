@@ -101,4 +101,10 @@ void main() {
       hasLength(1),
     );
   });
+
+  test('remove scoped by domain and path', () {
+    final jar = CookieJar()..store(cookie());
+
+    expect(jar.remove(name: 'session', domain: 'example.com', path: '/'), isTrue);
+  });
 }

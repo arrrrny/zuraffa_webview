@@ -122,5 +122,32 @@ void main() {
       0,
     );
   });
+
+  test('capabilities and isDisposed reflect the controller', () async {
+    expect(controller.capabilities.platform, 'fake');
+    expect(controller.isDisposed, isFalse);
+
+    await controller.dispose();
+
+    expect(controller.isDisposed, isTrue);
+  });
+
+  test('loadStopped keeps the current url when the event has none', () async {
+    port.emit(LoadStarted.fromTrusted(webViewId: 'w1', url: Uri.parse('https://a.test/')));
+    await Future<void>.delayed(Duration.zero);
+
+    port.emit(LoadStopped.fromTrusted(webViewId: 'w1', url: null, title: 'T'));
+    await Future<void>.delayed(Duration.zero);
+
+    expect(controller.navigationState.value.url, Uri.parse('https://a.test/'));
+  });
+
+  test('non-navigation events are ignored', () async {
+    port.emit(Created.fromTrusted(webViewId: 'w1'));
+    port.emit(CaptureRecorded.fromTrusted(webViewId: 'w1', exchangeId: 'e1'));
+    await Future<void>.delayed(Duration.zero);
+
+    expect(controller.navigationState.value.url, isNull);
+  });
   });
 }

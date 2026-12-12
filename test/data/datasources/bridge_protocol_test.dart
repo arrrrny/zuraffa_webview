@@ -214,4 +214,13 @@ void main() {
 
     expect((await sent.reply).errorOrNull?.code, 'webview.disposed');
   });
+
+  test('a handler that throws asynchronously is caught', () async {
+    final protocol = BridgeProtocol(allowedOrigins: const ['https://a.test'])
+      ..registerHandler('h', (_) async => throw StateError('boom'));
+
+    final result = await protocol.handlePageRequest(request(handler: 'h'));
+
+    expect(result.isErr, isTrue);
+  });
 }
