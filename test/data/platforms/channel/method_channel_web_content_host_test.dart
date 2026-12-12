@@ -186,4 +186,49 @@ void main() {
     expect(result.isErr, isTrue);
     expect(result.errorOrNull?.code, 'webview.resultTooLarge');
   });
+
+  test('a native bridge message is decoded into the event stream', () async {
+    final h = host();
+    final events = <WebViewEvent>[];
+    h.eventsOf('w1').listen(events.add);
+
+    await messenger.handlePlatformMessage(
+      channelName,
+      const StandardMethodCodec().encodeMethodCall(
+        MethodCall('event', {
+          'webViewId': 'w1',
+          'type': 'bridgeMessage',
+          'payload': {
+            'messageId': 'm1',
+            'handler': 'geo.lookup',
+            'payloadJson': '{"city":"Izmir"}',
+            'origin': 'https://a.test',
+          },
+        }),
+      ),
+      (_) {},
+    );
+    await Future<void>.delayed(Duration.zero);
+
+    final message = events.single as BridgeMessageReceived;
+    expect(message.handler, 'geo.lookup');
+    expect(message.origin, 'https://a.test');
+  });
+
+  test('sendBridgeMessage sends the op envelope', () async {
+    MethodCall? received;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      received = call;
+      return {'ok': true, 'value': null};
+    });
+
+    final result = await host().sendBridgeMessage('w1', 'session.changed', '{"a":1}');
+
+    expect(result.isOk, isTrue);
+    final args = (received!.arguments as Map).cast<String, Object?>();
+    expect(args['op'], 'sendBridgeMessage');
+    final payload = (args['payload'] as Map).cast<String, Object?>();
+    expect(payload['handler'], 'session.changed');
+    expect(payload['payloadJson'], '{"a":1}');
+  });
 }

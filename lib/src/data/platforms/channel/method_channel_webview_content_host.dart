@@ -148,6 +148,20 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
   }
 
   @override
+  Future<Result<void, AppFailure>> sendBridgeMessage(
+    String webViewId,
+    String handler,
+    String payloadJson,
+  ) async {
+    final result = await _invoke('sendBridgeMessage', {
+      'webViewId': webViewId,
+      'handler': handler,
+      'payloadJson': payloadJson,
+    });
+    return result.isErr ? Result.err(result.errorOrNull!) : Result.ok(null);
+  }
+
+  @override
   Future<Result<NavigationState, AppFailure>> readNavigationState(
     String webViewId,
   ) async {
@@ -285,6 +299,17 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
           code: '${payload['code'] ?? 'webview.loadFailed'}',
           message: '${payload['message'] ?? 'Load failed'}',
           statusCode: payload['statusCode'] as int?,
+        );
+      case 'bridgeMessage':
+        final messageId = payload['messageId'];
+        final handler = payload['handler'];
+        if (messageId is! String || handler is! String) return null;
+        return BridgeMessageReceived.fromTrusted(
+          webViewId: webViewId,
+          messageId: messageId,
+          handler: handler,
+          payloadJson: payload['payloadJson'] as String? ?? '{}',
+          origin: payload['origin'] as String? ?? '',
         );
       case 'disposed':
         return Disposed.fromTrusted(webViewId: webViewId);

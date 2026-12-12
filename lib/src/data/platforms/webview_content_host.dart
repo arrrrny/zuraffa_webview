@@ -67,6 +67,13 @@ abstract interface class WebViewContentHost {
   /// Clears [area] of the page of [webViewId].
   Future<Result<void, AppFailure>> clearStorage(String webViewId, String area);
 
+  /// Posts one bridge message to the page of [webViewId].
+  Future<Result<void, AppFailure>> sendBridgeMessage(
+    String webViewId,
+    String handler,
+    String payloadJson,
+  );
+
   /// Reads the current navigation state.
   Future<Result<NavigationState, AppFailure>> readNavigationState(
     String webViewId,

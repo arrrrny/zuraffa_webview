@@ -280,6 +280,31 @@ final class DomWebViewContentHost implements WebViewContentHost {
   }
 
   @override
+  Future<Result<void, AppFailure>> sendBridgeMessage(
+    String webViewId,
+    String handler,
+    String payloadJson,
+  ) async {
+    final view = _views[webViewId];
+    if (view == null) return Result.err(_gone());
+    try {
+      final window = view.iframe.contentWindow;
+      if (window == null) return Result.err(_crossOrigin());
+      window.postMessage(
+        {
+          'type': 'zuraffaWebview.message',
+          'handler': handler,
+          'payloadJson': payloadJson,
+        }.jsify(),
+        '*'.toJS,
+      );
+      return Result.ok(null);
+    } on Object {
+      return Result.err(_crossOrigin());
+    }
+  }
+
+  @override
   Stream<WebViewEvent> eventsOf(String webViewId) =>
       _views[webViewId]?.events.stream ?? const Stream<WebViewEvent>.empty();
 

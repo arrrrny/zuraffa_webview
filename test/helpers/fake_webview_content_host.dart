@@ -53,6 +53,8 @@ final class FakeWebViewContentHost implements WebViewContentHost {
   Result<Object?, AppFailure> storageReadResult = Result.ok('{"k":"v"}');
   final List<(String, String)> storageReads = <(String, String)>[];
   final List<(String, String)> storageClears = <(String, String)>[];
+  final List<(String, String, String)> bridgeMessages =
+      <(String, String, String)>[];
   Result<NavigationState, AppFailure> stateResult = Result.ok(
     NavigationState.fromTrusted(
       url: Uri.parse('https://a.test/'),
@@ -167,6 +169,16 @@ final class FakeWebViewContentHost implements WebViewContentHost {
     String area,
   ) async {
     storageClears.add((webViewId, area));
+    return voidResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> sendBridgeMessage(
+    String webViewId,
+    String handler,
+    String payloadJson,
+  ) async {
+    bridgeMessages.add((webViewId, handler, payloadJson));
     return voidResult;
   }
 

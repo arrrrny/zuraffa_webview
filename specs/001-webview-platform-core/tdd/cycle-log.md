@@ -555,3 +555,11 @@ existed and failed before the implementation.
   initialized the Flutter binding (MethodChannel handler registration needs a messenger)
 - green: iOS and macOS adapters selected with their descriptors, null on android/windows/linux
   and on Web (blocked by zuraffa#2434); the example now uses the public selector
+
+## Cycle 54: bridge transport seam
+
+- test: `test/data/platforms/channel/method_channel_web_content_host_test.dart` (+2)
+- green: a native `bridgeMessage` event decodes into `BridgeMessageReceived`
+  (handler and origin pinned), and `sendBridgeMessage` emits the op envelope
+- hosts: channel sends the op; DOM posts a `zuraffaWebview.message` into the iframe; the fake records
+- follow-up: the Swift WKScriptMessageHandler injection and the app-side BridgeRuntime are next.
