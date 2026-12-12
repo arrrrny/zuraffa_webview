@@ -503,4 +503,21 @@ void main() {
     expect(second.errorOrNull?.code, 'webview.capacityExceeded');
     expect(host.calls, contains('dispose(w2)'));
   });
+
+
+  test('headless create applies a valid cap and rejects an invalid one', () async {
+    final registry = HeadlessInstanceRegistry();
+    final capped = HostWebViewAdapter(host, headless: registry);
+    CreateHeadlessWebViewIntent withCap(int? cap) => CreateHeadlessWebViewIntent(
+      profileId: 'default', initialUrl: null, settingsJson: '{}', maxLiveInstances: cap);
+
+    final invalid = await capped.createHeadlessView(
+      withCap(0), requestId: 'r1', context: context);
+    final valid = await capped.createHeadlessView(
+      withCap(4), requestId: 'r2', context: context);
+
+    expect(invalid.errorOrNull?.code, 'webview.invalidRequest');
+    expect(valid.isOk, isTrue);
+    expect(registry.maxLiveInstances, 4);
+  });
 }
