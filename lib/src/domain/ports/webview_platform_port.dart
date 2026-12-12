@@ -1,6 +1,8 @@
 import 'package:zuraffa_core/zuraffa_core.dart';
 
 import '../entities/navigation_state/navigation_state.dart';
+import '../entities/web_view_handle/web_view_handle.dart';
+import '../intents/dispose_webview_intent.dart';
 import '../intents/go_back_intent.dart';
 import '../intents/go_forward_intent.dart';
 import '../intents/load_request_intent.dart';
@@ -64,6 +66,15 @@ abstract interface class WebViewPlatformPort {
   /// navigation state at dispatch.
   Future<Result<NavigationState, AppFailure>> goForward(
     GoForwardIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Disposes [DisposeWebViewIntent.webViewId] and returns its handle.
+  ///
+  /// Adapters MUST release the engine; the live-view count returns to zero.
+  Future<Result<WebViewHandle, AppFailure>> disposeView(
+    DisposeWebViewIntent intent, {
     required String requestId,
     required ZfaContext context,
   });

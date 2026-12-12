@@ -1,5 +1,7 @@
 import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/src/domain/entities/navigation_state/navigation_state.dart';
+import 'package:zuraffa_webview/src/domain/entities/web_view_handle/web_view_handle.dart';
+import 'package:zuraffa_webview/src/domain/intents/dispose_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/go_back_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/go_forward_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/load_request_intent.dart';
@@ -36,12 +38,15 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
     Result<NavigationState, AppFailure>? stopResult,
     Result<NavigationState, AppFailure>? goBackResult,
     Result<NavigationState, AppFailure>? goForwardResult,
+    Result<WebViewHandle, AppFailure>? disposeResult,
   }) : readResult = readResult ?? Result.ok(sampleNavigationState()),
        loadResult = loadResult ?? Result.ok(sampleNavigationState()),
        reloadResult = reloadResult ?? Result.ok(sampleNavigationState()),
        stopResult = stopResult ?? Result.ok(sampleNavigationState()),
        goBackResult = goBackResult ?? Result.ok(sampleNavigationState()),
-       goForwardResult = goForwardResult ?? Result.ok(sampleNavigationState());
+       goForwardResult = goForwardResult ?? Result.ok(sampleNavigationState()),
+       disposeResult = disposeResult ??
+           Result.ok(WebViewHandle.fromTrusted(id: 'w1'));
 
   Result<NavigationState, AppFailure> readResult;
   Result<NavigationState, AppFailure> loadResult;
@@ -49,6 +54,7 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
   Result<NavigationState, AppFailure> stopResult;
   Result<NavigationState, AppFailure> goBackResult;
   Result<NavigationState, AppFailure> goForwardResult;
+  Result<WebViewHandle, AppFailure> disposeResult;
 
   int readCalls = 0;
   int loadCalls = 0;
@@ -56,12 +62,14 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
   int stopCalls = 0;
   int goBackCalls = 0;
   int goForwardCalls = 0;
+  int disposeCalls = 0;
   ReadNavigationStateIntent? readIntent;
   LoadRequestIntent? loadIntent;
   ReloadIntent? reloadIntent;
   StopLoadingIntent? stopIntent;
   GoBackIntent? goBackIntent;
   GoForwardIntent? goForwardIntent;
+  DisposeWebViewIntent? disposeIntent;
   final List<String> requestIds = <String>[];
   ZfaContext? lastContext;
 
@@ -144,5 +152,18 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
     requestIds.add(requestId);
     lastContext = context;
     return goForwardResult;
+  }
+
+  @override
+  Future<Result<WebViewHandle, AppFailure>> disposeView(
+    DisposeWebViewIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    disposeCalls++;
+    disposeIntent = intent;
+    requestIds.add(requestId);
+    lastContext = context;
+    return disposeResult;
   }
 }

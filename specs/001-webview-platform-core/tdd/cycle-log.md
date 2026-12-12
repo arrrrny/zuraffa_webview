@@ -180,3 +180,16 @@ existed and failed before the implementation.
 - design note: `run` returns the completer future (not the operation's), so disposal settles the
   caller immediately while the late platform answer is ignored; resource releases are isolated.
 - commit: pending
+
+## Cycle 14: DisposeWebView use case (U102)
+
+- test: `test/domain/usecases/dispose_webview_usecase_test.dart` (new) plus the generator's seed
+  `test/domain/usecases/dispose_web_view_test.dart`
+- red: `DisposeWebViewIntent` and `DisposeWebViewUseCase` did not exist
+- green: `zfa make entity:DisposeWebViewIntent` + `zfa make usecase:DisposeWebView --only`
+  (`outputType: WebViewHandle`) -> `flutter test test/domain/usecases` -> 21 passed, 1 skipped
+  (the generated placeholder)
+- observation: on 8.0.0-dev.27 the use-case generator also emits a seed test, which imports
+  `package:test` in a Flutter package (the same issue as zuraffa_codegen#495, already reported)
+- refactor: shared recording port extended
+- commit: pending
