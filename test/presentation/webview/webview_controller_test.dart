@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
+import 'package:zuraffa_webview/src/domain/entities/script_injection_time/script_injection_time.dart';
+import 'package:zuraffa_webview/src/domain/entities/user_script/user_script.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
 import 'package:zuraffa_webview/src/presentation/webview/webview_controller.dart';
 
@@ -155,6 +157,34 @@ void main() {
       expect(port.createHeadlessIntent?.maxLiveInstances, 2);
       expect(port.createHeadlessIntent?.profileId, 'default');
       await created.valueOrNull!.dispose();
+    });
+
+    test('user script operations reach the port once each', () async {
+      final port = RecordingWebViewPort();
+      final controller = (await WebViewController.create(
+        port: port,
+        runner: testTaskRunner(),
+      )).valueOrNull!;
+      final script = UserScript.fromTrusted(
+        id: 's1',
+        source: 'window.x = 1;',
+        injectionTime: const DocumentStart(),
+        allowList: const [],
+        blockList: const [],
+      );
+
+      final added = await controller.addUserScript(script);
+      final listed = await controller.userScripts();
+      final removed = await controller.removeUserScript('s1');
+
+      expect(added.isOk, isTrue);
+      expect(listed.isOk, isTrue);
+      expect(removed.isOk, isTrue);
+      expect(port.addUserScriptCalls, 1);
+      expect(port.addedUserScript?.id, 's1');
+      expect(port.removeUserScriptCalls, 1);
+      expect(port.removedUserScript, ('w1', 's1'));
+      await controller.dispose();
     });
 
     test('sendBridgeMessage reaches the port once', () async {

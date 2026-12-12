@@ -5,6 +5,8 @@ import 'package:zuraffa_core/zuraffa_core.dart';
 
 import '../../../domain/entities/navigation_state/navigation_state.dart';
 import '../../../domain/entities/platform_capabilities/platform_capabilities.dart';
+import '../../../domain/entities/script_injection_time/script_injection_time.dart';
+import '../../../domain/entities/user_script/user_script.dart';
 import '../../../domain/entities/web_view_event/web_view_event.dart';
 import '../../datasources/web_view_channel_envelope.dart';
 import '../../datasources/webview_failure_mapper.dart';
@@ -114,6 +116,33 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
     String script,
   ) =>
       _invoke('evaluateJavaScript', {'webViewId': webViewId, 'script': script});
+
+  @override
+  Future<Result<void, AppFailure>> addUserScript(
+    String webViewId,
+    UserScript script,
+  ) => _void('addUserScript', {
+    'webViewId': webViewId,
+    'script': {
+      'id': script.id,
+      'source': script.source,
+      'injectionTime': switch (script.injectionTime) {
+        DocumentStart() => 'documentStart',
+        DocumentEnd() => 'documentEnd',
+      },
+      'allowList': script.allowList,
+      'blockList': script.blockList,
+    },
+  });
+
+  @override
+  Future<Result<void, AppFailure>> removeUserScript(
+    String webViewId,
+    String scriptId,
+  ) => _void('removeUserScript', {
+    'webViewId': webViewId,
+    'scriptId': scriptId,
+  });
 
   @override
   Future<Result<void, AppFailure>> setCookie(

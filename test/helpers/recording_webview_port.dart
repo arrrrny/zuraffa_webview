@@ -4,6 +4,7 @@ import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/src/domain/entities/capture_log/capture_log.dart';
 import 'package:zuraffa_webview/src/domain/entities/cookie/cookie.dart';
 import 'package:zuraffa_webview/src/domain/entities/cookie_collection/cookie_collection.dart';
+import 'package:zuraffa_webview/src/domain/entities/user_script/user_script.dart';
 import 'package:zuraffa_webview/src/domain/entities/java_script_result/java_script_result.dart';
 import 'package:zuraffa_webview/src/domain/entities/navigation_state/navigation_state.dart';
 import 'package:zuraffa_webview/src/domain/entities/platform_capabilities/platform_capabilities.dart';
@@ -440,6 +441,37 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
     sentBridgeMessage = (webViewId, handler, payloadJson);
     return Result.ok(null);
   }
+
+  int addUserScriptCalls = 0;
+  int removeUserScriptCalls = 0;
+  UserScript? addedUserScript;
+  (String, String)? removedUserScript;
+  List<UserScript> userScriptList = const <UserScript>[];
+
+  @override
+  Future<Result<void, AppFailure>> addUserScript(
+    String webViewId,
+    UserScript script,
+  ) async {
+    addUserScriptCalls++;
+    addedUserScript = script;
+    return Result.ok(null);
+  }
+
+  @override
+  Future<Result<void, AppFailure>> removeUserScript(
+    String webViewId,
+    String scriptId,
+  ) async {
+    removeUserScriptCalls++;
+    removedUserScript = (webViewId, scriptId);
+    return Result.ok(null);
+  }
+
+  @override
+  Future<Result<List<UserScript>, AppFailure>> userScripts(
+    String webViewId,
+  ) async => Result.ok(userScriptList);
 
   @override
   Future<Result<CaptureLog, AppFailure>> startCapture(

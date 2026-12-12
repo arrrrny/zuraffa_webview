@@ -103,4 +103,52 @@ void main() {
     final disposed = await controller.dispose();
     expect(disposed.isOk, isTrue);
   });
+
+  testWidgets('a document-start user script runs before the page',
+      (tester) async {
+    final adapter = defaultTargetPlatform == TargetPlatform.iOS
+        ? createIosWebViewAdapter()
+        : createMacosWebViewAdapter();
+    final runner = ZfaTaskRunner(
+      storage: InMemoryTaskStorage(),
+      ownerId: 'acceptance-script',
+    );
+
+    final created = await WebViewController.create(port: adapter, runner: runner);
+    expect(created.isOk, isTrue, reason: '${created.errorOrNull}');
+    final controller = created.valueOrNull!;
+
+    final added = await controller.addUserScript(
+      UserScript.fromTrusted(
+        id: 'probe',
+        source: 'window.probe = "start";',
+        injectionTime: const DocumentStart(),
+        allowList: const [],
+        blockList: const [],
+      ),
+    );
+    expect(added.isOk, isTrue, reason: '${added.errorOrNull}');
+
+    final loaded = controller.events
+        .firstWhere(
+          (event) => event is LoadStopped && event.url?.host == 'a.test',
+        )
+        .timeout(const Duration(seconds: 30));
+    final dispatched = await controller.loadRequest(
+      uri: null,
+      loadType: 'html',
+      html: '<html><body><script>window.seen = String(window.probe);</script>'
+          '</body></html>',
+      baseUri: 'https://a.test/',
+    );
+    expect(dispatched.isOk, isTrue, reason: '${dispatched.errorOrNull}');
+    await loaded;
+
+    // The page script ran after the user script, so it must have observed it.
+    final seen = await controller.evaluateJavaScript(script: 'window.seen');
+    expect(seen.valueOrNull.toString(), contains('start'));
+
+    final disposed = await controller.dispose();
+    expect(disposed.isOk, isTrue);
+  });
 }

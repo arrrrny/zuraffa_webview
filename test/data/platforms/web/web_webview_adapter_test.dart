@@ -13,6 +13,8 @@ import 'package:zuraffa_webview/src/data/datasources/headless_instance_registry.
 import 'package:zuraffa_webview/src/domain/intents/create_headless_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/entities/java_script_result/java_script_result.dart';
 import 'package:zuraffa_webview/src/domain/entities/navigation_state/navigation_state.dart';
+import 'package:zuraffa_webview/src/domain/entities/script_injection_time/script_injection_time.dart';
+import 'package:zuraffa_webview/src/domain/entities/user_script/user_script.dart';
 import 'package:zuraffa_webview/src/domain/entities/same_site_policy/same_site_policy.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
 import 'package:zuraffa_webview/src/domain/intents/create_webview_intent.dart';
@@ -950,6 +952,28 @@ void main() {
     );
 
     expect(result.errorOrNull?.code, 'webview.resultTooLarge');
+  });
+
+  test('user scripts are added, listed and removed', () async {
+    await adapter.createView(create(), requestId: 'r0', context: context);
+    final script = UserScript.fromTrusted(
+      id: 's1',
+      source: 'window.x = 1;',
+      injectionTime: const DocumentStart(),
+      allowList: const [],
+      blockList: const [],
+    );
+
+    final added = await adapter.addUserScript('w1', script);
+    final listed = await adapter.userScripts('w1');
+    final removed = await adapter.removeUserScript('w1', 's1');
+
+    expect(added.isOk, isTrue);
+    expect(host.addedUserScripts.single.id, 's1');
+    expect(listed.valueOrNull!.single.id, 's1');
+    expect(removed.isOk, isTrue);
+    expect(host.removedUserScripts.single, ('w1', 's1'));
+    expect((await adapter.userScripts('w1')).valueOrNull, isEmpty);
   });
 
   group('loadRequest validation (U13-U15)', () {

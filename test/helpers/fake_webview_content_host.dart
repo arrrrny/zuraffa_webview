@@ -4,6 +4,7 @@ import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/src/data/platforms/webview_content_host.dart';
 import 'package:zuraffa_webview/src/domain/entities/navigation_state/navigation_state.dart';
 import 'package:zuraffa_webview/src/domain/entities/platform_capabilities/platform_capabilities.dart';
+import 'package:zuraffa_webview/src/domain/entities/user_script/user_script.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
 
 /// A deterministic [WebViewContentHost] that records calls and lets tests script
@@ -214,6 +215,27 @@ final class FakeWebViewContentHost implements WebViewContentHost {
     Uri? baseUri,
   }) async {
     htmlLoads.add((webViewId, html, baseUri));
+    return voidResult;
+  }
+
+  final List<UserScript> addedUserScripts = <UserScript>[];
+  final List<(String, String)> removedUserScripts = <(String, String)>[];
+
+  @override
+  Future<Result<void, AppFailure>> addUserScript(
+    String webViewId,
+    UserScript script,
+  ) async {
+    addedUserScripts.add(script);
+    return voidResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> removeUserScript(
+    String webViewId,
+    String scriptId,
+  ) async {
+    removedUserScripts.add((webViewId, scriptId));
     return voidResult;
   }
 

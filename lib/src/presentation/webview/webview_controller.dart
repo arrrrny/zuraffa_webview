@@ -11,6 +11,7 @@ import '../../domain/entities/java_script_result/java_script_result.dart';
 import '../../domain/entities/navigation_state/navigation_state.dart';
 import '../../domain/entities/platform_capabilities/platform_capabilities.dart';
 import '../../domain/entities/storage_snapshot/storage_snapshot.dart';
+import '../../domain/entities/user_script/user_script.dart';
 import '../../domain/entities/web_view_event/web_view_event.dart';
 import '../../domain/entities/web_view_handle/web_view_handle.dart';
 import '../../domain/intents/clear_storage_intent.dart';
@@ -320,6 +321,27 @@ final class WebViewController {
     final refusal = _refuseIfDisposed<void>();
     if (refusal != null) return Future.value(refusal);
     return _port.unregisterBridgeHandler(handle.id, handler);
+  }
+
+  /// Injects [script] into this view.
+  Future<Result<void, AppFailure>> addUserScript(UserScript script) {
+    final refusal = _refuseIfDisposed<void>();
+    if (refusal != null) return Future.value(refusal);
+    return _port.addUserScript(handle.id, script);
+  }
+
+  /// Removes the injected script [scriptId].
+  Future<Result<void, AppFailure>> removeUserScript(String scriptId) {
+    final refusal = _refuseIfDisposed<void>();
+    if (refusal != null) return Future.value(refusal);
+    return _port.removeUserScript(handle.id, scriptId);
+  }
+
+  /// The scripts currently injected into this view.
+  Future<Result<List<UserScript>, AppFailure>> userScripts() {
+    final refusal = _refuseIfDisposed<List<UserScript>>();
+    if (refusal != null) return Future.value(refusal);
+    return _port.userScripts(handle.id);
   }
 
   /// Posts one bridge message to the page listener.

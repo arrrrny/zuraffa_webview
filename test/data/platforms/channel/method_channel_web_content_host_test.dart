@@ -2,6 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_webview/src/data/platforms/channel/method_channel_webview_content_host.dart';
 import 'package:zuraffa_webview/src/domain/entities/platform_capabilities/platform_capabilities.dart';
+import 'package:zuraffa_webview/src/domain/entities/script_injection_time/script_injection_time.dart';
+import 'package:zuraffa_webview/src/domain/entities/user_script/user_script.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
 
 const channelName = 'dev.zuraffa.test/webview';
@@ -267,6 +269,36 @@ void main() {
       'goBack',
       'goForward',
     ]);
+  });
+
+  test('user scripts send their source and id over the envelope', () async {
+    final sent = <Map<Object?, Object?>>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      sent.add((call.arguments as Map).cast<Object?, Object?>());
+      return {'ok': true, 'value': null};
+    });
+
+    final h = host();
+    await h.addUserScript(
+      'w1',
+      UserScript.fromTrusted(
+        id: 's1',
+        source: 'window.x = 1;',
+        injectionTime: const DocumentStart(),
+        allowList: const [],
+        blockList: const [],
+      ),
+    );
+    await h.removeUserScript('w1', 's1');
+
+    final addPayload = (sent.first['payload'] as Map).cast<Object?, Object?>();
+    final script = (addPayload['script'] as Map).cast<Object?, Object?>();
+    expect(addPayload['webViewId'], 'w1');
+    expect(script['id'], 's1');
+    expect(script['source'], 'window.x = 1;');
+    expect(script['injectionTime'], 'documentStart');
+    final removePayload = (sent.last['payload'] as Map).cast<Object?, Object?>();
+    expect(removePayload['scriptId'], 's1');
   });
 
   test('loadHtml sends the html and the base uri', () async {

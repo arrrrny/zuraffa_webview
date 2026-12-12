@@ -55,6 +55,8 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
   private var webViews: [String: WKWebView] = [:]
   private var progressObservers: [String: NSKeyValueObservation] = [:]
   private var nextId = 0
+  private var userScripts: [String: [String: WKUserScript]] = [:]
+  private var bridgeEnabledViews: Set<String> = []
 
   init(channel: FlutterMethodChannel) {
     self.channel = channel
@@ -85,6 +87,42 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
       let html = payload["html"] as? String ?? ""
       let base = (payload["baseUri"] as? String).flatMap { URL(string: $0) }
       webView.loadHTMLString(html, baseURL: base)
+      result(Self.ok(NSNull()))
+    case "addUserScript":
+      guard let webView = view(payload, result),
+        let script = payload["script"] as? [String: Any],
+        let scriptId = script["id"] as? String,
+        let source = script["source"] as? String
+      else { return }
+      let time: WKUserScriptInjectionTime =
+        (script["injectionTime"] as? String) == "documentStart"
+        ? .atDocumentStart : .atDocumentEnd
+      let userScript = WKUserScript(
+        source: source, injectionTime: time, forMainFrameOnly: true)
+      guard let viewId = self.id(of: webView) else {
+        result(Self.ok(NSNull()))
+        return
+      }
+      userScripts[viewId, default: [:]][scriptId] = userScript
+      webView.configuration.userContentController.addUserScript(userScript)
+      result(Self.ok(NSNull()))
+    case "removeUserScript":
+      guard let webView = view(payload, result),
+        let scriptId = payload["scriptId"] as? String,
+        let viewId = self.id(of: webView)
+      else { return }
+      userScripts[viewId]?.removeValue(forKey: scriptId)
+      let controller = webView.configuration.userContentController
+      controller.removeAllUserScripts()
+      if bridgeEnabledViews.contains(viewId) {
+        controller.addUserScript(
+          WKUserScript(
+            source: Self.bridgeShim, injectionTime: .atDocumentStart,
+            forMainFrameOnly: true))
+      }
+      for script in (userScripts[viewId] ?? [:]).values {
+        controller.addUserScript(script)
+      }
       result(Self.ok(NSNull()))
     case "reload":
       guard let webView = view(payload, result) else { return }
@@ -269,6 +307,7 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
     let settings =
       (try? JSONSerialization.jsonObject(with: settingsData)) as? [String: Any] ?? [:]
     if settings["bridgeEnabled"] as? Bool == true {
+      bridgeEnabledViews.insert(id)
       configuration.userContentController.add(self, name: "zuraffaWebview")
       configuration.userContentController.addUserScript(
         WKUserScript(
@@ -302,6 +341,8 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
       return
     }
     progressObservers.removeValue(forKey: id)?.invalidate()
+    userScripts.removeValue(forKey: id)
+    bridgeEnabledViews.remove(id)
     webView.stopLoading()
     webView.configuration.userContentController.removeScriptMessageHandler(
       forName: "zuraffaWebview")

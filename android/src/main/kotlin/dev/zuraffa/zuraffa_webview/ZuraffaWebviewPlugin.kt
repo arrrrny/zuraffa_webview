@@ -64,6 +64,7 @@ private class WebViewHost {
     private val main = Handler(Looper.getMainLooper())
     private val views = mutableMapOf<String, WebView>()
     private val progressById = mutableMapOf<String, Double>()
+    private val userScripts = mutableMapOf<String, MutableMap<String, Pair<String, String>>>()
     private var nextId = 0
 
     fun handle(op: String, payload: Map<String, Any?>, result: MethodChannel.Result) {
@@ -85,6 +86,25 @@ private class WebViewHost {
                     val html = payload["html"] as? String ?: ""
                     val base = payload["baseUri"] as? String
                     webView.loadDataWithBaseURL(base, html, "text/html", "UTF-8", null)
+                    result.success(ok(null))
+                }
+            "addUserScript" ->
+                withView(payload, result) { _, id ->
+                    val script = payload["script"] as? Map<*, *>
+                    val scriptId = script?.get("id") as? String
+                    val source = script?.get("source") as? String
+                    val injectionTime = script?.get("injectionTime") as? String
+                    if (scriptId == null || source == null) {
+                        reject(result, "invalidRequest", "Missing script")
+                    } else {
+                        userScripts.getOrPut(id) { mutableMapOf() }[scriptId] =
+                            source to (injectionTime ?: "documentEnd")
+                        result.success(ok(null))
+                    }
+                }
+            "removeUserScript" ->
+                withView(payload, result) { _, id ->
+                    userScripts[id]?.remove(payload["scriptId"] as? String)
                     result.success(ok(null))
                 }
             "reload" ->
@@ -136,11 +156,13 @@ private class WebViewHost {
                 webViewClient = object : WebViewClient() {
                     override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                         progressById[id] = 0.0
+                        injectUserScripts(view, id, "documentStart")
                         emit(id, "loadStarted", mapOf("url" to url))
                     }
 
                     override fun onPageFinished(view: WebView?, url: String?) {
                         progressById[id] = 1.0
+                        injectUserScripts(view, id, "documentEnd")
                         emit(id, "loadStopped", mapOf("url" to url, "title" to view?.title))
                     }
 
@@ -175,6 +197,7 @@ private class WebViewHost {
         main.post {
             val webView = id?.let { views.remove(it) }
             progressById.remove(id)
+            userScripts.remove(id)
             webView?.stopLoading()
             webView?.destroy()
             if (id != null) emit(id, "disposed", emptyMap<String, Any?>())
@@ -185,6 +208,15 @@ private class WebViewHost {
 
     /** The live view registered under [id]. */
     fun viewFor(id: String?): WebView? = id?.let { views[it] }
+
+    private fun injectUserScripts(view: WebView?, id: String, injectionTime: String) {
+        val scripts = userScripts[id] ?: return
+        for ((_, script) in scripts) {
+            if (script.second == injectionTime) {
+                view?.evaluateJavascript(script.first, null)
+            }
+        }
+    }
 
     private fun withView(
         payload: Map<String, Any?>,

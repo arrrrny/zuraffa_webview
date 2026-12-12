@@ -2,6 +2,7 @@ import 'package:zuraffa_core/zuraffa_core.dart';
 
 import '../entities/capture_log/capture_log.dart';
 import '../entities/cookie/cookie.dart';
+import '../entities/user_script/user_script.dart';
 import '../entities/cookie_collection/cookie_collection.dart';
 import '../entities/java_script_result/java_script_result.dart';
 import '../entities/navigation_state/navigation_state.dart';
@@ -123,6 +124,21 @@ abstract interface class WebViewPlatformPort {
   });
 
   /// Stores [SetCookieIntent] in its view's profile and returns the cookie.
+  /// Injects [script] into the page of [webViewId].
+  Future<Result<void, AppFailure>> addUserScript(
+    String webViewId,
+    UserScript script,
+  );
+
+  /// Removes the injected script [scriptId] from [webViewId].
+  Future<Result<void, AppFailure>> removeUserScript(
+    String webViewId,
+    String scriptId,
+  );
+
+  /// The scripts currently injected into [webViewId].
+  Future<Result<List<UserScript>, AppFailure>> userScripts(String webViewId);
+
   Future<Result<Cookie, AppFailure>> setCookie(
     SetCookieIntent intent, {
     required String requestId,

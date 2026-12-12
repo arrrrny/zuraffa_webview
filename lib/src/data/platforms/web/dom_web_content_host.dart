@@ -7,6 +7,7 @@ import 'package:web/web.dart' as web;
 
 import '../../../domain/entities/navigation_state/navigation_state.dart';
 import '../../../domain/entities/platform_capabilities/platform_capabilities.dart';
+import '../../../domain/entities/user_script/user_script.dart';
 import '../../../domain/entities/web_view_event/web_view_event.dart';
 import '../webview_content_host.dart';
 
@@ -123,6 +124,31 @@ final class DomWebViewContentHost implements WebViewContentHost {
         .toJS;
     return Result.ok(null);
   }
+
+  @override
+  Future<Result<void, AppFailure>> addUserScript(
+    String webViewId,
+    UserScript script,
+  ) async {
+    final view = _views[webViewId];
+    if (view == null) return Result.err(_gone());
+    return Result.err(_unsupported('addUserScript'));
+  }
+
+  @override
+  Future<Result<void, AppFailure>> removeUserScript(
+    String webViewId,
+    String scriptId,
+  ) async {
+    final view = _views[webViewId];
+    if (view == null) return Result.err(_gone());
+    return Result.err(_unsupported('removeUserScript'));
+  }
+
+  AppFailure _unsupported(String operation) => AppFailure.unexpected(
+    message: 'The Web host does not support $operation',
+    code: 'webview.unsupported',
+  );
 
   @override
   Future<Result<void, AppFailure>> reload(String webViewId) =>

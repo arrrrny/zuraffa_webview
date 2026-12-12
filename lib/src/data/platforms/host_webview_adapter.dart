@@ -10,6 +10,7 @@ import '../../domain/entities/java_script_result/java_script_result.dart';
 import '../../domain/entities/navigation_state/navigation_state.dart';
 import '../../domain/entities/same_site_policy/same_site_policy.dart';
 import '../../domain/entities/storage_snapshot/storage_snapshot.dart';
+import '../../domain/entities/user_script/user_script.dart';
 import '../../domain/entities/platform_capabilities/platform_capabilities.dart';
 import '../../domain/entities/web_view_event/web_view_event.dart';
 import '../../domain/entities/web_view_handle/web_view_handle.dart';
@@ -74,6 +75,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
       <String, BridgeProtocol>{};
   final Map<String, Set<_PendingOperation>> _pending =
       <String, Set<_PendingOperation>>{};
+  final Map<String, Map<String, UserScript>> _userScripts =
+      <String, Map<String, UserScript>>{};
 
   @override
   String get platform => _host.capabilities.platform;
@@ -170,6 +173,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     }
     _settlePending(id);
     _headless.release(id);
+    _userScripts.remove(id);
     _bridgeProtocols.remove(id);
     await _bridges.remove(id)?.dispose();
     final result = await _host.disposeView(id);
@@ -642,6 +646,44 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
         CaptureLog.fromTrusted(
           exchanges: session?.read(limit: intent.limit) ?? const [],
         ),
+      ),
+    );
+  }
+
+  @override
+  Future<Result<void, AppFailure>> addUserScript(
+    String webViewId,
+    UserScript script,
+  ) async {
+    if (!_live.contains(webViewId)) {
+      return Result.err(_disposedFailure());
+    }
+    (_userScripts[webViewId] ??= <String, UserScript>{})[script.id] = script;
+    return _host.addUserScript(webViewId, script);
+  }
+
+  @override
+  Future<Result<void, AppFailure>> removeUserScript(
+    String webViewId,
+    String scriptId,
+  ) async {
+    if (!_live.contains(webViewId)) {
+      return Result.err(_disposedFailure());
+    }
+    _userScripts[webViewId]?.remove(scriptId);
+    return _host.removeUserScript(webViewId, scriptId);
+  }
+
+  @override
+  Future<Result<List<UserScript>, AppFailure>> userScripts(
+    String webViewId,
+  ) async {
+    if (!_live.contains(webViewId)) {
+      return Result.err(_disposedFailure());
+    }
+    return Result.ok(
+      List<UserScript>.unmodifiable(
+        (_userScripts[webViewId] ?? const <String, UserScript>{}).values,
       ),
     );
   }

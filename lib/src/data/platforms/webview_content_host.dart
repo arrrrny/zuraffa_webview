@@ -2,6 +2,7 @@ import 'package:zuraffa_core/zuraffa_core.dart';
 
 import '../../domain/entities/navigation_state/navigation_state.dart';
 import '../../domain/entities/platform_capabilities/platform_capabilities.dart';
+import '../../domain/entities/user_script/user_script.dart';
 import '../../domain/entities/web_view_event/web_view_event.dart';
 
 /// The browser-DOM edge of the Web adapter.
@@ -50,6 +51,18 @@ abstract interface class WebViewContentHost {
   Future<Result<Object?, AppFailure>> evaluateJavaScript(
     String webViewId,
     String script,
+  );
+
+  /// Injects [script] into the page of [webViewId].
+  Future<Result<void, AppFailure>> addUserScript(
+    String webViewId,
+    UserScript script,
+  );
+
+  /// Removes the injected script [scriptId] from [webViewId].
+  Future<Result<void, AppFailure>> removeUserScript(
+    String webViewId,
+    String scriptId,
   );
 
   /// Stores one cookie in the profile of [webViewId].

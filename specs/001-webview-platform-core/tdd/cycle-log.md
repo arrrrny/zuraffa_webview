@@ -1000,3 +1000,24 @@ the matching rows were marked DONE with their evidence.
 - Still PENDING with a real gap: A12/A13 (user scripts), A15-A19 (engine-level cookie and
   origin behavior), A22 (headless vs embedded equivalence), A43 (Windows/Linux adapters),
   A46 (browser lane blocked upstream).
+
+## Cycle 95: A12 user script injection
+
+- test: `test/data/platforms/web/web_webview_adapter_test.dart::user scripts are added, listed and removed`,
+  `test/data/platforms/channel/method_channel_web_content_host_test.dart::user scripts send their source and id over the envelope`,
+  `test/presentation/webview/webview_controller_test.dart::user script operations reach the port once each`,
+  `example/integration_test/webview_core_test.dart::a document-start user script runs before the page`
+- red: the adapter test did not compile (`addUserScript`/`removeUserScript`/`userScripts` missing
+  on the port); the first E2E run also failed on an `about:blank` LoadStopped race
+- green: the host seam carries add/remove, the adapter keeps a per-view registry and lists it,
+  the controller exposes all three, and the Apple hosts inject `WKUserScript` at document
+  start/end (re-applying the surviving scripts on removal); Android injects on
+  `onPageStarted`/`onPageFinished` -> adapter 45 passed; channel 21 passed; controller 17 passed
+- E2E: `flutter test integration_test/webview_core_test.dart -d <iPhone 17 simulator>` -> 3 passed.
+  The page script `<script>window.seen = String(window.probe)</script>` observed the value a
+  document-start user script set, proving the ordering.
+- native builds: `flutter build macos --debug`, `flutter build ios --simulator --debug`
+  and `flutter build apk --debug` all succeeded.
+- follow-up: A12's document-end half and A13 (per-view isolation) are not tested yet; U23
+  (empty source / duplicate id) has no validation.
+- commit: pending
