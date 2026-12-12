@@ -193,3 +193,14 @@ existed and failed before the implementation.
   `package:test` in a Flutter package (the same issue as zuraffa_codegen#495, already reported)
 - refactor: shared recording port extended
 - commit: pending
+
+## Cycle 15: CreateWebView use case
+
+- test: `test/domain/usecases/create_webview_usecase_test.dart` (new)
+- red: `CreateWebViewIntent` and `CreateWebViewUseCase` did not exist
+- green: `zfa make entity:CreateWebViewIntent` + `zfa make usecase:CreateWebView --only`
+  (`outputType: WebViewHandle`, identity `profileId`) -> 25 passed, 2 generated placeholders skipped
+- refactor: shared recording port extended; the port now has eight operations.
+- note: the settings payload crosses as JSON (`settingsJson`) because an intent field
+  cannot be a sibling value object (research R15); the adapter reconstructs `WebViewSettings`.
+- commit: pending
