@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
@@ -115,5 +116,18 @@ void main() {
 
       expect(find.textContaining('webview.capacityExceeded'), findsOneWidget);
     });
+  });
+
+  testWidgets('without a surface builder it falls back by platform',
+      (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+
+    await tester.pumpWidget(
+      wrap(WebView(port: RecordingWebViewPort(), runner: testTaskRunner())),
+    );
+    await pumpFrames(tester);
+
+    expect(find.textContaining('not available on android'), findsOneWidget);
   });
 }
