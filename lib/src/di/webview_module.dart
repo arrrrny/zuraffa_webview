@@ -5,10 +5,12 @@ import '../domain/entities/navigation_state/navigation_state.dart';
 import '../domain/intents/create_webview_intent.dart';
 import '../domain/intents/dispose_webview_intent.dart';
 import '../domain/intents/load_request_intent.dart';
+import '../domain/intents/reload_intent.dart';
 import '../domain/ports/webview_platform_port.dart';
 import '../domain/usecases/create_web_view.dart';
 import '../domain/usecases/dispose_web_view.dart';
 import '../domain/usecases/load_request.dart';
+import '../domain/usecases/reload.dart';
 
 /// Registers the WebView use cases on a bootstrapped Zuraffa application.
 final class WebViewModule {
@@ -36,6 +38,11 @@ final class WebViewModule {
       intentName: 'LoadRequestIntent',
       decodeIntent: (wire) => LoadRequestIntent.fromWire(wire).getOrThrow(),
       useCase: LoadRequestUseCase(runner, port).toUseCase(),
+    );
+    bootstrap.registerUseCase<ReloadIntent, NavigationState>(
+      intentName: 'ReloadIntent',
+      decodeIntent: (wire) => ReloadIntent.fromWire(wire).getOrThrow(),
+      useCase: ReloadUseCase(runner, port).toUseCase(),
     );
   }
 }
