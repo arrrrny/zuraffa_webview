@@ -2,32 +2,33 @@ import 'dart:convert';
 
 import 'package:zuraffa_core/zuraffa_core.dart';
 
-import '../../../domain/entities/navigation_state/navigation_state.dart';
-import '../../../domain/entities/platform_capabilities/platform_capabilities.dart';
-import '../../../domain/entities/web_view_event/web_view_event.dart';
-import '../../../domain/entities/web_view_handle/web_view_handle.dart';
-import '../../../domain/intents/create_webview_intent.dart';
-import '../../../domain/intents/dispose_webview_intent.dart';
-import '../../../domain/intents/go_back_intent.dart';
-import '../../../domain/intents/go_forward_intent.dart';
-import '../../../domain/intents/load_request_intent.dart';
-import '../../../domain/intents/read_navigation_state_intent.dart';
-import '../../../domain/intents/reload_intent.dart';
-import '../../../domain/intents/stop_loading_intent.dart';
-import '../../../domain/ports/webview_platform_port.dart';
-import '../../datasources/webview_event_stream.dart';
-import 'web_content_host.dart';
+import '../../domain/entities/navigation_state/navigation_state.dart';
+import '../../domain/entities/platform_capabilities/platform_capabilities.dart';
+import '../../domain/entities/web_view_event/web_view_event.dart';
+import '../../domain/entities/web_view_handle/web_view_handle.dart';
+import '../../domain/intents/create_webview_intent.dart';
+import '../../domain/intents/dispose_webview_intent.dart';
+import '../../domain/intents/go_back_intent.dart';
+import '../../domain/intents/go_forward_intent.dart';
+import '../../domain/intents/load_request_intent.dart';
+import '../../domain/intents/read_navigation_state_intent.dart';
+import '../../domain/intents/reload_intent.dart';
+import '../../domain/intents/stop_loading_intent.dart';
+import '../../domain/ports/webview_platform_port.dart';
+import '../datasources/webview_event_stream.dart';
+import 'webview_content_host.dart';
 
-/// The Web platform adapter: an iframe-backed implementation of the port.
+/// The host-backed platform adapter: one implementation of the port over a
+/// [WebViewContentHost].
 ///
 /// It owns lifecycle policy only (live-view tracking, typed refusals, event
-/// stream teardown); the DOM work belongs to [WebContentHost]. On a
-/// cross-origin page the browser sandbox limits what the host can do, so the
-/// host answers with a typed failure instead of pretending.
-final class WebWebViewAdapter implements WebViewPlatformPort {
-  WebWebViewAdapter(this._host);
+/// stream teardown); the engine work belongs to the host (an iframe on Web, a
+/// method channel on native platforms). A host that cannot perform an
+/// operation answers with a typed failure instead of pretending.
+final class HostWebViewAdapter implements WebViewPlatformPort {
+  HostWebViewAdapter(this._host);
 
-  final WebContentHost _host;
+  final WebViewContentHost _host;
   final Set<String> _live = <String>{};
   final Map<String, WebViewEventStream> _events = <String, WebViewEventStream>{};
 

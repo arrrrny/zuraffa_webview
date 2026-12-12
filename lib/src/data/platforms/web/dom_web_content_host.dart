@@ -7,17 +7,17 @@ import 'package:web/web.dart' as web;
 import '../../../domain/entities/navigation_state/navigation_state.dart';
 import '../../../domain/entities/platform_capabilities/platform_capabilities.dart';
 import '../../../domain/entities/web_view_event/web_view_event.dart';
-import 'web_content_host.dart';
+import '../webview_content_host.dart';
 
-/// The real iframe-backed [WebContentHost] for Flutter Web.
+/// The real iframe-backed [WebViewContentHost] for Flutter Web.
 ///
 /// It is deliberately thin: it owns iframe elements and translates browser
 /// answers into typed results. Cross-origin access is a browser security
 /// boundary, so it is reported as a typed `policyDenied` failure instead of
 /// being swallowed. The Flutter widget layer decides where the iframe is
 /// shown; this host only manages the element and its events.
-final class DomWebContentHost implements WebContentHost {
-  DomWebContentHost({web.HTMLElement? container})
+final class DomWebViewContentHost implements WebViewContentHost {
+  DomWebViewContentHost({web.HTMLElement? container})
     : _container = container ?? web.document.body!;
 
   final web.HTMLElement _container;

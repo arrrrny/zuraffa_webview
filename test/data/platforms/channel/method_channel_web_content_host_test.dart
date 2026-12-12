@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:zuraffa_webview/src/data/platforms/channel/method_channel_web_content_host.dart';
+import 'package:zuraffa_webview/src/data/platforms/channel/method_channel_webview_content_host.dart';
 import 'package:zuraffa_webview/src/domain/entities/platform_capabilities/platform_capabilities.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
 
@@ -25,8 +25,8 @@ void main() {
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 
-  MethodChannelWebContentHost host({Duration? timeout}) =>
-      MethodChannelWebContentHost(
+  MethodChannelWebViewContentHost host({Duration? timeout}) =>
+      MethodChannelWebViewContentHost(
         channel: channel,
         capabilities: capabilities(),
         timeout: timeout ?? const Duration(seconds: 5),

@@ -7,12 +7,12 @@ import 'package:zuraffa_webview/src/data/platforms/web/dom_web_content_host.dart
 
 void main() {
   late web.HTMLDivElement container;
-  late DomWebContentHost host;
+  late DomWebViewContentHost host;
 
   setUp(() {
     container = web.document.createElement('div') as web.HTMLDivElement;
     web.document.body?.append(container);
-    host = DomWebContentHost(container: container);
+    host = DomWebViewContentHost(container: container);
   });
 
   tearDown(() {

@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
-import 'package:zuraffa_webview/src/data/platforms/web/web_webview_adapter.dart';
+import 'package:zuraffa_webview/src/data/platforms/host_webview_adapter.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
 import 'package:zuraffa_webview/src/domain/intents/create_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/dispose_webview_intent.dart';
@@ -13,16 +13,16 @@ import 'package:zuraffa_webview/src/domain/intents/read_navigation_state_intent.
 import 'package:zuraffa_webview/src/domain/intents/reload_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/stop_loading_intent.dart';
 
-import '../../../helpers/fake_web_content_host.dart';
+import '../../../helpers/fake_webview_content_host.dart';
 
 void main() {
-  late FakeWebContentHost host;
-  late WebWebViewAdapter adapter;
+  late FakeWebViewContentHost host;
+  late HostWebViewAdapter adapter;
   late ZfaContext context;
 
   setUp(() {
-    host = FakeWebContentHost();
-    adapter = WebWebViewAdapter(host);
+    host = FakeWebViewContentHost();
+    adapter = HostWebViewAdapter(host);
     context = ZfaContext.root(traceId: 'web-test');
   });
 

@@ -1,15 +1,15 @@
 import 'dart:async';
 
 import 'package:zuraffa_core/zuraffa_core.dart';
-import 'package:zuraffa_webview/src/data/platforms/web/web_content_host.dart';
+import 'package:zuraffa_webview/src/data/platforms/webview_content_host.dart';
 import 'package:zuraffa_webview/src/domain/entities/navigation_state/navigation_state.dart';
 import 'package:zuraffa_webview/src/domain/entities/platform_capabilities/platform_capabilities.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
 
-/// A deterministic [WebContentHost] that records calls and lets tests script
+/// A deterministic [WebViewContentHost] that records calls and lets tests script
 /// results and events.
-final class FakeWebContentHost implements WebContentHost {
-  FakeWebContentHost({this.viewId = 'w1'});
+final class FakeWebViewContentHost implements WebViewContentHost {
+  FakeWebViewContentHost({this.viewId = 'w1'});
 
   final String viewId;
 

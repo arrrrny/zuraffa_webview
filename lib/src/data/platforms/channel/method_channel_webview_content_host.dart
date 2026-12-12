@@ -7,17 +7,17 @@ import '../../../domain/entities/navigation_state/navigation_state.dart';
 import '../../../domain/entities/platform_capabilities/platform_capabilities.dart';
 import '../../../domain/entities/web_view_event/web_view_event.dart';
 import '../../datasources/webview_failure_mapper.dart';
-import '../web/web_content_host.dart';
+import '../webview_content_host.dart';
 
-/// A [WebContentHost] over one Flutter [MethodChannel].
+/// A [WebViewContentHost] over one Flutter [MethodChannel].
 ///
 /// One Dart side serves every native adapter (Android, iOS, macOS, Windows,
 /// Linux): commands travel as versioned envelopes and native events arrive on
 /// the same channel as `event` calls. The channel is injected so tests can
 /// intercept it with the default binary messenger and no native code runs
 /// (contracts/platform-port.md).
-final class MethodChannelWebContentHost implements WebContentHost {
-  MethodChannelWebContentHost({
+final class MethodChannelWebViewContentHost implements WebViewContentHost {
+  MethodChannelWebViewContentHost({
     required MethodChannel channel,
     required PlatformCapabilities capabilities,
     WebViewFailureMapper mapper = const WebViewFailureMapper(),
