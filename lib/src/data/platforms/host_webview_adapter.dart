@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:zuraffa_core/zuraffa_core.dart';
@@ -65,6 +66,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
       <String, CaptureSession>{};
   final Map<String, CaptureFeed> _captureFeeds = <String, CaptureFeed>{};
   final Map<String, BridgeRuntime> _bridges = <String, BridgeRuntime>{};
+  final Map<String, Set<_PendingOperation>> _pending =
+      <String, Set<_PendingOperation>>{};
 
   @override
   String get platform => _host.capabilities.platform;
@@ -159,6 +162,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
       // Idempotent: a second dispose is a no-op success (FR-007).
       return Result.ok(WebViewHandle.fromTrusted(id: id));
     }
+    _settlePending(id);
     await _bridges.remove(id)?.dispose();
     final result = await _host.disposeView(id);
     await _events.remove(id)?.dispose();
@@ -649,7 +653,33 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     if (!capabilities.supportedOperations.contains(capability)) {
       return Future.value(Result.err(_unsupportedFailure(capability)));
     }
-    return body();
+    final completer = Completer<Result<T, AppFailure>>();
+    final pending = _PendingOperation((failure) {
+      if (!completer.isCompleted) completer.complete(Result.err(failure));
+    });
+    (_pending[webViewId] ??= <_PendingOperation>{}).add(pending);
+    body().then(
+      (result) {
+        _pending[webViewId]?.remove(pending);
+        if (!completer.isCompleted) completer.complete(result);
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        _pending[webViewId]?.remove(pending);
+        if (!completer.isCompleted) {
+          completer.complete(Result.err(AppFailure.from(error, stackTrace)));
+        }
+      },
+    );
+    return completer.future;
+  }
+
+  /// Settles every in-flight operation of [webViewId] as disposed (FR-007).
+  void _settlePending(String webViewId) {
+    final pending = _pending.remove(webViewId);
+    if (pending == null) return;
+    for (final operation in pending) {
+      operation.settle(_disposedFailure());
+    }
   }
 
   Future<Result<NavigationState, AppFailure>> _guard(
@@ -685,4 +715,13 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     canGoBack: false,
     canGoForward: false,
   );
+}
+
+/// One in-flight port operation that [HostWebViewAdapter.disposeView] can
+/// settle early with a typed disposed failure (FR-007).
+final class _PendingOperation {
+  _PendingOperation(this.settle);
+
+  /// Completes the caller with [failure] unless it already settled.
+  final void Function(AppFailure failure) settle;
 }

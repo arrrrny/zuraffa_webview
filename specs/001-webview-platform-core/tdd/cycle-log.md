@@ -859,3 +859,15 @@ existed and failed before the implementation.
 - follow-up: handler REGISTRATION is still not reachable from the port, so A30/A33/A34 and
   U110 stay PENDING; only the page-to-app error path is wired.
 - commit: pending
+
+## Cycle 83: A7 in-flight operations settle on dispose
+
+- test: `test/data/platforms/web/web_webview_adapter_test.dart::disposing during an in-flight load settles it as disposed`
+- red: 1 failed - the load held open by the host gate never settled, so the awaited
+  in-flight future did not complete with a disposed failure
+- green: `HostWebViewAdapter._run` tracks each in-flight operation and `disposeView`
+  settles them all with `webview.disposed` before releasing the host; a late host answer
+  is dropped because its completer is already complete -> 38 passed, 0 failed
+- reconciled: A6 (dispose is idempotent and events stop afterwards) is covered by the shared
+  port contract plus the adapter tests.
+- commit: pending

@@ -71,6 +71,9 @@ final class FakeWebViewContentHost implements WebViewContentHost {
   );
 
   final List<String> calls = <String>[];
+
+  /// When set, [navigate] waits for it before answering.
+  Completer<void>? navigateGate;
   final StreamController<WebViewEvent> _events =
       StreamController<WebViewEvent>.broadcast();
 
@@ -92,6 +95,7 @@ final class FakeWebViewContentHost implements WebViewContentHost {
   @override
   Future<Result<void, AppFailure>> navigate(String webViewId, Uri uri) async {
     calls.add('navigate($webViewId,$uri)');
+    await navigateGate?.future;
     return voidResult;
   }
 

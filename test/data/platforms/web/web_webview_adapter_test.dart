@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:zuraffa_webview/src/domain/intents/close_browser_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/open_browser_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/stop_capture_intent.dart';
@@ -782,6 +784,39 @@ void main() {
     final reply = host.bridgeMessages.single;
     expect(reply.$2, 'missing');
     expect(reply.$3, contains('webview.bridgeHandlerGone'));
+  });
+
+  test('disposing during an in-flight load settles it as disposed', () async {
+    await adapter.createView(create(), requestId: 'r0', context: context);
+    final gate = Completer<void>();
+    host.navigateGate = gate;
+
+    final inFlight = adapter.loadRequest(
+      LoadRequestIntent(
+        webViewId: 'w1',
+        loadType: 'remote',
+        uri: 'https://a.test/slow',
+        method: 'get',
+        headersJson: '{}',
+        body: null,
+        html: null,
+        baseUri: null,
+      ),
+      requestId: 'r1',
+      context: context,
+    );
+    await Future<void>.delayed(Duration.zero);
+
+    final disposed = await adapter.disposeView(
+      DisposeWebViewIntent(webViewId: 'w1'),
+      requestId: 'r2',
+      context: context,
+    );
+    expect(disposed.isOk, isTrue);
+
+    final settled = await inFlight;
+    expect(settled.errorOrNull?.code, 'webview.disposed');
+    gate.complete();
   });
 
   group('loadRequest validation (U13-U15)', () {

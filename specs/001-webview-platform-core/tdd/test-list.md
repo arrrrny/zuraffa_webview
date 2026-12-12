@@ -29,8 +29,8 @@ needs.
 | A3 | During a load the developer observes ordered progress events ending in one `loadStopped` with final URL, title and 100% progress | US1-AC3 | example | PENDING | |
 | A4 | A failed load emits a typed `loadFailed` with a classified error and the view accepts the next load | US1-AC4 | example | PENDING | |
 | A5 | Back, forward, reload and stop each reach the port exactly once, and navigation state changes only from engine events | US1-AC5 | example | DONE | `test/acceptance/embedded_webview_acceptance_test.dart` |
-| A6 | Disposing a view releases its resources, delivers no further events, and a second dispose is a no-op | US1-AC6 | example | PENDING | |
-| A7 | Disposing during an in-flight operation settles that operation with a typed disposed error instead of hanging | US1-AC7 | example | PENDING | |
+| A6 | Disposing a view releases its resources, delivers no further events, and a second dispose is a no-op | US1-AC6 | example | DONE | `test/data/platforms/web/web_adapter_contract_test.dart` |
+| A7 | Disposing during an in-flight operation settles that operation with a typed disposed error instead of hanging | US1-AC7 | example | DONE | `test/data/platforms/web/web_webview_adapter_test.dart` |
 | A8 | Applying a settings change produces an immutable new configuration and sends only the changed fields to the port | US1-AC8 | example | PENDING | |
 | A9 | Evaluating JavaScript returns string, number, boolean, list, map and null results with their types preserved | US2-AC1 | example | PENDING | |
 | A10 | A page script exception surfaces as a typed JavaScript error with message and stack, and the app does not crash | US2-AC2 | example | PENDING | |
