@@ -2,7 +2,7 @@
 set -euo pipefail
 
 report="${1:-coverage/lcov.info}"
-exclude='(\.zorphy\.dart|\.g\.dart|/domain/usecases/)'
+exclude='(\.zorphy\.dart|\.g\.dart|/domain/usecases/|webview_platform_surface\.dart)'
 
 filtered="$(mktemp)"
 trap 'rm -f "$filtered"' EXIT

@@ -1,14 +1,12 @@
-import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 
 import '../../domain/entities/web_view_handle/web_view_handle.dart';
 import '../../domain/ports/webview_platform_port.dart';
 import 'webview_controller.dart';
+import 'webview_platform_surface.dart';
 
 /// The native platform-view id the Apple hosts register.
-const String wkWebViewPlatformViewType = 'dev.zuraffa.webview/wkwebview';
 
 /// Builds the platform surface for a live view.
 typedef WebViewSurfaceBuilder =
@@ -99,7 +97,7 @@ final class _WebViewState extends State<WebView> {
     final controller = _controller;
     if (controller != null) {
       return widget.surfaceBuilder?.call(context, controller.handle) ??
-          _platformSurface(controller.handle);
+          platformWebViewSurface(controller.handle);
     }
     final failure = _failure;
     if (failure != null) {
@@ -110,27 +108,4 @@ final class _WebViewState extends State<WebView> {
     return const SizedBox.shrink();
   }
 
-  Widget _platformSurface(WebViewHandle handle) {
-    if (kIsWeb) {
-      return const Text('Embedded WebView is not available on Web yet');
-    }
-    switch (defaultTargetPlatform) {
-      case TargetPlatform.iOS:
-        return UiKitView(
-          viewType: wkWebViewPlatformViewType,
-          creationParams: {'webViewId': handle.id},
-          creationParamsCodec: const StandardMessageCodec(),
-        );
-      case TargetPlatform.macOS:
-        return AppKitView(
-          viewType: wkWebViewPlatformViewType,
-          creationParams: {'webViewId': handle.id},
-          creationParamsCodec: const StandardMessageCodec(),
-        );
-      default:
-        return Text(
-          'Embedded WebView is not available on ${defaultTargetPlatform.name} yet',
-        );
-    }
-  }
 }
