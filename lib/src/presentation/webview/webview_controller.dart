@@ -14,6 +14,7 @@ import '../../domain/entities/storage_snapshot/storage_snapshot.dart';
 import '../../domain/entities/web_view_event/web_view_event.dart';
 import '../../domain/entities/web_view_handle/web_view_handle.dart';
 import '../../domain/intents/clear_storage_intent.dart';
+import '../../domain/intents/create_headless_webview_intent.dart';
 import '../../domain/intents/create_webview_intent.dart';
 import '../../domain/intents/delete_cookie_intent.dart';
 import '../../domain/intents/dispose_webview_intent.dart';
@@ -33,6 +34,7 @@ import '../../domain/intents/reload_intent.dart';
 import '../../domain/intents/stop_loading_intent.dart';
 import '../../domain/ports/webview_platform_port.dart';
 import '../../domain/usecases/clear_storage.dart';
+import '../../domain/usecases/create_headless_web_view.dart';
 import '../../domain/usecases/create_web_view.dart';
 import '../../domain/usecases/delete_cookie.dart';
 import '../../domain/usecases/dispose_web_view.dart';
@@ -116,6 +118,39 @@ final class WebViewController {
         settingsJson: settingsJson,
       ),
       context ?? ZfaContext.root(traceId: 'webview-create'),
+    );
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    return Result.ok(
+      WebViewController(
+        handle: result.valueOrNull!,
+        port: port,
+        runner: runner,
+        context: context,
+      ),
+    );
+  }
+
+  /// Creates a headless view (no widget tree) and returns its controller.
+  ///
+  /// It exposes the same controller contract as [create]; only the engine
+  /// hosting differs (FR-026).
+  static Future<Result<WebViewController, AppFailure>> createHeadless({
+    required WebViewPlatformPort port,
+    required ZfaTaskRunner runner,
+    String profileId = 'default',
+    String? initialUrl,
+    String settingsJson = '{}',
+    int? maxLiveInstances,
+    ZfaContext? context,
+  }) async {
+    final result = await CreateHeadlessWebViewUseCase(runner, port).call(
+      CreateHeadlessWebViewIntent(
+        profileId: profileId,
+        initialUrl: initialUrl,
+        settingsJson: settingsJson,
+        maxLiveInstances: maxLiveInstances,
+      ),
+      context ?? ZfaContext.root(traceId: 'webview-create-headless'),
     );
     if (result.isErr) return Result.err(result.errorOrNull!);
     return Result.ok(

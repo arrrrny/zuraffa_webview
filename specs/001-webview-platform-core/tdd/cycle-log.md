@@ -914,3 +914,14 @@ existed and failed before the implementation.
   it with the typed post-dispose refusal -> adapter 40 passed; controller 15 passed
 - follow-up: U110 stays PENDING on its "settle outstanding calls" half.
 - commit: pending
+
+## Cycle 88: A21 headless controller entry point
+
+- test: `test/presentation/webview/webview_controller_test.dart::createHeadless resolves a controller over the headless use case`
+- red: the test did not compile: `WebViewController.createHeadless` is not defined
+- green: `createHeadless` runs the generated `CreateHeadlessWebViewUseCase` (profile, url,
+  settings, cap) and returns the same `WebViewController` contract as `create`
+  -> 16 passed, 0 failed
+- follow-up: A22 (identical results in headless and embedded views) needs an engine-level
+  comparison and stays PENDING; A23-A25 are covered by the headless registry suite.
+- commit: pending

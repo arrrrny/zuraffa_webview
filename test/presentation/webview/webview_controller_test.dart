@@ -141,6 +141,22 @@ void main() {
       await controller.dispose();
     });
 
+    test('createHeadless resolves a controller over the headless use case', () async {
+      final port = RecordingWebViewPort();
+
+      final created = await WebViewController.createHeadless(
+        port: port,
+        runner: testTaskRunner(),
+        maxLiveInstances: 2,
+      );
+
+      expect(created.isOk, isTrue, reason: '${created.errorOrNull}');
+      expect(port.createHeadlessCalls, 1);
+      expect(port.createHeadlessIntent?.maxLiveInstances, 2);
+      expect(port.createHeadlessIntent?.profileId, 'default');
+      await created.valueOrNull!.dispose();
+    });
+
     test('sendBridgeMessage reaches the port once', () async {
       final port = RecordingWebViewPort();
       final controller = (await WebViewController.create(
