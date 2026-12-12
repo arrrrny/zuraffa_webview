@@ -1,4 +1,9 @@
 
+import 'package:zuraffa_webview/src/domain/intents/close_browser_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/open_browser_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/stop_capture_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/read_captured_exchanges_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/start_capture_intent.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/src/data/platforms/host_webview_adapter.dart';
@@ -539,5 +544,27 @@ void main() {
 
     expect(result.valueOrNull?.id, 'w1');
     expect(host.deletedCookies.single, ('w1', 'session', 'example.com', '/'));
+  });
+
+  test('capture and browser operations compose over the host', () async {
+    await adapter.createView(create(), requestId: 'r0', context: context);
+    final started = await adapter.startCapture(
+      StartCaptureIntent(webViewId: 'w1', capacity: null, bodyByteLimit: null),
+      requestId: 'r1', context: context);
+    final read = await adapter.readCapturedExchanges(
+      ReadCapturedExchangesIntent(webViewId: 'w1', limit: null),
+      requestId: 'r2', context: context);
+    final stopped = await adapter.stopCapture(
+      StopCaptureIntent(webViewId: 'w1'), requestId: 'r3', context: context);
+    final opened = await adapter.openBrowser(
+      OpenBrowserIntent(url: 'https://a.test/', chromeJson: null),
+      requestId: 'r4', context: context);
+    final closed = await adapter.closeBrowser(
+      CloseBrowserIntent(webViewId: 'w1'), requestId: 'r5', context: context);
+    expect(started.isOk, isTrue);
+    expect(read.isOk, isTrue);
+    expect(stopped.isOk, isTrue);
+    expect(opened.isOk, isTrue);
+    expect(closed.isOk, isTrue);
   });
 }

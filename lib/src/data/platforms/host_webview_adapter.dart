@@ -30,6 +30,7 @@ import '../../domain/intents/read_storage_intent.dart';
 import '../../domain/intents/reload_intent.dart';
 import '../../domain/intents/set_cookie_intent.dart';
 import '../../domain/intents/start_capture_intent.dart';
+import '../../domain/intents/stop_capture_intent.dart';
 import '../../domain/intents/stop_loading_intent.dart';
 import '../../domain/intents/write_storage_intent.dart';
 import '../../domain/ports/webview_platform_port.dart';
