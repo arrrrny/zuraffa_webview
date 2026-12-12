@@ -832,6 +832,50 @@ void main() {
     }
   });
 
+  test('user scripts reject an empty source and a duplicate id', () async {
+    await adapter.createView(create(), requestId: 'r0', context: context);
+    UserScript script(String id, String source) => UserScript.fromTrusted(
+      id: id,
+      source: source,
+      injectionTime: const DocumentStart(),
+      allowList: const [],
+      blockList: const [],
+    );
+
+    final empty = await adapter.addUserScript('w1', script('s1', ''));
+    final first = await adapter.addUserScript('w1', script('s1', 'a'));
+    final duplicate = await adapter.addUserScript('w1', script('s1', 'b'));
+
+    expect(empty.errorOrNull?.code, 'webview.invalidRequest');
+    expect(first.isOk, isTrue);
+    expect(duplicate.errorOrNull?.code, 'webview.conflict');
+    expect(host.addedUserScripts.single.source, 'a');
+  });
+
+  test('events are scoped to one view and keep their order', () async {
+    host.viewId = 'w1';
+    await adapter.createView(create(), requestId: 'r0', context: context);
+    host.viewId = 'w2';
+    await adapter.createView(create(), requestId: 'r1', context: context);
+
+    final first = <double>[];
+    final second = <double>[];
+    adapter
+        .eventsOf('w1')
+        .listen((event) => first.add((event as ProgressChanged).progress));
+    adapter
+        .eventsOf('w2')
+        .listen((event) => second.add((event as ProgressChanged).progress));
+
+    host.emit(ProgressChanged.fromTrusted(webViewId: 'w1', progress: 0.1));
+    host.emit(ProgressChanged.fromTrusted(webViewId: 'w1', progress: 0.2));
+    host.emit(ProgressChanged.fromTrusted(webViewId: 'w2', progress: 0.9));
+    await Future<void>.delayed(Duration.zero);
+
+    expect(first, [0.1, 0.2]);
+    expect(second, [0.9]);
+  });
+
   test('opening the browser on a disallowed scheme is refused', () async {
     final refused = await adapter.openBrowser(
       OpenBrowserIntent(url: 'javascript:alert(1)', chromeJson: null),

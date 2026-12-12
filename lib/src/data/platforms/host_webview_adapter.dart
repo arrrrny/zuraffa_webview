@@ -88,9 +88,29 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   Stream<WebViewEvent> eventsOf(String webViewId) => _events
       .putIfAbsent(
         webViewId,
-        () => WebViewEventStream(_host.eventsOf(webViewId)),
+        () => WebViewEventStream(
+          _host.eventsOf(
+            webViewId,
+          ).where((event) => _viewIdOf(event) == webViewId),
+        ),
       )
       .stream;
+
+  /// The view an event belongs to.
+  ///
+  /// The union has no shared field, so each leaf is matched explicitly; the
+  /// switch is exhaustive and a new leaf is a compile error here.
+  static String? _viewIdOf(WebViewEvent event) => switch (event) {
+    Created(:final webViewId) => webViewId,
+    LoadStarted(:final webViewId) => webViewId,
+    ProgressChanged(:final webViewId) => webViewId,
+    LoadStopped(:final webViewId) => webViewId,
+    LoadFailed(:final webViewId) => webViewId,
+    BridgeMessageReceived(:final webViewId) => webViewId,
+    NavigationStateChanged(:final webViewId) => webViewId,
+    CaptureRecorded(:final webViewId) => webViewId,
+    Disposed(:final webViewId) => webViewId,
+  };
 
   @override
   Future<Result<WebViewHandle, AppFailure>> createView(
@@ -669,7 +689,19 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     if (!_live.contains(webViewId)) {
       return Result.err(_disposedFailure());
     }
-    (_userScripts[webViewId] ??= <String, UserScript>{})[script.id] = script;
+    if (script.source.trim().isEmpty) {
+      return Result.err(_invalidRequest('a user script needs a source'));
+    }
+    final registry = _userScripts[webViewId] ??= <String, UserScript>{};
+    if (registry.containsKey(script.id)) {
+      return Result.err(
+        AppFailure.conflict(
+          message: 'A script with id ${script.id} is already injected',
+          code: 'webview.conflict',
+        ),
+      );
+    }
+    registry[script.id] = script;
     return _host.addUserScript(webViewId, script);
   }
 

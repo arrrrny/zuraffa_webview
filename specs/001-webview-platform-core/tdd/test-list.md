@@ -143,7 +143,7 @@ Grouped by the component from `plan.md` that owns each behavior.
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
-| U23 | An empty source is rejected and a registry rejects a duplicate id | FR-015, FR-016 | example | PENDING | |
+| U23 | An empty source is rejected and a registry rejects a duplicate id | FR-015, FR-016 | example | DONE | `test/data/platforms/web/web_webview_adapter_test.dart` |
 | U24 | The injection-time union switches exhaustively | FR-015 | example | DONE | `test/domain/entities/script_injection_time/script_injection_time_exhaustive_test.dart` |
 
 ### `lib/src/domain/entities/cookie/`
@@ -192,7 +192,7 @@ Grouped by the component from `plan.md` that owns each behavior.
 | --- | --- | --- | --- | --- | --- |
 | U35 | Every capability operation dispatches exactly one command through `invoke` | FR-044 | contract | PENDING | |
 | U36 | An operation outside the capability descriptor fails with `webview.unsupported` | FR-046 | contract | DONE | `test/data/platforms/web/web_webview_adapter_test.dart` |
-| U37 | The event stream is scoped to one handle and preserves emission order | FR-006 | contract | PENDING | |
+| U37 | The event stream is scoped to one handle and preserves emission order | FR-006 | contract | DONE | `test/data/platforms/web/web_webview_adapter_test.dart` |
 | U38 | Invoking on a disposed handle fails with `webview.disposed` | FR-009 | contract | DONE | `test/data/platforms/web/web_adapter_contract_test.dart` |
 
 ### `lib/src/data/datasources/webview_channel_envelope.dart`

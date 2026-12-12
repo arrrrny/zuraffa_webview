@@ -1105,3 +1105,16 @@ flaky test.
 - note: the channel host already clamps native progress when decoding; the adapter now
   rejects out-of-range values coming from any host instead of trusting them.
 - commit: pending
+
+## Cycle 101: U23 script validation and U37 per-view event scoping
+
+- test: `test/data/platforms/web/web_webview_adapter_test.dart::user scripts reject an empty source and a duplicate id`
+  and `::events are scoped to one view and keep their order`
+- red: 2 failed - an empty-source script was accepted (and a duplicate id silently replaced the
+  first), and an event emitted for one view reached the other view's stream.
+- green: `addUserScript` refuses an empty source (`webview.invalidRequest`) and a duplicate id
+  (`webview.conflict`), and `eventsOf` filters the host stream by the event's own view id
+  (`_viewIdOf`, an exhaustive switch over the closed union) -> 49 passed, 0 failed.
+- note: the WebViewEvent union has no shared `webViewId` field, so the filter matches every
+  leaf explicitly; a new leaf is a compile error there by design.
+- commit: pending
