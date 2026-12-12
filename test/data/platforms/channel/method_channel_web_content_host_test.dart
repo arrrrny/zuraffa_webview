@@ -297,4 +297,50 @@ void main() {
     expect((await h.readNavigationState('w1')).isErr, isTrue);
     expect((await h.disposeView('w1')).isErr, isTrue);
   });
+
+
+  test('the remaining host operations send their envelopes', () async {
+    final ops = <String>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      ops.add((call.arguments as Map)['op'] as String);
+      return {'ok': true, 'value': null};
+    });
+    final h = host();
+    await h.setCookie('w1', {'name': 'n'});
+    await h.readCookies('w1', Uri.parse('https://a.test/'));
+    await h.writeStorage('w1', 'local', {'k': 'v'});
+    await h.readStorage('w1', 'local');
+    await h.clearStorage('w1', 'local');
+    expect(ops, ['setCookie', 'readCookies', 'writeStorage', 'readStorage', 'clearStorage']);
+  });
+
+
+  test('an empty create handle is a typed failure', () async {
+    messenger.setMockMethodCallHandler(
+      channel,
+      (call) async => {'ok': true, 'value': ''},
+    );
+
+    final created = await host().createView(
+      initialUrl: 'about:blank',
+      settingsJson: '{}',
+    );
+
+    expect(created.isErr, isTrue);
+  });
+
+
+  test('a raw transport error is normalized', () async {
+    messenger.setMockMethodCallHandler(
+      channel,
+      (call) async => throw StateError('boom'),
+    );
+
+    final created = await host().createView(
+      initialUrl: 'about:blank',
+      settingsJson: '{}',
+    );
+
+    expect(created.isErr, isTrue);
+  });
 }
