@@ -7,4 +7,5 @@ abstract class $StartCaptureIntent {
   String get webViewId;
   int? get capacity;
   int? get bodyByteLimit;
+  String? get requestNonce;
 }

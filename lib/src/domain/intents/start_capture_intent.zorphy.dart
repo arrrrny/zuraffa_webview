@@ -27,6 +27,7 @@ class StartCaptureIntent implements ZorphyIntentBase {
     required this.webViewId,
     this.capacity,
     this.bodyByteLimit,
+    this.requestNonce,
   });
 
   final String webViewId;
@@ -34,6 +35,8 @@ class StartCaptureIntent implements ZorphyIntentBase {
   final int? capacity;
 
   final int? bodyByteLimit;
+
+  final String? requestNonce;
 
   static const ZorphyIntentDescriptor<StartCaptureIntent> descriptor =
       _StartCaptureIntentDescriptor._();
@@ -88,6 +91,7 @@ class StartCaptureIntent implements ZorphyIntentBase {
           'webViewId',
           'capacity',
           'bodyByteLimit',
+          'requestNonce',
           'kind',
         }.contains(key)) {
           violations.add(
@@ -121,6 +125,15 @@ class StartCaptureIntent implements ZorphyIntentBase {
         violations,
       );
     }
+    final Object? raw_requestNonce = rawMap['requestNonce'];
+    String? _requestNonce;
+    if (raw_requestNonce != null) {
+      _requestNonce = _boundaryAs<String>(
+        raw_requestNonce,
+        '/requestNonce',
+        violations,
+      );
+    }
     if (violations.isNotEmpty) {
       return BoundaryErr<StartCaptureIntent>(
         targetType: 'StartCaptureIntent',
@@ -132,6 +145,7 @@ class StartCaptureIntent implements ZorphyIntentBase {
         webViewId: _webViewId!,
         capacity: _capacity,
         bodyByteLimit: _bodyByteLimit,
+        requestNonce: _requestNonce,
       ),
     );
   }
@@ -157,6 +171,10 @@ class StartCaptureIntent implements ZorphyIntentBase {
         final _bodyByteLimit = this.bodyByteLimit;
         return _bodyByteLimit == null ? null : _bodyByteLimit;
       })(),
+      'requestNonce': (() {
+        final _requestNonce = this.requestNonce;
+        return _requestNonce == null ? null : _requestNonce;
+      })(),
     };
   }
 
@@ -169,6 +187,10 @@ class StartCaptureIntent implements ZorphyIntentBase {
     'bodyByteLimit': (() {
       final _bodyByteLimit = this.bodyByteLimit;
       return _bodyByteLimit == null ? null : _bodyByteLimit;
+    })(),
+    'requestNonce': (() {
+      final _requestNonce = this.requestNonce;
+      return _requestNonce == null ? null : _requestNonce;
     })(),
   });
 }
@@ -203,6 +225,7 @@ class StartCaptureIntentMockData {
       webViewId: 'webviewid-${seed}',
       capacity: seed % 97 + 426,
       bodyByteLimit: seed % 97 + 665,
+      requestNonce: 'requestnonce-${seed}',
     );
   }
 
@@ -236,6 +259,7 @@ class StartCaptureIntentWireFixtures {
     maps.add(Map<String, Object?>.of(base)..['webViewId'] = 12345);
     maps.add(Map<String, Object?>.of(base)..['capacity'] = 'not-an-int');
     maps.add(Map<String, Object?>.of(base)..['bodyByteLimit'] = 'not-an-int');
+    maps.add(Map<String, Object?>.of(base)..['requestNonce'] = 12345);
     return maps;
   }
 }

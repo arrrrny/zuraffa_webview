@@ -6,4 +6,5 @@ part 'read_captured_exchanges_intent.zorphy.dart';
 abstract class $ReadCapturedExchangesIntent {
   String get webViewId;
   int? get limit;
+  String? get requestNonce;
 }

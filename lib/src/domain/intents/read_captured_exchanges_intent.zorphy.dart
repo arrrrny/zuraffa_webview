@@ -23,11 +23,17 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
 }
 
 class ReadCapturedExchangesIntent implements ZorphyIntentBase {
-  ReadCapturedExchangesIntent({required this.webViewId, this.limit});
+  ReadCapturedExchangesIntent({
+    required this.webViewId,
+    this.limit,
+    this.requestNonce,
+  });
 
   final String webViewId;
 
   final int? limit;
+
+  final String? requestNonce;
 
   static const ZorphyIntentDescriptor<ReadCapturedExchangesIntent> descriptor =
       _ReadCapturedExchangesIntentDescriptor._();
@@ -78,7 +84,12 @@ class ReadCapturedExchangesIntent implements ZorphyIntentBase {
     }
     if (mode == ZorphyWireMode.strict) {
       for (final key in rawMap.keys) {
-        if (!<String>{'webViewId', 'limit', 'kind'}.contains(key)) {
+        if (!<String>{
+          'webViewId',
+          'limit',
+          'requestNonce',
+          'kind',
+        }.contains(key)) {
           violations.add(
             FieldViolation(
               path: '/${ZorphyPatchWire.pointerToken(key)}',
@@ -101,6 +112,15 @@ class ReadCapturedExchangesIntent implements ZorphyIntentBase {
     if (raw_limit != null) {
       _limit = _boundaryAs<int>(raw_limit, '/limit', violations);
     }
+    final Object? raw_requestNonce = rawMap['requestNonce'];
+    String? _requestNonce;
+    if (raw_requestNonce != null) {
+      _requestNonce = _boundaryAs<String>(
+        raw_requestNonce,
+        '/requestNonce',
+        violations,
+      );
+    }
     if (violations.isNotEmpty) {
       return BoundaryErr<ReadCapturedExchangesIntent>(
         targetType: 'ReadCapturedExchangesIntent',
@@ -108,7 +128,11 @@ class ReadCapturedExchangesIntent implements ZorphyIntentBase {
       );
     }
     return BoundaryOk<ReadCapturedExchangesIntent>(
-      ReadCapturedExchangesIntent(webViewId: _webViewId!, limit: _limit),
+      ReadCapturedExchangesIntent(
+        webViewId: _webViewId!,
+        limit: _limit,
+        requestNonce: _requestNonce,
+      ),
     );
   }
 
@@ -129,6 +153,10 @@ class ReadCapturedExchangesIntent implements ZorphyIntentBase {
         final _limit = this.limit;
         return _limit == null ? null : _limit;
       })(),
+      'requestNonce': (() {
+        final _requestNonce = this.requestNonce;
+        return _requestNonce == null ? null : _requestNonce;
+      })(),
     };
   }
 
@@ -137,6 +165,10 @@ class ReadCapturedExchangesIntent implements ZorphyIntentBase {
     'limit': (() {
       final _limit = this.limit;
       return _limit == null ? null : _limit;
+    })(),
+    'requestNonce': (() {
+      final _requestNonce = this.requestNonce;
+      return _requestNonce == null ? null : _requestNonce;
     })(),
   });
 }
@@ -172,6 +204,7 @@ class ReadCapturedExchangesIntentMockData {
     return ReadCapturedExchangesIntent(
       webViewId: 'webviewid-${seed}',
       limit: seed % 97 + 443,
+      requestNonce: 'requestnonce-${seed}',
     );
   }
 
@@ -207,6 +240,7 @@ class ReadCapturedExchangesIntentWireFixtures {
     maps.add(Map<String, Object?>.of(base)..remove('webViewId'));
     maps.add(Map<String, Object?>.of(base)..['webViewId'] = 12345);
     maps.add(Map<String, Object?>.of(base)..['limit'] = 'not-an-int');
+    maps.add(Map<String, Object?>.of(base)..['requestNonce'] = 12345);
     return maps;
   }
 }

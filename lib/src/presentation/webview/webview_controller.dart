@@ -386,6 +386,7 @@ final class WebViewController {
         webViewId: handle.id,
         capacity: capacity,
         bodyByteLimit: bodyByteLimit,
+        requestNonce: 'start-capture-${_instanceCounter++}',
       ),
       _context,
     );
@@ -396,7 +397,10 @@ final class WebViewController {
     final refusal = _refuseIfDisposed<CaptureLog>();
     if (refusal != null) return Future.value(refusal);
     return StopCaptureUseCase(_runner, _port).call(
-      StopCaptureIntent(webViewId: handle.id),
+      StopCaptureIntent(
+        webViewId: handle.id,
+        requestNonce: 'stop-capture-${_instanceCounter++}',
+      ),
       _context,
     );
   }
@@ -406,7 +410,11 @@ final class WebViewController {
     final refusal = _refuseIfDisposed<CaptureLog>();
     if (refusal != null) return Future.value(refusal);
     return ReadCapturedExchangesUseCase(_runner, _port).call(
-      ReadCapturedExchangesIntent(webViewId: handle.id, limit: limit),
+      ReadCapturedExchangesIntent(
+        webViewId: handle.id,
+        limit: limit,
+        requestNonce: 'read-capture-${_instanceCounter++}',
+      ),
       _context,
     );
   }

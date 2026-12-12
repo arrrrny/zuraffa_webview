@@ -116,6 +116,24 @@ void main() {
       expect(port.writeStorageCalls, 2);
     });
 
+    test('two identical capture starts reach the port twice', () async {
+      final port = RecordingWebViewPort();
+      final runner = ZfaTaskRunner(
+        storage: InMemoryTaskStorage(),
+        ownerId: 'identity-capture',
+      );
+      final controller = (await WebViewController.create(
+        port: port,
+        runner: runner,
+      )).valueOrNull!;
+
+      for (var i = 0; i < 2; i++) {
+        await controller.startCapture();
+      }
+
+      expect(port.startCaptureCalls, 2);
+    });
+
     test('two cookie reads reach the port twice', () async {
       final port = RecordingWebViewPort();
       final runner = ZfaTaskRunner(

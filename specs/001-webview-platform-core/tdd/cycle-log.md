@@ -1215,3 +1215,13 @@ flaky test.
   controller passes a fresh one per call -> controller 23 passed.
 - follow-up: capture, navigation commands and browser intents still need the same nonce.
 - commit: pending
+
+## Cycle 109: U111 capture intents are not replays
+
+- test: `test/presentation/webview/webview_controller_test.dart::two identical capture starts reach the port twice`
+- red: with a real runner the second identical `startCapture` never reached the port.
+- green: `StartCaptureIntent`, `StopCaptureIntent` and `ReadCapturedExchangesIntent` gained
+  an optional `requestNonce`; their use cases identify by `webViewId` + `requestNonce`, and
+  the controller passes a fresh one per call -> controller 24 passed.
+- follow-up: reload/stop/back/forward, browser and headless-create intents still need it.
+- commit: pending

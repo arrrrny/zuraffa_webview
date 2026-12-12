@@ -22,6 +22,7 @@ final class ReadCapturedExchangesUseCase
       input: input,
       extractIdentity: (input) => <String, Object?>{
         'webViewId': input.webViewId,
+        'requestNonce': input.requestNonce,
       },
       encodeInitialInput: (value) => value.toWire(),
       decodeFinalOutput: (wire) =>
