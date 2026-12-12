@@ -137,7 +137,7 @@ Grouped by the component from `plan.md` that owns each behavior.
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
 | U21 | String, number, boolean, list, map and null each map to exactly one leaf and round-trip unchanged | FR-013 | example | PENDING | |
-| U22 | The exception leaf carries a message and an optional stack | FR-014 | example | PENDING | |
+| U22 | The exception leaf carries a message and an optional stack | FR-014 | example | DONE | `test/data/datasources/javascript_result_mapper_test.dart` |
 
 ### `lib/src/domain/entities/user_script/`
 

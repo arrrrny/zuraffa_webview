@@ -440,3 +440,13 @@ existed and failed before the implementation.
 - green: the barrel exports the widget; on the iPhone 17 simulator the WebView
   mounts a real `UiKitView` backed by the shared WKWebView and disposes with no
   exception -> exit 0
+
+## Cycle 42: JavaScriptResult union and mapper (U22)
+
+- test: `test/domain/entities/java_script_result/java_script_result_exhaustive_test.dart`,
+  `test/data/datasources/javascript_result_mapper_test.dart`
+- red first for both
+- green: `zfa make entity:JavaScriptResult` (9 leaves) + the mapper -> 5 passed
+- naming note: the generator's snake_case is `java_script_result` (JavaScript -> java_script);
+  all paths follow the generator, not the prose name.
+- follow-up: U21 stays PENDING (wire round-trip of every shape not yet asserted).
