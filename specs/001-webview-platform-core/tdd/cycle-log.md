@@ -330,3 +330,11 @@ existed and failed before the implementation.
   structural equality, wire round-trip)
 - BrowserChromeOptions value: 3 tests (fields, equality, wire round-trip)
 - every generation red-first; `zfa make entity:` + build_runner green
+
+## Cycle 31: CapturedExchange entity (U30 partial)
+
+- test: `.../captured_exchange_invariants_test.dart` (4 tests)
+- red first; `zfa make entity:CapturedExchange` + build -> 4 passed: metadata carried, a
+  bodiless response keeps its size, structural equality, wire round-trip of headers and body
+- this completes the 16 entity families of data-model.md
+- U30's "body only for textual content within the cap" is a capture-buffer rule and stays there
