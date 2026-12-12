@@ -757,3 +757,14 @@ existed and failed before the implementation.
   correlation - routing `decodeReply` through the host needs the native hosts to echo the
   request id, recorded as a follow-up.
 - commit: pending
+
+## Cycle 75: U97 create use case pin
+
+- test: `test/domain/usecases/create_web_view_usecase_test.dart` (new, 2 tests)
+- red: none - both behaviors already existed; recorded as test-after pins, not test-first.
+- green: create resolves `w1` and forwards profile/initial URL/request id; an invalid
+  settings payload fails `webview.invalidRequest` through the real `HostWebViewAdapter`
+  without touching the host -> 2 passed, 0 failed
+- U97 stays PENDING: its "emits created" half is owned by the native hosts (Apple and
+  Android emit the event), so it needs an E2E host run rather than a fake-port assertion.
+- commit: pending
