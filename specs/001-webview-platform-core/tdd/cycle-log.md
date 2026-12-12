@@ -380,3 +380,11 @@ existed and failed before the implementation.
 - green: first matching rule wins regardless of list order, unmatched is allowed, the glob is
   scoped to scheme+host, a wildcard-free pattern matches exactly, and a disabled evaluator allows
   everything without inspecting rules
+
+## Cycle 36: WebViewFailureMapper (U45-U48)
+
+- test: `test/data/datasources/webview_failure_mapper_test.dart` (new, 3 tests)
+- red: the type did not exist
+- green: the documented native codes (NSURLError, Chromium net errors, adapter codes) map to their
+  public failures; an HTTP status is carried only from 400 upward (399 stays unknown); an unknown
+  code reaches the diagnostics sink and never appears in the user-facing message

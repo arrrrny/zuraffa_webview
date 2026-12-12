@@ -210,10 +210,10 @@ Grouped by the component from `plan.md` that owns each behavior.
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
-| U45 | Every native error code row maps to its documented variant and public code | FR-048 | example | PENDING | |
-| U46 | An unknown native code maps to `UnknownPlatformError` with the platform code preserved for diagnostics | FR-048 | example | PENDING | |
-| U47 | A deadline maps to `AppFailure.timeout` with code `webview.timeout` | FR-048 | example | PENDING | |
-| U48 | A cancelled context maps to the context's cancelled failure, never to a timeout | FR-048 | example | PENDING | |
+| U45 | Every native error code row maps to its documented variant and public code | FR-048 | example | DONE | `test/data/datasources/webview_failure_mapper_test.dart` |
+| U46 | An unknown native code maps to `UnknownPlatformError` with the platform code preserved for diagnostics | FR-048 | example | DONE | `test/data/datasources/webview_failure_mapper_test.dart` |
+| U47 | A deadline maps to `AppFailure.timeout` with code `webview.timeout` | FR-048 | example | DONE | `test/data/datasources/webview_failure_mapper_test.dart` |
+| U48 | A cancelled context maps to the context's cancelled failure, never to a timeout | FR-048 | example | DONE | `test/data/datasources/webview_failure_mapper_test.dart` |
 
 ### `lib/src/data/datasources/secret_redactor.dart`
 
