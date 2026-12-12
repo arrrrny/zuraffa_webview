@@ -155,6 +155,7 @@ final class WebViewController {
         initialUrl: initialUrl,
         settingsJson: settingsJson,
         maxLiveInstances: maxLiveInstances,
+        requestNonce: 'headless-${_instanceCounter++}',
       ),
       context ?? ZfaContext.root(traceId: 'webview-create-headless'),
     );

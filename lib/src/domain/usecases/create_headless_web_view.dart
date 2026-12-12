@@ -21,7 +21,7 @@ final class CreateHeadlessWebViewUseCase
       version: 1,
       input: input,
       extractIdentity: (input) => <String, Object?>{
-        'profileId': input.profileId,
+        'requestNonce': input.requestNonce,
       },
       encodeInitialInput: (value) => value.toWire(),
       decodeFinalOutput: (wire) => WebViewHandle.fromWire(

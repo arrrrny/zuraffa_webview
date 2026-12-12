@@ -6,4 +6,5 @@ part 'open_browser_intent.zorphy.dart';
 abstract class $OpenBrowserIntent {
   String get url;
   String? get chromeJson;
+  String? get requestNonce;
 }

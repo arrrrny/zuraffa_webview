@@ -326,6 +326,27 @@ void main() {
       await controller.dispose();
     });
 
+    test('two identical headless creates reach the port twice', () async {
+      final port = RecordingWebViewPort();
+      final runner = ZfaTaskRunner(
+        storage: InMemoryTaskStorage(),
+        ownerId: 'identity-headless',
+      );
+
+      await WebViewController.createHeadless(
+        port: port,
+        runner: runner,
+        maxLiveInstances: 2,
+      );
+      await WebViewController.createHeadless(
+        port: port,
+        runner: runner,
+        maxLiveInstances: 2,
+      );
+
+      expect(port.createHeadlessCalls, 2);
+    });
+
     test('sendBridgeMessage reaches the port once', () async {
       final port = RecordingWebViewPort();
       final controller = (await WebViewController.create(

@@ -18,7 +18,9 @@ final class OpenBrowserUseCase
       name: 'OpenBrowser',
       version: 1,
       input: input,
-      extractIdentity: (input) => <String, Object?>{'url': input.url},
+      extractIdentity: (input) => <String, Object?>{
+        'requestNonce': input.requestNonce,
+      },
       encodeInitialInput: (value) => value.toWire(),
       decodeFinalOutput: (wire) => WebViewHandle.fromWire(
         wire,

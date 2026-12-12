@@ -1236,3 +1236,15 @@ flaky test.
   `go_back_forward_usecases_test.dart` still passes (4).
 - follow-up: browser and headless-create intents still need the nonce.
 - commit: pending
+
+## Cycle 111: U108 headless create is not a replay
+
+- test: `test/presentation/webview/webview_controller_test.dart::two identical headless creates reach the port twice`
+- red: with a real runner the second identical `createHeadless` never reached the port.
+- green: `CreateHeadlessWebViewIntent`, `OpenBrowserIntent` and `CloseBrowserIntent` gained an
+  optional `requestNonce`; their use cases identify by it (open browser and headless create
+  by the nonce alone, close browser by `webViewId` + nonce), and `createHeadless` passes one
+  -> controller 26 passed.
+- note: `openBrowser`/`closeBrowser` are still not exposed on the controller; their intents
+  are only constructed by tests and the browser presentation later.
+- commit: pending
