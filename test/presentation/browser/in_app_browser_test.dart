@@ -1,0 +1,100 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zuraffa_webview/src/domain/entities/browser_chrome_options/browser_chrome_options.dart';
+import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
+import 'package:zuraffa_webview/src/presentation/browser/in_app_browser.dart';
+import 'package:zuraffa_webview/src/presentation/webview/webview_controller.dart';
+
+import '../../helpers/recording_webview_port.dart';
+
+Widget wrap(Widget child) =>
+    Directionality(textDirection: TextDirection.ltr, child: child);
+
+BrowserChromeOptions chrome({bool showToolbar = true, String? title}) =>
+    BrowserChromeOptions.fromTrusted(
+      title: title,
+      showToolbar: showToolbar,
+      backgroundColor: 0xFFFFFFFF,
+      foregroundColor: 0xFF000000,
+      showShareAction: false,
+      showCopyAction: false,
+    );
+
+void main() {
+  late RecordingWebViewPort port;
+  late WebViewController controller;
+
+  setUp(() async {
+    port = RecordingWebViewPort();
+    controller = (await WebViewController.create(
+      port: port,
+      runner: testTaskRunner(),
+    )).valueOrNull!;
+  });
+
+  tearDown(() => controller.dispose());
+
+  testWidgets('shows the live url, title and progress from events',
+      (tester) async {
+    await tester.pumpWidget(wrap(InAppBrowser(controller: controller)));
+    port.emit(
+      NavigationStateChanged.fromTrusted(
+        webViewId: 'w1',
+        url: Uri.parse('https://a.test/page'),
+        title: 'Page',
+        progress: 0.5,
+        canGoBack: true,
+        canGoForward: false,
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.textContaining('https://a.test/page'), findsOneWidget);
+    expect(find.textContaining('Page'), findsOneWidget);
+    expect(find.textContaining('50'), findsOneWidget);
+  });
+
+  testWidgets('back, forward and reload dispatch to the controller',
+      (tester) async {
+    await tester.pumpWidget(wrap(InAppBrowser(controller: controller)));
+
+    await tester.tap(find.byKey(const ValueKey('browser-back')));
+    await tester.tap(find.byKey(const ValueKey('browser-forward')));
+    await tester.tap(find.byKey(const ValueKey('browser-reload')));
+    await tester.pump();
+
+    expect(port.goBackCalls, 1);
+    expect(port.goForwardCalls, 1);
+    expect(port.reloadCalls, 1);
+  });
+
+  testWidgets('close disposes the controller once', (tester) async {
+    await tester.pumpWidget(wrap(InAppBrowser(controller: controller)));
+
+    await tester.tap(find.byKey(const ValueKey('browser-close')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('browser-close')));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pump();
+
+    expect(port.disposeCalls, 1);
+  });
+
+  testWidgets('chrome options hide the toolbar and prefer a custom title',
+      (tester) async {
+    await tester.pumpWidget(
+      wrap(InAppBrowser(controller: controller, chrome: chrome(showToolbar: false))),
+    );
+    await tester.pump();
+    expect(find.byKey(const ValueKey('browser-back')), findsNothing);
+
+    await tester.pumpWidget(
+      wrap(InAppBrowser(controller: controller, chrome: chrome(title: 'Docs'))),
+    );
+    await tester.pump();
+    expect(find.text('Docs'), findsOneWidget);
+  });
+}
