@@ -117,3 +117,14 @@ existed and failed before the implementation.
 - insight: the durable runner rehydrates the intent through its wire envelope, so identity is not
   preserved across the phase boundary; assert payload fields, not `same`.
 - commit: pending
+
+## Cycle 8: LoadRequest use case (U98 partial)
+
+- test: `test/domain/usecases/load_request_usecase_test.dart` (new): forwards the payload with a
+  correlation id and context, propagates a typed failure, cancellation never reaches the port
+- red: `zfa make usecase:LoadRequest` refused `"outputType":"bool"` (`"bool" is declared by no
+  library`) -> reported zuraffa_codegen; worked around with `outputType: NavigationState`
+- green: `flutter test test/domain/usecases` -> 6 passed
+- refactor: the read-use-case fake grew the new port method; a shared helper is still owed (T011)
+- follow-up: U98 stays PENDING until load events (`loadStarted`) are wired.
+- commit: pending

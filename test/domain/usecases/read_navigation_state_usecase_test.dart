@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/src/domain/entities/navigation_state/navigation_state.dart';
+import 'package:zuraffa_webview/src/domain/intents/load_request_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/read_navigation_state_intent.dart';
 import 'package:zuraffa_webview/src/domain/ports/webview_platform_port.dart';
 import 'package:zuraffa_webview/src/domain/usecases/read_navigation_state.dart';
@@ -29,6 +30,13 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
     this.context = context;
     return result;
   }
+
+  @override
+  Future<Result<NavigationState, AppFailure>> loadRequest(
+    LoadRequestIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async => Result.ok(state());
 }
 
 NavigationState state() => NavigationState.fromTrusted(

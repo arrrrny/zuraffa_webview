@@ -1,6 +1,7 @@
 import 'package:zuraffa_core/zuraffa_core.dart';
 
 import '../entities/navigation_state/navigation_state.dart';
+import '../intents/load_request_intent.dart';
 import '../intents/read_navigation_state_intent.dart';
 
 /// The single seam between the Dart core and every platform engine.
@@ -17,6 +18,16 @@ abstract interface class WebViewPlatformPort {
   /// Reads the current navigation state of [ReadNavigationStateIntent.webViewId].
   Future<Result<NavigationState, AppFailure>> readNavigationState(
     ReadNavigationStateIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Starts loading [LoadRequestIntent]'s request in its target view and
+  /// returns the navigation state at dispatch.
+  ///
+  /// Load progress arrives as events.
+  Future<Result<NavigationState, AppFailure>> loadRequest(
+    LoadRequestIntent intent, {
     required String requestId,
     required ZfaContext context,
   });
