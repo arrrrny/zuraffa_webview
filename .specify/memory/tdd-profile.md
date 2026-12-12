@@ -74,3 +74,8 @@ suite_seconds: 15
 - Concurrency is capped at 2 (fleet guard); keep `--concurrency=2` on every run.
 - No CI workflow exists in this repository yet; when one is added, its suite
   command becomes the authoritative gate and this profile must be refreshed.
+- A generated durable use case is exercised with
+  `ZfaTaskRunner(storage: InMemoryTaskStorage(), ownerId: 'test')` and `ZfaContext.root(traceId: ...)`;
+  `useCase.call(intent, context)` returns `Result<T, AppFailure>`. The runner rehydrates the intent
+  from its wire form, so assert payload fields rather than object identity.
+- Intents expose plain named constructors; entities expose only `fromTrusted`/`fromWire`.

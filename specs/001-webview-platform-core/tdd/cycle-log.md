@@ -100,3 +100,20 @@ existed and failed before the implementation.
   research.md R15.
 - refactor: none
 - follow-up: U13–U15 stay homed on the load use case; U16 (headers immutability) is PENDING.
+
+## Cycle 7: U101 ReadNavigationState use case
+
+- test: `test/domain/usecases/read_navigation_state_usecase_test.dart` (new): forwards the intent with
+  a correlation id and the exact context, propagates a typed port failure unchanged, and a cancelled
+  context never reaches the port
+- red: the generated use case did not compile (`_port` undefined vs the declared
+  `_webViewPlatformPort`) -> reported zuraffa_codegen#502 -> regenerated with `serviceField` equal to
+  the derived field name; the test then failed to compile on the intent constructor, and finally
+  failed on an identity assertion
+- green: `flutter test test/domain/usecases/read_navigation_state_usecase_test.dart` -> 3 passed
+- refactor: the platform port moved to `lib/src/domain/ports/` (the generated use case lives in
+  `lib/src/domain/usecases/` and its dependency must point inward), and its signature matches the
+  emitted call `(intent, {requestId, context})`.
+- insight: the durable runner rehydrates the intent through its wire envelope, so identity is not
+  preserved across the phase boundary; assert payload fields, not `same`.
+- commit: pending
