@@ -328,3 +328,247 @@ US5 → US6 → US7, with Polish last.
 - A red test is a prerequisite, not an optional step: the TDD loop in
   `specs/001-webview-platform-core/tdd/cycle-log.md` records it.
 - `[P]` marks different files with no incomplete dependency.
+
+## TDD remediation
+
+- [ ] Remediate finding 1 (HIGH): A26 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 2 (HIGH): U19 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 3 (HIGH): U20 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 4 (HIGH): U22 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 5 (HIGH): U25 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 6 (HIGH): U26 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 7 (HIGH): U27 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 8 (HIGH): U30 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 9 (HIGH): U30 traces to a missing test — see test/data/datasources/capture_buffer_test.dart`, `capture_recorder_test.dart
+- [ ] Remediate finding 10 (HIGH): U36 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 11 (HIGH): U38 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 12 (HIGH): U45 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 13 (HIGH): U46 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 14 (HIGH): U47 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 15 (HIGH): U48 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 16 (HIGH): U49 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 17 (HIGH): U50 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 18 (HIGH): U51 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 19 (HIGH): U52 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 20 (HIGH): U53 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 21 (HIGH): U60 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 22 (HIGH): U62 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 23 (HIGH): U62 traces to a missing test — see test/data/datasources/webview_lifecycle_owner_test.dart`, `webview_event_stream_test.dart
+- [ ] Remediate finding 24 (HIGH): U65 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 25 (HIGH): U66 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 26 (HIGH): U67 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 27 (HIGH): U68 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 28 (HIGH): U69 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 29 (HIGH): U70 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 30 (HIGH): U71 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 31 (HIGH): U72 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 32 (HIGH): U73 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 33 (HIGH): U74 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 34 (HIGH): U75 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 35 (HIGH): U76 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 36 (HIGH): U77 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 37 (HIGH): U78 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 38 (HIGH): U79 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 39 (HIGH): U80 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 40 (HIGH): U81 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 41 (HIGH): U82 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 42 (HIGH): U83 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 43 (HIGH): U90 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 44 (HIGH): U102 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 45 (HIGH): U102 traces to a missing test — see test/domain/usecases/dispose_webview_usecase_test.dart`, `test/data/datasources/webview_lifecycle_owner_test.dart
+- [ ] Remediate finding 46 (HIGH): U104 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 47 (HIGH): U104 traces to a missing test — see test/domain/usecases/evaluate_javascript_usecase_test.dart`, `test/data/platforms/web/web_webview_adapter_test.dart
+- [ ] Remediate finding 48 (HIGH): U114 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 49 (HIGH): U114 traces to a missing test — see test/presentation/webview/webview_controller_events_test.dart`, `webview_controller_test.dart
+- [ ] Remediate finding 50 (HIGH): U115 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 51 (HIGH): U117 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 52 (HIGH): U118 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 53 (HIGH): U119 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 54 (HIGH): U121 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 55 (HIGH): U122 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 56 (HIGH): U123 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 57 (HIGH): U124 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 58 (HIGH): U125 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 59 (HIGH): U126 is DONE with no red-phase entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 60 (MED): A1 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 61 (MED): A2 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 62 (MED): A3 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 63 (MED): A4 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 64 (MED): A5 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 65 (MED): A6 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 66 (MED): A7 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 67 (MED): A8 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 68 (MED): A9 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 69 (MED): A10 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 70 (MED): A11 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 71 (MED): A12 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 72 (MED): A13 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 73 (MED): A14 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 74 (MED): A15 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 75 (MED): A16 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 76 (MED): A17 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 77 (MED): A18 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 78 (MED): A19 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 79 (MED): A20 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 80 (MED): A21 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 81 (MED): A22 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 82 (MED): A23 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 83 (MED): A24 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 84 (MED): A25 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 85 (MED): A26 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 86 (MED): A27 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 87 (MED): A28 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 88 (MED): A29 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 89 (MED): A30 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 90 (MED): A31 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 91 (MED): A32 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 92 (MED): A33 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 93 (MED): A34 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 94 (MED): A35 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 95 (MED): A36 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 96 (MED): A37 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 97 (MED): A38 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 98 (MED): A39 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 99 (MED): A40 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 100 (MED): A41 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 101 (MED): A42 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 102 (MED): A43 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 103 (MED): A44 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 104 (MED): A45 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 105 (MED): A46 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 106 (MED): U4 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 107 (MED): U8 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 108 (MED): U10 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 109 (MED): U11 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 110 (MED): U13 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 111 (MED): U14 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 112 (MED): U15 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 113 (MED): U16 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 114 (MED): U17 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 115 (MED): U18 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 116 (MED): U19 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 117 (MED): U20 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 118 (MED): U21 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 119 (MED): U22 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 120 (MED): U23 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 121 (MED): U24 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 122 (MED): U25 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 123 (MED): U26 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 124 (MED): U27 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 125 (MED): U28 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 126 (MED): U29 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 127 (MED): U30 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 128 (MED): U31 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 129 (MED): U32 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 130 (MED): U33 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 131 (MED): U34 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 132 (LOW): U34 has no tasks.md task — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tasks.md
+- [ ] Remediate finding 133 (MED): U35 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 134 (MED): U36 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 135 (MED): U37 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 136 (MED): U38 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 137 (MED): U39 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 138 (MED): U40 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 139 (MED): U41 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 140 (MED): U42 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 141 (MED): U43 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 142 (MED): U44 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 143 (MED): U45 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 144 (MED): U46 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 145 (MED): U47 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 146 (MED): U48 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 147 (MED): U49 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 148 (MED): U50 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 149 (MED): U51 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 150 (MED): U52 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 151 (MED): U53 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 152 (MED): U54 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 153 (MED): U55 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 154 (MED): U56 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 155 (MED): U57 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 156 (MED): U58 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 157 (MED): U60 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 158 (MED): U62 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 159 (MED): U63 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 160 (MED): U64 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 161 (MED): U65 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 162 (MED): U66 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 163 (MED): U67 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 164 (MED): U68 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 165 (MED): U69 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 166 (MED): U70 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 167 (MED): U71 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 168 (MED): U72 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 169 (MED): U73 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 170 (MED): U74 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 171 (MED): U75 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 172 (MED): U76 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 173 (MED): U77 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 174 (MED): U78 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 175 (MED): U79 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 176 (MED): U80 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 177 (MED): U81 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 178 (MED): U82 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 179 (MED): U83 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 180 (MED): U84 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 181 (MED): U85 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 182 (LOW): U85 has no tasks.md task — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tasks.md
+- [ ] Remediate finding 183 (MED): U86 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 184 (MED): U87 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 185 (LOW): U87 has no tasks.md task — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tasks.md
+- [ ] Remediate finding 186 (MED): U88 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 187 (MED): U89 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 188 (LOW): U89 has no tasks.md task — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tasks.md
+- [ ] Remediate finding 189 (MED): U90 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 190 (MED): U91 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 191 (LOW): U91 has no tasks.md task — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tasks.md
+- [ ] Remediate finding 192 (MED): U92 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 193 (LOW): U92 has no tasks.md task — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tasks.md
+- [ ] Remediate finding 194 (MED): U93 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 195 (MED): U94 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 196 (LOW): U94 has no tasks.md task — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tasks.md
+- [ ] Remediate finding 197 (MED): U95 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 198 (MED): U96 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 199 (LOW): U96 has no tasks.md task — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tasks.md
+- [ ] Remediate finding 200 (MED): U2 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 201 (MED): U5 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 202 (MED): U6 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 203 (MED): U97 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 204 (MED): U98 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 205 (MED): U99 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 206 (MED): U100 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 207 (MED): U102 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 208 (MED): U103 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 209 (MED): U104 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 210 (MED): U105 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 211 (MED): U106 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 212 (MED): U107 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 213 (MED): U108 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 214 (MED): U109 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 215 (MED): U110 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 216 (MED): U111 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 217 (MED): U112 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 218 (MED): U113 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 219 (LOW): U113 has no tasks.md task — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tasks.md
+- [ ] Remediate finding 220 (MED): U114 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 221 (MED): U115 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 222 (MED): U116 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 223 (MED): U117 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 224 (MED): U118 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 225 (MED): U119 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 226 (MED): U120 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 227 (MED): U121 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 228 (MED): U122 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 229 (MED): U123 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 230 (MED): U124 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 231 (MED): U125 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 232 (MED): U126 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 233 (MED): U127 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 234 (MED): U128 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 235 (MED): U129 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 236 (MED): U130 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 237 (LOW): U130 has no tasks.md task — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tasks.md
+- [ ] Remediate finding 238 (MED): U131 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 239 (LOW): U131 has no tasks.md task — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tasks.md
+- [ ] Remediate finding 240 (MED): U132 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
+- [ ] Remediate finding 241 (MED): U133 has no cycle-log entry — see /Users/arrrrny/Developer/zuraffa_webview/specs/001-webview-platform-core/tdd/cycle-log.md
