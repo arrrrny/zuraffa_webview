@@ -1225,3 +1225,14 @@ flaky test.
   the controller passes a fresh one per call -> controller 24 passed.
 - follow-up: reload/stop/back/forward, browser and headless-create intents still need it.
 - commit: pending
+
+## Cycle 110: U99 navigation commands are not replays
+
+- test: `test/presentation/webview/webview_controller_test.dart::two identical reloads reach the port twice`
+- red: with a real runner the second identical `reload` never reached the port.
+- green: `ReloadIntent`, `StopLoadingIntent`, `GoBackIntent` and `GoForwardIntent` gained an
+  optional `requestNonce`; their use cases identify by `webViewId` + `requestNonce`, and the
+  controller passes a fresh one per call -> controller 25 passed; the hand-written
+  `go_back_forward_usecases_test.dart` still passes (4).
+- follow-up: browser and headless-create intents still need the nonce.
+- commit: pending

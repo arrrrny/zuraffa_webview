@@ -426,7 +426,13 @@ final class WebViewController {
     return ReloadUseCase(
       _runner,
       _port,
-    ).call(ReloadIntent(webViewId: handle.id), _context);
+    ).call(
+      ReloadIntent(
+        webViewId: handle.id,
+        requestNonce: 'reload-${_instanceCounter++}',
+      ),
+      _context,
+    );
   }
 
   /// Stops the in-flight load.
@@ -436,7 +442,13 @@ final class WebViewController {
     return StopLoadingUseCase(
       _runner,
       _port,
-    ).call(StopLoadingIntent(webViewId: handle.id), _context);
+    ).call(
+      StopLoadingIntent(
+        webViewId: handle.id,
+        requestNonce: 'stop-${_instanceCounter++}',
+      ),
+      _context,
+    );
   }
 
   /// Navigates history one entry back.
@@ -446,7 +458,13 @@ final class WebViewController {
     return GoBackUseCase(
       _runner,
       _port,
-    ).call(GoBackIntent(webViewId: handle.id), _context);
+    ).call(
+      GoBackIntent(
+        webViewId: handle.id,
+        requestNonce: 'back-${_instanceCounter++}',
+      ),
+      _context,
+    );
   }
 
   /// Navigates history one entry forward.
@@ -456,7 +474,13 @@ final class WebViewController {
     return GoForwardUseCase(
       _runner,
       _port,
-    ).call(GoForwardIntent(webViewId: handle.id), _context);
+    ).call(
+      GoForwardIntent(
+        webViewId: handle.id,
+        requestNonce: 'forward-${_instanceCounter++}',
+      ),
+      _context,
+    );
   }
 
   /// Reads the current navigation state.

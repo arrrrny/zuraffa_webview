@@ -23,9 +23,11 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
 }
 
 class StopLoadingIntent implements ZorphyIntentBase {
-  StopLoadingIntent({required this.webViewId});
+  StopLoadingIntent({required this.webViewId, this.requestNonce});
 
   final String webViewId;
+
+  final String? requestNonce;
 
   static const ZorphyIntentDescriptor<StopLoadingIntent> descriptor =
       _StopLoadingIntentDescriptor._();
@@ -76,7 +78,7 @@ class StopLoadingIntent implements ZorphyIntentBase {
     }
     if (mode == ZorphyWireMode.strict) {
       for (final key in rawMap.keys) {
-        if (!<String>{'webViewId', 'kind'}.contains(key)) {
+        if (!<String>{'webViewId', 'requestNonce', 'kind'}.contains(key)) {
           violations.add(
             FieldViolation(
               path: '/${ZorphyPatchWire.pointerToken(key)}',
@@ -94,6 +96,15 @@ class StopLoadingIntent implements ZorphyIntentBase {
       '/webViewId',
       violations,
     );
+    final Object? raw_requestNonce = rawMap['requestNonce'];
+    String? _requestNonce;
+    if (raw_requestNonce != null) {
+      _requestNonce = _boundaryAs<String>(
+        raw_requestNonce,
+        '/requestNonce',
+        violations,
+      );
+    }
     if (violations.isNotEmpty) {
       return BoundaryErr<StopLoadingIntent>(
         targetType: 'StopLoadingIntent',
@@ -101,7 +112,7 @@ class StopLoadingIntent implements ZorphyIntentBase {
       );
     }
     return BoundaryOk<StopLoadingIntent>(
-      StopLoadingIntent(webViewId: _webViewId!),
+      StopLoadingIntent(webViewId: _webViewId!, requestNonce: _requestNonce),
     );
   }
 
@@ -118,11 +129,20 @@ class StopLoadingIntent implements ZorphyIntentBase {
     return <String, Object?>{
       'kind': 'stop_loading_intent',
       'webViewId': this.webViewId,
+      'requestNonce': (() {
+        final _requestNonce = this.requestNonce;
+        return _requestNonce == null ? null : _requestNonce;
+      })(),
     };
   }
 
-  String intentDigest() =>
-      ZorphyIntentDigest.compute(intentName, {'webViewId': this.webViewId});
+  String intentDigest() => ZorphyIntentDigest.compute(intentName, {
+    'webViewId': this.webViewId,
+    'requestNonce': (() {
+      final _requestNonce = this.requestNonce;
+      return _requestNonce == null ? null : _requestNonce;
+    })(),
+  });
 }
 
 class _StopLoadingIntentDescriptor
@@ -151,7 +171,10 @@ class StopLoadingIntentMockData {
   StopLoadingIntentMockData._();
 
   static StopLoadingIntent single({int seed = 0, int depth = 0}) {
-    return StopLoadingIntent(webViewId: 'webviewid-${seed}');
+    return StopLoadingIntent(
+      webViewId: 'webviewid-${seed}',
+      requestNonce: 'requestnonce-${seed}',
+    );
   }
 
   static StopLoadingIntent? maybeSingle({int seed = 0, int depth = 0}) {
@@ -182,6 +205,7 @@ class StopLoadingIntentWireFixtures {
     final maps = <Map<String, Object?>>[];
     maps.add(Map<String, Object?>.of(base)..remove('webViewId'));
     maps.add(Map<String, Object?>.of(base)..['webViewId'] = 12345);
+    maps.add(Map<String, Object?>.of(base)..['requestNonce'] = 12345);
     return maps;
   }
 }

@@ -23,9 +23,11 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
 }
 
 class ReloadIntent implements ZorphyIntentBase {
-  ReloadIntent({required this.webViewId});
+  ReloadIntent({required this.webViewId, this.requestNonce});
 
   final String webViewId;
+
+  final String? requestNonce;
 
   static const ZorphyIntentDescriptor<ReloadIntent> descriptor =
       _ReloadIntentDescriptor._();
@@ -76,7 +78,7 @@ class ReloadIntent implements ZorphyIntentBase {
     }
     if (mode == ZorphyWireMode.strict) {
       for (final key in rawMap.keys) {
-        if (!<String>{'webViewId', 'kind'}.contains(key)) {
+        if (!<String>{'webViewId', 'requestNonce', 'kind'}.contains(key)) {
           violations.add(
             FieldViolation(
               path: '/${ZorphyPatchWire.pointerToken(key)}',
@@ -94,13 +96,24 @@ class ReloadIntent implements ZorphyIntentBase {
       '/webViewId',
       violations,
     );
+    final Object? raw_requestNonce = rawMap['requestNonce'];
+    String? _requestNonce;
+    if (raw_requestNonce != null) {
+      _requestNonce = _boundaryAs<String>(
+        raw_requestNonce,
+        '/requestNonce',
+        violations,
+      );
+    }
     if (violations.isNotEmpty) {
       return BoundaryErr<ReloadIntent>(
         targetType: 'ReloadIntent',
         violations: violations,
       );
     }
-    return BoundaryOk<ReloadIntent>(ReloadIntent(webViewId: _webViewId!));
+    return BoundaryOk<ReloadIntent>(
+      ReloadIntent(webViewId: _webViewId!, requestNonce: _requestNonce),
+    );
   }
 
   String get intentName => r'ReloadIntent';
@@ -116,11 +129,20 @@ class ReloadIntent implements ZorphyIntentBase {
     return <String, Object?>{
       'kind': 'reload_intent',
       'webViewId': this.webViewId,
+      'requestNonce': (() {
+        final _requestNonce = this.requestNonce;
+        return _requestNonce == null ? null : _requestNonce;
+      })(),
     };
   }
 
-  String intentDigest() =>
-      ZorphyIntentDigest.compute(intentName, {'webViewId': this.webViewId});
+  String intentDigest() => ZorphyIntentDigest.compute(intentName, {
+    'webViewId': this.webViewId,
+    'requestNonce': (() {
+      final _requestNonce = this.requestNonce;
+      return _requestNonce == null ? null : _requestNonce;
+    })(),
+  });
 }
 
 class _ReloadIntentDescriptor implements ZorphyIntentDescriptor<ReloadIntent> {
@@ -148,7 +170,10 @@ class ReloadIntentMockData {
   ReloadIntentMockData._();
 
   static ReloadIntent single({int seed = 0, int depth = 0}) {
-    return ReloadIntent(webViewId: 'webviewid-${seed}');
+    return ReloadIntent(
+      webViewId: 'webviewid-${seed}',
+      requestNonce: 'requestnonce-${seed}',
+    );
   }
 
   static ReloadIntent? maybeSingle({int seed = 0, int depth = 0}) {
@@ -176,6 +201,7 @@ class ReloadIntentWireFixtures {
     final maps = <Map<String, Object?>>[];
     maps.add(Map<String, Object?>.of(base)..remove('webViewId'));
     maps.add(Map<String, Object?>.of(base)..['webViewId'] = 12345);
+    maps.add(Map<String, Object?>.of(base)..['requestNonce'] = 12345);
     return maps;
   }
 }
