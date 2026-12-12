@@ -75,3 +75,16 @@ existed and failed before the implementation.
 - note: build_runner 2.17 no longer accepts `--delete-conflicting-outputs` (it warns and ignores it).
 - follow-up: U8 (event ordering helper) stays PENDING.
 - commit: pending
+
+## Cycle 5: U12 WebViewSettings equality and copyWith
+
+- test: `test/domain/entities/web_view_settings/web_view_settings_invariants_test.dart` (new)
+- red: `flutter test test/domain/entities/web_view_settings` -> `Type 'WebViewSettings' not found` (exit 1)
+- green: `zfa make entity:WebViewSettings --spec '{"archetype":"value","fields":{...}}'`
+  + `dart run build_runner build` (12 s) -> 2 passed
+- refactor: none
+- misfire handled: a sibling-typed field (`mixedContentMode: MixedContentMode`) is impossible today;
+  the field is a validated `String` instead. Filed zuraffa_codegen#498 with the analyzer evidence
+  (make exits 0 while the generated part has 16 errors).
+- follow-up: U10 (defaults) and U11 (bridge origin invariant) re-homed on the create use case.
+- commit: pending

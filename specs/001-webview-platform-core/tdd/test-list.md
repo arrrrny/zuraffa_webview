@@ -105,9 +105,9 @@ Grouped by the component from `plan.md` that owns each behavior.
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
-| U10 | The documented defaults are exactly: JavaScript on, DOM storage on, bridge off, capture off, debugging off, mixed content never-allow | FR-011 | example | PENDING | |
-| U11 | Enabling the bridge with zero allowed origins is invalid, and with one origin is valid | FR-037 | example | PENDING | |
-| U12 | Equality is structural and `copyWith` produces an independent value | FR-010 | example | PENDING | |
+| U10 | The documented defaults are exactly: JavaScript on, DOM storage on, bridge off, capture off, debugging off, mixed content never-allow (homed on the create use case: Zorphy entities carry no defaults) | FR-011 | example | PENDING | |
+| U11 | Enabling the bridge with zero allowed origins is invalid, and with one origin is valid (homed on the create use case) | FR-037 | example | PENDING | |
+| U12 | Equality is structural and `copyWith` produces an independent value | FR-010 | example | DONE | `test/domain/entities/web_view_settings/web_view_settings_invariants_test.dart` |
 
 ### `lib/src/domain/entities/webview_request/`
 

@@ -32,7 +32,7 @@ Principal key: `id`. Invariant: `id` is non-empty and unique among live views.
 | `domStorageEnabled` | `bool` | `true` |
 | `userAgent` | `String?` | platform default |
 | `mediaPlaybackRequiresUserGesture` | `bool` | `true` |
-| `mixedContentMode` | `MixedContentMode` | `neverAllow` |
+| `mixedContentMode` | `String` (`neverAllow` \| `compatibility` \| `alwaysAllow`), validated by the use case | `neverAllow` |
 | `supportZoom` | `bool` | `false` |
 | `backgroundColor` | `int` | transparent |
 | `debuggingEnabled` | `bool` | `false` |
@@ -40,7 +40,7 @@ Principal key: `id`. Invariant: `id` is non-empty and unique among live views.
 | `bridgeAllowedOrigins` | `List<String>` | empty |
 | `captureEnabled` | `bool` | `false` |
 
-`MixedContentMode` is a Zorphy union (`NeverAllow`, `CompatibilityMode`, `AlwaysAllow`).
+`mixedContentMode` is flattened to a validated `String`: the entity emitter cannot resolve a sibling generated union (zuraffa_codegen#498).
 Invariants: enabling the bridge requires at least one allowed origin; `backgroundColor` is a
 valid ARGB int; the object is immutable and equality is structural.
 
