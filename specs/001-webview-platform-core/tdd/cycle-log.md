@@ -432,3 +432,11 @@ existed and failed before the implementation.
   `flutter build ios --simulator` ok (72 s Xcode build)
 - Dart widget passes `{"webViewId": <handle>}` as creation params (already declared as
   `dev.zuraffa.webview/wkwebview`)
+
+## Cycle 41: embedded acceptance on the iOS simulator
+
+- test: `example/integration_test/webview_embed_test.dart` (new)
+- red: `Method not found: 'WebView'` (the barrel did not export the widget)
+- green: the barrel exports the widget; on the iPhone 17 simulator the WebView
+  mounts a real `UiKitView` backed by the shared WKWebView and disposes with no
+  exception -> exit 0

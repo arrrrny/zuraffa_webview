@@ -55,3 +55,4 @@ export 'src/domain/usecases/stop_loading.dart';
 
 // Presentation facade.
 export 'src/presentation/webview/webview_controller.dart';
+export 'src/presentation/webview/webview_widget.dart';
