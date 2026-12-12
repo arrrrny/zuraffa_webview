@@ -39,6 +39,7 @@ import '../datasources/capture_instrumentation_script.dart';
 import '../datasources/capture_session.dart';
 import '../datasources/headless_instance_registry.dart';
 import '../datasources/javascript_result_mapper.dart';
+import '../datasources/web_view_settings_policy.dart';
 import '../datasources/webview_event_stream.dart';
 import 'webview_content_host.dart';
 
@@ -82,17 +83,13 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) async {
-    if (!_isJsonObject(intent.settingsJson)) {
-      return Result.err(
-        AppFailure.unexpected(
-          message: 'settingsJson is not a JSON object',
-          code: 'webview.invalidRequest',
-        ),
-      );
-    }
+    final settings = const WebViewSettingsPolicy().resolve(
+      intent.settingsJson,
+    );
+    if (settings.isErr) return Result.err(settings.errorOrNull!);
     final created = await _host.createView(
       initialUrl: intent.initialUrl ?? 'about:blank',
-      settingsJson: intent.settingsJson,
+      settingsJson: settings.valueOrNull!,
     );
     if (created.isErr) return Result.err(created.errorOrNull!);
     final id = created.valueOrNull!;
@@ -644,11 +641,4 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     canGoForward: false,
   );
 
-  bool _isJsonObject(String raw) {
-    try {
-      return jsonDecode(raw) is Map<String, Object?>;
-    } on FormatException {
-      return false;
-    }
-  }
 }

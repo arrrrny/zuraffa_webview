@@ -693,3 +693,15 @@ existed and failed before the implementation.
 - green: `CaptureBuffer.add` evicts an existing entry with the same id before appending, and
   `CaptureRecorder.record` clamps a negative duration to zero -> 15 passed, 0 failed
 - commit: pending
+
+## Cycle 70: U10 documented defaults and U11 bridge origin validation
+
+- test: `test/data/datasources/web_view_settings_policy_test.dart` (new, 4 tests)
+- red: `flutter test test/data/datasources/web_view_settings_policy_test.dart --concurrency=2`
+  -> `loading ..._test.dart` failed: `WebViewSettingsPolicy` does not exist (1 failed)
+- green: `WebViewSettingsPolicy.resolve` fills the six documented defaults, refuses a
+  non-object payload, a non-boolean `bridgeEnabled`, and an enabled bridge with no allowed
+  origin; `HostWebViewAdapter.createView` now sends the resolved settings to the host
+  -> 4 passed, 0 failed; `flutter test test/data/platforms --concurrency=2` -> 70 passed
+- refactor: the adapter's private `_isJsonObject` check was replaced by the policy (and removed).
+- commit: pending
