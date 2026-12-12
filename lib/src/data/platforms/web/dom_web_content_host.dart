@@ -183,6 +183,37 @@ final class DomWebViewContentHost implements WebViewContentHost {
   }
 
   @override
+  Future<Result<Object?, AppFailure>> readCookies(
+    String webViewId,
+    Uri url,
+  ) async {
+    final view = _views[webViewId];
+    if (view == null) return Result.err(_gone());
+    try {
+      final document = view.iframe.contentDocument;
+      if (document == null) return Result.err(_crossOrigin());
+      final cookies = <Object?>[];
+      for (final pair in document.cookie.split(';')) {
+        final trimmed = pair.trim();
+        if (trimmed.isEmpty) continue;
+        final index = trimmed.indexOf('=');
+        cookies.add({
+          'name': index < 0 ? trimmed : trimmed.substring(0, index),
+          'value': index < 0 ? '' : trimmed.substring(index + 1),
+          'domain': url.host,
+          'path': '/',
+          'secure': false,
+          'httpOnly': false,
+          'sameSite': '',
+        });
+      }
+      return Result.ok(cookies);
+    } on Object {
+      return Result.err(_crossOrigin());
+    }
+  }
+
+  @override
   Stream<WebViewEvent> eventsOf(String webViewId) =>
       _views[webViewId]?.events.stream ?? const Stream<WebViewEvent>.empty();
 

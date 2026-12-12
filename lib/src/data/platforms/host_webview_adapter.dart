@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:zuraffa_core/zuraffa_core.dart';
 
 import '../../domain/entities/cookie/cookie.dart';
+import '../../domain/entities/cookie_collection/cookie_collection.dart';
 import '../../domain/entities/java_script_result/java_script_result.dart';
 import '../../domain/entities/navigation_state/navigation_state.dart';
 import '../../domain/entities/same_site_policy/same_site_policy.dart';
@@ -15,6 +16,7 @@ import '../../domain/intents/evaluate_javascript_intent.dart';
 import '../../domain/intents/go_back_intent.dart';
 import '../../domain/intents/go_forward_intent.dart';
 import '../../domain/intents/load_request_intent.dart';
+import '../../domain/intents/read_cookies_intent.dart';
 import '../../domain/intents/read_navigation_state_intent.dart';
 import '../../domain/intents/reload_intent.dart';
 import '../../domain/intents/set_cookie_intent.dart';
@@ -235,6 +237,52 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
       ),
     );
   }
+
+  @override
+  Future<Result<CookieCollection, AppFailure>> readCookies(
+    ReadCookiesIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    final url = Uri.tryParse(intent.url);
+    if (url == null) {
+      return Result.err(
+        AppFailure.unexpected(
+          message: 'url is not a valid URI',
+          code: 'webview.invalidRequest',
+        ),
+      );
+    }
+    if (!_live.contains(intent.webViewId)) {
+      return Result.err(_disposedFailure());
+    }
+    if (!capabilities.supportedOperations.contains('readCookies')) {
+      return Result.err(_unsupportedFailure('readCookies'));
+    }
+    final result = await _host.readCookies(intent.webViewId, url);
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    final raw = result.valueOrNull;
+    final entries = raw is List ? raw : const <Object?>[];
+    return Result.ok(
+      CookieCollection.fromTrusted(
+        cookies: [
+          for (final entry in entries)
+            if (entry is Map) _cookieFromNative(entry),
+        ],
+      ),
+    );
+  }
+
+  Cookie _cookieFromNative(Map<Object?, Object?> map) => Cookie.fromTrusted(
+    name: map['name'] as String? ?? '',
+    value: map['value'] as String? ?? '',
+    domain: map['domain'] as String? ?? '',
+    path: map['path'] as String? ?? '/',
+    expiresAt: DateTime.tryParse(map['expiresAt'] as String? ?? ''),
+    secure: map['secure'] == true,
+    httpOnly: map['httpOnly'] == true,
+    sameSite: _sameSitePolicy(map['sameSite'] as String? ?? ''),
+  );
 
   static SameSitePolicy _sameSitePolicy(String raw) => switch (raw.toLowerCase()) {
     'none' => const NonePolicy(),

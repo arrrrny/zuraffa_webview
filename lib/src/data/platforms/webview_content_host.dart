@@ -51,6 +51,9 @@ abstract interface class WebViewContentHost {
     Map<String, Object?> cookie,
   );
 
+  /// Reads the cookies visible to [url] from the profile of [webViewId].
+  Future<Result<Object?, AppFailure>> readCookies(String webViewId, Uri url);
+
   /// Reads the current navigation state.
   Future<Result<NavigationState, AppFailure>> readNavigationState(
     String webViewId,

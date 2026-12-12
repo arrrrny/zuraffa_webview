@@ -133,6 +133,31 @@ final class WebViewHost: NSObject, WKNavigationDelegate {
       WKWebsiteDataStore.default().httpCookieStore.setCookie(cookie) {
         result(["ok": true, "value": NSNull()])
       }
+    case "readCookies":
+      guard let raw = payload["url"] as? String, let url = URL(string: raw) else {
+        result(["ok": false, "code": "invalidRequest", "message": "Missing url"])
+        return
+      }
+      WKWebsiteDataStore.default().httpCookieStore.getAllCookies { cookies in
+        let host = url.host ?? ""
+        let path = url.path.isEmpty ? "/" : url.path
+        let matching = cookies.filter { cookie in
+          let domainMatch = host == cookie.domain || host.hasSuffix("." + cookie.domain)
+          let pathMatch = path == cookie.path || path.hasPrefix(cookie.path)
+          return domainMatch && pathMatch
+        }.map { cookie -> [String: Any] in
+          var map: [String: Any] = [
+            "name": cookie.name, "value": cookie.value,
+            "domain": cookie.domain, "path": cookie.path,
+            "secure": cookie.isSecure, "httpOnly": cookie.isHTTPOnly,
+          ]
+          if let expires = cookie.expiresDate {
+            map["expiresAt"] = ISO8601DateFormatter().string(from: expires)
+          }
+          return map
+        }
+        DispatchQueue.main.async { result(["ok": true, "value": matching]) }
+      }
     case "readNavigationState":
       guard let webView = view(payload, result) else { return }
       result(Self.ok(Self.snapshot(webView)))

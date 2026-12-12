@@ -8,6 +8,7 @@ import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_even
 import 'package:zuraffa_webview/src/domain/intents/create_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/dispose_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/evaluate_javascript_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/read_cookies_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/set_cookie_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/go_back_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/go_forward_intent.dart';
@@ -228,5 +229,56 @@ void main() {
     expect(stored['name'], 'session');
     expect(stored['secure'], true);
     expect(host.storedCookies, hasLength(4));
+  });
+
+  test('readCookies maps the native cookie list', () async {
+    host.cookiesResult = Result.ok([
+      {
+        'name': 'session',
+        'value': 'v1',
+        'domain': 'example.com',
+        'path': '/',
+        'secure': true,
+        'httpOnly': true,
+        'sameSite': 'lax',
+        'expiresAt': '2030-01-01T00:00:00.000Z',
+      },
+      {'name': 'other', 'value': 'v2', 'domain': 'example.com', 'path': '/app'},
+    ]);
+    await adapter.createView(create(), requestId: 'r0', context: context);
+
+    final result = await adapter.readCookies(
+      ReadCookiesIntent(webViewId: 'w1', url: 'https://example.com/'),
+      requestId: 'r1',
+      context: context,
+    );
+
+    final cookies = result.valueOrNull!.cookies;
+    expect(cookies, hasLength(2));
+    expect(cookies.first.secure, isTrue);
+    expect(cookies.first.httpOnly, isTrue);
+    expect(cookies.first.sameSite, isA<LaxPolicy>());
+    expect(cookies.first.expiresAt, DateTime.utc(2030));
+    expect(cookies.last.path, '/app');
+    expect(cookies.last.sameSite, isA<UnspecifiedPolicy>());
+    expect(host.cookieReads.single.$2, Uri.parse('https://example.com/'));
+  });
+
+  test('readCookies refuses a malformed url and maps an empty list', () async {
+    await adapter.createView(create(), requestId: 'r0', context: context);
+
+    final malformed = await adapter.readCookies(
+      ReadCookiesIntent(webViewId: 'w1', url: 'http://[::1'),
+      requestId: 'r1',
+      context: context,
+    );
+    final empty = await adapter.readCookies(
+      ReadCookiesIntent(webViewId: 'w1', url: 'https://example.com/'),
+      requestId: 'r2',
+      context: context,
+    );
+
+    expect(malformed.isErr, isTrue);
+    expect(empty.valueOrNull?.cookies, isEmpty);
   });
 }

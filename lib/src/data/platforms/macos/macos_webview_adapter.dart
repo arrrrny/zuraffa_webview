@@ -23,6 +23,7 @@ PlatformCapabilities macosWebViewCapabilities() =>
         'disposeView',
         'evaluateJavaScript',
         'setCookie',
+        'readCookies',
       ],
       supportsEmbedded: true,
       supportsHeadless: true,

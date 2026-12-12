@@ -480,3 +480,13 @@ existed and failed before the implementation.
   (past and exactly-now excluded, future and session kept); domain suffix matching
   without lookalikes; segment-aware path matching; removal by name/domain/path;
   clear. 6 passed.
+
+## Cycle 46: readCookies end to end
+
+- test: `test/domain/usecases/read_cookies_usecase_test.dart` (new, 3) and the Web adapter suite (+2)
+- red: the intent/use case did not exist; the adapter refused until the fake descriptor listed the op
+- green: 19 passed across the touched suites
+- design: the use-case output is `CookieCollection` (a list cannot be an outputType, issue #505),
+  generated with a nested `List<Cookie>`; the adapter decodes each native cookie map field by field
+- native: `WKHTTPCookieStore.getAllCookies` filtered by domain/path on both Apple hosts; both example
+  builds pass

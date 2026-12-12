@@ -1,6 +1,7 @@
 import 'package:zuraffa_core/zuraffa_core.dart';
 
 import '../entities/cookie/cookie.dart';
+import '../entities/cookie_collection/cookie_collection.dart';
 import '../entities/java_script_result/java_script_result.dart';
 import '../entities/navigation_state/navigation_state.dart';
 import '../entities/platform_capabilities/platform_capabilities.dart';
@@ -12,6 +13,7 @@ import '../intents/evaluate_javascript_intent.dart';
 import '../intents/go_back_intent.dart';
 import '../intents/go_forward_intent.dart';
 import '../intents/load_request_intent.dart';
+import '../intents/read_cookies_intent.dart';
 import '../intents/read_navigation_state_intent.dart';
 import '../intents/set_cookie_intent.dart';
 import '../intents/reload_intent.dart';
@@ -111,6 +113,13 @@ abstract interface class WebViewPlatformPort {
   /// Stores [SetCookieIntent] in its view's profile and returns the cookie.
   Future<Result<Cookie, AppFailure>> setCookie(
     SetCookieIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Reads the cookies visible to [ReadCookiesIntent.url].
+  Future<Result<CookieCollection, AppFailure>> readCookies(
+    ReadCookiesIntent intent, {
     required String requestId,
     required ZfaContext context,
   });

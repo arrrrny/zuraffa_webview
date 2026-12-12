@@ -25,6 +25,7 @@ final class FakeWebViewContentHost implements WebViewContentHost {
       'goForward',
       'evaluateJavaScript',
       'setCookie',
+      'readCookies',
     ],
     supportsEmbedded: true,
     supportsHeadless: false,
@@ -42,6 +43,8 @@ final class FakeWebViewContentHost implements WebViewContentHost {
   final List<(String, String)> evaluatedScripts = <(String, String)>[];
   final List<(String, Map<String, Object?>)> storedCookies =
       <(String, Map<String, Object?>)>[];
+  Result<Object?, AppFailure> cookiesResult = Result.ok(const <Object?>[]);
+  final List<(String, Uri)> cookieReads = <(String, Uri)>[];
   Result<NavigationState, AppFailure> stateResult = Result.ok(
     NavigationState.fromTrusted(
       url: Uri.parse('https://a.test/'),
@@ -126,6 +129,12 @@ final class FakeWebViewContentHost implements WebViewContentHost {
   ) async {
     storedCookies.add((webViewId, cookie));
     return voidResult;
+  }
+
+  @override
+  Future<Result<Object?, AppFailure>> readCookies(String webViewId, Uri url) async {
+    cookieReads.add((webViewId, url));
+    return cookiesResult;
   }
 
   @override
