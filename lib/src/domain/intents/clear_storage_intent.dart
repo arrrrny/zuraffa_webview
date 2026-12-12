@@ -6,4 +6,5 @@ part 'clear_storage_intent.zorphy.dart';
 abstract class $ClearStorageIntent {
   String get webViewId;
   String get area;
+  String? get requestNonce;
 }

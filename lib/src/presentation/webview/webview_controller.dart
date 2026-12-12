@@ -286,6 +286,7 @@ final class WebViewController {
         webViewId: handle.id,
         area: area,
         entriesJson: jsonEncode(entries),
+        requestNonce: 'write-storage-${_instanceCounter++}',
       ),
       _context,
     );
@@ -298,7 +299,11 @@ final class WebViewController {
     final refusal = _refuseIfDisposed<StorageSnapshot>();
     if (refusal != null) return Future.value(refusal);
     return ReadStorageUseCase(_runner, _port).call(
-      ReadStorageIntent(webViewId: handle.id, area: area),
+      ReadStorageIntent(
+        webViewId: handle.id,
+        area: area,
+        requestNonce: 'read-storage-${_instanceCounter++}',
+      ),
       _context,
     );
   }
@@ -310,7 +315,11 @@ final class WebViewController {
     final refusal = _refuseIfDisposed<StorageSnapshot>();
     if (refusal != null) return Future.value(refusal);
     return ClearStorageUseCase(_runner, _port).call(
-      ClearStorageIntent(webViewId: handle.id, area: area),
+      ClearStorageIntent(
+        webViewId: handle.id,
+        area: area,
+        requestNonce: 'clear-storage-${_instanceCounter++}',
+      ),
       _context,
     );
   }

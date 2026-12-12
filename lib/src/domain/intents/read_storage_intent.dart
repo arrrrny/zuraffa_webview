@@ -6,4 +6,5 @@ part 'read_storage_intent.zorphy.dart';
 abstract class $ReadStorageIntent {
   String get webViewId;
   String get area;
+  String? get requestNonce;
 }

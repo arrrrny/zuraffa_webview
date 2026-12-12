@@ -1205,3 +1205,13 @@ flaky test.
 - follow-up: the other repeatable intents (storage, capture, reload/stop/back/forward, browser)
   still need the same nonce.
 - commit: pending
+
+## Cycle 108: U107 storage intents are not replays
+
+- test: `test/presentation/webview/webview_controller_test.dart::two identical storage writes reach the port twice`
+- red: with a real runner the second identical `writeStorage` never reached the port.
+- green: `WriteStorageIntent`, `ReadStorageIntent` and `ClearStorageIntent` gained an optional
+  `requestNonce`; their use cases identify by `webViewId` + `requestNonce`, and the
+  controller passes a fresh one per call -> controller 23 passed.
+- follow-up: capture, navigation commands and browser intents still need the same nonce.
+- commit: pending

@@ -7,4 +7,5 @@ abstract class $WriteStorageIntent {
   String get webViewId;
   String get area;
   String get entriesJson;
+  String? get requestNonce;
 }

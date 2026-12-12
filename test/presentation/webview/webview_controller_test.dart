@@ -98,6 +98,24 @@ void main() {
       expect(port.setCookieCalls, 2);
     });
 
+    test('two identical storage writes reach the port twice', () async {
+      final port = RecordingWebViewPort();
+      final runner = ZfaTaskRunner(
+        storage: InMemoryTaskStorage(),
+        ownerId: 'identity-storage',
+      );
+      final controller = (await WebViewController.create(
+        port: port,
+        runner: runner,
+      )).valueOrNull!;
+
+      for (var i = 0; i < 2; i++) {
+        await controller.writeStorage(area: 'local', entries: {'k': 'v'});
+      }
+
+      expect(port.writeStorageCalls, 2);
+    });
+
     test('two cookie reads reach the port twice', () async {
       final port = RecordingWebViewPort();
       final runner = ZfaTaskRunner(
