@@ -322,3 +322,11 @@ existed and failed before the implementation.
 - test: `.../bridge_direction_exhaustive_test.dart`, `.../bridge_message_invariants_test.dart`
 - red first for both; green via `zfa make entity:` + build -> 1 + 4 passed (fields, reply
   correlation with an error code, structural equality, wire round-trip of the direction)
+
+## Cycle 28-30: interception and browser chrome families
+
+- InterceptionAction union (Allow/Block/Redirect(uri)): exhaustive-switch test, redirect target pinned
+- InterceptionRule value (position, urlPattern, nested action): 4 tests (fields, redirect target,
+  structural equality, wire round-trip)
+- BrowserChromeOptions value: 3 tests (fields, equality, wire round-trip)
+- every generation red-first; `zfa make entity:` + build_runner green
