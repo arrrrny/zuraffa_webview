@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zuraffa_webview/src/domain/entities/mixed_content_mode/mixed_content_mode.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_settings/web_view_settings.dart';
 
 WebViewSettings settings({bool supportZoom = false}) =>
@@ -7,7 +8,7 @@ WebViewSettings settings({bool supportZoom = false}) =>
       domStorageEnabled: true,
       userAgent: null,
       mediaPlaybackRequiresUserGesture: true,
-      mixedContentMode: 'neverAllow',
+      mixedContentMode: const NeverAllow(),
       supportZoom: supportZoom,
       backgroundColor: 0,
       debuggingEnabled: false,

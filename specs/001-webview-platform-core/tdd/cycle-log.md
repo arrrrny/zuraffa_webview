@@ -274,3 +274,15 @@ existed and failed before the implementation.
 - design: capabilities are declared by the engine (host) and forwarded by the adapter; the
   adapter enforces them at the guard, so a capability cannot be claimed and not dispatched.
 - commit: pending
+
+## Cycle 22: typed `mixedContentMode` restored (workaround removed)
+
+- test: `test/domain/entities/mixed_content_mode/mixed_content_mode_exhaustive_test.dart` (new) and
+  the updated `web_view_settings_invariants_test.dart`
+- red: `MixedContentMode` did not exist; the settings test still used the flattened String
+- green: `zfa make entity:MixedContentMode` (union, 3 leaves) then the settings entity was
+  regenerated against it, and `dart run build_runner build` succeeded with the sibling-typed
+  field -> 3 passed
+- refactor: the zuraffa_codegen#498 workaround is removed now that the generator resolves
+  sibling types (verified by the successful build); data-model.md updated
+- commit: pending

@@ -1,4 +1,5 @@
 import 'package:zorphy_annotation/zorphy_annotation.dart';
+import 'package:zuraffa_webview/src/domain/entities/mixed_content_mode/mixed_content_mode.dart';
 
 part 'web_view_settings.zorphy.dart';
 
@@ -8,7 +9,7 @@ abstract class $WebViewSettings {
   bool get domStorageEnabled;
   String? get userAgent;
   bool get mediaPlaybackRequiresUserGesture;
-  String get mixedContentMode;
+  MixedContentMode get mixedContentMode;
   bool get supportZoom;
   int get backgroundColor;
   bool get debuggingEnabled;

@@ -35,7 +35,7 @@ final class WebViewSettings implements ZorphyValueBase {
 
   final bool mediaPlaybackRequiresUserGesture;
 
-  final String mixedContentMode;
+  final MixedContentMode mixedContentMode;
 
   final bool supportZoom;
 
@@ -215,11 +215,27 @@ final class WebViewSettings implements ZorphyValueBase {
       violations,
     );
     final Object? raw_mixedContentMode = rawMap['mixedContentMode'];
-    final String? _mixedContentMode = _boundaryAs<String>(
+    MixedContentMode? _mixedContentMode;
+    final map_mixedContentMode = _boundaryObject(
       raw_mixedContentMode,
       mixedContentModePointer,
       violations,
     );
+    if (map_mixedContentMode != null) {
+      MixedContentMode.fromWire(
+        map_mixedContentMode,
+        mode: mode,
+        depth: depth + 1,
+        maxDepth: maxDepth,
+      ).fold(
+        (value) {
+          _mixedContentMode = value;
+        },
+        (error) => violations.addAll(
+          _boundaryPrefix(error.violations, mixedContentModePointer),
+        ),
+      );
+    }
     final Object? raw_supportZoom = rawMap['supportZoom'];
     final bool? _supportZoom = _boundaryAs<bool>(
       raw_supportZoom,
@@ -310,7 +326,10 @@ final class WebViewSettings implements ZorphyValueBase {
     }
     map['mediaPlaybackRequiresUserGesture'] =
         this.mediaPlaybackRequiresUserGesture;
-    map['mixedContentMode'] = this.mixedContentMode;
+    map['mixedContentMode'] = this.mixedContentMode.toWire(
+      depth: depth + 1,
+      maxDepth: maxDepth,
+    );
     map['supportZoom'] = this.supportZoom;
     map['backgroundColor'] = this.backgroundColor;
     map['debuggingEnabled'] = this.debuggingEnabled;
@@ -337,6 +356,20 @@ final class WebViewSettings implements ZorphyValueBase {
   ///
   /// A pointer this node does not carry answers `null`.
   static ZorphyLens<WebViewSettings, Object?>? resolvePath(String pointer) {
+    final separator = pointer.indexOf('/', 1);
+    if (separator > 0) {
+      final remainder = pointer.substring(separator);
+      if (pointer.startsWith('/mixedContentMode/')) {
+        final nested = MixedContentMode.resolvePath(remainder);
+        if (nested == null) return null;
+        return ZorphyLens<WebViewSettings, MixedContentMode>(
+          path: mixedContentModePointer,
+          get: (root) => root.mixedContentMode,
+          set: (root, value) =>
+              root.copyWith(mixedContentMode: value as MixedContentMode),
+        ).then(nested);
+      }
+    }
     return switch (pointer) {
       javaScriptEnabledPointer => ZorphyLens<WebViewSettings, Object?>(
         path: javaScriptEnabledPointer,
@@ -363,7 +396,8 @@ final class WebViewSettings implements ZorphyValueBase {
       mixedContentModePointer => ZorphyLens<WebViewSettings, Object?>(
         path: mixedContentModePointer,
         get: (root) => root.mixedContentMode,
-        set: (root, value) => root.copyWith(mixedContentMode: value as String),
+        set: (root, value) =>
+            root.copyWith(mixedContentMode: value as MixedContentMode),
       ),
       supportZoomPointer => ZorphyLens<WebViewSettings, Object?>(
         path: supportZoomPointer,
@@ -407,7 +441,7 @@ abstract interface class WebViewSettingsCopyWith {
     bool? domStorageEnabled,
     String? userAgent,
     bool? mediaPlaybackRequiresUserGesture,
-    String? mixedContentMode,
+    MixedContentMode? mixedContentMode,
     bool? supportZoom,
     int? backgroundColor,
     bool? debuggingEnabled,
@@ -452,7 +486,7 @@ final class _WebViewSettingsCopyWith implements WebViewSettingsCopyWith {
           : mediaPlaybackRequiresUserGesture as bool,
       mixedContentMode: mixedContentMode == null
           ? _value.mixedContentMode
-          : mixedContentMode as String,
+          : mixedContentMode as MixedContentMode,
       supportZoom: supportZoom == null
           ? _value.supportZoom
           : supportZoom as bool,
@@ -479,18 +513,8 @@ class WebViewSettingsMockData {
   WebViewSettingsMockData._();
 
   static WebViewSettings single({int seed = 0, int depth = 0}) {
-    return WebViewSettings.fromTrusted(
-      javaScriptEnabled: seed.isEven,
-      domStorageEnabled: seed.isEven,
-      userAgent: 'useragent-${seed}',
-      mediaPlaybackRequiresUserGesture: (seed + 257) % 2 == 0,
-      mixedContentMode: 'mixedcontentmode-${seed}',
-      supportZoom: seed.isEven,
-      backgroundColor: seed % 97 + 37,
-      debuggingEnabled: (seed + 643) % 2 == 0,
-      bridgeEnabled: seed.isEven,
-      bridgeAllowedOrigins: ['bridgeallowedorigins-${seed}'],
-      captureEnabled: (seed + 979) % 2 == 0,
+    throw UnsupportedError(
+      'WebViewSettingsMockData has no seedable value: mixedContentMode is MixedContentMode, which this emitter cannot seed',
     );
   }
 
@@ -517,12 +541,44 @@ String _boundaryDescribe(Object? value) {
   return '${value.runtimeType} ("$clipped")';
 }
 
+List<FieldViolation> _boundaryPrefix(
+  List<FieldViolation> violations,
+  String path,
+) {
+  return violations
+      .map(
+        (violation) => FieldViolation(
+          path: path + violation.path,
+          expected: violation.expected,
+          actual: violation.actual,
+          code: violation.code,
+        ),
+      )
+      .toList();
+}
+
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   if (value is T) return value;
   violations.add(
     FieldViolation(
       path: path,
       expected: '$T',
+      actual: _boundaryDescribe(value),
+    ),
+  );
+  return null;
+}
+
+Map<String, Object?>? _boundaryObject(
+  Object? value,
+  String path,
+  List<FieldViolation> violations,
+) {
+  if (value is Map<String, Object?>) return value;
+  violations.add(
+    FieldViolation(
+      path: path,
+      expected: 'Map<String, Object?>',
       actual: _boundaryDescribe(value),
     ),
   );
@@ -610,19 +666,19 @@ final class WebViewSettingsLenses {
     bool value,
   ) => root.copyWith(mediaPlaybackRequiresUserGesture: value);
 
-  ZorphyLens<WebViewSettings, String> get mixedContentMode =>
-      const ZorphyLens<WebViewSettings, String>(
+  ZorphyLens<WebViewSettings, MixedContentMode> get mixedContentMode =>
+      const ZorphyLens<WebViewSettings, MixedContentMode>(
         path: WebViewSettings.mixedContentModePointer,
         get: _getMixedContentMode,
         set: _setMixedContentMode,
       );
 
-  static String _getMixedContentMode(WebViewSettings root) =>
+  static MixedContentMode _getMixedContentMode(WebViewSettings root) =>
       root.mixedContentMode;
 
   static WebViewSettings _setMixedContentMode(
     WebViewSettings root,
-    String value,
+    MixedContentMode value,
   ) => root.copyWith(mixedContentMode: value);
 
   ZorphyLens<WebViewSettings, bool> get supportZoom =>
@@ -748,8 +804,8 @@ abstract final class WebViewSettingsFields {
     set: _setMediaPlaybackRequiresUserGesture,
   );
 
-  static const ZorphyField<WebViewSettings, String> mixedContentMode =
-      ZorphyField<WebViewSettings, String>(
+  static const ZorphyField<WebViewSettings, MixedContentMode> mixedContentMode =
+      ZorphyField<WebViewSettings, MixedContentMode>(
         name: 'mixedContentMode',
         jsonKey: 'mixedContentMode',
         pointer: WebViewSettings.mixedContentModePointer,
@@ -855,12 +911,12 @@ abstract final class WebViewSettingsFields {
     bool value,
   ) => root.copyWith(mediaPlaybackRequiresUserGesture: value);
 
-  static String _getMixedContentMode(WebViewSettings root) =>
+  static MixedContentMode _getMixedContentMode(WebViewSettings root) =>
       root.mixedContentMode;
 
   static WebViewSettings _setMixedContentMode(
     WebViewSettings root,
-    String value,
+    MixedContentMode value,
   ) => root.copyWith(mixedContentMode: value);
 
   static bool _getSupportZoom(WebViewSettings root) => root.supportZoom;
