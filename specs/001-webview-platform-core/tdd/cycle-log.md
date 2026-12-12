@@ -935,3 +935,14 @@ existed and failed before the implementation.
   `loadRequest` before the host call, so a refused navigation leaves the current page
   untouched with `webview.schemeDenied` -> 41 passed, 0 failed
 - commit: pending
+
+## Cycle 90: A25 a hundred headless cycles
+
+- test: `test/data/datasources/headless_instance_registry_test.dart::one hundred create/dispose cycles leave nothing live`
+- red: none - the registry already released correctly; recorded as a test-after pin.
+- green: 100 acquire/release cycles at cap 3 leave `liveCount` at zero after every
+  cycle -> 9 passed, 0 failed
+- reconciled: A23 (cap release / typed capacity error) is covered by the same suite.
+- follow-up: A24 stays PENDING - teardown of a headless view's timers and callbacks has no
+  headless-specific test yet.
+- commit: pending

@@ -46,6 +46,16 @@ void main() {
       expect(registry.liveCount, 0);
       expect(registry.acquire('b').valueOrNull, isNull);
     });
+
+    test('one hundred create/dispose cycles leave nothing live', () {
+      final registry = HeadlessInstanceRegistry(maxLiveInstances: 3);
+
+      for (var i = 0; i < 100; i++) {
+        expect(registry.acquire('w$i').isOk, isTrue, reason: 'cycle $i');
+        registry.release('w$i');
+        expect(registry.liveCount, 0, reason: 'cycle $i');
+      }
+    });
   });
   group('HeadlessWebViewSettings (FR-027)', () {
     test('rejects a cap below one', () {

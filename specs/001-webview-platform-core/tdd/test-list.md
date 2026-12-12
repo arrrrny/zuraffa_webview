@@ -46,9 +46,9 @@ needs.
 | A20 | Credential-like cookie and storage values never appear unredacted in any emitted event or log | US3-AC6 | example | PENDING | |
 | A21 | A headless view created without a widget tree exposes the same controller contract as an embedded view | US4-AC1 | example | DONE | `test/presentation/webview/webview_controller_test.dart` |
 | A22 | The same engine responses produce identical results and events in headless and embedded views | US4-AC2 | example | PENDING | |
-| A23 | Exceeding the headless cap releases the oldest releasable instance, and with none releasable the create fails with a typed capacity error | US4-AC3 | example | PENDING | |
+| A23 | Exceeding the headless cap releases the oldest releasable instance, and with none releasable the create fails with a typed capacity error | US4-AC3 | example | DONE | `test/data/datasources/headless_instance_registry_test.dart` |
 | A24 | Disposing a headless view tears down the engine, cancels timers and subscriptions, and no callback fires afterwards | US4-AC4 | example | PENDING | |
-| A25 | One hundred create/dispose cycles leave the live instance count at zero | US4-AC5 | example | PENDING | |
+| A25 | One hundred create/dispose cycles leave the live instance count at zero | US4-AC5 | example | DONE | `test/data/datasources/headless_instance_registry_test.dart` |
 | A26 | Opening the browser at a URL shows the live URL, title, progress and accurate back/forward state | US5-AC1 | example | DONE | `test/presentation/browser/in_app_browser_test.dart` |
 | A27 | Toolbar back, forward, reload and close reach the controller exactly once, and close disposes the view once | US5-AC2 | example | PENDING | |
 | A28 | Supplied chrome options (title, toolbar visibility, colors, actions) are reflected in the rendered browser | US5-AC3 | example | PENDING | |
