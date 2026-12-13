@@ -3,7 +3,8 @@ part of 'web_view_http_method.dart';
 
 // ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
-sealed class WebViewHttpMethod implements ZorphyUnionBase {
+sealed class WebViewHttpMethod
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const WebViewHttpMethod();
 
   static ZorphyBoundaryResult<WebViewHttpMethod> fromWire(
@@ -79,7 +80,8 @@ sealed class WebViewHttpMethod implements ZorphyUnionBase {
   }
 }
 
-final class Get extends WebViewHttpMethod implements ZorphyUnionBase {
+final class Get extends WebViewHttpMethod
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const Get.fromTrusted();
 
   const Get();
@@ -209,7 +211,8 @@ final class _GetCopyWith implements GetCopyWith {
   }
 }
 
-final class Post extends WebViewHttpMethod implements ZorphyUnionBase {
+final class Post extends WebViewHttpMethod
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const Post.fromTrusted();
 
   const Post();

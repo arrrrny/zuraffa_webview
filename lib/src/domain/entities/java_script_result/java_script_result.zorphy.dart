@@ -12,7 +12,8 @@ bool _zorphyCopyWithIdentical(Object? a, Object? b) {
   return identical(a, b);
 }
 
-sealed class JavaScriptResult implements ZorphyUnionBase {
+sealed class JavaScriptResult
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const JavaScriptResult();
 
   static const String valuePointer = '/value';
@@ -264,7 +265,7 @@ sealed class JavaScriptResult implements ZorphyUnionBase {
 }
 
 final class JavaScriptString extends JavaScriptResult
-    implements ZorphyUnionBase {
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const JavaScriptString.fromTrusted({required this.value});
 
   final String value;
@@ -420,7 +421,7 @@ final class _JavaScriptStringCopyWith implements JavaScriptStringCopyWith {
 }
 
 final class JavaScriptNumber extends JavaScriptResult
-    implements ZorphyUnionBase {
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const JavaScriptNumber.fromTrusted({required this.value});
 
   final double value;
@@ -572,7 +573,7 @@ final class _JavaScriptNumberCopyWith implements JavaScriptNumberCopyWith {
 }
 
 final class JavaScriptBoolean extends JavaScriptResult
-    implements ZorphyUnionBase {
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const JavaScriptBoolean.fromTrusted({required this.value});
 
   final bool value;
@@ -723,7 +724,8 @@ final class _JavaScriptBooleanCopyWith implements JavaScriptBooleanCopyWith {
   }
 }
 
-final class JavaScriptList extends JavaScriptResult implements ZorphyUnionBase {
+final class JavaScriptList extends JavaScriptResult
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const JavaScriptList.fromTrusted({required this.valuesJson});
 
   final String valuesJson;
@@ -878,7 +880,8 @@ final class _JavaScriptListCopyWith implements JavaScriptListCopyWith {
   }
 }
 
-final class JavaScriptMap extends JavaScriptResult implements ZorphyUnionBase {
+final class JavaScriptMap extends JavaScriptResult
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const JavaScriptMap.fromTrusted({required this.valueJson});
 
   final String valueJson;
@@ -1033,7 +1036,8 @@ final class _JavaScriptMapCopyWith implements JavaScriptMapCopyWith {
   }
 }
 
-final class JavaScriptNull extends JavaScriptResult implements ZorphyUnionBase {
+final class JavaScriptNull extends JavaScriptResult
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const JavaScriptNull.fromTrusted();
 
   const JavaScriptNull();
@@ -1169,7 +1173,7 @@ final class _JavaScriptNullCopyWith implements JavaScriptNullCopyWith {
 }
 
 final class JavaScriptException extends JavaScriptResult
-    implements ZorphyUnionBase {
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const JavaScriptException.fromTrusted({required this.message, this.stack});
 
   final String message;
@@ -1351,7 +1355,7 @@ final class _JavaScriptExceptionCopyWith
 }
 
 final class JavaScriptResultTooLarge extends JavaScriptResult
-    implements ZorphyUnionBase {
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const JavaScriptResultTooLarge.fromTrusted({required this.limitBytes});
 
   final int limitBytes;
@@ -1513,7 +1517,7 @@ final class _JavaScriptResultTooLargeCopyWith
 }
 
 final class JavaScriptDisposed extends JavaScriptResult
-    implements ZorphyUnionBase {
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const JavaScriptDisposed.fromTrusted();
 
   const JavaScriptDisposed();

@@ -3,9 +3,9 @@ part of 'capture_log.dart';
 
 // ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
-final class CaptureLog implements ZorphyValueBase {
+final class CaptureLog implements ZorphyValueBase, ZorphyBoundedWireEncodable {
   CaptureLog.fromTrusted({required List<CapturedExchange> exchanges})
-    : exchanges = List<CapturedExchange>.of(exchanges);
+    : exchanges = List<CapturedExchange>.unmodifiable(exchanges);
 
   final List<CapturedExchange> exchanges;
 

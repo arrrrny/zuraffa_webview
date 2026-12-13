@@ -12,7 +12,8 @@ bool _zorphyCopyWithIdentical(Object? a, Object? b) {
   return identical(a, b);
 }
 
-final class CapturedExchange implements ZorphyValueBase {
+final class CapturedExchange
+    implements ZorphyValueBase, ZorphyBoundedWireEncodable {
   CapturedExchange.fromTrusted({
     required this.id,
     required this.webViewId,
@@ -27,9 +28,9 @@ final class CapturedExchange implements ZorphyValueBase {
     required this.durationMs,
     this.body,
     required List<String> redactedFields,
-  }) : requestHeaders = Map<String, String>.of(requestHeaders),
-       responseHeaders = Map<String, String>.of(responseHeaders),
-       redactedFields = List<String>.of(redactedFields);
+  }) : requestHeaders = Map<String, String>.unmodifiable(requestHeaders),
+       responseHeaders = Map<String, String>.unmodifiable(responseHeaders),
+       redactedFields = List<String>.unmodifiable(redactedFields);
 
   final String id;
 

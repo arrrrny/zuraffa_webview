@@ -22,7 +22,11 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class DisposeWebViewIntent implements ZorphyIntentBase {
+class DisposeWebViewIntent
+    implements
+        ZorphyIntentBase,
+        ZorphyBoundedWireEncodable,
+        ZorphyIntentDigestible {
   DisposeWebViewIntent({required this.webViewId});
 
   final String webViewId;

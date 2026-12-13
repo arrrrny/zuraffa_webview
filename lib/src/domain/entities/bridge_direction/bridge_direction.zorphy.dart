@@ -3,7 +3,8 @@ part of 'bridge_direction.dart';
 
 // ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
-sealed class BridgeDirection implements ZorphyUnionBase {
+sealed class BridgeDirection
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const BridgeDirection();
 
   static ZorphyBoundaryResult<BridgeDirection> fromWire(
@@ -79,7 +80,8 @@ sealed class BridgeDirection implements ZorphyUnionBase {
   }
 }
 
-final class PageToApp extends BridgeDirection implements ZorphyUnionBase {
+final class PageToApp extends BridgeDirection
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const PageToApp.fromTrusted();
 
   const PageToApp();
@@ -212,7 +214,8 @@ final class _PageToAppCopyWith implements PageToAppCopyWith {
   }
 }
 
-final class AppToPage extends BridgeDirection implements ZorphyUnionBase {
+final class AppToPage extends BridgeDirection
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const AppToPage.fromTrusted();
 
   const AppToPage();

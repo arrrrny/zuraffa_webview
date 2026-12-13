@@ -12,7 +12,8 @@ bool _zorphyCopyWithIdentical(Object? a, Object? b) {
   return identical(a, b);
 }
 
-sealed class WebResourceError implements ZorphyUnionBase {
+sealed class WebResourceError
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const WebResourceError();
 
   static const String messagePointer = '/message';
@@ -345,7 +346,8 @@ sealed class WebResourceError implements ZorphyUnionBase {
   }
 }
 
-final class NetworkError extends WebResourceError implements ZorphyUnionBase {
+final class NetworkError extends WebResourceError
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const NetworkError.fromTrusted({required this.message, this.statusCode});
 
   final String message;
@@ -528,7 +530,8 @@ final class _NetworkErrorCopyWith implements NetworkErrorCopyWith {
   }
 }
 
-final class TimeoutError extends WebResourceError implements ZorphyUnionBase {
+final class TimeoutError extends WebResourceError
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const TimeoutError.fromTrusted({required this.message});
 
   final String message;
@@ -683,7 +686,8 @@ final class _TimeoutErrorCopyWith implements TimeoutErrorCopyWith {
   }
 }
 
-final class HttpError extends WebResourceError implements ZorphyUnionBase {
+final class HttpError extends WebResourceError
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const HttpError.fromTrusted({
     required this.message,
     required this.statusCode,
@@ -859,7 +863,8 @@ final class _HttpErrorCopyWith implements HttpErrorCopyWith {
   }
 }
 
-final class CancelledError extends WebResourceError implements ZorphyUnionBase {
+final class CancelledError extends WebResourceError
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const CancelledError.fromTrusted({required this.message});
 
   final String message;
@@ -1014,7 +1019,8 @@ final class _CancelledErrorCopyWith implements CancelledErrorCopyWith {
   }
 }
 
-final class TlsError extends WebResourceError implements ZorphyUnionBase {
+final class TlsError extends WebResourceError
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const TlsError.fromTrusted({required this.message});
 
   final String message;
@@ -1166,7 +1172,7 @@ final class _TlsErrorCopyWith implements TlsErrorCopyWith {
 }
 
 final class PlatformUnsupportedError extends WebResourceError
-    implements ZorphyUnionBase {
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const PlatformUnsupportedError.fromTrusted({
     required this.message,
     required this.capability,
@@ -1353,7 +1359,7 @@ final class _PlatformUnsupportedErrorCopyWith
 }
 
 final class PermissionError extends WebResourceError
-    implements ZorphyUnionBase {
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const PermissionError.fromTrusted({required this.message, this.origin});
 
   final String message;
@@ -1532,7 +1538,8 @@ final class _PermissionErrorCopyWith implements PermissionErrorCopyWith {
   }
 }
 
-final class DisposedError extends WebResourceError implements ZorphyUnionBase {
+final class DisposedError extends WebResourceError
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const DisposedError.fromTrusted({required this.message});
 
   final String message;
@@ -1688,7 +1695,7 @@ final class _DisposedErrorCopyWith implements DisposedErrorCopyWith {
 }
 
 final class CapacityExceededError extends WebResourceError
-    implements ZorphyUnionBase {
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const CapacityExceededError.fromTrusted({
     required this.message,
     required this.cap,
@@ -1868,7 +1875,7 @@ final class _CapacityExceededErrorCopyWith
 }
 
 final class ResultTooLargeError extends WebResourceError
-    implements ZorphyUnionBase {
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const ResultTooLargeError.fromTrusted({
     required this.message,
     required this.limitBytes,
@@ -2052,7 +2059,7 @@ final class _ResultTooLargeErrorCopyWith
 }
 
 final class BridgeOriginDeniedError extends WebResourceError
-    implements ZorphyUnionBase {
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const BridgeOriginDeniedError.fromTrusted({required this.origin});
 
   final String origin;
@@ -2213,7 +2220,7 @@ final class _BridgeOriginDeniedErrorCopyWith
 }
 
 final class UnknownPlatformError extends WebResourceError
-    implements ZorphyUnionBase {
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const UnknownPlatformError.fromTrusted({
     required this.message,
     this.platformCode,

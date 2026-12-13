@@ -1039,7 +1039,7 @@ flaky test.
   command on one view - and a second create with the same configuration - replays the
   first result instead of executing.
 - action: the test edits were reverted (the tree keeps only passing tests); the semantics
-  are documented in `docs/architecture.md` under "Durable identity".
+  are documented in `doc/architecture.md` under "Durable identity".
 - follow-up: widen the identity of the read-style use cases (evaluate JavaScript, load,
   capture read, navigation read) to their full request, and give create a per-invocation
   discriminator; then re-land the document-end and isolation tests.
@@ -1160,7 +1160,7 @@ flaky test.
   so the second `readCookies` on the same view resumed the FIRST read's durable task and
   returned its memoized snapshot. The same applies to every read-style use case.
 - action: the probe was reverted (the tree keeps only passing tests) and the conclusion is
-  documented in `docs/architecture.md` under "Durable identity".
+  documented in `doc/architecture.md` under "Durable identity".
 - follow-up: regenerate the read-style use cases as non-durable (`"durable": false`) or give
   every intent a per-invocation nonce, then re-land the upsert/delete acceptance test.
   A16, A17 and A19 stay PENDING until then.

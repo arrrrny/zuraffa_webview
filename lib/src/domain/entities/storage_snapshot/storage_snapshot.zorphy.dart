@@ -3,11 +3,12 @@ part of 'storage_snapshot.dart';
 
 // ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
-final class StorageSnapshot implements ZorphyValueBase {
+final class StorageSnapshot
+    implements ZorphyValueBase, ZorphyBoundedWireEncodable {
   StorageSnapshot.fromTrusted({
     required this.area,
     required Map<String, String> entries,
-  }) : entries = Map<String, String>.of(entries);
+  }) : entries = Map<String, String>.unmodifiable(entries);
 
   final String area;
 

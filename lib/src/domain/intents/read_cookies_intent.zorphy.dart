@@ -22,7 +22,11 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class ReadCookiesIntent implements ZorphyIntentBase {
+class ReadCookiesIntent
+    implements
+        ZorphyIntentBase,
+        ZorphyBoundedWireEncodable,
+        ZorphyIntentDigestible {
   ReadCookiesIntent({
     required this.webViewId,
     required this.url,

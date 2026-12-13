@@ -3,7 +3,8 @@ part of 'web_view_load_type.dart';
 
 // ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
-sealed class WebViewLoadType implements ZorphyUnionBase {
+sealed class WebViewLoadType
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const WebViewLoadType();
 
   static ZorphyBoundaryResult<WebViewLoadType> fromWire(
@@ -105,7 +106,8 @@ sealed class WebViewLoadType implements ZorphyUnionBase {
   }
 }
 
-final class Remote extends WebViewLoadType implements ZorphyUnionBase {
+final class Remote extends WebViewLoadType
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const Remote.fromTrusted();
 
   const Remote();
@@ -235,7 +237,8 @@ final class _RemoteCopyWith implements RemoteCopyWith {
   }
 }
 
-final class Asset extends WebViewLoadType implements ZorphyUnionBase {
+final class Asset extends WebViewLoadType
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const Asset.fromTrusted();
 
   const Asset();
@@ -365,7 +368,8 @@ final class _AssetCopyWith implements AssetCopyWith {
   }
 }
 
-final class File extends WebViewLoadType implements ZorphyUnionBase {
+final class File extends WebViewLoadType
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const File.fromTrusted();
 
   const File();
@@ -495,7 +499,8 @@ final class _FileCopyWith implements FileCopyWith {
   }
 }
 
-final class HtmlString extends WebViewLoadType implements ZorphyUnionBase {
+final class HtmlString extends WebViewLoadType
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const HtmlString.fromTrusted();
 
   const HtmlString();

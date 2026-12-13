@@ -3,7 +3,8 @@ part of 'web_view_handle.dart';
 
 // ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
-final class WebViewHandle implements ZorphyEntityBase<String> {
+final class WebViewHandle
+    implements ZorphyEntityBase<String>, ZorphyBoundedWireEncodable {
   const WebViewHandle.fromTrusted({required this.id});
 
   final String id;

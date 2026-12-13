@@ -22,7 +22,11 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class EvaluateJavaScriptIntent implements ZorphyIntentBase {
+class EvaluateJavaScriptIntent
+    implements
+        ZorphyIntentBase,
+        ZorphyBoundedWireEncodable,
+        ZorphyIntentDigestible {
   EvaluateJavaScriptIntent({required this.webViewId, required this.script});
 
   final String webViewId;

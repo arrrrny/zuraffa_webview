@@ -22,7 +22,11 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class ReadCapturedExchangesIntent implements ZorphyIntentBase {
+class ReadCapturedExchangesIntent
+    implements
+        ZorphyIntentBase,
+        ZorphyBoundedWireEncodable,
+        ZorphyIntentDigestible {
   ReadCapturedExchangesIntent({
     required this.webViewId,
     this.limit,

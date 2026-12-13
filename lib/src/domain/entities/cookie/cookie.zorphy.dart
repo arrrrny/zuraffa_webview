@@ -12,7 +12,7 @@ bool _zorphyCopyWithIdentical(Object? a, Object? b) {
   return identical(a, b);
 }
 
-final class Cookie implements ZorphyValueBase {
+final class Cookie implements ZorphyValueBase, ZorphyBoundedWireEncodable {
   const Cookie.fromTrusted({
     required this.name,
     required this.value,

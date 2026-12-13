@@ -3,7 +3,8 @@ part of 'interception_action.dart';
 
 // ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
-sealed class InterceptionAction implements ZorphyUnionBase {
+sealed class InterceptionAction
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const InterceptionAction();
 
   static const String uriPointer = '/uri';
@@ -105,7 +106,8 @@ sealed class InterceptionAction implements ZorphyUnionBase {
   }
 }
 
-final class Allow extends InterceptionAction implements ZorphyUnionBase {
+final class Allow extends InterceptionAction
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const Allow.fromTrusted();
 
   const Allow();
@@ -235,7 +237,8 @@ final class _AllowCopyWith implements AllowCopyWith {
   }
 }
 
-final class Block extends InterceptionAction implements ZorphyUnionBase {
+final class Block extends InterceptionAction
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const Block.fromTrusted();
 
   const Block();
@@ -365,7 +368,8 @@ final class _BlockCopyWith implements BlockCopyWith {
   }
 }
 
-final class Redirect extends InterceptionAction implements ZorphyUnionBase {
+final class Redirect extends InterceptionAction
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const Redirect.fromTrusted({required this.uri});
 
   final String uri;

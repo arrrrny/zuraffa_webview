@@ -20,9 +20,9 @@ final class CaptureFeed {
     required WebViewContentHost host,
     required String webViewId,
     required CaptureSession session,
-  }) : _host = host,
-       _webViewId = webViewId,
-       _session = session;
+  }) : this._(host, webViewId, session);
+
+  CaptureFeed._(this._host, this._webViewId, this._session);
 
   final WebViewContentHost _host;
   final String _webViewId;

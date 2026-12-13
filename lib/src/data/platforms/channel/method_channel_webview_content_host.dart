@@ -24,10 +24,15 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
     required MethodChannel channel,
     required PlatformCapabilities capabilities,
     WebViewFailureMapper mapper = const WebViewFailureMapper(),
-    this.timeout = const Duration(seconds: 10),
-  }) : _channel = channel,
-       _capabilities = capabilities,
-       _mapper = mapper {
+    Duration timeout = const Duration(seconds: 10),
+  }) : this._(channel, capabilities, mapper, timeout);
+
+  MethodChannelWebViewContentHost._(
+    this._channel,
+    this._capabilities,
+    this._mapper,
+    this.timeout,
+  ) {
     _channel.setMethodCallHandler(_handleNativeCall);
   }
 

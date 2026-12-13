@@ -12,7 +12,8 @@ bool _zorphyCopyWithIdentical(Object? a, Object? b) {
   return identical(a, b);
 }
 
-sealed class WebViewEvent implements ZorphyUnionBase {
+sealed class WebViewEvent
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const WebViewEvent();
 
   static const String webViewIdPointer = '/webViewId';
@@ -403,7 +404,8 @@ sealed class WebViewEvent implements ZorphyUnionBase {
   }
 }
 
-final class Created extends WebViewEvent implements ZorphyUnionBase {
+final class Created extends WebViewEvent
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const Created.fromTrusted({required this.webViewId});
 
   final String webViewId;
@@ -554,7 +556,8 @@ final class _CreatedCopyWith implements CreatedCopyWith {
   }
 }
 
-final class LoadStarted extends WebViewEvent implements ZorphyUnionBase {
+final class LoadStarted extends WebViewEvent
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const LoadStarted.fromTrusted({required this.webViewId, required this.url});
 
   final String webViewId;
@@ -722,7 +725,8 @@ final class _LoadStartedCopyWith implements LoadStartedCopyWith {
   }
 }
 
-final class ProgressChanged extends WebViewEvent implements ZorphyUnionBase {
+final class ProgressChanged extends WebViewEvent
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const ProgressChanged.fromTrusted({
     required this.webViewId,
     required this.progress,
@@ -900,7 +904,8 @@ final class _ProgressChangedCopyWith implements ProgressChangedCopyWith {
   }
 }
 
-final class LoadStopped extends WebViewEvent implements ZorphyUnionBase {
+final class LoadStopped extends WebViewEvent
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const LoadStopped.fromTrusted({
     required this.webViewId,
     this.url,
@@ -1105,7 +1110,8 @@ final class _LoadStoppedCopyWith implements LoadStoppedCopyWith {
   }
 }
 
-final class LoadFailed extends WebViewEvent implements ZorphyUnionBase {
+final class LoadFailed extends WebViewEvent
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const LoadFailed.fromTrusted({
     required this.webViewId,
     required this.code,
@@ -1349,7 +1355,7 @@ final class _LoadFailedCopyWith implements LoadFailedCopyWith {
 }
 
 final class NavigationStateChanged extends WebViewEvent
-    implements ZorphyUnionBase {
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const NavigationStateChanged.fromTrusted({
     required this.webViewId,
     this.url,
@@ -1653,7 +1659,7 @@ final class _NavigationStateChangedCopyWith
 }
 
 final class BridgeMessageReceived extends WebViewEvent
-    implements ZorphyUnionBase {
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const BridgeMessageReceived.fromTrusted({
     required this.webViewId,
     required this.messageId,
@@ -1921,7 +1927,8 @@ final class _BridgeMessageReceivedCopyWith
   }
 }
 
-final class CaptureRecorded extends WebViewEvent implements ZorphyUnionBase {
+final class CaptureRecorded extends WebViewEvent
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const CaptureRecorded.fromTrusted({
     required this.webViewId,
     required this.exchangeId,
@@ -2102,7 +2109,8 @@ final class _CaptureRecordedCopyWith implements CaptureRecordedCopyWith {
   }
 }
 
-final class Disposed extends WebViewEvent implements ZorphyUnionBase {
+final class Disposed extends WebViewEvent
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const Disposed.fromTrusted({required this.webViewId});
 
   final String webViewId;

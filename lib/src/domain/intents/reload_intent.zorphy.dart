@@ -22,7 +22,11 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class ReloadIntent implements ZorphyIntentBase {
+class ReloadIntent
+    implements
+        ZorphyIntentBase,
+        ZorphyBoundedWireEncodable,
+        ZorphyIntentDigestible {
   ReloadIntent({required this.webViewId, this.requestNonce});
 
   final String webViewId;

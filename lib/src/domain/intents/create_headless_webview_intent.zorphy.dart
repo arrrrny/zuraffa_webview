@@ -22,7 +22,11 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class CreateHeadlessWebViewIntent implements ZorphyIntentBase {
+class CreateHeadlessWebViewIntent
+    implements
+        ZorphyIntentBase,
+        ZorphyBoundedWireEncodable,
+        ZorphyIntentDigestible {
   CreateHeadlessWebViewIntent({
     required this.profileId,
     this.initialUrl,

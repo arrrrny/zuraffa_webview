@@ -22,7 +22,11 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class ApplySettingsIntent implements ZorphyIntentBase {
+class ApplySettingsIntent
+    implements
+        ZorphyIntentBase,
+        ZorphyBoundedWireEncodable,
+        ZorphyIntentDigestible {
   ApplySettingsIntent({
     required this.webViewId,
     required this.settingsJson,

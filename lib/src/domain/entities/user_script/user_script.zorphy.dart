@@ -3,15 +3,15 @@ part of 'user_script.dart';
 
 // ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
-final class UserScript implements ZorphyValueBase {
+final class UserScript implements ZorphyValueBase, ZorphyBoundedWireEncodable {
   UserScript.fromTrusted({
     required this.id,
     required this.source,
     required this.injectionTime,
     required List<String> allowList,
     required List<String> blockList,
-  }) : allowList = List<String>.of(allowList),
-       blockList = List<String>.of(blockList);
+  }) : allowList = List<String>.unmodifiable(allowList),
+       blockList = List<String>.unmodifiable(blockList);
 
   final String id;
 

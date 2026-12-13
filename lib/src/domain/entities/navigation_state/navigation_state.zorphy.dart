@@ -12,7 +12,8 @@ bool _zorphyCopyWithIdentical(Object? a, Object? b) {
   return identical(a, b);
 }
 
-final class NavigationState implements ZorphyValueBase {
+final class NavigationState
+    implements ZorphyValueBase, ZorphyBoundedWireEncodable {
   const NavigationState.fromTrusted({
     this.url,
     this.title,

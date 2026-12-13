@@ -3,9 +3,10 @@ part of 'cookie_collection.dart';
 
 // ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
-final class CookieCollection implements ZorphyValueBase {
+final class CookieCollection
+    implements ZorphyValueBase, ZorphyBoundedWireEncodable {
   CookieCollection.fromTrusted({required List<Cookie> cookies})
-    : cookies = List<Cookie>.of(cookies);
+    : cookies = List<Cookie>.unmodifiable(cookies);
 
   final List<Cookie> cookies;
 

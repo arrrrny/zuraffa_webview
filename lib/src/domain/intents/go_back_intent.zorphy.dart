@@ -22,7 +22,11 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class GoBackIntent implements ZorphyIntentBase {
+class GoBackIntent
+    implements
+        ZorphyIntentBase,
+        ZorphyBoundedWireEncodable,
+        ZorphyIntentDigestible {
   GoBackIntent({required this.webViewId, this.requestNonce});
 
   final String webViewId;

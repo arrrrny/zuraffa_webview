@@ -12,7 +12,8 @@ bool _zorphyCopyWithIdentical(Object? a, Object? b) {
   return identical(a, b);
 }
 
-final class PlatformCapabilities implements ZorphyValueBase {
+final class PlatformCapabilities
+    implements ZorphyValueBase, ZorphyBoundedWireEncodable {
   PlatformCapabilities.fromTrusted({
     required this.platform,
     required List<String> supportedOperations,
@@ -24,7 +25,7 @@ final class PlatformCapabilities implements ZorphyValueBase {
     required this.supportsInterception,
     required this.supportsFileAccess,
     this.notes,
-  }) : supportedOperations = List<String>.of(supportedOperations);
+  }) : supportedOperations = List<String>.unmodifiable(supportedOperations);
 
   final String platform;
 

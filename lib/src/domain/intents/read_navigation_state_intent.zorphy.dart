@@ -22,7 +22,11 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class ReadNavigationStateIntent implements ZorphyIntentBase {
+class ReadNavigationStateIntent
+    implements
+        ZorphyIntentBase,
+        ZorphyBoundedWireEncodable,
+        ZorphyIntentDigestible {
   ReadNavigationStateIntent({required this.webViewId, this.requestNonce});
 
   final String webViewId;

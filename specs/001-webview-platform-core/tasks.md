@@ -203,7 +203,7 @@ operation and asserting commands plus event order; plus one acceptance run on a 
 - [ ] T115 [US8] Implement typed unsupported handling across adapters [A44][U36]
 - [ ] T116 [P] [US8] TEST [red] `test/data/platforms/channel_failure_test.dart`: timeout, garbage reply and native crash map to typed failures [A45][U42][U43][U44][U45][U46][U47][U48]
 - [ ] T117 [US8] Harden the transports until T116 is green [A45]
-- [ ] T118 [US8] Run the full six-adapter contract suite and record the parity matrix in `docs/platform-parity.md` [A43][A46]
+- [ ] T118 [US8] Run the full six-adapter contract suite and record the parity matrix in `doc/platform-parity.md` [A43][A46]
 - [ ] T119 [US8] Validate US8 independently
 
 ---
@@ -266,9 +266,9 @@ operation and asserting commands plus event order; plus one acceptance run on a 
 - [ ] T152 [P] Enforce 100% line coverage: `flutter test --coverage --concurrency=2 && tool/check_coverage.sh` [U133]
 - [ ] T153 [P] Run `zfa proof check` and `tool/check_provenance.sh`; fix any drift [U129]
 - [ ] T154 [P] Run `test/architecture/dependency_rule_test.dart`; fix any violation [A42]
-- [ ] T155 [P] Document the public API and every error code in `docs/api.md` [U132]
-- [ ] T156 [P] Add `docs/architecture.md` (layers, port, generation workflow, decision links)
-- [ ] T157 [P] Add `docs/platform-parity.md` (capability matrix, cross-origin Web notes)
+- [ ] T155 [P] Document the public API and every error code in `doc/api.md` [U132]
+- [ ] T156 [P] Add `doc/architecture.md` (layers, port, generation workflow, decision links)
+- [ ] T157 [P] Add `doc/platform-parity.md` (capability matrix, cross-origin Web notes)
 - [ ] T158 [P] Write per-platform READMEs under `android/ ios/ macos/ windows/ linux/` where native setup is non-obvious
 - [ ] T159 Run the entire `quickstart.md` validation and record results
 - [ ] T160 [P] Performance pass: confirm no UI-isolate blocking calls, all buffers bounded, disposal leak-free

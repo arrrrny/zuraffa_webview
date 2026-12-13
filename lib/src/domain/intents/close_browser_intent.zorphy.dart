@@ -22,7 +22,11 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class CloseBrowserIntent implements ZorphyIntentBase {
+class CloseBrowserIntent
+    implements
+        ZorphyIntentBase,
+        ZorphyBoundedWireEncodable,
+        ZorphyIntentDigestible {
   CloseBrowserIntent({required this.webViewId, this.requestNonce});
 
   final String webViewId;

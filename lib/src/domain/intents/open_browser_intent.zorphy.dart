@@ -22,7 +22,11 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class OpenBrowserIntent implements ZorphyIntentBase {
+class OpenBrowserIntent
+    implements
+        ZorphyIntentBase,
+        ZorphyBoundedWireEncodable,
+        ZorphyIntentDigestible {
   OpenBrowserIntent({required this.url, this.chromeJson, this.requestNonce});
 
   final String url;

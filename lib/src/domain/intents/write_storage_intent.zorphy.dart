@@ -22,7 +22,11 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class WriteStorageIntent implements ZorphyIntentBase {
+class WriteStorageIntent
+    implements
+        ZorphyIntentBase,
+        ZorphyBoundedWireEncodable,
+        ZorphyIntentDigestible {
   WriteStorageIntent({
     required this.webViewId,
     required this.area,

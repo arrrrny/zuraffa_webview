@@ -3,7 +3,8 @@ part of 'script_injection_time.dart';
 
 // ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
-sealed class ScriptInjectionTime implements ZorphyUnionBase {
+sealed class ScriptInjectionTime
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const ScriptInjectionTime();
 
   static ZorphyBoundaryResult<ScriptInjectionTime> fromWire(
@@ -80,7 +81,7 @@ sealed class ScriptInjectionTime implements ZorphyUnionBase {
 }
 
 final class DocumentStart extends ScriptInjectionTime
-    implements ZorphyUnionBase {
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const DocumentStart.fromTrusted();
 
   const DocumentStart();
@@ -215,7 +216,8 @@ final class _DocumentStartCopyWith implements DocumentStartCopyWith {
   }
 }
 
-final class DocumentEnd extends ScriptInjectionTime implements ZorphyUnionBase {
+final class DocumentEnd extends ScriptInjectionTime
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const DocumentEnd.fromTrusted();
 
   const DocumentEnd();
