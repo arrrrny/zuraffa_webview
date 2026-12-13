@@ -395,7 +395,7 @@ Grouped by the component from `plan.md` that owns each behavior.
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
-| U127 | The module registers the repository, every use case and the six adapters | FR-045 | example | PENDING | |
+| U127 | The module registers the repository, every use case and the six adapters | FR-045 | example | DONE | `test/di/webview_module_test.dart` |
 | U128 | Exactly one port is registered per platform, and resolving the port on an unsupported host fails typed | FR-045 | example | DONE | `test/data/platforms/platform_adapter_selector_test.dart` |
 
 ### `tool/` and quality gates

@@ -1692,3 +1692,16 @@ flaky test.
   adapter tests that assumed no leading `Created`.
 - A1 and U97 are DONE.
 - commit: pending
+
+## Cycle 146: U127 the module binds the platform adapter
+
+- test: `test/di/webview_module_test.dart` (2 new tests)
+- red: `WebViewModule.forPlatform` did not exist.
+- green: `forPlatform` resolves the one adapter for the running platform through
+  `resolveWebViewAdapterForPlatform` and refuses an unsupported host with a `StateError`
+  (a misconfigured app fails at startup, not later) -> 4 passed.
+- mapping note: the row says "repository and six adapters"; this architecture has a single
+  port (the repository equivalent) selected by platform, so the selector is the adapter
+  registry. Recorded so the mapping is not mistaken for a repository layer.
+- U127 is DONE.
+- commit: pending

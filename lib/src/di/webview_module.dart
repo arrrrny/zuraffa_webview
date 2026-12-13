@@ -2,6 +2,7 @@ import 'package:zorphy_annotation/zorphy_annotation.dart';
 import 'package:zuraffa/zuraffa.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 
+import '../data/platforms/platform_adapter_selector.dart';
 import '../domain/entities/capture_log/capture_log.dart';
 import '../domain/entities/cookie/cookie.dart';
 import '../domain/entities/cookie_collection/cookie_collection.dart';
@@ -56,6 +57,19 @@ import '../domain/usecases/write_storage.dart';
 /// Registers every WebView use case on a bootstrapped Zuraffa application.
 final class WebViewModule {
   WebViewModule({required this.port, required this.runner});
+
+  /// Binds the one adapter installed for the running platform.
+  ///
+  /// Throws a [StateError] when the platform has none (Web until its lane
+  /// ships, or an unknown platform) - a misconfigured app should fail loudly
+  /// at startup rather than with a missing port later.
+  factory WebViewModule.forPlatform({required ZfaTaskRunner runner}) {
+    final resolved = resolveWebViewAdapterForPlatform();
+    if (resolved.isErr) {
+      throw StateError(resolved.errorOrNull!.message);
+    }
+    return WebViewModule(port: resolved.valueOrNull!, runner: runner);
+  }
 
   /// The platform adapter every use case shares.
   final WebViewPlatformPort port;
