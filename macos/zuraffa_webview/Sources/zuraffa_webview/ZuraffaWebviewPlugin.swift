@@ -46,6 +46,27 @@ public class ZuraffaWebviewPlugin: NSObject, FlutterPlugin {
   }
 }
 
+/// One navigation that may still need to be (re)issued.
+private enum PendingNavigation {
+  case request(URLRequest)
+  case file(URL)
+  case html(String, URL?)
+}
+
+/// A `WKWebView` that reports when it enters a real window.
+///
+/// Views are created headless so automation works without any UI, but WebKit
+/// can drop a navigation issued while the view has no window. The host
+/// re-issues the pending navigation once the view is attached to a window.
+final class WebViewSurface: WKWebView {
+  var onAttachedToWindow: (() -> Void)?
+
+  override func viewDidMoveToWindow() {
+    super.viewDidMoveToWindow()
+    if window != nil { onAttachedToWindow?() }
+  }
+}
+
 /// Owns the live `WKWebView` instances of the macOS adapter.
 ///
 /// Views are created headless (not attached to a widget) so automation works
@@ -59,6 +80,9 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
   private var userScripts: [String: [String: WKUserScript]] = [:]
   private var bridgeEnabledViews: Set<String> = []
   private var dataStores: [String: WKWebsiteDataStore] = [:]
+  private var pendingNavigations: [String: PendingNavigation] = [:]
+  private var attachedViews: Set<String> = []
+  private var processRecoveries: [String: Int] = [:]
 
   /// The data store of a profile: `default` is the app default, every other
   /// profile gets its own persistent store (non-persistent before iOS 17 /
@@ -117,8 +141,10 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
       else { return }
       if url.isFileURL {
         webView.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
+        rememberNavigation(.file(url), webView: webView)
       } else {
         webView.load(URLRequest(url: url))
+        rememberNavigation(.request(URLRequest(url: url)), webView: webView)
       }
       result(Self.ok(NSNull()))
     case "loadHtml":
@@ -126,6 +152,7 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
       let html = payload["html"] as? String ?? ""
       let base = (payload["baseUri"] as? String).flatMap { URL(string: $0) }
       webView.loadHTMLString(html, baseURL: base)
+      rememberNavigation(.html(html, base), webView: webView)
       result(Self.ok(NSNull()))
     case "addUserScript":
       guard let webView = view(payload, result),
@@ -367,8 +394,13 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
           source: Self.bridgeShim, injectionTime: .atDocumentStart,
           forMainFrameOnly: true))
     }
-    let webView = WKWebView(frame: .zero, configuration: configuration)
+    let webView = WebViewSurface(frame: .zero, configuration: configuration)
     webView.navigationDelegate = self
+    webView.autoresizingMask = [.width, .height]
+    webView.onAttachedToWindow = { [weak self, weak webView] in
+      guard let self = self, let webView = webView else { return }
+      self.flushPendingNavigation(id: id, webView: webView)
+    }
     webViews[id] = webView
     progressObservers[id] = webView.observe(\.estimatedProgress, options: [.new]) {
       [weak self] view, _ in
@@ -379,10 +411,42 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
     if let initialUrl = payload["initialUrl"] as? String,
       let url = URL(string: initialUrl)
     {
-      webView.load(URLRequest(url: url))
+      let request = URLRequest(url: url)
+      pendingNavigations[id] = .request(request)
+      webView.load(request)
     }
     emit(id: id, type: "created", payload: [:])
     result(Self.ok(id))
+  }
+
+  /// Remembers the last navigation so it can be re-issued on attach.
+  private func rememberNavigation(_ navigation: PendingNavigation, webView: WKWebView) {
+    guard webView.window == nil, let id = id(of: webView) else { return }
+    pendingNavigations[id] = navigation
+  }
+
+  /// Re-issues the pending navigation the first time a view is attached.
+  ///
+  /// WebKit may start a navigation for a view that has no window and then
+  /// never report it (no provisional navigation, no finish), which is the
+  /// embedded-surface blank-page failure. Once the platform view is in the
+  /// window, the same request is issued again so the engine really starts it.
+  private func flushPendingNavigation(id: String, webView: WKWebView) {
+    guard attachedViews.insert(id).inserted else { return }
+    if let pending = pendingNavigations[id] {
+      switch pending {
+      case .request(let request):
+        webView.load(request)
+      case .file(let url):
+        webView.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
+      case .html(let html, let baseURL):
+        webView.loadHTMLString(html, baseURL: baseURL)
+      }
+      return
+    }
+    if let url = webView.url {
+      webView.load(URLRequest(url: url))
+    }
   }
 
   private func disposeView(payload: [String: Any], result: @escaping FlutterResult) {
@@ -396,6 +460,9 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
     progressObservers.removeValue(forKey: id)?.invalidate()
     userScripts.removeValue(forKey: id)
     bridgeEnabledViews.remove(id)
+    pendingNavigations.removeValue(forKey: id)
+    attachedViews.remove(id)
+    processRecoveries.removeValue(forKey: id)
     webView.stopLoading()
     webView.configuration.userContentController.removeScriptMessageHandler(
       forName: "zuraffaWebview")
@@ -468,12 +535,35 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
 
   func webView(_ webView: WKWebView, didFinish: WKNavigation!) {
     guard let id = id(of: webView) else { return }
+    processRecoveries.removeValue(forKey: id)
     emit(
       id: id, type: "loadStopped",
       payload: [
         "url": webView.url?.absoluteString ?? NSNull(),
         "title": webView.title ?? NSNull(),
       ])
+  }
+
+  /// Recovers once from a terminated web content process.
+  ///
+  /// Without this the surface stays blank with no navigation callback at all,
+  /// which is indistinguishable from a load that never started.
+  func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+    guard let id = id(of: webView) else { return }
+    emit(
+      id: id, type: "loadFailed",
+      payload: [
+        "code": "webContentProcessTerminated",
+        "message": "The web content process terminated",
+      ])
+    let recoveries = processRecoveries[id, default: 0]
+    guard recoveries < 1 else { return }
+    processRecoveries[id] = recoveries + 1
+    if let url = webView.url {
+      webView.load(URLRequest(url: url))
+    } else {
+      webView.reload()
+    }
   }
 
   func webView(
@@ -567,7 +657,13 @@ final class WebViewFactory: NSObject, FlutterPlatformViewFactory {
   func create(withViewIdentifier viewId: Int64, arguments args: Any?) -> NSView {
     let params = args as? [String: Any] ?? [:]
     let webViewId = params["webViewId"] as? String ?? ""
-    return host.webView(for: webViewId) ?? WKWebView(frame: .zero)
+    guard let webView = host.webView(for: webViewId) else {
+      return WKWebView(frame: .zero)
+    }
+    // Flutter sizes the platform view after mounting it; follow that size so
+    // the embedded surface never stays at its creation frame of zero.
+    webView.autoresizingMask = [.width, .height]
+    return webView
   }
 
   func createArgsCodec() -> FlutterMessageCodec & NSObjectProtocol {
