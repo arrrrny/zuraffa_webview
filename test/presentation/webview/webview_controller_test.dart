@@ -107,6 +107,29 @@ void main() {
           'stopCapture': await controller.stopCapture(),
           'readCapture': await controller.readCapturedExchanges(),
           'closeBrowser': await controller.closeBrowser(),
+          'clearCookies': await controller.clearCookies(),
+          'addScript': await controller.addUserScript(
+            UserScript.fromTrusted(
+              id: 's1',
+              source: 'x',
+              injectionTime: const DocumentStart(),
+              allowList: const [],
+              blockList: const [],
+            ),
+          ),
+          'removeScript': await controller.removeUserScript('s1'),
+          'scripts': await controller.userScripts(),
+          'sendBridge': await controller.sendBridgeMessage(
+            handler: 'h',
+            payloadJson: '{}',
+          ),
+          'registerBridge': await controller.registerBridgeHandler(
+            handler: 'h',
+            onCall: (payload) async => payload,
+          ),
+          'unregisterBridge': await controller.unregisterBridgeHandler(
+            handler: 'h',
+          ),
         };
 
         for (final entry in results.entries) {
@@ -133,6 +156,12 @@ void main() {
           port.stopCaptureCalls,
           port.readCapturedExchangesCalls,
           port.closeBrowserCalls,
+          port.clearCookiesCalls,
+          port.addUserScriptCalls,
+          port.removeUserScriptCalls,
+          port.sendBridgeMessageCalls,
+          port.registerBridgeHandlerCalls,
+          port.unregisterBridgeHandlerCalls,
         ], everyElement(0));
       },
     );

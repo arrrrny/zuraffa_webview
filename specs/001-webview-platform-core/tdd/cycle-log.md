@@ -1477,3 +1477,14 @@ flaky test.
   registration, `sendBridgeMessage`) do not consult the context's cancellation at all;
   they only refuse after dispose. Recorded as a follow-up, not silently fixed.
 - commit: pending
+
+## Cycle 130: U113 direct operations honor cancellation
+
+- follow-up from Cycle 129: `clearCookies`, user-script operations, bridge registration and
+  `sendBridgeMessage` ignored the context's cancellation.
+- change: `_refuseIfDisposed` (the single refusal helper every controller method calls) now
+  also refuses a cancelled context with `webview.cancelled`, so no operation - use case or
+  direct port call - starts under one.
+- test: the cancelled sweep in `webview_controller_test.dart` now includes those direct
+  operations and asserts their port counters stay zero -> 29 passed, 0 failed.
+- commit: pending

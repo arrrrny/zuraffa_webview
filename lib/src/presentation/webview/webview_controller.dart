@@ -601,12 +601,23 @@ final class WebViewController {
   }
 
   Result<T, AppFailure>? _refuseIfDisposed<T>() {
-    if (!_disposed) return null;
-    return Result.err(
-      AppFailure.conflict(
-        message: 'The WebView has been disposed',
-        code: 'webview.disposed',
-      ),
-    );
+    if (_disposed) {
+      return Result.err(
+        AppFailure.conflict(
+          message: 'The WebView has been disposed',
+          code: 'webview.disposed',
+        ),
+      );
+    }
+    final cancellation = _context.cancellation;
+    if (cancellation != null && cancellation.isCancelled) {
+      return Result.err(
+        AppFailure.cancelled(
+          message: 'The operation was cancelled',
+          code: 'webview.cancelled',
+        ),
+      );
+    }
+    return null;
   }
 }
