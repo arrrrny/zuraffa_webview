@@ -65,6 +65,20 @@ void main() {
     expect(registry.contains(WebViewHandle.descriptor.typeName), isTrue);
   });
 
+  test('configure leaves the bootstrap builder unchanged', () {
+    final builder = ZfaBootstrapBuilder();
+    final module = WebViewModule(
+      port: RecordingWebViewPort(),
+      runner: testTaskRunner(),
+    );
+
+    module.configure(builder);
+
+    expect(builder.storeAdapters, isEmpty);
+    expect(builder.failureClassifiers, isEmpty);
+    expect(builder.reactionRegistrars, isEmpty);
+  });
+
   test('start and stop are idempotent', () async {
     final module = WebViewModule(
       port: RecordingWebViewPort(),
