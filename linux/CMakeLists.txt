@@ -73,6 +73,9 @@ set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
 # Disable install commands for gtest so it doesn't end up in the bundle.
 set(INSTALL_GTEST OFF CACHE BOOL "Disable installation of googletest" FORCE)
 
+# googletest 1.11 declares a CMake minimum older than CMake 4 supports;
+# keep the compatibility floor so the configure step succeeds on current CMake.
+set(CMAKE_POLICY_VERSION_MINIMUM 3.5 CACHE STRING "" FORCE)
 FetchContent_MakeAvailable(googletest)
 
 # The plugin's exported API is not very useful for unit testing, so build the
