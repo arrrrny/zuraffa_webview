@@ -92,6 +92,16 @@ mandate, each was reported before the workaround was applied.
 - One additional fix was ours: the JS compiler rejects a tear-off of the interop
   `setItem` extension member, so the Web host calls it through a closure.
 
+## 6. Value-object collection fields stay mutable
+
+- **Symptom**: a `@ZorphyValue` field of type `Map<String, String>` is emitted as
+  `Map<String, String>.of(headers)` - a copy, but still mutable, so the value object can be
+  mutated after construction.
+- **Reported**: https://github.com/arrrrny/zorphy/issues/1040
+- **Workaround**: none inside the entity (generated code must not be hand-edited).
+  Consumers copy before use; the test-list behavior U16 stays PENDING until Zorphy offers
+  an immutable-collection option.
+
 ## Audit of the filed reports (2026-12-12)
 
 | Report | Latest source | Action |
