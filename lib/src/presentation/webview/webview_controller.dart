@@ -15,6 +15,7 @@ import '../../domain/entities/user_script/user_script.dart';
 import '../../domain/entities/web_view_event/web_view_event.dart';
 import '../../domain/entities/web_view_handle/web_view_handle.dart';
 import '../../domain/intents/clear_storage_intent.dart';
+import '../../domain/intents/close_browser_intent.dart';
 import '../../domain/intents/create_headless_webview_intent.dart';
 import '../../domain/intents/create_webview_intent.dart';
 import '../../domain/intents/delete_cookie_intent.dart';
@@ -23,6 +24,7 @@ import '../../domain/intents/evaluate_javascript_intent.dart';
 import '../../domain/intents/go_back_intent.dart';
 import '../../domain/intents/go_forward_intent.dart';
 import '../../domain/intents/load_request_intent.dart';
+import '../../domain/intents/open_browser_intent.dart';
 import '../../domain/intents/read_captured_exchanges_intent.dart';
 import '../../domain/intents/read_cookies_intent.dart';
 import '../../domain/intents/read_navigation_state_intent.dart';
@@ -35,6 +37,7 @@ import '../../domain/intents/reload_intent.dart';
 import '../../domain/intents/stop_loading_intent.dart';
 import '../../domain/ports/webview_platform_port.dart';
 import '../../domain/usecases/clear_storage.dart';
+import '../../domain/usecases/close_browser.dart';
 import '../../domain/usecases/create_headless_web_view.dart';
 import '../../domain/usecases/create_web_view.dart';
 import '../../domain/usecases/delete_cookie.dart';
@@ -43,6 +46,7 @@ import '../../domain/usecases/evaluate_java_script.dart';
 import '../../domain/usecases/go_back.dart';
 import '../../domain/usecases/go_forward.dart';
 import '../../domain/usecases/load_request.dart';
+import '../../domain/usecases/open_browser.dart';
 import '../../domain/usecases/read_captured_exchanges.dart';
 import '../../domain/usecases/read_cookies.dart';
 import '../../domain/usecases/read_navigation_state.dart';
@@ -168,6 +172,48 @@ final class WebViewController {
         runner: runner,
         context: context,
       ),
+    );
+  }
+
+  /// Opens the in-app browser at [url] and returns its controller.
+  ///
+  /// The platform adapter checks the URL scheme before any view is created.
+  static Future<Result<WebViewController, AppFailure>> openBrowser({
+    required WebViewPlatformPort port,
+    required ZfaTaskRunner runner,
+    required String url,
+    String? chromeJson,
+    ZfaContext? context,
+  }) async {
+    final result = await OpenBrowserUseCase(runner, port).call(
+      OpenBrowserIntent(
+        url: url,
+        chromeJson: chromeJson,
+        requestNonce: 'open-browser-${_instanceCounter++}',
+      ),
+      context ?? ZfaContext.root(traceId: 'webview-open-browser'),
+    );
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    return Result.ok(
+      WebViewController(
+        handle: result.valueOrNull!,
+        port: port,
+        runner: runner,
+        context: context,
+      ),
+    );
+  }
+
+  /// Closes the browser view this controller drives.
+  Future<Result<WebViewHandle, AppFailure>> closeBrowser() {
+    final refusal = _refuseIfDisposed<WebViewHandle>();
+    if (refusal != null) return Future.value(refusal);
+    return CloseBrowserUseCase(_runner, _port).call(
+      CloseBrowserIntent(
+        webViewId: handle.id,
+        requestNonce: 'close-browser-${_instanceCounter++}',
+      ),
+      _context,
     );
   }
 

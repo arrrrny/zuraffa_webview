@@ -289,6 +289,26 @@ void main() {
     });
 
     test(
+      'openBrowser resolves a controller and closeBrowser closes it',
+      () async {
+        final port = RecordingWebViewPort();
+
+        final opened = await WebViewController.openBrowser(
+          port: port,
+          runner: testTaskRunner(),
+          url: 'https://a.test/',
+        );
+
+        expect(opened.isOk, isTrue, reason: '${opened.errorOrNull}');
+        expect(port.openBrowserCalls, 1);
+        expect(port.openBrowserIntent?.url, 'https://a.test/');
+        final closed = await opened.valueOrNull!.closeBrowser();
+        expect(closed.isOk, isTrue, reason: '${closed.errorOrNull}');
+        expect(port.closeBrowserCalls, 1);
+      },
+    );
+
+    test(
       'createHeadless resolves a controller over the headless use case',
       () async {
         final port = RecordingWebViewPort();
@@ -465,6 +485,7 @@ void main() {
         'stop': await controller.stopLoading(),
         'back': await controller.goBack(),
         'forward': await controller.goForward(),
+        'closeBrowser': await controller.closeBrowser(),
       };
 
       for (final entry in results.entries) {

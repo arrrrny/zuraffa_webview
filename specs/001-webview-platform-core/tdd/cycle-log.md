@@ -1282,3 +1282,15 @@ flaky test.
 - provenance gate negative check: a stray untracked `*.zorphy.dart` makes
   `tool/check_provenance.sh` exit 1; removing it returns PASS.
 - commit: pending
+
+## Cycle 114: U109 the browser surface on the controller
+
+- test: `test/presentation/webview/webview_controller_test.dart::openBrowser resolves a controller and closeBrowser closes it`
+  (plus the close refusal in the post-dispose sweep)
+- red: the controller test did not compile: `WebViewController.openBrowser` and
+  `closeBrowser` are not defined
+- green: `openBrowser` runs the generated open-browser use case (with a per-call nonce)
+  and returns a controller for the created view; `closeBrowser` runs the generated close
+  use case with the typed post-dispose refusal -> controller 28 passed
+- the scheme allowlist is enforced in the adapter (`NavigationSchemePolicy`, A29 test).
+- commit: pending
