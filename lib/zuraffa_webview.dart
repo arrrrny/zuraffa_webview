@@ -59,6 +59,7 @@ export 'src/domain/usecases/stop_loading.dart';
 
 // Presentation facade.
 export 'src/presentation/webview/webview_controller.dart';
+export 'src/presentation/webview/webview_platform_surface.dart';
 export 'src/presentation/webview/webview_widget.dart';
 
 export 'src/data/datasources/bridge_protocol.dart';

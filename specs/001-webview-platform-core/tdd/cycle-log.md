@@ -1663,3 +1663,17 @@ flaky test.
 - U132 is DONE for the operations and codes; documenting generated members needs
   generator support (recorded in the handoff, not silently ignored).
 - commit: pending
+
+## Cycle 144: A26 the browser widget on a live engine
+
+- change: `platformWebViewSurface` is now exported from the public barrel - without it an
+  `InAppBrowser` had no supported way to render the embedded view (its `surface` is
+  required for real content).
+- test: `example/integration_test/webview_core_test.dart::the browser widget drives a live view`
+- red: none - it passed once the export existed; recorded as verification.
+- green (iPhone 17 simulator, 9 passed): the browser renders its toolbar over a real
+  WKWebView platform view for the controller's handle, next to the other eight engine
+  cases.
+- reconciled: U63 (the controller is the app-facing delegation; this architecture has no
+  repository layer) and U64 (a typed port failure propagates unchanged) with their tests.
+- commit: pending

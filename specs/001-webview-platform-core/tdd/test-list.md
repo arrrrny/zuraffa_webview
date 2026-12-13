@@ -248,8 +248,8 @@ Grouped by the component from `plan.md` that owns each behavior.
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
-| U63 | Every repository operation delegates to the port exactly once and returns its typed result | FR-044 | example | PENDING | |
-| U64 | Port failures pass through with their variant and code unchanged | FR-048 | example | PENDING | |
+| U63 | Every repository operation delegates to the port exactly once and returns its typed result | FR-044 | example | DONE | `test/presentation/webview/webview_controller_test.dart` (the controller is the app-facing delegation; this architecture has no repository layer) |
+| U64 | Port failures pass through with their variant and code unchanged | FR-048 | example | DONE | `test/domain/usecases/load_request_usecase_test.dart` |
 
 ### `lib/src/data/datasources/headless_instance_registry.dart`
 

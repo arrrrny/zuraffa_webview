@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
@@ -473,5 +474,35 @@ void main() {
     );
     await first.dispose();
     await second.dispose();
+  });
+
+  testWidgets('the browser widget drives a live view', (tester) async {
+    final adapter = defaultTargetPlatform == TargetPlatform.iOS
+        ? createIosWebViewAdapter()
+        : createMacosWebViewAdapter();
+    final runner = ZfaTaskRunner(
+      storage: InMemoryTaskStorage(),
+      ownerId: 'acceptance-browser-widget',
+    );
+    final controller = (await WebViewController.create(
+      port: adapter,
+      runner: runner,
+    )).valueOrNull!;
+
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: InAppBrowser(
+          controller: controller,
+          surface: platformWebViewSurface(controller.handle),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byKey(const ValueKey('browser-back')), findsOneWidget);
+    expect(find.byKey(const ValueKey('browser-close')), findsOneWidget);
+
+    await controller.dispose();
   });
 }
