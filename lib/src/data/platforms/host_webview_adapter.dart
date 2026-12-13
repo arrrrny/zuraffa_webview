@@ -92,16 +92,15 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   PlatformCapabilities get capabilities => _host.capabilities;
 
   @override
-  Stream<WebViewEvent> eventsOf(String webViewId) => _events
-      .putIfAbsent(
-        webViewId,
-        () => WebViewEventStream(
-          _host
-              .eventsOf(webViewId)
-              .where((event) => _viewIdOf(event) == webViewId),
-        ),
-      )
-      .stream;
+  Stream<WebViewEvent> eventsOf(String webViewId) =>
+      _eventStream(webViewId).stream;
+
+  WebViewEventStream _eventStream(String webViewId) => _events.putIfAbsent(
+    webViewId,
+    () => WebViewEventStream(
+      _host.eventsOf(webViewId).where((event) => _viewIdOf(event) == webViewId),
+    ),
+  );
 
   /// The view an event belongs to.
   ///
@@ -138,6 +137,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
       return Result.err(_invalidRequest('createView returned no handle'));
     }
     _live.add(id);
+    // The native host emits `created` while this call is still running, so no
+    // caller can have subscribed yet: the adapter owns the event.
+    _eventStream(id).inject(Created.fromTrusted(webViewId: id));
     _settingsById[id] = settings.valueOrNull!;
     _attachBridge(id, settings.valueOrNull!);
     return Result.ok(WebViewHandle.fromTrusted(id: id));

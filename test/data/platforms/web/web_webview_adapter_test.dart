@@ -132,8 +132,6 @@ void main() {
     final received = <WebViewEvent>[];
     await adapter.createView(create(), requestId: 'r1', context: context);
     adapter.eventsOf('w1').listen(received.add, onDone: () => done = true);
-
-    host.emit(Created.fromTrusted(webViewId: 'w1'));
     await Future<void>.delayed(Duration.zero);
 
     final first = await adapter.disposeView(
@@ -867,12 +865,12 @@ void main() {
 
     final first = <double>[];
     final second = <double>[];
-    adapter
-        .eventsOf('w1')
-        .listen((event) => first.add((event as ProgressChanged).progress));
-    adapter
-        .eventsOf('w2')
-        .listen((event) => second.add((event as ProgressChanged).progress));
+    adapter.eventsOf('w1').listen((event) {
+      if (event is ProgressChanged) first.add(event.progress);
+    });
+    adapter.eventsOf('w2').listen((event) {
+      if (event is ProgressChanged) second.add(event.progress);
+    });
 
     host.emit(ProgressChanged.fromTrusted(webViewId: 'w1', progress: 0.1));
     host.emit(ProgressChanged.fromTrusted(webViewId: 'w1', progress: 0.2));
@@ -1381,7 +1379,10 @@ void main() {
     }
     await Future<void>.delayed(Duration.zero);
 
-    expect(received, events.map((event) => event.runtimeType.toString()));
+    expect(received, [
+      'Created',
+      ...events.map((event) => event.runtimeType.toString()),
+    ]);
   });
 
   test('an invalid base uri and html on a remote load are refused', () async {

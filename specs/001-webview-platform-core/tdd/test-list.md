@@ -24,7 +24,7 @@ needs.
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
-| A1 | Mounting a configured WebView issues exactly one create with the fully resolved configuration and delivers a `created` event carrying a stable handle | US1-AC1 | example | PENDING | |
+| A1 | Mounting a configured WebView issues exactly one create with the fully resolved configuration and delivers a `created` event carrying a stable handle | US1-AC1 | example | DONE | `test/acceptance/embedded_webview_acceptance_test.dart`, `test/presentation/webview/webview_widget_test.dart` |
 | A2 | Loading a URL forwards the exact request to the port and emits `loadStarted` for the same URI | US1-AC2 | example | DONE | `test/acceptance/embedded_webview_acceptance_test.dart` |
 | A3 | During a load the developer observes ordered progress events ending in one `loadStopped` with final URL, title and 100% progress | US1-AC3 | example | DONE | `test/acceptance/embedded_webview_acceptance_test.dart` |
 | A4 | A failed load emits a typed `loadFailed` with a classified error and the view accepts the next load | US1-AC4 | example | DONE | `test/acceptance/embedded_webview_acceptance_test.dart` |
@@ -340,7 +340,7 @@ Grouped by the component from `plan.md` that owns each behavior.
 | U2 | Create refuses a handle whose id is empty (kept stable; homed here because Zorphy emits no field constraints) | FR-001 | example | DONE | `test/data/platforms/web/web_webview_adapter_test.dart` |
 | U5 | Progress exactly 0.0 and exactly 1.0 are accepted (kept stable; homed here because Zorphy emits no field constraints) | FR-005 | example | DONE | `test/data/platforms/web/web_webview_adapter_test.dart` |
 | U6 | Progress -0.01 and 1.01 are rejected (kept stable; homed here) | FR-005 | example | DONE | `test/data/platforms/web/web_webview_adapter_test.dart` |
-| U97 | Create resolves a handle and emits `created`; an invalid configuration fails with a validation failure | FR-001 | example | PENDING | |
+| U97 | Create resolves a handle and emits `created`; an invalid configuration fails with a validation failure | FR-001 | example | DONE | `test/acceptance/embedded_webview_acceptance_test.dart`, `test/domain/usecases/create_web_view_usecase_test.dart` |
 | U98 | Load forwards the request and emits `loadStarted`; an invalid request fails typed | FR-002 | example | DONE | `test/acceptance/embedded_webview_acceptance_test.dart`, `test/domain/usecases/load_request_usecase_test.dart` |
 | U99 | Reload and stop each send exactly one command, in call order | FR-003 | example | DONE | `test/acceptance/embedded_webview_acceptance_test.dart` |
 | U100 | Back and forward dispatch only when possible, and navigation state changes only from events | FR-004 | example | DONE | `test/presentation/webview/webview_controller_test.dart` |

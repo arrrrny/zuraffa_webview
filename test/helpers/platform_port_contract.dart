@@ -175,7 +175,10 @@ void runPlatformPortContract(
       harness.emit(Disposed.fromTrusted(webViewId: handle.id));
       await Future<void>.delayed(Duration.zero);
 
-      expect(received, [first, second]);
+      // The adapter delivers its own created event first (replayed from the
+      // create call), then the engine events in order.
+      expect(received.first, isA<Created>());
+      expect(received.skip(1), [first, second]);
       expect(done, isTrue);
     });
   });

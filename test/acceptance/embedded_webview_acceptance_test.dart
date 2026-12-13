@@ -24,6 +24,16 @@ void main() {
       await host.close();
     });
 
+    test('A1 a created event is delivered after create', () async {
+      final received = <WebViewEvent>[];
+      controller.events.listen(received.add);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(received, hasLength(1));
+      expect(received.single, isA<Created>());
+      expect((received.single as Created).webViewId, 'w1');
+    });
+
     test('A2 loading a URL forwards it and surfaces loadStarted', () async {
       final events = <WebViewEvent>[];
       controller.events.listen(events.add);

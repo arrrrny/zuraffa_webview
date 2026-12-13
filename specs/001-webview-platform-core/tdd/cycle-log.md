@@ -1677,3 +1677,18 @@ flaky test.
 - reconciled: U63 (the controller is the app-facing delegation; this architecture has no
   repository layer) and U64 (a typed port failure propagates unchanged) with their tests.
 - commit: pending
+
+## Cycle 145: A1 the created event is actually delivered
+
+- test: `test/acceptance/embedded_webview_acceptance_test.dart::A1 a created event is delivered after create`
+- red: 1 failed - the created event was emitted by the native host while `createView` was
+  still running, so no listener could exist yet and the broadcast stream dropped it. The
+  controller could never observe it.
+- green: the adapter injects `Created` into the view's stream after a successful create, and
+  `WebViewEventStream` replays that one event to every later listener (through
+  `Stream.multi`), while other events keep plain broadcast semantics and nothing is
+  forwarded after `disposed` -> 75 passed across the touched suites.
+- regressions caught and fixed in the same cycle: the `disposed`-terminal check and three
+  adapter tests that assumed no leading `Created`.
+- A1 and U97 are DONE.
+- commit: pending
