@@ -1647,3 +1647,19 @@ flaky test.
   `validateRequest(null)` - and that is how it is tested.
 - U17 is DONE.
 - commit: pending
+
+## Cycle 143: U132 the error-code catalogue
+
+- test: `test/architecture/error_codes_test.dart` (new, 2 tests)
+- red: the port test failed - three operations had no doc comment (`setCookie`,
+  `deleteCookie`, `openBrowser`), two of them because a neighbouring comment had drifted
+  onto the wrong declaration.
+- green: `WebViewErrorCodes` catalogues every public `webview.*` code with its meaning and
+  the `all` set; the tests scan `lib/` for code literals (failing on an uncatalogued one)
+  and for undocumented port operations -> 2 passed.
+- also measured: `dart doc --dry-run` reports 0 warnings and 0 errors; 407 public members
+  lack doc comments overall, almost all in generated entity/intent files that must not be
+  hand-edited.
+- U132 is DONE for the operations and codes; documenting generated members needs
+  generator support (recorded in the handoff, not silently ignored).
+- commit: pending

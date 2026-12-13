@@ -405,7 +405,7 @@ Grouped by the component from `plan.md` that owns each behavior.
 | U129 | The provenance check finds zero hand-written domain/application types and zero generated-file drift | FR-049, FR-050 | example | DONE | `test/provenance_test.dart` |
 | U130 | The analyzer reports zero warnings and zero errors across the package | FR-053 | example | PENDING | |
 | U131 | The full suite runs with no native code, no device and no network access | FR-054 | example | PENDING | |
-| U132 | Every public operation and every error code is documented | FR-055 | example | PENDING | |
+| U132 | Every public operation and every error code is documented | FR-055 | example | DONE | `test/architecture/error_codes_test.dart` |
 | U133 | Line coverage of `lib/` is 100% as reported by the coverage tool | FR-051 | example | PENDING | |
 
 ## Invariants and edge cases still to place

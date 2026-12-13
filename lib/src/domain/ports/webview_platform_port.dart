@@ -157,6 +157,7 @@ abstract interface class WebViewPlatformPort {
   /// The scripts currently injected into [webViewId].
   Future<Result<List<UserScript>, AppFailure>> userScripts(String webViewId);
 
+  /// Creates or updates the cookie described by [SetCookieIntent].
   Future<Result<Cookie, AppFailure>> setCookie(
     SetCookieIntent intent, {
     required String requestId,
@@ -198,10 +199,10 @@ abstract interface class WebViewPlatformPort {
     required ZfaContext context,
   });
 
-  /// Deletes a cookie and returns the view handle.
   /// Removes every cookie in the profile of [webViewId].
   Future<Result<void, AppFailure>> clearCookies(String webViewId);
 
+  /// Deletes a cookie and returns the view handle.
   Future<Result<WebViewHandle, AppFailure>> deleteCookie(
     DeleteCookieIntent intent, {
     required String requestId,
@@ -229,7 +230,6 @@ abstract interface class WebViewPlatformPort {
     required ZfaContext context,
   });
 
-  /// Opens a browser surface at [OpenBrowserIntent.url].
   /// Registers [handler] on the page bridge of [webViewId].
   ///
   /// [callback] receives the page's JSON payload and returns the JSON reply.
@@ -252,6 +252,7 @@ abstract interface class WebViewPlatformPort {
     String payloadJson,
   );
 
+  /// Opens a browser surface at [OpenBrowserIntent.url].
   Future<Result<WebViewHandle, AppFailure>> openBrowser(
     OpenBrowserIntent intent, {
     required String requestId,
