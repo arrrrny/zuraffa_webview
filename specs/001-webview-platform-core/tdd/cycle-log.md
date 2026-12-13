@@ -1374,3 +1374,17 @@ flaky test.
 - U127 stays PENDING: its row also expects a repository and six adapters registered,
   which this architecture does not have.
 - commit: pending
+
+## Cycle 121: U85 native error mapping per adapter
+
+- test: `test/data/platforms/native_error_mapping_test.dart` (new, 3 tests - Android, iOS, macOS)
+- red: none - the shared channel host already mapped a native `timeout` to
+  `webview.timeout` on every adapter; recorded as test-after pins.
+- green: an error envelope on each platform's channel surfaces as the typed
+  `webview.timeout` failure -> 3 passed, 0 failed
+- reconciled: U98 (load forwards the request and the invalid case is typed) with the A2
+  acceptance test and the load use-case test, and U99 (reload/stop one command each) with
+  the A5 acceptance test.
+- still PENDING: U86/U88-style contract rows for Windows and Linux (no native host),
+  U91/U92 (Web origin behavior needs the browser lane).
+- commit: pending
