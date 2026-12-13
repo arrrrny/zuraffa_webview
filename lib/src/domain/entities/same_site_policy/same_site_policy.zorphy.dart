@@ -3,7 +3,8 @@ part of 'same_site_policy.dart';
 
 // ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
-sealed class SameSitePolicy implements ZorphyUnionBase {
+sealed class SameSitePolicy
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const SameSitePolicy();
 
   static ZorphyBoundaryResult<SameSitePolicy> fromWire(
@@ -105,7 +106,8 @@ sealed class SameSitePolicy implements ZorphyUnionBase {
   }
 }
 
-final class NonePolicy extends SameSitePolicy implements ZorphyUnionBase {
+final class NonePolicy extends SameSitePolicy
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const NonePolicy.fromTrusted();
 
   const NonePolicy();
@@ -238,7 +240,8 @@ final class _NonePolicyCopyWith implements NonePolicyCopyWith {
   }
 }
 
-final class LaxPolicy extends SameSitePolicy implements ZorphyUnionBase {
+final class LaxPolicy extends SameSitePolicy
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const LaxPolicy.fromTrusted();
 
   const LaxPolicy();
@@ -371,7 +374,8 @@ final class _LaxPolicyCopyWith implements LaxPolicyCopyWith {
   }
 }
 
-final class StrictPolicy extends SameSitePolicy implements ZorphyUnionBase {
+final class StrictPolicy extends SameSitePolicy
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const StrictPolicy.fromTrusted();
 
   const StrictPolicy();
@@ -507,7 +511,7 @@ final class _StrictPolicyCopyWith implements StrictPolicyCopyWith {
 }
 
 final class UnspecifiedPolicy extends SameSitePolicy
-    implements ZorphyUnionBase {
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const UnspecifiedPolicy.fromTrusted();
 
   const UnspecifiedPolicy();

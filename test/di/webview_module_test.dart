@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa/zuraffa.dart';
 import 'package:zuraffa_webview/src/di/webview_module.dart';
+import 'package:zuraffa_webview/src/domain/entities/web_view_handle/web_view_handle.dart';
 import 'package:zuraffa_webview/src/domain/intents/create_webview_intent.dart';
 
 import '../helpers/recording_webview_port.dart';
@@ -39,6 +40,47 @@ void main() {
       () => WebViewModule.forPlatform(runner: testTaskRunner()),
       throwsStateError,
     );
+  });
+
+  test('is a ZfaModule with a stable identity and no dependencies', () {
+    final module = WebViewModule(
+      port: RecordingWebViewPort(),
+      runner: testTaskRunner(),
+    );
+
+    expect(module, isA<ZfaModule>());
+    expect(module.id, 'zuraffa_webview');
+    expect(module.dependsOn, isEmpty);
+  });
+
+  test('registerDescriptors registers the persisted WebViewHandle', () {
+    final registry = ZfaTypeRegistry();
+    final module = WebViewModule(
+      port: RecordingWebViewPort(),
+      runner: testTaskRunner(),
+    );
+
+    module.registerDescriptors(registry);
+
+    expect(registry.contains(WebViewHandle.descriptor.typeName), isTrue);
+  });
+
+  test('start and stop are idempotent', () async {
+    final module = WebViewModule(
+      port: RecordingWebViewPort(),
+      runner: testTaskRunner(),
+    );
+    final context = ZfaContext.root();
+
+    expect(module.isStarted, isFalse);
+    expect((await module.start(context)).isOk, isTrue);
+    expect(module.isStarted, isTrue);
+    expect((await module.start(context)).isOk, isTrue);
+
+    await module.stop();
+    expect(module.isStarted, isFalse);
+    await module.stop();
+    expect(module.isStarted, isFalse);
   });
 
   test('the codec decodes a valid intent and rejects an invalid one', () {

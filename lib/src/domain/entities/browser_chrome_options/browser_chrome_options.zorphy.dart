@@ -12,7 +12,8 @@ bool _zorphyCopyWithIdentical(Object? a, Object? b) {
   return identical(a, b);
 }
 
-final class BrowserChromeOptions implements ZorphyValueBase {
+final class BrowserChromeOptions
+    implements ZorphyValueBase, ZorphyBoundedWireEncodable {
   const BrowserChromeOptions.fromTrusted({
     this.title,
     required this.showToolbar,

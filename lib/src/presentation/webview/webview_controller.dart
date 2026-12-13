@@ -67,13 +67,18 @@ import '../../domain/usecases/stop_loading.dart';
 /// after disposal, exactly-once disposal).
 final class WebViewController {
   WebViewController({
-    required this.handle,
+    required WebViewHandle handle,
     required WebViewPlatformPort port,
     required ZfaTaskRunner runner,
     ZfaContext? context,
-  }) : _port = port,
-       _runner = runner,
-       _context = context ?? ZfaContext.root(traceId: 'webview-${handle.id}') {
+  }) : this._(
+         handle,
+         port,
+         runner,
+         context ?? ZfaContext.root(traceId: 'webview-${handle.id}'),
+       );
+
+  WebViewController._(this.handle, this._port, this._runner, this._context) {
     _eventSubscription = events.listen(_onEvent);
   }
 

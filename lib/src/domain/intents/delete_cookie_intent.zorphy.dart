@@ -22,7 +22,11 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class DeleteCookieIntent implements ZorphyIntentBase {
+class DeleteCookieIntent
+    implements
+        ZorphyIntentBase,
+        ZorphyBoundedWireEncodable,
+        ZorphyIntentDigestible {
   DeleteCookieIntent({
     required this.webViewId,
     required this.name,

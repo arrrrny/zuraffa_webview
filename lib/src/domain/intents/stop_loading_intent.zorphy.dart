@@ -22,7 +22,11 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class StopLoadingIntent implements ZorphyIntentBase {
+class StopLoadingIntent
+    implements
+        ZorphyIntentBase,
+        ZorphyBoundedWireEncodable,
+        ZorphyIntentDigestible {
   StopLoadingIntent({required this.webViewId, this.requestNonce});
 
   final String webViewId;

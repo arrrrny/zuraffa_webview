@@ -12,8 +12,9 @@ final class CaptureRecorder {
   CaptureRecorder({
     required CaptureBuffer buffer,
     SecretRedactor redactor = const SecretRedactor(),
-  }) : _buffer = buffer,
-       _redactor = redactor;
+  }) : this._(buffer, redactor);
+
+  CaptureRecorder._(this._buffer, this._redactor);
 
   final CaptureBuffer _buffer;
   final SecretRedactor _redactor;

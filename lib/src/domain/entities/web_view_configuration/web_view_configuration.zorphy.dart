@@ -12,7 +12,8 @@ bool _zorphyCopyWithIdentical(Object? a, Object? b) {
   return identical(a, b);
 }
 
-final class WebViewConfiguration implements ZorphyValueBase {
+final class WebViewConfiguration
+    implements ZorphyValueBase, ZorphyBoundedWireEncodable {
   const WebViewConfiguration.fromTrusted({
     required this.settings,
     this.initialRequest,

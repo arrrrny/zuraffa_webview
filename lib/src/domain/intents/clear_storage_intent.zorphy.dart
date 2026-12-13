@@ -22,7 +22,11 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class ClearStorageIntent implements ZorphyIntentBase {
+class ClearStorageIntent
+    implements
+        ZorphyIntentBase,
+        ZorphyBoundedWireEncodable,
+        ZorphyIntentDigestible {
   ClearStorageIntent({
     required this.webViewId,
     required this.area,

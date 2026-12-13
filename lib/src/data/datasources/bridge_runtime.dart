@@ -17,9 +17,9 @@ final class BridgeRuntime {
     required WebViewContentHost host,
     required String webViewId,
     required BridgeProtocol protocol,
-  }) : _host = host,
-       _webViewId = webViewId,
-       _protocol = protocol;
+  }) : this._(host, webViewId, protocol);
+
+  BridgeRuntime._(this._host, this._webViewId, this._protocol);
 
   final WebViewContentHost _host;
   final String _webViewId;

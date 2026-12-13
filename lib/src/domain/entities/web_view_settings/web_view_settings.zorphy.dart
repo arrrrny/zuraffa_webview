@@ -12,7 +12,8 @@ bool _zorphyCopyWithIdentical(Object? a, Object? b) {
   return identical(a, b);
 }
 
-final class WebViewSettings implements ZorphyValueBase {
+final class WebViewSettings
+    implements ZorphyValueBase, ZorphyBoundedWireEncodable {
   WebViewSettings.fromTrusted({
     required this.javaScriptEnabled,
     required this.domStorageEnabled,
@@ -25,7 +26,7 @@ final class WebViewSettings implements ZorphyValueBase {
     required this.bridgeEnabled,
     required List<String> bridgeAllowedOrigins,
     required this.captureEnabled,
-  }) : bridgeAllowedOrigins = List<String>.of(bridgeAllowedOrigins);
+  }) : bridgeAllowedOrigins = List<String>.unmodifiable(bridgeAllowedOrigins);
 
   final bool javaScriptEnabled;
 

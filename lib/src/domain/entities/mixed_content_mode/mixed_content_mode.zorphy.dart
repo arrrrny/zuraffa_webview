@@ -3,7 +3,8 @@ part of 'mixed_content_mode.dart';
 
 // ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
-sealed class MixedContentMode implements ZorphyUnionBase {
+sealed class MixedContentMode
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const MixedContentMode();
 
   static ZorphyBoundaryResult<MixedContentMode> fromWire(
@@ -93,7 +94,8 @@ sealed class MixedContentMode implements ZorphyUnionBase {
   }
 }
 
-final class NeverAllow extends MixedContentMode implements ZorphyUnionBase {
+final class NeverAllow extends MixedContentMode
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const NeverAllow.fromTrusted();
 
   const NeverAllow();
@@ -227,7 +229,7 @@ final class _NeverAllowCopyWith implements NeverAllowCopyWith {
 }
 
 final class CompatibilityMode extends MixedContentMode
-    implements ZorphyUnionBase {
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const CompatibilityMode.fromTrusted();
 
   const CompatibilityMode();
@@ -362,7 +364,8 @@ final class _CompatibilityModeCopyWith implements CompatibilityModeCopyWith {
   }
 }
 
-final class AlwaysAllow extends MixedContentMode implements ZorphyUnionBase {
+final class AlwaysAllow extends MixedContentMode
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const AlwaysAllow.fromTrusted();
 
   const AlwaysAllow();

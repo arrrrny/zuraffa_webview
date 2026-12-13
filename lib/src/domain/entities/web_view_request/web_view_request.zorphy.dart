@@ -12,7 +12,8 @@ bool _zorphyCopyWithIdentical(Object? a, Object? b) {
   return identical(a, b);
 }
 
-final class WebViewRequest implements ZorphyValueBase {
+final class WebViewRequest
+    implements ZorphyValueBase, ZorphyBoundedWireEncodable {
   WebViewRequest.fromTrusted({
     required this.loadType,
     this.uri,
@@ -21,7 +22,7 @@ final class WebViewRequest implements ZorphyValueBase {
     this.body,
     this.html,
     this.baseUri,
-  }) : headers = Map<String, String>.of(headers);
+  }) : headers = Map<String, String>.unmodifiable(headers);
 
   final WebViewLoadType loadType;
 

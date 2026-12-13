@@ -238,8 +238,9 @@ final class BridgeProtocol {
     }
     _inFlight.clear();
     for (final completer in _pendingReplies.values) {
-      if (!completer.isCompleted)
+      if (!completer.isCompleted) {
         completer.complete(Result.err(_disposedFailure));
+      }
     }
     _pendingReplies.clear();
     _handlers.clear();

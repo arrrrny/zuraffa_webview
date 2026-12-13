@@ -1,6 +1,6 @@
 name: zuraffa_webview
 description: "A new Flutter plugin project."
-version: 0.0.1
+version: 8.0.0-dev.37
 homepage:
 
 environment:
@@ -15,12 +15,12 @@ dependencies:
   web: ^1.0.0
   meta: ^1.19.0
   plugin_platform_interface: ^2.0.2
-  zuraffa_core: ^8.0.0-dev.26
-  zorphy: ^3.3.3
-  zorphy_annotation: ^3.3.3
-  zuraffa_flutter: ^8.0.0-dev.22
+  zuraffa_core: ^8.0.0-dev.37
+  zorphy: ^3.8.2
+  zorphy_annotation: ^3.8.2
+  zuraffa_flutter: ^8.0.0-dev.37
   zuraffa_ui: ^0.3.1
-  zuraffa: ^8.0.0-dev.32
+  zuraffa: ^8.0.0-dev.37
   webview_windows: ^0.4.0
 dev_dependencies:
   flutter_test:

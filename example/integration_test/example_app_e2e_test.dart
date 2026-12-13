@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:zuraffa_webview/zuraffa_webview.dart';
@@ -47,38 +47,34 @@ Future<void> tapStable(WidgetTester tester, Finder finder) async {
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets(
-    'the example drives every toolbar control',
-    (tester) async {
-      await tester.pumpWidget(const ExampleApp());
-      await tester.pump();
+  testWidgets('the example drives every toolbar control', (tester) async {
+    await tester.pumpWidget(const ExampleApp());
+    await tester.pump();
 
-      // The view opens asynchronously in initState.
-      await poll(
-        tester,
-        () => find.byType(WebView).evaluate().isNotEmpty,
-        'the embedded WebView',
-      );
-      expect(find.byTooltip('Back'), findsOneWidget);
-      expect(find.byTooltip('Forward'), findsOneWidget);
-      expect(find.byTooltip('Reload'), findsOneWidget);
-      expect(find.byTooltip('Stop'), findsOneWidget);
+    // The view opens asynchronously in initState.
+    await poll(
+      tester,
+      () => find.byType(WebView).evaluate().isNotEmpty,
+      'the embedded WebView',
+    );
+    expect(find.byTooltip('Back'), findsOneWidget);
+    expect(find.byTooltip('Forward'), findsOneWidget);
+    expect(find.byTooltip('Reload'), findsOneWidget);
+    expect(find.byTooltip('Stop'), findsOneWidget);
 
-      await tester.enterText(find.byType(TextField), 'about:blank');
-      await tester.testTextInput.receiveAction(TextInputAction.done);
-      await poll(
-        tester,
-        () => find.textContaining('about:blank').evaluate().isNotEmpty,
-        'the status line to follow the load',
-      );
+    await tester.enterText(find.byType(TextField), 'about:blank');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await poll(
+      tester,
+      () => find.textContaining('about:blank').evaluate().isNotEmpty,
+      'the status line to follow the load',
+    );
 
-      await tapStable(tester, find.byTooltip('Reload'));
-      await tapStable(tester, find.byTooltip('Stop'));
-      await tapStable(tester, find.byTooltip('Back'));
-      await tapStable(tester, find.byTooltip('Forward'));
+    await tapStable(tester, find.byTooltip('Reload'));
+    await tapStable(tester, find.byTooltip('Stop'));
+    await tapStable(tester, find.byTooltip('Back'));
+    await tapStable(tester, find.byTooltip('Forward'));
 
-      expect(tester.takeException(), isNull);
-    },
-    skip: !Platform.isMacOS,
-  );
+    expect(tester.takeException(), isNull);
+  }, skip: !Platform.isMacOS);
 }

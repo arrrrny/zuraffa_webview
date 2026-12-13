@@ -3,7 +3,8 @@ part of 'interception_rule.dart';
 
 // ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
-final class InterceptionRule implements ZorphyValueBase {
+final class InterceptionRule
+    implements ZorphyValueBase, ZorphyBoundedWireEncodable {
   const InterceptionRule.fromTrusted({
     required this.id,
     required this.position,

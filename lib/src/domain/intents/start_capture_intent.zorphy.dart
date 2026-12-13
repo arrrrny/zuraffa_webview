@@ -22,7 +22,11 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class StartCaptureIntent implements ZorphyIntentBase {
+class StartCaptureIntent
+    implements
+        ZorphyIntentBase,
+        ZorphyBoundedWireEncodable,
+        ZorphyIntentDigestible {
   StartCaptureIntent({
     required this.webViewId,
     this.capacity,

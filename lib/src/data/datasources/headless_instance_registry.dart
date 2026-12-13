@@ -11,27 +11,19 @@ final class HeadlessInstanceRegistry {
   HeadlessInstanceRegistry({
     int maxLiveInstances = 3,
     bool Function(String id)? canRelease,
-  }) : _maxLiveInstances = maxLiveInstances,
-       _canRelease = canRelease ?? ((_) => true);
+  }) : this._(maxLiveInstances, canRelease ?? ((_) => true));
 
-  int _maxLiveInstances;
-  bool Function(String id) _canRelease;
+  HeadlessInstanceRegistry._(this.maxLiveInstances, this.canRelease);
+
+  int maxLiveInstances;
+  bool Function(String id) canRelease;
   final LinkedHashSet<String> _live = LinkedHashSet<String>();
-
-  /// The current cap.
-  int get maxLiveInstances => _maxLiveInstances;
 
   /// Number of live instances.
   int get liveCount => _live.length;
 
   /// Live ids, least recently used first.
   List<String> get liveIds => List<String>.unmodifiable(_live);
-
-  /// Replaces the cap.
-  set maxLiveInstances(int value) => _maxLiveInstances = value;
-
-  /// Replaces the releasability predicate.
-  set canRelease(bool Function(String id) value) => _canRelease = value;
 
   /// Registers [id], naming the least-recently-used instance to release when
   /// the cap is reached.
@@ -43,13 +35,13 @@ final class HeadlessInstanceRegistry {
       _touch(id);
       return Result.ok(null);
     }
-    if (_live.length < _maxLiveInstances) {
+    if (_live.length < maxLiveInstances) {
       _live.add(id);
       return Result.ok(null);
     }
     String? victim;
     for (final candidate in _live) {
-      if (_canRelease(candidate)) {
+      if (canRelease(candidate)) {
         victim = candidate;
         break;
       }
@@ -57,7 +49,7 @@ final class HeadlessInstanceRegistry {
     if (victim == null) {
       return Result.err(
         AppFailure.conflict(
-          message: 'The headless WebView cap ($_maxLiveInstances) is reached',
+          message: 'The headless WebView cap ($maxLiveInstances) is reached',
           code: 'webview.capacityExceeded',
         ),
       );

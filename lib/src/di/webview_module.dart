@@ -1,6 +1,5 @@
 import 'package:zorphy_annotation/zorphy_annotation.dart';
 import 'package:zuraffa/zuraffa.dart';
-import 'package:zuraffa_core/zuraffa_core.dart';
 
 import '../data/platforms/platform_adapter_selector.dart';
 import '../domain/entities/capture_log/capture_log.dart';
@@ -55,8 +54,44 @@ import '../domain/usecases/stop_loading.dart';
 import '../domain/usecases/write_storage.dart';
 
 /// Registers every WebView use case on a bootstrapped Zuraffa application.
-final class WebViewModule {
+///
+/// It is also the package's [ZfaModule]: it owns the persisted
+/// [WebViewHandle] descriptor and the module lifecycle, while every capability
+/// arrives through the constructor-injected [port] and [runner].
+final class WebViewModule implements ZfaModule {
   WebViewModule({required this.port, required this.runner});
+
+  bool _started = false;
+
+  /// Whether [start] has completed and [stop] has not run since.
+  bool get isStarted => _started;
+
+  @override
+  String get id => 'zuraffa_webview';
+
+  @override
+  Set<String> get dependsOn => const <String>{};
+
+  @override
+  void registerDescriptors(ZfaTypeRegistry registry) {
+    registry.register(WebViewHandle.descriptor);
+  }
+
+  @override
+  void configure(ZfaBootstrapBuilder builder) {}
+
+  @override
+  Future<Result<void, AppFailure>> start(ZfaContext context) async {
+    final abort = context.abortFailure;
+    if (abort != null) return Err(abort);
+    _started = true;
+    return const Ok<void, AppFailure>(null);
+  }
+
+  @override
+  Future<void> stop() async {
+    _started = false;
+  }
 
   /// Binds the one adapter installed for the running platform.
   ///

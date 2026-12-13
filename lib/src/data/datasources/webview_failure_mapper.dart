@@ -6,10 +6,9 @@ import 'package:zuraffa_core/zuraffa_core.dart';
 /// [diagnostics] (never the returned failure's public message), so a UI or log
 /// can never surface a native code as user-facing text (FR-048).
 final class WebViewFailureMapper {
-  const WebViewFailureMapper({void Function(String message)? diagnostics})
-    : _diagnostics = diagnostics;
+  const WebViewFailureMapper({this.diagnostics});
 
-  final void Function(String message)? _diagnostics;
+  final void Function(String message)? diagnostics;
 
   /// Maps one native failure report to an [AppFailure].
   AppFailure map({String? platformCode, String? message, int? statusCode}) {
@@ -75,7 +74,7 @@ final class WebViewFailureMapper {
         );
     }
 
-    _diagnostics?.call(
+    diagnostics?.call(
       'Unknown platform failure code=${platformCode ?? 'null'} message=$detail',
     );
     return AppFailure.unexpected(
