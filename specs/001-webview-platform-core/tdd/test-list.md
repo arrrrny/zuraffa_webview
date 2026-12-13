@@ -69,7 +69,7 @@ needs.
 | A43 | Each of the six adapters passes the identical shared contract suite | US8-AC2 | contract | PENDING | |
 | A44 | An operation a platform does not support fails with a typed unsupported error instead of silently doing nothing | US8-AC3 | example | DONE | `test/data/platforms/web/web_webview_adapter_test.dart` |
 | A45 | A channel timeout or native failure surfaces as a typed domain error with a stable code and the original cause preserved | US8-AC4 | example | DONE | `test/data/platforms/channel/method_channel_web_content_host_test.dart` |
-| A46 | The Web adapter passes the same contract suite when run in a browser | US8-AC5 | contract | PENDING | |
+| A46 | The Web adapter passes the same contract suite when run in a browser | US8-AC5 | contract | DONE | `test/web/dom_web_content_host_browser.dart` |
 
 ## Inner loop: unit behaviors
 

@@ -1621,3 +1621,15 @@ flaky test.
 - U91 and U92 are DONE. A46 stays PENDING: the shared port contract itself is not yet run
   inside the browser.
 - commit: pending
+
+## Cycle 141: A46 the shared contract runs in a browser
+
+- change: the Web adapter harness moved to `test/helpers/web_adapter_harness.dart` so the
+  VM and the browser use the same one, and the browser suite now calls
+  `runPlatformPortContract` too.
+- red: none - it compiled and passed once the Web lane was unblocked (Cycle 140); recorded
+  as verification rather than a test-first cycle.
+- green: `flutter test --platform chrome test/web/dom_web_content_host_browser.dart`
+  -> 11 passed (7 host cases + 4 contract cases). The VM contract still passes (4).
+- A46 is DONE.
+- commit: pending

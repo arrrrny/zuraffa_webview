@@ -5,6 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:web/web.dart' as web;
 import 'package:zuraffa_webview/src/data/platforms/web/dom_web_content_host.dart';
 
+import '../helpers/platform_port_contract.dart';
+import '../helpers/web_adapter_harness.dart';
+
 void main() {
   late web.HTMLDivElement container;
   late DomWebViewContentHost host;
@@ -116,4 +119,7 @@ void main() {
     expect(host.capabilities.supportsBridge, isFalse);
     expect(host.capabilities.supportsCapture, isFalse);
   });
+
+  // The same port contract the VM runs, compiled to JavaScript.
+  runPlatformPortContract('Web adapter in a browser', WebAdapterHarness.new);
 }
