@@ -54,10 +54,12 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
   Future<Result<String, AppFailure>> createView({
     required String initialUrl,
     required String settingsJson,
+    String profileId = 'default',
   }) async {
     final result = await _invoke('createView', {
       'initialUrl': initialUrl,
       'settingsJson': settingsJson,
+      'profileId': profileId,
     });
     if (result.isErr) return Result.err(result.errorOrNull!);
     final id = result.valueOrNull;

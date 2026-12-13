@@ -18,6 +18,7 @@ abstract interface class WebViewContentHost {
   Future<Result<String, AppFailure>> createView({
     required String initialUrl,
     required String settingsJson,
+    String profileId = 'default',
   });
 
   /// Releases the browsing context.

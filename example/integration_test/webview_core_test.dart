@@ -394,4 +394,58 @@ void main() {
 
     await controller.dispose();
   });
+
+  testWidgets('views in different profiles do not share cookies', (
+    tester,
+  ) async {
+    final adapter = defaultTargetPlatform == TargetPlatform.iOS
+        ? createIosWebViewAdapter()
+        : createMacosWebViewAdapter();
+    final runner = ZfaTaskRunner(
+      storage: InMemoryTaskStorage(),
+      ownerId: 'acceptance-profiles',
+    );
+    final first = (await WebViewController.create(
+      port: adapter,
+      runner: runner,
+      profileId: 'one',
+    )).valueOrNull!;
+    final second = (await WebViewController.create(
+      port: adapter,
+      runner: runner,
+      profileId: 'two',
+    )).valueOrNull!;
+
+    for (final controller in [first, second]) {
+      final loaded = controller.events
+          .firstWhere(
+            (event) => event is LoadStopped && event.url?.host == 'a.test',
+          )
+          .timeout(const Duration(seconds: 30));
+      await controller.loadRequest(
+        uri: null,
+        loadType: 'html',
+        html: '<html><body>profile</body></html>',
+        baseUri: 'https://a.test/',
+      );
+      await loaded;
+    }
+
+    await first.setCookie(name: 'iso', value: '1', domain: 'a.test', path: '/');
+    final inFirst = await first.readCookies(url: Uri.parse('https://a.test/'));
+    final inSecond = await second.readCookies(
+      url: Uri.parse('https://a.test/'),
+    );
+
+    expect(
+      inFirst.valueOrNull?.cookies.map((cookie) => cookie.name),
+      contains('iso'),
+    );
+    expect(
+      inSecond.valueOrNull?.cookies.map((cookie) => cookie.name),
+      isNot(contains('iso')),
+    );
+    await first.dispose();
+    await second.dispose();
+  });
 }

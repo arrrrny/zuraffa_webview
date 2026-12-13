@@ -1508,3 +1508,24 @@ flaky test.
   `canGoBack`/`canGoForward` flag allows the move; the existing navigation test seeds
   history from an engine event first -> 30 passed, 0 failed.
 - commit: pending
+
+## Cycle 133: U95 the CEF host was reverted (SPM only)
+
+- Cycle 126's Linux host over `webview_cef` was removed. `webview_cef` has no
+  Swift-Package-Manager support, and its macOS plugin made the example need a
+  `Podfile`; the macOS build then failed (`clang: error: no such file or directory:
+  'Embedded' 'Framework'`). The project requirement is SPM only, no CocoaPods.
+- Linux is back to the channel adapter with no native host, so U95 is PENDING again.
+- verified: after removing the dependency and the Podfile, `flutter build macos --debug`
+  succeeds.
+
+## Cycle 134: A18 profiles have their own data store
+
+- test: `example/integration_test/webview_core_test.dart::views in different profiles do not share cookies`
+- red: 1 failed - a cookie set in profile `one` was readable from profile `two`, because
+  every WKWebView used `WKWebsiteDataStore.default()`.
+- green: `createView` now carries the intent's `profileId` through the host seam; the Apple
+  hosts map each profile to its own `WKWebsiteDataStore` (persistent by identifier on
+  iOS 17 / macOS 14, non-persistent below) and every cookie operation uses the view's own
+  store -> 7 passed on the iPhone 17 simulator, and `flutter build macos --debug` succeeds.
+- commit: pending

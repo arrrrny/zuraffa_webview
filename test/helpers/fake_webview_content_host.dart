@@ -81,11 +81,15 @@ final class FakeWebViewContentHost implements WebViewContentHost {
   final StreamController<WebViewEvent> _events =
       StreamController<WebViewEvent>.broadcast();
 
+  String? lastProfileId;
+
   @override
   Future<Result<String, AppFailure>> createView({
     required String initialUrl,
     required String settingsJson,
+    String profileId = 'default',
   }) async {
+    lastProfileId = profileId;
     calls.add('create($initialUrl,$settingsJson)');
     return createResult ?? Result.ok(viewId);
   }

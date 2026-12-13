@@ -1,4 +1,5 @@
 import Cocoa
+import CryptoKit
 import FlutterMacOS
 import WebKit
 
@@ -57,6 +58,44 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
   private var nextId = 0
   private var userScripts: [String: [String: WKUserScript]] = [:]
   private var bridgeEnabledViews: Set<String> = []
+  private var dataStores: [String: WKWebsiteDataStore] = [:]
+
+  /// The data store of a profile: `default` is the app default, every other
+  /// profile gets its own persistent store (non-persistent before iOS 17 /
+  /// macOS 14, which have no per-identifier store).
+  private func dataStore(for profileId: String) -> WKWebsiteDataStore {
+    if profileId == "default" { return .default() }
+    if let existing = dataStores[profileId] { return existing }
+    let store: WKWebsiteDataStore
+    if #available(macOS 14.0, iOS 17.0, *) {
+      store = WKWebsiteDataStore(forIdentifier: Self.identifier(for: profileId))
+    } else {
+      store = .nonPersistent()
+    }
+    dataStores[profileId] = store
+    return store
+  }
+
+  /// A stable UUID derived from a profile name.
+  private static func identifier(for profileId: String) -> UUID {
+    var bytes = [UInt8](SHA256.hash(data: Data(profileId.utf8)))
+    bytes[6] = (bytes[6] & 0x0F) | 0x40
+    bytes[8] = (bytes[8] & 0x3F) | 0x80
+    return UUID(
+      uuid: (
+        bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5], bytes[6],
+        bytes[7], bytes[8], bytes[9], bytes[10], bytes[11], bytes[12], bytes[13],
+        bytes[14], bytes[15]
+      ))
+  }
+
+  /// The cookie store of the view named by the payload, or a typed refusal.
+  private func cookieStore(
+    _ payload: [String: Any], _ result: @escaping FlutterResult
+  ) -> WKHTTPCookieStore? {
+    guard let webView = view(payload, result) else { return nil }
+    return webView.configuration.websiteDataStore.httpCookieStore
+  }
 
   init(channel: FlutterMethodChannel) {
     self.channel = channel
@@ -155,10 +194,9 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
         }
       }
     case "setCookie":
-      guard let cookieFields = payload["cookie"] as? [String: Any] else {
-        result(["ok": false, "code": "invalidRequest", "message": "Missing cookie"])
-        return
-      }
+      guard let store = cookieStore(payload, result),
+        let cookieFields = payload["cookie"] as? [String: Any]
+      else { return }
       var properties: [HTTPCookiePropertyKey: Any] = [
         .name: cookieFields["name"] ?? "",
         .value: cookieFields["value"] ?? "",
@@ -175,21 +213,22 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
         result(["ok": false, "code": "invalidRequest", "message": "Invalid cookie"])
         return
       }
-      WKWebsiteDataStore.default().httpCookieStore.setCookie(cookie) {
+      store.setCookie(cookie) {
         result(["ok": true, "value": NSNull()])
       }
     case "clearCookies":
-      let store = WKWebsiteDataStore.default().httpCookieStore
+      guard let store = cookieStore(payload, result) else { return }
       store.getAllCookies { cookies in
         for cookie in cookies { store.delete(cookie) }
         DispatchQueue.main.async { result(Self.ok(NSNull())) }
       }
     case "readCookies":
+      guard let store = cookieStore(payload, result) else { return }
       guard let raw = payload["url"] as? String, let url = URL(string: raw) else {
         result(["ok": false, "code": "invalidRequest", "message": "Missing url"])
         return
       }
-      WKWebsiteDataStore.default().httpCookieStore.getAllCookies { cookies in
+      store.getAllCookies { cookies in
         let host = url.host ?? ""
         let path = url.path.isEmpty ? "/" : url.path
         let matching = cookies.filter { cookie in
@@ -270,13 +309,12 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
         }
       }
     case "deleteCookie":
-      guard let name = payload["name"] as? String else {
-        result(["ok": false, "code": "invalidRequest", "message": "Missing name"])
-        return
-      }
+      guard let store = cookieStore(payload, result),
+        let name = payload["name"] as? String
+      else { return }
       let domain = payload["domain"] as? String
       let path = payload["path"] as? String
-      WKWebsiteDataStore.default().httpCookieStore.getAllCookies { cookies in
+      store.getAllCookies { cookies in
         let matching = cookies.filter { cookie in
           cookie.name == name
             && (domain == nil || cookie.domain == domain)
@@ -285,7 +323,7 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
         let group = DispatchGroup()
         for cookie in matching {
           group.enter()
-          WKWebsiteDataStore.default().httpCookieStore.delete(cookie) {
+          store.delete(cookie) {
             group.leave()
           }
         }
@@ -308,7 +346,8 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
     let id = "macos-\(nextId)"
     nextId += 1
     let configuration = WKWebViewConfiguration()
-    configuration.websiteDataStore = .default()
+    configuration.websiteDataStore = dataStore(
+      for: payload["profileId"] as? String ?? "default")
     let settingsData = Data((payload["settingsJson"] as? String ?? "{}").utf8)
     let settings =
       (try? JSONSerialization.jsonObject(with: settingsData)) as? [String: Any] ?? [:]

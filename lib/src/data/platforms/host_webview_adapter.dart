@@ -123,6 +123,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     final created = await _host.createView(
       initialUrl: intent.initialUrl ?? 'about:blank',
       settingsJson: settings.valueOrNull!,
+      profileId: intent.profileId,
     );
     if (created.isErr) return Result.err(created.errorOrNull!);
     final id = created.valueOrNull!;

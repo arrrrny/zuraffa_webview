@@ -70,6 +70,7 @@ final class WebviewWindowsContentHost implements WebViewContentHost {
   Future<Result<String, AppFailure>> createView({
     required String initialUrl,
     required String settingsJson,
+    String profileId = 'default',
   }) async {
     try {
       final controller = ww.WebviewController();

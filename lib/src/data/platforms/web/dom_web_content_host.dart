@@ -51,6 +51,7 @@ final class DomWebViewContentHost implements WebViewContentHost {
   Future<Result<String, AppFailure>> createView({
     required String initialUrl,
     required String settingsJson,
+    String profileId = 'default',
   }) async {
     final id = 'web-${_nextId++}';
     final iframe = web.HTMLIFrameElement()

@@ -613,8 +613,7 @@ final class WebViewController {
         ),
       );
     }
-    final cancellation = _context.cancellation;
-    if (cancellation != null && cancellation.isCancelled) {
+    if (_context.cancellation.isCancelled) {
       return Result.err(
         AppFailure.cancelled(
           message: 'The operation was cancelled',
