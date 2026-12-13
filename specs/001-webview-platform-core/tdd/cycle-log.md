@@ -1412,3 +1412,13 @@ flaky test.
   `clearCookies('ghost')` and expects `webview.disposed`.
 - green: `coverage (hand-written): 1547/1547` -> PASS; adapter 59 passed.
 - commit: pending
+
+## Cycle 124: A30 the page bridge on a real engine
+
+- test: `example/integration_test/webview_core_test.dart::the page bridge runs a registered handler`
+- red: none - the bridge was already wired; this is the first end-to-end proof on
+  WKWebView (the earlier evidence was adapter and protocol level).
+- green (iPhone 17 simulator, 6 passed): a page calling
+  `window.zuraffaWebview.callHandler("echo", {a: 1})` reaches the registered Dart
+  handler with its payload, and the page promise resolves with the handler's reply.
+- commit: pending

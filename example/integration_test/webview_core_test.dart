@@ -188,6 +188,57 @@ void main() {
     expect(disposed.isOk, isTrue);
   });
 
+  testWidgets('the page bridge runs a registered handler', (tester) async {
+    final adapter = defaultTargetPlatform == TargetPlatform.iOS
+        ? createIosWebViewAdapter()
+        : createMacosWebViewAdapter();
+    final runner = ZfaTaskRunner(
+      storage: InMemoryTaskStorage(),
+      ownerId: 'acceptance-bridge',
+    );
+    final controller = (await WebViewController.create(
+      port: adapter,
+      runner: runner,
+      settingsJson:
+          '{"bridgeEnabled":true,"bridgeAllowedOrigins":["https://a.test"]}',
+    )).valueOrNull!;
+
+    String? received;
+    final registered = await controller.registerBridgeHandler(
+      handler: 'echo',
+      onCall: (payload) async {
+        received = payload;
+        return '{"ok":true}';
+      },
+    );
+    expect(registered.isOk, isTrue, reason: '${registered.errorOrNull}');
+
+    final loaded = controller.events
+        .firstWhere(
+          (event) => event is LoadStopped && event.url?.host == 'a.test',
+        )
+        .timeout(const Duration(seconds: 30));
+    await controller.loadRequest(
+      uri: null,
+      loadType: 'html',
+      html:
+          '<html><body><script>'
+          'window.zuraffaWebview.callHandler("echo", {a: 1})'
+          '.then(function (reply) { window.reply = reply; });'
+          '</script></body></html>',
+      baseUri: 'https://a.test/',
+    );
+    await loaded;
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+
+    expect(received, contains('"a":1'));
+    final reply = await controller.evaluateJavaScript(
+      script: 'String(window.reply)',
+    );
+    expect(reply.valueOrNull.toString(), contains('ok'));
+    await controller.dispose();
+  });
+
   testWidgets('a user script is scoped to its own view', (tester) async {
     final adapter = defaultTargetPlatform == TargetPlatform.iOS
         ? createIosWebViewAdapter()
