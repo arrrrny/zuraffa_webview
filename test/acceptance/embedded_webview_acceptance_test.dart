@@ -97,6 +97,17 @@ void main() {
     test(
       'A5 back, forward, reload and stop reach the port once each',
       () async {
+        host.emit(
+          NavigationStateChanged.fromTrusted(
+            webViewId: 'w1',
+            url: Uri.parse('https://a.test/'),
+            title: null,
+            progress: 1,
+            canGoBack: true,
+            canGoForward: true,
+          ),
+        );
+        await Future<void>.delayed(Duration.zero);
         await controller.goBack();
         await controller.goForward();
         await controller.reload();

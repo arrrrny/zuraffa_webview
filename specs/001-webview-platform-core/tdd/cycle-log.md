@@ -1499,3 +1499,12 @@ flaky test.
 - U103 stays PENDING: there is still no apply-settings use case to send the diff to the
   port, and nothing reports which fields require a reload.
 - commit: pending
+
+## Cycle 132: U100 back and forward only when possible
+
+- test: `test/presentation/webview/webview_controller_test.dart::back and forward dispatch only when history allows`
+- red: 1 failed - `goBack`/`goForward` reached the port with no history at all.
+- green: both methods return the current state untouched unless the live
+  `canGoBack`/`canGoForward` flag allows the move; the existing navigation test seeds
+  history from an engine event first -> 30 passed, 0 failed.
+- commit: pending

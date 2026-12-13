@@ -692,12 +692,55 @@ void main() {
       },
     );
 
+    test('back and forward dispatch only when history allows', () async {
+      final port = RecordingWebViewPort();
+      final controller = (await WebViewController.create(
+        port: port,
+        runner: testTaskRunner(),
+      )).valueOrNull!;
+
+      await controller.goBack();
+      await controller.goForward();
+      expect(port.goBackCalls, 0);
+      expect(port.goForwardCalls, 0);
+
+      port.emit(
+        NavigationStateChanged.fromTrusted(
+          webViewId: 'w1',
+          url: Uri.parse('https://a.test/'),
+          title: null,
+          progress: 1,
+          canGoBack: true,
+          canGoForward: true,
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+      await controller.goBack();
+      await controller.goForward();
+
+      expect(port.goBackCalls, 1);
+      expect(port.goForwardCalls, 1);
+      await controller.dispose();
+    });
+
     test('navigation methods reach the port once each', () async {
       final port = RecordingWebViewPort();
       final controller = (await WebViewController.create(
         port: port,
         runner: testTaskRunner(),
       )).valueOrNull!;
+
+      port.emit(
+        NavigationStateChanged.fromTrusted(
+          webViewId: 'w1',
+          url: Uri.parse('https://a.test/'),
+          title: null,
+          progress: 1,
+          canGoBack: true,
+          canGoForward: true,
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
 
       await controller.loadRequest(uri: 'https://b.test/');
       await controller.reload();

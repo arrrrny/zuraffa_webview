@@ -343,7 +343,7 @@ Grouped by the component from `plan.md` that owns each behavior.
 | U97 | Create resolves a handle and emits `created`; an invalid configuration fails with a validation failure | FR-001 | example | PENDING | |
 | U98 | Load forwards the request and emits `loadStarted`; an invalid request fails typed | FR-002 | example | DONE | `test/acceptance/embedded_webview_acceptance_test.dart`, `test/domain/usecases/load_request_usecase_test.dart` |
 | U99 | Reload and stop each send exactly one command, in call order | FR-003 | example | DONE | `test/acceptance/embedded_webview_acceptance_test.dart` |
-| U100 | Back and forward dispatch only when possible, and navigation state changes only from events | FR-004 | example | PENDING | |
+| U100 | Back and forward dispatch only when possible, and navigation state changes only from events | FR-004 | example | DONE | `test/presentation/webview/webview_controller_test.dart` |
 | U101 | Read-navigation-state returns the latest known state | FR-005 | example | DONE | `test/presentation/webview/webview_controller_test.dart` |
 | U102 | Dispose is idempotent and settles pending work | FR-007 | example | DONE | `test/domain/usecases/dispose_webview_usecase_test.dart`, `test/data/datasources/webview_lifecycle_owner_test.dart` |
 | U103 | Apply-settings sends only the diff and reports which fields require a reload | FR-012 | example | PENDING | |

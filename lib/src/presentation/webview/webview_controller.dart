@@ -502,6 +502,8 @@ final class WebViewController {
   Future<Result<NavigationState, AppFailure>> goBack() {
     final refusal = _refuseIfDisposed<NavigationState>();
     if (refusal != null) return Future.value(refusal);
+    final current = _navigationState.value;
+    if (!current.canGoBack) return Future.value(Result.ok(current));
     return GoBackUseCase(_runner, _port).call(
       GoBackIntent(
         webViewId: handle.id,
@@ -515,6 +517,8 @@ final class WebViewController {
   Future<Result<NavigationState, AppFailure>> goForward() {
     final refusal = _refuseIfDisposed<NavigationState>();
     if (refusal != null) return Future.value(refusal);
+    final current = _navigationState.value;
+    if (!current.canGoForward) return Future.value(Result.ok(current));
     return GoForwardUseCase(_runner, _port).call(
       GoForwardIntent(
         webViewId: handle.id,
