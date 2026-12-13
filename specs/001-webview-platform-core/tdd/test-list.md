@@ -32,13 +32,13 @@ needs.
 | A6 | Disposing a view releases its resources, delivers no further events, and a second dispose is a no-op | US1-AC6 | example | DONE | `test/data/platforms/web/web_adapter_contract_test.dart` |
 | A7 | Disposing during an in-flight operation settles that operation with a typed disposed error instead of hanging | US1-AC7 | example | DONE | `test/data/platforms/web/web_webview_adapter_test.dart` |
 | A8 | Applying a settings change produces an immutable new configuration and sends only the changed fields to the port | US1-AC8 | example | PENDING | |
-| A9 | Evaluating JavaScript returns string, number, boolean, list, map and null results with their types preserved | US2-AC1 | example | PENDING | |
+| A9 | Evaluating JavaScript returns string, number, boolean, list, map and null results with their types preserved | US2-AC1 | example | DONE | `test/data/datasources/javascript_result_mapper_test.dart`, `example/integration_test/webview_core_test.dart` |
 | A10 | A page script exception surfaces as a typed JavaScript error with message and stack, and the app does not crash | US2-AC2 | example | PENDING | |
 | A11 | A script result above the configured ceiling fails with a typed result-too-large error instead of truncating | US2-AC3 | example | DONE | `test/data/platforms/web/web_webview_adapter_test.dart` |
 | A12 | A document-start user script runs before page scripts and a document-end script runs after the DOM is ready | US2-AC4 | example | DONE | `example/integration_test/webview_core_test.dart` |
 | A13 | A user script added to one view is absent from every other view | US2-AC5 | example | DONE | `example/integration_test/webview_core_test.dart` |
 | A14 | Evaluating or injecting on a disposed view fails with a typed disposed error | US2-AC6 | example | DONE | `test/presentation/webview/webview_controller_test.dart` |
-| A15 | Reading cookies returns each cookie's name, value, domain, path, expiry, secure, httpOnly and sameSite | US3-AC1 | example | PENDING | |
+| A15 | Reading cookies returns each cookie's name, value, domain, path, expiry, secure, httpOnly and sameSite | US3-AC1 | example | DONE | `test/data/platforms/web/web_webview_adapter_test.dart`, `example/integration_test/webview_core_test.dart` |
 | A16 | Setting a cookie updates an existing `(name, domain, path)` entry in place while a different path creates a distinct entry | US3-AC2 | example | DONE | `example/integration_test/webview_core_test.dart` |
 | A17 | Deleting a cookie by name (optionally domain/path) or clearing all removes exactly the intended entries | US3-AC3 | example | DONE | `example/integration_test/webview_core_test.dart` |
 | A18 | Two views in one profile share cookies while views in different profiles do not | US3-AC4 | example | PENDING | |
@@ -50,15 +50,15 @@ needs.
 | A24 | Disposing a headless view tears down the engine, cancels timers and subscriptions, and no callback fires afterwards | US4-AC4 | example | DONE | `test/data/platforms/web/web_webview_adapter_test.dart`, `test/presentation/webview/webview_controller_test.dart` |
 | A25 | One hundred create/dispose cycles leave the live instance count at zero | US4-AC5 | example | DONE | `test/data/datasources/headless_instance_registry_test.dart` |
 | A26 | Opening the browser at a URL shows the live URL, title, progress and accurate back/forward state | US5-AC1 | example | DONE | `test/presentation/browser/in_app_browser_test.dart` |
-| A27 | Toolbar back, forward, reload and close reach the controller exactly once, and close disposes the view once | US5-AC2 | example | PENDING | |
+| A27 | Toolbar back, forward, reload and close reach the controller exactly once, and close disposes the view once | US5-AC2 | example | DONE | `test/presentation/browser/in_app_browser_test.dart` |
 | A28 | Supplied chrome options (title, toolbar visibility, colors, actions) are reflected in the rendered browser | US5-AC3 | example | PENDING | |
 | A29 | Navigating a disallowed URL scheme is refused with a typed error and the current page is unchanged | US5-AC4 | example | DONE | `test/data/platforms/web/web_webview_adapter_test.dart` |
 | A30 | A page call to a registered bridge handler runs it and resolves the page promise with the typed reply | US6-AC1 | example | DONE | `test/data/platforms/web/web_webview_adapter_test.dart`, `test/data/datasources/bridge_protocol_test.dart` |
 | A31 | A page call to an unknown handler receives a typed error reply naming the handler and runs nothing | US6-AC2 | example | DONE | `test/data/platforms/web/web_webview_adapter_test.dart`, `test/data/datasources/bridge_protocol_test.dart` |
-| A32 | A bridge call from a non-allowlisted origin is refused and no handler runs | US6-AC3 | example | PENDING | |
-| A33 | Non-JSON or oversized bridge payloads are refused with a typed error in both directions | US6-AC4 | example | PENDING | |
+| A32 | A bridge call from a non-allowlisted origin is refused and no handler runs | US6-AC3 | example | DONE | `test/data/platforms/web/web_webview_adapter_test.dart` |
+| A33 | Non-JSON or oversized bridge payloads are refused with a typed error in both directions | US6-AC4 | example | DONE | `test/data/datasources/bridge_protocol_test.dart` |
 | A34 | An app-to-page message is delivered to the page listener exactly once | US6-AC5 | example | DONE | `test/data/platforms/web/web_webview_adapter_test.dart`, `test/data/datasources/bridge_protocol_test.dart` |
-| A35 | With the bridge disabled nothing is exposed to the page | US6-AC6 | example | PENDING | |
+| A35 | With the bridge disabled nothing is exposed to the page | US6-AC6 | example | DONE | `test/data/platforms/web/web_webview_adapter_test.dart` |
 | A36 | A captured entry carries URL, method, status, content type, size, timing and correlation id, with a body only when textual and within the cap | US7-AC1 | example | DONE | `test/data/datasources/capture_recorder_test.dart`, `capture_buffer_test.dart` |
 | A37 | Sensitive headers, query parameters and cookies are redacted in every captured record | US7-AC2 | example | DONE | `test/data/datasources/secret_redactor_test.dart`, `capture_recorder_test.dart` |
 | A38 | With interception disabled, captured traffic is never modified | US7-AC3 | example | DONE | `test/data/datasources/interception_evaluator_test.dart` |

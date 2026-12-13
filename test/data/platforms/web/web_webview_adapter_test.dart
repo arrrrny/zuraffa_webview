@@ -880,6 +880,42 @@ void main() {
     expect(second, [0.9]);
   });
 
+  test('a native cookie map becomes a typed cookie', () async {
+    await adapter.createView(create(), requestId: 'r0', context: context);
+    host.cookiesResult = Result.ok([
+      <String, Object?>{
+        'name': 'sid',
+        'value': 'v',
+        'domain': 'a.test',
+        'path': '/',
+        'expiresAt': '2027-01-01T00:00:00.000Z',
+        'secure': true,
+        'httpOnly': true,
+        'sameSite': 'lax',
+      },
+    ]);
+
+    final read = await adapter.readCookies(
+      ReadCookiesIntent(
+        webViewId: 'w1',
+        url: 'https://a.test/',
+        requestNonce: 'n1',
+      ),
+      requestId: 'r1',
+      context: context,
+    );
+
+    final cookie = read.valueOrNull!.cookies.single;
+    expect(cookie.name, 'sid');
+    expect(cookie.value, 'v');
+    expect(cookie.domain, 'a.test');
+    expect(cookie.path, '/');
+    expect(cookie.expiresAt, DateTime.utc(2027));
+    expect(cookie.secure, isTrue);
+    expect(cookie.httpOnly, isTrue);
+    expect(cookie.sameSite, isA<LaxPolicy>());
+  });
+
   test('clearing cookies reaches the host once', () async {
     await adapter.createView(create(), requestId: 'r0', context: context);
 
@@ -911,6 +947,51 @@ void main() {
 
     expect(sent.isOk, isTrue);
     expect(host.bridgeMessages.single, ('w1', 'session.changed', '{"a":1}'));
+  });
+
+  test('a bridge call from a non-allowlisted origin is refused', () async {
+    await adapter.createView(
+      create(
+        settingsJson:
+            '{"bridgeEnabled":true,"bridgeAllowedOrigins":["https://a.test"]}',
+      ),
+      requestId: 'r0',
+      context: context,
+    );
+
+    host.emit(
+      BridgeMessageReceived.fromTrusted(
+        webViewId: 'w1',
+        messageId: 'm1',
+        handler: 'echo',
+        payloadJson: '{"a":1}',
+        origin: 'https://evil.test',
+      ),
+    );
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+
+    final envelope =
+        jsonDecode(host.bridgeMessages.single.$3) as Map<String, Object?>;
+    expect((envelope['error']! as Map)['code'], 'webview.bridgeOriginDenied');
+  });
+
+  test('a disabled bridge exposes nothing', () async {
+    await adapter.createView(create(), requestId: 'r0', context: context);
+
+    host.emit(
+      BridgeMessageReceived.fromTrusted(
+        webViewId: 'w1',
+        messageId: 'm1',
+        handler: 'echo',
+        payloadJson: '{}',
+        origin: 'https://a.test',
+      ),
+    );
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(host.bridgeMessages, isEmpty);
   });
 
   test('a registered bridge handler answers the page', () async {

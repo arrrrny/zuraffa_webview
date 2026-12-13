@@ -1325,3 +1325,16 @@ flaky test.
 - after the workaround the verifier runs to a verdict again (`FAIL: A5 is DONE with no
   red-phase entry` - the cycle-log heading format issue).
 - commit: pending
+
+## Cycle 117: A32 bridge origin refusal and A15 cookie mapping
+
+- test: `test/data/platforms/web/web_webview_adapter_test.dart` (3 tests added:
+  a non-allowlisted bridge origin is refused, a disabled bridge exposes nothing, and a
+  native cookie map becomes a typed cookie)
+- red: none - all three passed first time; recorded as test-after pins, not test-first.
+- green: the refused origin gets `webview.bridgeOriginDenied` in its error envelope; a
+  view created without `bridgeEnabled` posts no reply at all; the cookie mapping carries
+  name/value/domain/path/expiry/secure/httpOnly/sameSite -> 58 passed, 0 failed.
+- reconciled: A9 (mapper + simulator run), A27 (browser widget tests), A33 (bridge payload
+  cap and non-JSON refusal), A32, A35 and A15 are now DONE.
+- commit: pending
