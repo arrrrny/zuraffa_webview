@@ -68,6 +68,10 @@ abstract final class WebViewErrorCodes {
   /// The platform does not support the operation.
   static const String unsupported = 'webview.unsupported';
 
+  /// The platform's web content process terminated mid-operation.
+  static const String webContentProcessTerminated =
+      'webview.webContentProcessTerminated';
+
   /// Every catalogued code.
   static const Set<String> all = <String>{
     blocked,
@@ -91,5 +95,6 @@ abstract final class WebViewErrorCodes {
     timeout,
     unknown,
     unsupported,
+    webContentProcessTerminated,
   };
 }

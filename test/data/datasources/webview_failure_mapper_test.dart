@@ -43,6 +43,10 @@ void main() {
         mapper.map(platformCode: 'javascriptException').code,
         'webview.javascriptException',
       );
+      expect(
+        mapper.map(platformCode: 'webContentProcessTerminated').code,
+        'webview.webContentProcessTerminated',
+      );
     });
 
     test('an HTTP status is carried only from 400 upward', () {

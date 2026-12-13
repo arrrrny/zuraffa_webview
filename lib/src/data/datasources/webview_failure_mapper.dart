@@ -58,6 +58,11 @@ final class WebViewFailureMapper {
           message: detail,
           code: 'webview.javascriptException',
         );
+      case 'webcontentprocessterminated':
+        return AppFailure.interrupted(
+          message: detail,
+          code: 'webview.webContentProcessTerminated',
+        );
       case 'unsupported':
         return AppFailure.unexpected(
           message: detail,
