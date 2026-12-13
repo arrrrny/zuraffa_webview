@@ -284,6 +284,24 @@ final class WebviewWindowsContentHost implements WebViewContentHost {
   );
 
   @override
+  Future<Result<void, AppFailure>> applySettings(
+    String webViewId,
+    String changedSettingsJson,
+  ) async {
+    final view = _views[webViewId];
+    if (view == null) return Result.err(_gone());
+    try {
+      final settings = (jsonDecode(changedSettingsJson) as Map)
+          .cast<String, Object?>();
+      final userAgent = settings['userAgent'];
+      if (userAgent is String) await view.controller.setUserAgent(userAgent);
+      return Result.ok(null);
+    } on Object catch (error, stackTrace) {
+      return Result.err(AppFailure.from(error, stackTrace));
+    }
+  }
+
+  @override
   Future<Result<void, AppFailure>> addUserScript(
     String webViewId,
     UserScript script,

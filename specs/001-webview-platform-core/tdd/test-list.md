@@ -31,7 +31,7 @@ needs.
 | A5 | Back, forward, reload and stop each reach the port exactly once, and navigation state changes only from engine events | US1-AC5 | example | DONE | `test/acceptance/embedded_webview_acceptance_test.dart` |
 | A6 | Disposing a view releases its resources, delivers no further events, and a second dispose is a no-op | US1-AC6 | example | DONE | `test/data/platforms/web/web_adapter_contract_test.dart` |
 | A7 | Disposing during an in-flight operation settles that operation with a typed disposed error instead of hanging | US1-AC7 | example | DONE | `test/data/platforms/web/web_webview_adapter_test.dart` |
-| A8 | Applying a settings change produces an immutable new configuration and sends only the changed fields to the port | US1-AC8 | example | PENDING | |
+| A8 | Applying a settings change produces an immutable new configuration and sends only the changed fields to the port | US1-AC8 | example | DONE | `test/data/platforms/web/web_webview_adapter_test.dart`, `test/domain/entities/web_view_configuration/web_view_configuration_invariants_test.dart` |
 | A9 | Evaluating JavaScript returns string, number, boolean, list, map and null results with their types preserved | US2-AC1 | example | DONE | `test/data/datasources/javascript_result_mapper_test.dart`, `example/integration_test/webview_core_test.dart` |
 | A10 | A page script exception surfaces as a typed JavaScript error with message and stack, and the app does not crash | US2-AC2 | example | PENDING | |
 | A11 | A script result above the configured ceiling fails with a typed result-too-large error instead of truncating | US2-AC3 | example | DONE | `test/data/platforms/web/web_webview_adapter_test.dart` |

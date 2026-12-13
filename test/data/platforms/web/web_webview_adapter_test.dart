@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:zuraffa_webview/src/domain/intents/apply_settings_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/close_browser_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/open_browser_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/stop_capture_intent.dart';
@@ -914,6 +915,62 @@ void main() {
     expect(cookie.secure, isTrue);
     expect(cookie.httpOnly, isTrue);
     expect(cookie.sameSite, isA<LaxPolicy>());
+  });
+
+  test('applying settings sends only the changed fields', () async {
+    await adapter.createView(
+      create(settingsJson: '{"javaScriptEnabled":true}'),
+      requestId: 'r0',
+      context: context,
+    );
+
+    final applied = await adapter.applySettings(
+      ApplySettingsIntent(
+        webViewId: 'w1',
+        settingsJson: '{"javaScriptEnabled":false}',
+        requestNonce: 'n1',
+      ),
+      requestId: 'r1',
+      context: context,
+    );
+    final noop = await adapter.applySettings(
+      ApplySettingsIntent(
+        webViewId: 'w1',
+        settingsJson: '{"javaScriptEnabled":false}',
+        requestNonce: 'n2',
+      ),
+      requestId: 'r2',
+      context: context,
+    );
+    final invalid = await adapter.applySettings(
+      ApplySettingsIntent(
+        webViewId: 'w1',
+        settingsJson: 'not json',
+        requestNonce: 'n3',
+      ),
+      requestId: 'r3',
+      context: context,
+    );
+    host.voidResult = Result.err(
+      AppFailure.network(message: 'offline', code: 'webview.network'),
+    );
+    final failed = await adapter.applySettings(
+      ApplySettingsIntent(
+        webViewId: 'w1',
+        settingsJson: '{"debuggingEnabled":true}',
+        requestNonce: 'n4',
+      ),
+      requestId: 'r4',
+      context: context,
+    );
+
+    expect(invalid.errorOrNull?.code, 'webview.invalidRequest');
+    expect(failed.errorOrNull?.code, 'webview.network');
+    expect(applied.valueOrNull?.id, 'w1');
+    expect(noop.isOk, isTrue);
+    final (_, changed) = host.appliedSettings.first;
+    expect(jsonDecode(changed), {'javaScriptEnabled': false});
+    expect(host.appliedSettings, hasLength(2));
   });
 
   test('a storage write for another origin is refused', () async {

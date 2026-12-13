@@ -14,6 +14,7 @@ import '../../domain/entities/storage_snapshot/storage_snapshot.dart';
 import '../../domain/entities/user_script/user_script.dart';
 import '../../domain/entities/web_view_event/web_view_event.dart';
 import '../../domain/entities/web_view_handle/web_view_handle.dart';
+import '../../domain/intents/apply_settings_intent.dart';
 import '../../domain/intents/clear_storage_intent.dart';
 import '../../domain/intents/close_browser_intent.dart';
 import '../../domain/intents/create_headless_webview_intent.dart';
@@ -36,6 +37,7 @@ import '../../domain/intents/write_storage_intent.dart';
 import '../../domain/intents/reload_intent.dart';
 import '../../domain/intents/stop_loading_intent.dart';
 import '../../domain/ports/webview_platform_port.dart';
+import '../../domain/usecases/apply_settings.dart';
 import '../../domain/usecases/clear_storage.dart';
 import '../../domain/usecases/close_browser.dart';
 import '../../domain/usecases/create_headless_web_view.dart';
@@ -400,6 +402,25 @@ final class WebViewController {
     final refusal = _refuseIfDisposed<void>();
     if (refusal != null) return Future.value(refusal);
     return _port.unregisterBridgeHandler(handle.id, handler);
+  }
+
+  /// Applies a settings change to this view.
+  ///
+  /// Only the fields that differ from the view's current settings reach the
+  /// platform (FR-012).
+  Future<Result<WebViewHandle, AppFailure>> applySettings({
+    required String settingsJson,
+  }) {
+    final refusal = _refuseIfDisposed<WebViewHandle>();
+    if (refusal != null) return Future.value(refusal);
+    return ApplySettingsUseCase(_runner, _port).call(
+      ApplySettingsIntent(
+        webViewId: handle.id,
+        settingsJson: settingsJson,
+        requestNonce: 'apply-settings-${_instanceCounter++}',
+      ),
+      _context,
+    );
   }
 
   /// Injects [script] into this view.

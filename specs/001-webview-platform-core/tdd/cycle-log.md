@@ -1542,3 +1542,23 @@ flaky test.
   phase to show - recorded honestly rather than staged.
 - U107 and A19 are now DONE.
 - commit: pending
+
+## Cycle 136: A8 applying only the changed settings
+
+- generated: `ApplySettingsIntent` (webViewId, settingsJson, requestNonce) and the
+  `ApplySettingsUseCase` (identity webViewId + requestNonce, phase calls
+  `_webViewPlatformPort.applySettings`).
+- port and host seam: `applySettings` on `WebViewPlatformPort` and `WebViewContentHost`;
+  the channel host sends the envelope, the fake records it, and the Web host, Windows host
+  and Linux host answer what they can (Windows applies the user agent, the others refuse
+  typed).
+- adapter: it remembers each view's resolved settings; an apply resolves the new payload,
+  diffs it against the remembered one, and sends NOTHING when the diff is empty.
+- test: `test/data/platforms/web/web_webview_adapter_test.dart::applying settings sends only the changed fields`
+  -> one changed key reaches the host, a repeat sends nothing, an invalid payload and a
+  host failure are typed; 61 passed.
+- controller: `applySettings({settingsJson})`, pinned by its own test.
+- A8 is DONE (only changed fields reach the port, and the configuration type is immutable
+  by its invariants test). U103 stays PENDING on its second half: the reload-required
+  fields are not reported (the use case's output is the handle).
+- commit: pending

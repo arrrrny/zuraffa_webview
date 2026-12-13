@@ -10,6 +10,7 @@ import '../entities/storage_snapshot/storage_snapshot.dart';
 import '../entities/platform_capabilities/platform_capabilities.dart';
 import '../entities/web_view_event/web_view_event.dart';
 import '../entities/web_view_handle/web_view_handle.dart';
+import '../intents/apply_settings_intent.dart';
 import '../intents/clear_storage_intent.dart';
 import '../intents/close_browser_intent.dart';
 import '../intents/create_headless_webview_intent.dart';
@@ -124,6 +125,15 @@ abstract interface class WebViewPlatformPort {
   });
 
   /// Stores [SetCookieIntent] in its view's profile and returns the cookie.
+  /// Applies a settings change to [ApplySettingsIntent.webViewId].
+  ///
+  /// Only the fields that changed are sent to the host (FR-012).
+  Future<Result<WebViewHandle, AppFailure>> applySettings(
+    ApplySettingsIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
   /// Injects [script] into the page of [webViewId].
   Future<Result<void, AppFailure>> addUserScript(
     String webViewId,

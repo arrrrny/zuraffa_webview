@@ -403,6 +403,7 @@ void main() {
       return {'ok': true, 'value': null};
     });
     final h = host();
+    await h.applySettings('w1', '{"javaScriptEnabled":false}');
     await h.setCookie('w1', {'name': 'n'});
     await h.readCookies('w1', Uri.parse('https://a.test/'));
     await h.clearCookies('w1');
@@ -411,6 +412,7 @@ void main() {
     await h.clearStorage('w1', 'local');
     await h.deleteCookie('w1', 'n', null, '/');
     expect(ops, [
+      'applySettings',
       'setCookie',
       'readCookies',
       'clearCookies',

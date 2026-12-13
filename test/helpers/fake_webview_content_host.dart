@@ -31,6 +31,7 @@ final class FakeWebViewContentHost implements WebViewContentHost {
       'writeStorage',
       'readStorage',
       'clearStorage',
+      'applySettings',
     ],
     supportsEmbedded: true,
     supportsHeadless: false,
@@ -228,6 +229,17 @@ final class FakeWebViewContentHost implements WebViewContentHost {
   }
 
   int clearCookiesCalls = 0;
+  final List<(String, String)> appliedSettings = <(String, String)>[];
+
+  @override
+  Future<Result<void, AppFailure>> applySettings(
+    String webViewId,
+    String changedSettingsJson,
+  ) async {
+    appliedSettings.add((webViewId, changedSettingsJson));
+    return voidResult;
+  }
+
   final List<UserScript> addedUserScripts = <UserScript>[];
   final List<(String, String)> removedUserScripts = <(String, String)>[];
 

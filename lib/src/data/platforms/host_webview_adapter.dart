@@ -14,6 +14,7 @@ import '../../domain/entities/user_script/user_script.dart';
 import '../../domain/entities/platform_capabilities/platform_capabilities.dart';
 import '../../domain/entities/web_view_event/web_view_event.dart';
 import '../../domain/entities/web_view_handle/web_view_handle.dart';
+import '../../domain/intents/apply_settings_intent.dart';
 import '../../domain/intents/create_headless_webview_intent.dart';
 import '../../domain/intents/create_webview_intent.dart';
 import '../../domain/intents/clear_storage_intent.dart';
@@ -77,6 +78,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
       <String, Set<_PendingOperation>>{};
   final Map<String, Map<String, UserScript>> _userScripts =
       <String, Map<String, UserScript>>{};
+  final Map<String, String> _settingsById = <String, String>{};
 
   @override
   String get platform => _host.capabilities.platform;
@@ -131,6 +133,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
       return Result.err(_invalidRequest('createView returned no handle'));
     }
     _live.add(id);
+    _settingsById[id] = settings.valueOrNull!;
     _attachBridge(id, settings.valueOrNull!);
     return Result.ok(WebViewHandle.fromTrusted(id: id));
   }
@@ -198,6 +201,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     _settlePending(id);
     _headless.release(id);
     _userScripts.remove(id);
+    _settingsById.remove(id);
     _bridgeProtocols.remove(id);
     await _bridges.remove(id)?.dispose();
     final result = await _host.disposeView(id);
@@ -710,6 +714,30 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
         ),
       ),
     );
+  }
+
+  @override
+  Future<Result<WebViewHandle, AppFailure>> applySettings(
+    ApplySettingsIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    return _run('applySettings', intent.webViewId, () async {
+      const policy = WebViewSettingsPolicy();
+      final resolved = policy.resolve(intent.settingsJson);
+      if (resolved.isErr) return Result.err(resolved.errorOrNull!);
+      final previous = _settingsById[intent.webViewId] ?? '{}';
+      final changed = policy.diff(previous, resolved.valueOrNull!);
+      if (changed.isNotEmpty) {
+        final applied = await _host.applySettings(
+          intent.webViewId,
+          jsonEncode(changed),
+        );
+        if (applied.isErr) return Result.err(applied.errorOrNull!);
+        _settingsById[intent.webViewId] = resolved.valueOrNull!;
+      }
+      return Result.ok(WebViewHandle.fromTrusted(id: intent.webViewId));
+    });
   }
 
   @override

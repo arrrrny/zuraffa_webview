@@ -126,6 +126,16 @@ final class DomWebViewContentHost implements WebViewContentHost {
   }
 
   @override
+  Future<Result<void, AppFailure>> applySettings(
+    String webViewId,
+    String changedSettingsJson,
+  ) async {
+    final view = _views[webViewId];
+    if (view == null) return Result.err(_gone());
+    return Result.err(_unsupported('applySettings'));
+  }
+
+  @override
   Future<Result<void, AppFailure>> addUserScript(
     String webViewId,
     UserScript script,

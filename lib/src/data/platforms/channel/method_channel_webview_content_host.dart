@@ -120,6 +120,15 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
       _invoke('evaluateJavaScript', {'webViewId': webViewId, 'script': script});
 
   @override
+  Future<Result<void, AppFailure>> applySettings(
+    String webViewId,
+    String changedSettingsJson,
+  ) => _void('applySettings', {
+    'webViewId': webViewId,
+    'settingsJson': changedSettingsJson,
+  });
+
+  @override
   Future<Result<void, AppFailure>> addUserScript(
     String webViewId,
     UserScript script,

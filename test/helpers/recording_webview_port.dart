@@ -16,6 +16,7 @@ import 'package:zuraffa_webview/src/domain/intents/create_headless_webview_inten
 import 'package:zuraffa_webview/src/domain/intents/close_browser_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/create_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/open_browser_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/apply_settings_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/clear_storage_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/delete_cookie_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/dispose_webview_intent.dart';
@@ -448,6 +449,20 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
   Future<Result<void, AppFailure>> clearCookies(String webViewId) async {
     clearCookiesCalls++;
     return Result.ok(null);
+  }
+
+  int applySettingsCalls = 0;
+  ApplySettingsIntent? applySettingsIntent;
+
+  @override
+  Future<Result<WebViewHandle, AppFailure>> applySettings(
+    ApplySettingsIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    applySettingsCalls++;
+    applySettingsIntent = intent;
+    return Result.ok(WebViewHandle.fromTrusted(id: intent.webViewId));
   }
 
   int addUserScriptCalls = 0;

@@ -107,6 +107,7 @@ void main() {
           'stopCapture': await controller.stopCapture(),
           'readCapture': await controller.readCapturedExchanges(),
           'closeBrowser': await controller.closeBrowser(),
+          'applySettings': await controller.applySettings(settingsJson: '{}'),
           'clearCookies': await controller.clearCookies(),
           'addScript': await controller.addUserScript(
             UserScript.fromTrusted(
@@ -519,6 +520,26 @@ void main() {
       await controller.dispose();
     });
 
+    test('applySettings reaches the port once', () async {
+      final port = RecordingWebViewPort();
+      final controller = (await WebViewController.create(
+        port: port,
+        runner: testTaskRunner(),
+      )).valueOrNull!;
+
+      final applied = await controller.applySettings(
+        settingsJson: '{"javaScriptEnabled":false}',
+      );
+
+      expect(applied.isOk, isTrue, reason: '${applied.errorOrNull}');
+      expect(port.applySettingsCalls, 1);
+      expect(
+        port.applySettingsIntent?.settingsJson,
+        '{"javaScriptEnabled":false}',
+      );
+      await controller.dispose();
+    });
+
     test('capture operations reach the port once each', () async {
       final port = RecordingWebViewPort();
       final controller = (await WebViewController.create(
@@ -611,6 +632,7 @@ void main() {
         'back': await controller.goBack(),
         'forward': await controller.goForward(),
         'closeBrowser': await controller.closeBrowser(),
+        'applySettings': await controller.applySettings(settingsJson: '{}'),
         'clearCookies': await controller.clearCookies(),
       };
 

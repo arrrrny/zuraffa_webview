@@ -54,6 +54,12 @@ abstract interface class WebViewContentHost {
     String script,
   );
 
+  /// Applies [changedSettingsJson] (only the changed fields) to [webViewId].
+  Future<Result<void, AppFailure>> applySettings(
+    String webViewId,
+    String changedSettingsJson,
+  );
+
   /// Injects [script] into the page of [webViewId].
   Future<Result<void, AppFailure>> addUserScript(
     String webViewId,
