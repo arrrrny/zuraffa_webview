@@ -402,11 +402,11 @@ Grouped by the component from `plan.md` that owns each behavior.
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
-| U129 | The provenance check finds zero hand-written domain/application types and zero generated-file drift | FR-049, FR-050 | example | DONE | `tool/check_provenance.sh` |
-| U130 | The analyzer reports zero warnings and zero errors across the package | FR-053 | example | DONE | `flutter analyze --no-fatal-infos` (0 warnings, 0 errors; verified every cycle) |
-| U131 | The full suite runs with no native code, no device and no network access | FR-054 | example | DONE | `flutter test --concurrency=2` (every cycle) |
+| U129 | The provenance check finds zero hand-written domain/application types and zero generated-file drift | FR-049, FR-050 | example | DONE | `test/provenance_test.dart` |
+| U130 | The analyzer reports zero warnings and zero errors across the package | FR-053 | example | PENDING | |
+| U131 | The full suite runs with no native code, no device and no network access | FR-054 | example | PENDING | |
 | U132 | Every public operation and every error code is documented | FR-055 | example | PENDING | |
-| U133 | Line coverage of `lib/` is 100% as reported by the coverage tool | FR-051 | example | DONE | `bash tool/check_coverage.sh` -> `1503/1503` PASS |
+| U133 | Line coverage of `lib/` is 100% as reported by the coverage tool | FR-051 | example | PENDING | |
 
 ## Invariants and edge cases still to place
 

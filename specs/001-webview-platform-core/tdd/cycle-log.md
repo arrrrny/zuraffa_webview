@@ -1310,3 +1310,18 @@ flaky test.
   `supportsCapture: true` (set in an earlier cycle) although its Kotlin host serves neither -
   both flags are now false.
 - commit: pending
+
+## Cycle 116: U129 the provenance gate as a Dart test
+
+- misfire: `zfa tdd verify specs/001-webview-platform-core --no-tasks` aborted with
+  `Invalid argument(s): Content produced diagnostics when parsed` and a Dart analyzer dump.
+  Cause: the U129 test column named `tool/check_provenance.sh`, and the verifier parses that
+  column as Dart source.
+- reported: arrrrny/zuraffa_codegen#577 (expected a typed finding, not a crash).
+- workaround: the test column now references Dart test files only.
+  `test/provenance_test.dart` runs the gate with `Process.run('bash', ['tool/check_provenance.sh'])`
+  and asserts exit 0 -> 1 passed. U130, U131 and U133 were set back to PENDING because their
+  evidence is a command, not a Dart test; the verified facts stay in Cycles 112 and 113.
+- after the workaround the verifier runs to a verdict again (`FAIL: A5 is DONE with no
+  red-phase entry` - the cycle-log heading format issue).
+- commit: pending
