@@ -45,7 +45,7 @@ needs.
 | A19 | Storage writes are visible only from the page's origin, and a write for another origin is refused with a typed error | US3-AC5 | example | PENDING | |
 | A20 | Credential-like cookie and storage values never appear unredacted in any emitted event or log | US3-AC6 | example | DONE | `test/data/datasources/secret_redactor_test.dart` |
 | A21 | A headless view created without a widget tree exposes the same controller contract as an embedded view | US4-AC1 | example | DONE | `test/presentation/webview/webview_controller_test.dart` |
-| A22 | The same engine responses produce identical results and events in headless and embedded views | US4-AC2 | example | PENDING | |
+| A22 | The same engine responses produce identical results and events in headless and embedded views | US4-AC2 | example | DONE | `test/acceptance/embedded_webview_acceptance_test.dart` |
 | A23 | Exceeding the headless cap releases the oldest releasable instance, and with none releasable the create fails with a typed capacity error | US4-AC3 | example | DONE | `test/data/datasources/headless_instance_registry_test.dart` |
 | A24 | Disposing a headless view tears down the engine, cancels timers and subscriptions, and no callback fires afterwards | US4-AC4 | example | DONE | `test/data/platforms/web/web_webview_adapter_test.dart`, `test/presentation/webview/webview_controller_test.dart` |
 | A25 | One hundred create/dispose cycles leave the live instance count at zero | US4-AC5 | example | DONE | `test/data/datasources/headless_instance_registry_test.dart` |

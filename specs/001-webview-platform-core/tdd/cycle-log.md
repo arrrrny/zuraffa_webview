@@ -1454,3 +1454,12 @@ flaky test.
   title and 100%, and a failed load leaves the view accepting the next navigation
   -> 4 passed, 0 failed
 - commit: pending
+
+## Cycle 128: A22 headless and embedded answer the same
+
+- test: `test/acceptance/embedded_webview_acceptance_test.dart::A22 embedded and headless controllers answer identically`
+- red: none - both entry points build the same controller over the same adapter; recorded
+  as a test-after pin.
+- green: the same fake-engine responses give equal navigation-state and load results from
+  an embedded and a headless controller, and each drives its own host -> 5 passed, 0 failed
+- commit: pending

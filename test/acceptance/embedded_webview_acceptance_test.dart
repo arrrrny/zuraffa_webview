@@ -120,5 +120,34 @@ void main() {
         );
       },
     );
+
+    test('A22 embedded and headless controllers answer identically', () async {
+      final embeddedHost = FakeWebViewContentHost(viewId: 'w1');
+      final headlessHost = FakeWebViewContentHost(viewId: 'w2');
+      final runner = testTaskRunner();
+      final embedded = (await WebViewController.create(
+        port: HostWebViewAdapter(embeddedHost),
+        runner: runner,
+      )).valueOrNull!;
+      final headless = (await WebViewController.createHeadless(
+        port: HostWebViewAdapter(headlessHost),
+        runner: runner,
+        maxLiveInstances: 2,
+      )).valueOrNull!;
+
+      final embeddedState = await embedded.readNavigationState();
+      final headlessState = await headless.readNavigationState();
+      expect(headlessState.valueOrNull, equals(embeddedState.valueOrNull));
+
+      final embeddedLoad = await embedded.loadRequest(uri: 'https://a.test/x');
+      final headlessLoad = await headless.loadRequest(uri: 'https://a.test/x');
+      expect(headlessLoad.valueOrNull, equals(embeddedLoad.valueOrNull));
+      expect(headlessHost.calls, contains('navigate(w2,https://a.test/x)'));
+
+      await embedded.dispose();
+      await headless.dispose();
+      await embeddedHost.close();
+      await headlessHost.close();
+    });
   });
 }
