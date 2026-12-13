@@ -1,13 +1,39 @@
+import 'package:flutter/services.dart';
+
+import '../../../domain/entities/platform_capabilities/platform_capabilities.dart';
 import '../../../domain/ports/webview_platform_port.dart';
+import '../channel/method_channel_webview_content_host.dart';
 import '../host_webview_adapter.dart';
-import 'webview_cef_content_host.dart';
 
-export 'webview_cef_content_host.dart' show linuxWebViewCapabilities;
+/// The method channel the iOS host answers.
+const String linuxWebViewChannelName = 'dev.zuraffa.webview/linux';
 
-/// Builds the Linux adapter over the CEF-backed host.
+/// What the Linux native host serves.
 ///
-/// The host wraps the `webview_cef` plugin, so the Linux implementation is Dart
-/// plus that package's own native code - this repository's `linux/` scaffold is
-/// not involved.
-WebViewPlatformPort createLinuxWebViewAdapter({WebviewCefContentHost? host}) =>
-    HostWebViewAdapter(host ?? WebviewCefContentHost());
+/// `linux/zuraffa_webview_plugin.cc` is still the `flutter create` template: it
+/// answers only the Pigeon `getPlatformVersion` demo, not this WebView channel.
+/// The descriptor therefore declares no operation until the host implements the
+/// invoke envelope.
+PlatformCapabilities linuxWebViewCapabilities() =>
+    PlatformCapabilities.fromTrusted(
+      platform: 'linux',
+      supportedOperations: const [],
+      supportsEmbedded: false,
+      supportsHeadless: false,
+      supportsBrowser: false,
+      supportsBridge: false,
+      supportsCapture: false,
+      supportsInterception: false,
+      supportsFileAccess: false,
+      notes:
+          'The Linux native host does not implement the WebView channel yet.',
+    );
+
+/// Builds the iOS adapter over its method channel.
+WebViewPlatformPort createLinuxWebViewAdapter({MethodChannel? channel}) =>
+    HostWebViewAdapter(
+      MethodChannelWebViewContentHost(
+        channel: channel ?? const MethodChannel(linuxWebViewChannelName),
+        capabilities: linuxWebViewCapabilities(),
+      ),
+    );

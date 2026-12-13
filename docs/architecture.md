@@ -45,7 +45,7 @@ entities. Every platform provides an implementation through
 | macOS | `macos/` | Swift package (`macos/`) |
 | Web | `web/` | iframe-based DOM host |
 | Windows | `windows/webview_windows_content_host.dart` | Dart host over the `webview_windows` WebView2 package |
-| Linux | `linux/webview_cef_content_host.dart` | Dart host over the `webview_cef` CEF package |
+| Linux | `linux/` | Dart adapter over the channel; native host pending |
 
 The Apple platforms are consumed exclusively through Swift Package Manager -
 there is no CocoaPods podspec in the repository.

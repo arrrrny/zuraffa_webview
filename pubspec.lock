@@ -970,14 +970,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.2.1"
-  webview_cef:
-    dependency: "direct main"
-    description:
-      name: webview_cef
-      sha256: e008224f12ebb89200f8e2feb7d217bdcf6d214db61d89f520d59f9977290040
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.7.0"
   webview_windows:
     dependency: "direct main"
     description:

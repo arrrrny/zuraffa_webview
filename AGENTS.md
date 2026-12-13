@@ -45,7 +45,7 @@ flutter analyze
 | iOS / macOS | Swift (SPM) | `ios/`, `macos/` |
 | Web | iframe DOM | `lib/src/data/platforms/web/` |
 | Windows | Dart over `webview_windows` (WebView2) | `lib/src/data/platforms/windows/` |
-| Linux | Dart over `webview_cef` (CEF) | `lib/src/data/platforms/linux/` |
+| Linux | channel adapter (native host pending) | `lib/src/data/platforms/linux/` |
 
 The Windows and Linux Dart hosts and the platform surface cannot run on a macOS
 development machine: they are excluded from the coverage gate and must be
