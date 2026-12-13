@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.os.Handler
 import android.os.Looper
+import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
@@ -16,6 +17,10 @@ import io.flutter.plugin.common.StandardMessageCodec
 import io.flutter.plugin.platform.PlatformView
 import io.flutter.plugin.platform.PlatformViewFactory
 import android.view.View
+import org.json.JSONArray
+import org.json.JSONException
+import org.json.JSONObject
+import org.json.JSONTokener
 
 /** Registers `dev.zuraffa.webview/android`: one envelope channel, events back. */
 class ZuraffaWebviewPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
@@ -106,6 +111,164 @@ private class WebViewHost {
                 withView(payload, result) { _, id ->
                     userScripts[id]?.remove(payload["scriptId"] as? String)
                     result.success(ok(null))
+                }
+            "evaluateJavaScript" ->
+                withView(payload, result) { webView, _ ->
+                    val script = payload["script"] as? String
+                    if (script == null) {
+                        reject(result, "invalidRequest", "Missing script")
+                    } else {
+                        webView.evaluateJavascript(script) { value ->
+                            main.post { result.success(ok(decodeJavascriptValue(value))) }
+                        }
+                    }
+                }
+            "setCookie" ->
+                withView(payload, result) { _, _ ->
+                    val cookie = payload["cookie"] as? Map<*, *>
+                    val name = cookie?.get("name") as? String
+                    val value = cookie?.get("value") as? String
+                    val domain = cookie?.get("domain") as? String
+                    if (name == null || value == null || domain == null) {
+                        reject(result, "invalidRequest", "Missing cookie")
+                    } else {
+                        val path = cookie["path"] as? String ?: "/"
+                        val expires = rfc1123(cookie["expiresAt"] as? String)
+                        val builder = StringBuilder("$name=$value; Path=$path; Domain=$domain")
+                        if (cookie["secure"] == true) builder.append("; Secure")
+                        if (cookie["httpOnly"] == true) builder.append("; HttpOnly")
+                        if (expires != null) builder.append("; Expires=$expires")
+                        CookieManager.getInstance()
+                            .setCookie("https://$domain$path", builder.toString())
+                        CookieManager.getInstance().flush()
+                        result.success(ok(null))
+                    }
+                }
+            "readCookies" ->
+                withView(payload, result) { _, _ ->
+                    val url = payload["url"] as? String
+                    if (url == null) {
+                        reject(result, "invalidRequest", "Missing url")
+                    } else {
+                        val raw = CookieManager.getInstance().getCookie(url)
+                        val cookies = raw?.split(";")?.mapNotNull { entry ->
+                            val parts = entry.trim().split("=", limit = 2)
+                            if (parts.size != 2) null else mapOf(
+                                "name" to parts[0],
+                                "value" to parts[1],
+                                "domain" to (android.net.Uri.parse(url).host ?: ""),
+                                "path" to "/",
+                                "secure" to url.startsWith("https"),
+                                "httpOnly" to false,
+                                "sameSite" to "unspecified",
+                            )
+                        } ?: emptyList()
+                        result.success(ok(cookies))
+                    }
+                }
+            "deleteCookie" ->
+                withView(payload, result) { _, _ ->
+                    val name = payload["name"] as? String
+                    val domain = payload["domain"] as? String
+                    if (name == null || domain == null) {
+                        reject(result, "invalidRequest", "Missing name or domain")
+                    } else {
+                        val path = payload["path"] as? String ?: "/"
+                        CookieManager.getInstance().setCookie(
+                            "https://$domain$path",
+                            "$name=; Path=$path; Domain=$domain; Max-Age=0",
+                        )
+                        CookieManager.getInstance().flush()
+                        result.success(ok(null))
+                    }
+                }
+            "clearCookies" ->
+                withView(payload, result) { _, _ ->
+                    CookieManager.getInstance().removeAllCookies {
+                        main.post { result.success(ok(null)) }
+                    }
+                }
+            "writeStorage" ->
+                withView(payload, result) { webView, _ ->
+                    val area = storageArea(payload)
+                    val entries = payload["entriesJson"] as? String
+                    val decoded = entries?.let {
+                        try {
+                            JSONObject(it).toMap()
+                        } catch (error: JSONException) {
+                            null
+                        }
+                    }
+                    if (decoded == null) {
+                        reject(result, "invalidRequest", "entriesJson is not a JSON object")
+                    } else {
+                        val script = decoded.entries.joinToString("") { entry ->
+                            "$area.setItem(${JSONObject.quote(entry.key.toString())}, " +
+                                "${JSONObject.quote(entry.value.toString())});"
+                        }
+                        webView.evaluateJavascript(script) { _ ->
+                            main.post { result.success(ok(null)) }
+                        }
+                    }
+                }
+            "readStorage" ->
+                withView(payload, result) { webView, _ ->
+                    val area = storageArea(payload)
+                    webView.evaluateJavascript(
+                        "JSON.stringify(Object.fromEntries(Object.keys($area)" +
+                            ".map(function (k) { return [k, $area.getItem(k)]; })))",
+                    ) { value ->
+                        main.post {
+                            result.success(ok(decodeJavascriptValue(value)))
+                        }
+                    }
+                }
+            "clearStorage" ->
+                withView(payload, result) { webView, _ ->
+                    val area = storageArea(payload)
+                    webView.evaluateJavascript("$area.clear()") { _ ->
+                        main.post { result.success(ok(null)) }
+                    }
+                }
+            "sendBridgeMessage" ->
+                withView(payload, result) { webView, _ ->
+                    val handler = payload["handler"] as? String
+                    val payloadJson = payload["payloadJson"] as? String
+                    if (handler == null || payloadJson == null) {
+                        reject(result, "invalidRequest", "Missing bridge message")
+                    } else {
+                        val script =
+                            "window.dispatchEvent(new CustomEvent('zuraffaWebview.message', " +
+                                "{detail: {handler: ${JSONObject.quote(handler)}, " +
+                                "payloadJson: ${JSONObject.quote(payloadJson)}}}));"
+                        webView.evaluateJavascript(script) { _ ->
+                            main.post { result.success(ok(null)) }
+                        }
+                    }
+                }
+            "applySettings" ->
+                withView(payload, result) { webView, _ ->
+                    val raw = payload["settingsJson"] as? String
+                    val settings = raw?.let {
+                        try {
+                            JSONObject(it).toMap()
+                        } catch (error: JSONException) {
+                            null
+                        }
+                    }
+                    if (settings == null) {
+                        reject(result, "invalidRequest", "settingsJson is not a JSON object")
+                    } else {
+                        val web = webView.settings
+                        (settings["javaScriptEnabled"] as? Boolean)?.let { web.javaScriptEnabled = it }
+                        (settings["domStorageEnabled"] as? Boolean)?.let { web.domStorageEnabled = it }
+                        (settings["userAgent"] as? String)?.let { web.userAgentString = it }
+                        (settings["supportZoom"] as? Boolean)?.let { web.setSupportZoom(it) }
+                        (settings["debuggingEnabled"] as? Boolean)?.let {
+                            WebView.setWebContentsDebuggingEnabled(it)
+                        }
+                        result.success(ok(null))
+                    }
                 }
             "reload" ->
                 withView(payload, result) { webView, _ ->
@@ -217,6 +380,50 @@ private class WebViewHost {
             }
         }
     }
+
+    private fun storageArea(payload: Map<String, Any?>): String =
+        if (payload["area"] == "session") "sessionStorage" else "localStorage"
+
+    private fun rfc1123(iso: String?): String? {
+        if (iso == null) return null
+        return try {
+            val parser = java.text.SimpleDateFormat(
+                "yyyy-MM-dd'T'HH:mm:ss.SSSXXX",
+                java.util.Locale.US,
+            )
+            val date = parser.parse(iso) ?: return null
+            val format = java.text.SimpleDateFormat(
+                "EEE, dd MMM yyyy HH:mm:ss zzz",
+                java.util.Locale.US,
+            )
+            format.timeZone = java.util.TimeZone.getTimeZone("GMT")
+            format.format(date)
+        } catch (error: java.text.ParseException) {
+            null
+        }
+    }
+
+    private fun decodeJavascriptValue(raw: String?): Any? {
+        if (raw == null || raw == "null") return null
+        return try {
+            unwrap(JSONTokener(raw).nextValue())
+        } catch (error: JSONException) {
+            raw
+        }
+    }
+
+    private fun unwrap(value: Any?): Any? = when (value) {
+        is JSONObject -> value.toMap()
+        is JSONArray -> value.toList()
+        JSONObject.NULL -> null
+        else -> value
+    }
+
+    private fun JSONObject.toMap(): Map<String, Any?> =
+        keys().asSequence().associateWith { key -> unwrap(get(key)) }
+
+    private fun JSONArray.toList(): List<Any?> =
+        (0 until length()).map { index -> unwrap(get(index)) }
 
     private fun withView(
         payload: Map<String, Any?>,

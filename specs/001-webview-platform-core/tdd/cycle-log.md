@@ -1589,3 +1589,17 @@ flaky test.
   `JavaScriptException` with both fields -> 8 E2E passed on the iPhone 17 simulator,
   and `flutter build macos --debug` succeeds.
 - commit: pending
+
+## Cycle 139: U84 the Android host serves the full operation set
+
+- change: the Kotlin host now answers evaluateJavaScript (typed, JSON-decoded),
+  setCookie / readCookies / deleteCookie / clearCookies through `CookieManager`,
+  writeStorage / readStorage / clearStorage, sendBridgeMessage, and applySettings
+  (JavaScript, DOM storage, user agent, zoom, debugging). The Android descriptor lists
+  the operations it now serves.
+- validation: `flutter build apk --debug` succeeds (the Kotlin compiles on this machine);
+  `flutter test test/data/platforms/android` -> 6 passed.
+- honest limits: `CookieManager` exposes no cookie attributes, so readCookies returns
+  name/value/domain/path/secure defaults only; the page-to-app bridge is still missing, so
+  `supportsBridge` and `supportsCapture` stay false.
+- commit: pending
