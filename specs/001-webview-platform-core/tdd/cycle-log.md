@@ -1718,3 +1718,25 @@ flaky test.
 - U130 and U96 are DONE. U94 (Windows) stays PENDING: its host cannot run on this machine.
 - U131 (the suite itself) and U133 (a coverage run) cannot be represented as unit tests.
 - commit: pending
+
+## Cycle 148: U104 re-verified against the published dev.35
+
+Dependency audit (2026-12-13): zuraffa, zuraffa_core and zuraffa_flutter moved to the
+published 8.0.0-dev.35 and zorphy / zorphy_annotation to 3.7.0.
+
+- replaced workaround: the development-only git `dependency_overrides` for zuraffa_core is
+  gone - dev.35 carries the JavaScript fix (zuraffa#2434). The browser suite still passes
+  (11) resolved from pub.dev.
+- replaced workaround: zorphy 3.7.0 emits `WebViewConfiguration.initialRequest` as a truly
+  optional field, so the policy test uses the real constructor again instead of
+  `validateRequest(null)`.
+- retried and still refused: a union-typed intent field (`ZORPHY_E004`) on zorphy 3.7.0,
+  including with a `@ZorphyValue` root. The attempt was reverted and the constraint is
+  documented in TOOLCHAIN.md #7.
+- still open upstream: mutable value-object collections (zorphy#1040), the `package:test`
+  scaffolds, and the ephemeral use-case scaffold (#574).
+- `LoadRequestIntent` also gained a `requestNonce` and its use case identifies by
+  `webViewId` + `requestNonce`: two loads of the same URL now both reach the port
+  (`two loads of the same URL reach the port twice`).
+- suite: 433 passed.
+- commit: pending
