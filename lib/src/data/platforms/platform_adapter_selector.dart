@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:zuraffa_core/zuraffa_core.dart';
 
 import '../../domain/ports/webview_platform_port.dart';
 import 'android/android_webview_adapter.dart';
@@ -22,4 +23,20 @@ WebViewPlatformPort? createWebViewAdapterForPlatform() {
     TargetPlatform.linux => createLinuxWebViewAdapter(),
     TargetPlatform.fuchsia => null,
   };
+}
+
+/// Resolves the adapter for the running platform.
+///
+/// Exactly one adapter is returned for an installed platform; a host without
+/// one (Web for now, or an unknown platform) fails typed instead of returning
+/// null (FR-045).
+Result<WebViewPlatformPort, AppFailure> resolveWebViewAdapterForPlatform() {
+  final adapter = createWebViewAdapterForPlatform();
+  if (adapter != null) return Result.ok(adapter);
+  return Result.err(
+    AppFailure.unexpected(
+      message: 'No WebView adapter is installed for this platform',
+      code: 'webview.unsupported',
+    ),
+  );
 }

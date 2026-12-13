@@ -1362,3 +1362,15 @@ flaky test.
   checks and in-flight settlement) are DONE.
 - U113 stays PENDING: the row says EVERY use case, and only load and evaluate are pinned.
 - commit: pending
+
+## Cycle 120: U128 resolving the port is typed
+
+- test: `test/data/platforms/platform_adapter_selector_test.dart::resolving a port is exactly one adapter or a typed failure`
+- red: the test file did not compile: `resolveWebViewAdapterForPlatform` is not defined.
+- green: the selector gained `resolveWebViewAdapterForPlatform`, which returns the one
+  adapter for an installed platform and a typed `webview.unsupported` failure otherwise
+  (the existing nullable function delegates to it by returning null on error)
+  -> 4 passed, 0 failed.
+- U127 stays PENDING: its row also expects a repository and six adapters registered,
+  which this architecture does not have.
+- commit: pending

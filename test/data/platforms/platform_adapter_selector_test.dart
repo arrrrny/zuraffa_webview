@@ -44,5 +44,17 @@ void main() {
       debugDefaultTargetPlatformOverride = TargetPlatform.fuchsia;
       expect(createWebViewAdapterForPlatform(), isNull);
     });
+
+    test('resolving a port is exactly one adapter or a typed failure', () {
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      expect(
+        resolveWebViewAdapterForPlatform().valueOrNull?.capabilities.platform,
+        'macos',
+      );
+
+      debugDefaultTargetPlatformOverride = TargetPlatform.fuchsia;
+      final unsupported = resolveWebViewAdapterForPlatform();
+      expect(unsupported.errorOrNull?.code, 'webview.unsupported');
+    });
   });
 }
