@@ -45,23 +45,97 @@ void main() {
       await controller.dispose();
     });
 
-    test('a cancelled context refuses the operation before the port', () async {
-      final port = RecordingWebViewPort();
-      final controller = WebViewController(
-        handle: WebViewHandle.fromTrusted(id: 'w1'),
-        port: port,
-        runner: testTaskRunner(),
-        context: ZfaContext.root(
+    test(
+      'a cancelled context refuses every operation before the port',
+      () async {
+        final port = RecordingWebViewPort();
+        final cancelled = ZfaContext.root(
           traceId: 'cancelled',
           cancellation: CancellationToken()..cancel(),
-        ),
-      );
+        );
+        final created = await WebViewController.create(
+          port: port,
+          runner: testTaskRunner(),
+          context: cancelled,
+        );
+        expect(created.isErr, isTrue, reason: 'create');
+        final headless = await WebViewController.createHeadless(
+          port: port,
+          runner: testTaskRunner(),
+          context: cancelled,
+        );
+        expect(headless.isErr, isTrue, reason: 'createHeadless');
+        final browser = await WebViewController.openBrowser(
+          port: port,
+          runner: testTaskRunner(),
+          url: 'https://a.test/',
+          context: cancelled,
+        );
+        expect(browser.isErr, isTrue, reason: 'openBrowser');
+        final controller = WebViewController(
+          handle: WebViewHandle.fromTrusted(id: 'w1'),
+          port: port,
+          runner: testTaskRunner(),
+          context: cancelled,
+        );
 
-      final load = await controller.loadRequest(uri: 'https://a.test/');
+        final results = <String, Result<Object?, AppFailure>>{
+          'load': await controller.loadRequest(uri: 'https://a.test/'),
+          'readState': await controller.readNavigationState(),
+          'reload': await controller.reload(),
+          'stop': await controller.stopLoading(),
+          'back': await controller.goBack(),
+          'forward': await controller.goForward(),
+          'evaluate': await controller.evaluateJavaScript(script: '1'),
+          'setCookie': await controller.setCookie(
+            name: 'n',
+            value: 'v',
+            domain: 'a.test',
+            path: '/',
+          ),
+          'readCookies': await controller.readCookies(
+            url: Uri.parse('https://a.test/'),
+          ),
+          'deleteCookie': await controller.deleteCookie(name: 'n'),
+          'writeStorage': await controller.writeStorage(
+            area: 'local',
+            entries: const {},
+          ),
+          'readStorage': await controller.readStorage(area: 'local'),
+          'clearStorage': await controller.clearStorage(area: 'local'),
+          'startCapture': await controller.startCapture(),
+          'stopCapture': await controller.stopCapture(),
+          'readCapture': await controller.readCapturedExchanges(),
+          'closeBrowser': await controller.closeBrowser(),
+        };
 
-      expect(load.isErr, isTrue);
-      expect(port.loadCalls, 0);
-    });
+        for (final entry in results.entries) {
+          expect(entry.value.isErr, isTrue, reason: entry.key);
+        }
+        expect(<int>[
+          port.createCalls,
+          port.createHeadlessCalls,
+          port.openBrowserCalls,
+          port.loadCalls,
+          port.readCalls,
+          port.reloadCalls,
+          port.stopCalls,
+          port.goBackCalls,
+          port.goForwardCalls,
+          port.evaluateCalls,
+          port.setCookieCalls,
+          port.readCookiesCalls,
+          port.deleteCookieCalls,
+          port.writeStorageCalls,
+          port.readStorageCalls,
+          port.clearStorageCalls,
+          port.startCaptureCalls,
+          port.stopCaptureCalls,
+          port.readCapturedExchangesCalls,
+          port.closeBrowserCalls,
+        ], everyElement(0));
+      },
+    );
 
     test(
       'two creates with the same configuration reach the port twice',

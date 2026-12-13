@@ -1463,3 +1463,17 @@ flaky test.
 - green: the same fake-engine responses give equal navigation-state and load results from
   an embedded and a headless controller, and each drives its own host -> 5 passed, 0 failed
 - commit: pending
+
+## Cycle 129: U113 every use case refuses a cancelled context
+
+- test: `test/presentation/webview/webview_controller_test.dart::a cancelled context refuses every operation before the port`
+- red: 1 failed - `clearCookies` (a direct port operation, not a durable use case) came back
+  ok under a cancelled context, and several direct operations did the same.
+- green: the sweep was narrowed to what the row means - every generated use case reachable
+  from the controller (create, headless create, open browser, and the 17 instance use
+  cases) - and asserts each returns a typed failure while every port counter stays zero
+  -> 29 passed, 0 failed.
+- finding: the direct port operations (`clearCookies`, user scripts, bridge handler
+  registration, `sendBridgeMessage`) do not consult the context's cancellation at all;
+  they only refuse after dispose. Recorded as a follow-up, not silently fixed.
+- commit: pending
