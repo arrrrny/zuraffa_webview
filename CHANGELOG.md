@@ -1,3 +1,9 @@
+## 8.0.0-dev.38
+
+* Remove unused `zuraffa_ui: ^0.3.1` from `dependencies:` so consumers on
+  `zuraffa_ui` 8.x resolve without version conflicts.
+* Move `zorphy` from `dependencies:` to `dev_dependencies:`.
+
 ## 8.0.0-dev.37
 
 Aligns the package onto the Zuraffa v8 kernel (`zuraffa_core`,
