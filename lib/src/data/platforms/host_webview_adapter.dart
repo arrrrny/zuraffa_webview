@@ -6,6 +6,8 @@ import 'package:zuraffa_core/zuraffa_core.dart';
 import '../../domain/entities/capture_log/capture_log.dart';
 import '../../domain/entities/cookie/cookie.dart';
 import '../../domain/entities/cookie_collection/cookie_collection.dart';
+import '../../domain/entities/interception_action/interception_action.dart';
+import '../../domain/entities/interception_rule/interception_rule.dart';
 import '../../domain/entities/java_script_result/java_script_result.dart';
 import '../../domain/entities/navigation_state/navigation_state.dart';
 import '../../domain/entities/same_site_policy/same_site_policy.dart';
@@ -43,6 +45,7 @@ import '../datasources/capture_feed.dart';
 import '../datasources/capture_instrumentation_script.dart';
 import '../datasources/capture_session.dart';
 import '../datasources/headless_instance_registry.dart';
+import '../datasources/interception_evaluator.dart';
 import '../datasources/navigation_scheme_policy.dart';
 import '../datasources/javascript_result_mapper.dart';
 import '../datasources/web_view_settings_policy.dart';
@@ -79,6 +82,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   final Map<String, Map<String, UserScript>> _userScripts =
       <String, Map<String, UserScript>>{};
   final Map<String, String> _settingsById = <String, String>{};
+  final Map<String, InterceptionEvaluator> _interceptors =
+      <String, InterceptionEvaluator>{};
 
   @override
   String get platform => _host.capabilities.platform;
@@ -202,6 +207,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     _headless.release(id);
     _userScripts.remove(id);
     _settingsById.remove(id);
+    _interceptors.remove(id);
     _bridgeProtocols.remove(id);
     await _bridges.remove(id)?.dispose();
     final result = await _host.disposeView(id);
@@ -247,9 +253,29 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
         Result.err(_invalidRequest('only an html request carries html')),
       );
     }
-    final uri = Uri.tryParse(intent.uri ?? '');
-    if (uri == null) {
+    final parsedUri = Uri.tryParse(intent.uri ?? '');
+    if (parsedUri == null) {
       return Future.value(Result.err(_invalidRequest('uri is not a URI')));
+    }
+    var uri = parsedUri;
+    final evaluator = _interceptors[intent.webViewId];
+    if (evaluator != null && evaluator.enabled) {
+      switch (evaluator.evaluate(uri)) {
+        case Block():
+          return Future.value(
+            Result.err(
+              AppFailure.policyDenied(
+                message: 'Blocked by an interception rule',
+                code: 'webview.blocked',
+              ),
+            ),
+          );
+        case Redirect(uri: final redirectUri):
+          // Validated when the rules were installed.
+          uri = Uri.parse(redirectUri);
+        case Allow():
+          break;
+      }
     }
     if (intent.loadType == 'remote' &&
         (!uri.hasAuthority ||
@@ -714,6 +740,38 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
         ),
       ),
     );
+  }
+
+  @override
+  Future<Result<void, AppFailure>> setInterceptionRules(
+    String webViewId,
+    List<InterceptionRule> rules,
+  ) async {
+    if (!_live.contains(webViewId)) {
+      return Result.err(_disposedFailure());
+    }
+    final ids = <String>{};
+    for (final rule in rules) {
+      if (!ids.add(rule.id)) {
+        return Result.err(
+          AppFailure.conflict(
+            message: 'Duplicate interception rule ${rule.id}',
+            code: 'webview.conflict',
+          ),
+        );
+      }
+      final action = rule.action;
+      if (action is Redirect && Uri.tryParse(action.uri) == null) {
+        return Result.err(
+          _invalidRequest('a redirect rule has an invalid URI'),
+        );
+      }
+    }
+    _interceptors[webViewId] = InterceptionEvaluator(
+      rules: rules,
+      enabled: rules.isNotEmpty,
+    );
+    return Result.ok(null);
   }
 
   @override

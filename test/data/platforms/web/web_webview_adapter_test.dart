@@ -13,6 +13,8 @@ import 'package:zuraffa_webview/src/data/platforms/host_webview_adapter.dart';
 import 'package:zuraffa_webview/src/data/datasources/headless_instance_registry.dart';
 import 'package:zuraffa_webview/src/domain/intents/create_headless_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/entities/java_script_result/java_script_result.dart';
+import 'package:zuraffa_webview/src/domain/entities/interception_action/interception_action.dart';
+import 'package:zuraffa_webview/src/domain/entities/interception_rule/interception_rule.dart';
 import 'package:zuraffa_webview/src/domain/entities/navigation_state/navigation_state.dart';
 import 'package:zuraffa_webview/src/domain/entities/script_injection_time/script_injection_time.dart';
 import 'package:zuraffa_webview/src/domain/entities/user_script/user_script.dart';
@@ -915,6 +917,73 @@ void main() {
     expect(cookie.secure, isTrue);
     expect(cookie.httpOnly, isTrue);
     expect(cookie.sameSite, isA<LaxPolicy>());
+  });
+
+  test('interception rules block and redirect later loads', () async {
+    await adapter.createView(create(), requestId: 'r0', context: context);
+    InterceptionRule rule(
+      String id,
+      int position,
+      String pattern,
+      InterceptionAction action,
+    ) => InterceptionRule.fromTrusted(
+      id: id,
+      position: position,
+      urlPattern: pattern,
+      action: action,
+    );
+    LoadRequestIntent load(String uri) => LoadRequestIntent(
+      webViewId: 'w1',
+      loadType: 'remote',
+      uri: uri,
+      method: 'get',
+      headersJson: '{}',
+      body: null,
+      html: null,
+      baseUri: null,
+    );
+
+    final set = await adapter.setInterceptionRules('w1', [
+      rule('r1', 1, 'https://blocked.test/*', const Block()),
+      rule(
+        'r2',
+        2,
+        'https://old.test/*',
+        Redirect.fromTrusted(uri: 'https://new.test/'),
+      ),
+    ]);
+    expect(set.isOk, isTrue);
+
+    final blocked = await adapter.loadRequest(
+      load('https://blocked.test/x'),
+      requestId: 'r1',
+      context: context,
+    );
+    final redirected = await adapter.loadRequest(
+      load('https://old.test/y'),
+      requestId: 'r2',
+      context: context,
+    );
+
+    expect(blocked.errorOrNull?.code, 'webview.blocked');
+    expect(redirected.isOk, isTrue, reason: '${redirected.errorOrNull}');
+    expect(host.calls, contains('navigate(w1,https://new.test/)'));
+
+    final duplicate = await adapter.setInterceptionRules('w1', [
+      rule('r1', 1, 'https://a.test/*', const Allow()),
+      rule('r1', 2, 'https://b.test/*', const Allow()),
+    ]);
+    expect(duplicate.errorOrNull?.code, 'webview.conflict');
+
+    final invalid = await adapter.setInterceptionRules('w1', [
+      rule(
+        'r3',
+        3,
+        'https://x.test/*',
+        Redirect.fromTrusted(uri: 'http://[::1'),
+      ),
+    ]);
+    expect(invalid.errorOrNull?.code, 'webview.invalidRequest');
   });
 
   test('applying settings sends only the changed fields', () async {

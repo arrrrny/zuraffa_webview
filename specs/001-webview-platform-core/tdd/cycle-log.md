@@ -1562,3 +1562,16 @@ flaky test.
   by its invariants test). U103 stays PENDING on its second half: the reload-required
   fields are not reported (the use case's output is the handle).
 - commit: pending
+
+## Cycle 137: U112 interception rules
+
+- test: `test/data/platforms/web/web_webview_adapter_test.dart::interception rules block and redirect later loads`
+- red: the test file did not compile: `setInterceptionRules` is not defined on the port.
+- green: `WebViewPlatformPort.setInterceptionRules(webViewId, rules)` installs an
+  `InterceptionEvaluator` per view; a duplicate rule id is `webview.conflict` and an
+  unparsable redirect target is `webview.invalidRequest`. `loadRequest` then evaluates its
+  URI: allow proceeds, block answers `webview.blocked`, redirect navigates to the target
+  -> 62 passed, 0 failed.
+- limit: only navigations issued through the port are intercepted; requests a page
+  initiates still need native hooks.
+- commit: pending

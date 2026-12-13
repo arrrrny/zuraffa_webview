@@ -355,7 +355,7 @@ Grouped by the component from `plan.md` that owns each behavior.
 | U109 | Browser open/close disposes once and enforces the scheme allowlist | FR-029, FR-032, FR-033 | example | DONE | `test/presentation/webview/webview_controller_test.dart`, `test/data/platforms/web/web_webview_adapter_test.dart` |
 | U110 | Bridge register/unregister/send enforce origin and settle outstanding calls | FR-034, FR-035, FR-036 | example | DONE | `test/data/datasources/bridge_protocol_test.dart`, `test/data/platforms/web/web_webview_adapter_test.dart`, `test/presentation/webview/webview_controller_test.dart` |
 | U111 | Capture start/stop/read return typed results | FR-039 | example | DONE | `test/presentation/webview/webview_controller_test.dart`, `test/data/platforms/web/web_webview_adapter_test.dart` |
-| U112 | Set-interception-rules validates and applies ordered rules | FR-042 | example | PENDING | |
+| U112 | Set-interception-rules validates and applies ordered rules | FR-042 | example | DONE | `test/data/platforms/web/web_webview_adapter_test.dart`, `test/data/datasources/interception_evaluator_test.dart` |
 | U113 | Every use case returns a typed cancelled failure when its context is cancelled | FR-048 | example | DONE | `test/presentation/webview/webview_controller_test.dart` |
 
 ### `lib/src/presentation/webview/webview_controller.dart`

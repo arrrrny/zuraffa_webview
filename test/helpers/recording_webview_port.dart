@@ -4,6 +4,7 @@ import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/src/domain/entities/capture_log/capture_log.dart';
 import 'package:zuraffa_webview/src/domain/entities/cookie/cookie.dart';
 import 'package:zuraffa_webview/src/domain/entities/cookie_collection/cookie_collection.dart';
+import 'package:zuraffa_webview/src/domain/entities/interception_rule/interception_rule.dart';
 import 'package:zuraffa_webview/src/domain/entities/user_script/user_script.dart';
 import 'package:zuraffa_webview/src/domain/entities/java_script_result/java_script_result.dart';
 import 'package:zuraffa_webview/src/domain/entities/navigation_state/navigation_state.dart';
@@ -448,6 +449,19 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
   @override
   Future<Result<void, AppFailure>> clearCookies(String webViewId) async {
     clearCookiesCalls++;
+    return Result.ok(null);
+  }
+
+  int setInterceptionRulesCalls = 0;
+  List<InterceptionRule>? interceptionRules;
+
+  @override
+  Future<Result<void, AppFailure>> setInterceptionRules(
+    String webViewId,
+    List<InterceptionRule> rules,
+  ) async {
+    setInterceptionRulesCalls++;
+    interceptionRules = rules;
     return Result.ok(null);
   }
 

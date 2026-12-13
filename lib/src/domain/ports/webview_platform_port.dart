@@ -2,6 +2,7 @@ import 'package:zuraffa_core/zuraffa_core.dart';
 
 import '../entities/capture_log/capture_log.dart';
 import '../entities/cookie/cookie.dart';
+import '../entities/interception_rule/interception_rule.dart';
 import '../entities/user_script/user_script.dart';
 import '../entities/cookie_collection/cookie_collection.dart';
 import '../entities/java_script_result/java_script_result.dart';
@@ -125,6 +126,13 @@ abstract interface class WebViewPlatformPort {
   });
 
   /// Stores [SetCookieIntent] in its view's profile and returns the cookie.
+  /// Installs the ordered [rules] that decide how [webViewId] handles its
+  /// requests. An empty list disables interception.
+  Future<Result<void, AppFailure>> setInterceptionRules(
+    String webViewId,
+    List<InterceptionRule> rules,
+  );
+
   /// Applies a settings change to [ApplySettingsIntent.webViewId].
   ///
   /// Only the fields that changed are sent to the host (FR-012).
