@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../domain/entities/browser_chrome_options/browser_chrome_options.dart';
@@ -18,6 +19,8 @@ final class InAppBrowser extends StatefulWidget {
     required this.controller,
     this.chrome,
     this.surface,
+    this.onShare,
+    this.onCopy,
   });
 
   /// The view this browser drives.
@@ -28,6 +31,13 @@ final class InAppBrowser extends StatefulWidget {
 
   /// The web content area; defaults to an empty expanding box.
   final Widget? surface;
+
+  /// Runs when the share action is tapped; the action renders only when the
+  /// chrome options request it.
+  final VoidCallback? onShare;
+
+  /// Runs when the copy action is tapped; defaults to copying the live URL.
+  final VoidCallback? onCopy;
 
   @override
   State<InAppBrowser> createState() => _InAppBrowserState();
@@ -48,6 +58,10 @@ final class _InAppBrowserState extends State<InAppBrowser> {
                 state: state,
                 title: chrome?.title,
                 foreground: Color(chrome?.foregroundColor ?? 0xFF000000),
+                showShareAction: chrome?.showShareAction ?? false,
+                showCopyAction: chrome?.showCopyAction ?? false,
+                onShare: widget.onShare,
+                onCopy: widget.onCopy,
                 onBack: () => unawaited(widget.controller.goBack()),
                 onForward: () => unawaited(widget.controller.goForward()),
                 onReload: () => unawaited(widget.controller.reload()),
@@ -70,11 +84,19 @@ final class _Toolbar extends StatelessWidget {
     required this.onForward,
     required this.onReload,
     required this.onClose,
+    this.showShareAction = false,
+    this.showCopyAction = false,
+    this.onShare,
+    this.onCopy,
   });
 
   final NavigationState state;
   final String? title;
   final Color foreground;
+  final bool showShareAction;
+  final bool showCopyAction;
+  final VoidCallback? onShare;
+  final VoidCallback? onCopy;
   final VoidCallback onBack;
   final VoidCallback onForward;
   final VoidCallback onReload;
@@ -108,6 +130,31 @@ final class _Toolbar extends StatelessWidget {
                 onTap: onReload,
                 style: text,
               ),
+              if (showShareAction)
+                _Action(
+                  id: 'browser-share',
+                  label: 'S',
+                  onTap: onShare,
+                  style: text,
+                ),
+              if (showCopyAction)
+                _Action(
+                  id: 'browser-copy',
+                  label: 'C',
+                  onTap:
+                      onCopy ??
+                      () {
+                        final url = state.url;
+                        if (url != null) {
+                          unawaited(
+                            Clipboard.setData(
+                              ClipboardData(text: url.toString()),
+                            ),
+                          );
+                        }
+                      },
+                  style: text,
+                ),
               const Spacer(),
               _Action(
                 id: 'browser-close',

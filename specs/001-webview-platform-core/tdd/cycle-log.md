@@ -1338,3 +1338,14 @@ flaky test.
 - reconciled: A9 (mapper + simulator run), A27 (browser widget tests), A33 (bridge payload
   cap and non-JSON refusal), A32, A35 and A15 are now DONE.
 - commit: pending
+
+## Cycle 118: A28 share and copy actions
+
+- test: `test/presentation/browser/in_app_browser_test.dart::share and copy actions render and run`
+- red: the share/copy actions were not rendered at all (`showShareAction` / `showCopyAction`
+  were stored but ignored).
+- green: `_Toolbar` renders the two actions when the chrome options request them; share runs
+  the supplied callback and copy defaults to `Clipboard.setData` with the live URL
+  -> 7 passed, 0 failed.
+- A28 is now fully covered: title, toolbar visibility, colors and actions.
+- commit: pending

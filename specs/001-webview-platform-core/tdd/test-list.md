@@ -51,7 +51,7 @@ needs.
 | A25 | One hundred create/dispose cycles leave the live instance count at zero | US4-AC5 | example | DONE | `test/data/datasources/headless_instance_registry_test.dart` |
 | A26 | Opening the browser at a URL shows the live URL, title, progress and accurate back/forward state | US5-AC1 | example | DONE | `test/presentation/browser/in_app_browser_test.dart` |
 | A27 | Toolbar back, forward, reload and close reach the controller exactly once, and close disposes the view once | US5-AC2 | example | DONE | `test/presentation/browser/in_app_browser_test.dart` |
-| A28 | Supplied chrome options (title, toolbar visibility, colors, actions) are reflected in the rendered browser | US5-AC3 | example | PENDING | |
+| A28 | Supplied chrome options (title, toolbar visibility, colors, actions) are reflected in the rendered browser | US5-AC3 | example | DONE | `test/presentation/browser/in_app_browser_test.dart` |
 | A29 | Navigating a disallowed URL scheme is refused with a typed error and the current page is unchanged | US5-AC4 | example | DONE | `test/data/platforms/web/web_webview_adapter_test.dart` |
 | A30 | A page call to a registered bridge handler runs it and resolves the page promise with the typed reply | US6-AC1 | example | DONE | `test/data/platforms/web/web_webview_adapter_test.dart`, `test/data/datasources/bridge_protocol_test.dart` |
 | A31 | A page call to an unknown handler receives a typed error reply naming the handler and runs nothing | US6-AC2 | example | DONE | `test/data/platforms/web/web_webview_adapter_test.dart`, `test/data/datasources/bridge_protocol_test.dart` |

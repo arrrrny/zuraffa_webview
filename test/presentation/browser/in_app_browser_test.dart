@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_webview/src/domain/entities/browser_chrome_options/browser_chrome_options.dart';
@@ -15,13 +16,15 @@ BrowserChromeOptions chrome({
   String? title,
   int backgroundColor = 0xFFFFFFFF,
   int foregroundColor = 0xFF000000,
+  bool showShareAction = false,
+  bool showCopyAction = false,
 }) => BrowserChromeOptions.fromTrusted(
   title: title,
   showToolbar: showToolbar,
   backgroundColor: backgroundColor,
   foregroundColor: foregroundColor,
-  showShareAction: false,
-  showCopyAction: false,
+  showShareAction: showShareAction,
+  showCopyAction: showCopyAction,
 );
 
 void main() {
@@ -136,6 +139,49 @@ void main() {
     );
     await tester.pump();
     expect(find.text('Docs'), findsOneWidget);
+  });
+
+  testWidgets('share and copy actions render and run', (tester) async {
+    final clipboard = <MethodCall>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        clipboard.add(call);
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    port.emit(
+      LoadStarted.fromTrusted(
+        webViewId: 'w1',
+        url: Uri.parse('https://a.test/x'),
+      ),
+    );
+    var shared = 0;
+
+    await tester.pumpWidget(
+      wrap(
+        InAppBrowser(
+          controller: controller,
+          chrome: chrome(showShareAction: true, showCopyAction: true),
+          onShare: () => shared++,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.tap(find.byKey(const ValueKey('browser-share')));
+    await tester.tap(find.byKey(const ValueKey('browser-copy')));
+    await tester.pump();
+
+    expect(shared, 1);
+    expect(clipboard.single.method, 'Clipboard.setData');
+    expect((clipboard.single.arguments as Map)['text'], 'https://a.test/x');
   });
 
   testWidgets('chrome colors default and override the rendered surface', (
