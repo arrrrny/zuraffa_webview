@@ -13,11 +13,29 @@ final class HeadlessInstanceRegistry {
     bool Function(String id)? canRelease,
   }) : this._(maxLiveInstances, canRelease ?? ((_) => true));
 
-  HeadlessInstanceRegistry._(this.maxLiveInstances, this.canRelease);
+  HeadlessInstanceRegistry._(int maxLiveInstances, this.canRelease)
+    : _maxLiveInstances = _checkCap(maxLiveInstances);
 
-  int maxLiveInstances;
+  int _maxLiveInstances;
+
+  /// Decides whether a live instance may be evicted.
   bool Function(String id) canRelease;
   final LinkedHashSet<String> _live = LinkedHashSet<String>();
+
+  /// The live-instance cap; it is never below one.
+  int get maxLiveInstances => _maxLiveInstances;
+  set maxLiveInstances(int value) => _maxLiveInstances = _checkCap(value);
+
+  static int _checkCap(int value) {
+    if (value < 1) {
+      throw ArgumentError.value(
+        value,
+        'maxLiveInstances',
+        'must be at least 1',
+      );
+    }
+    return value;
+  }
 
   /// Number of live instances.
   int get liveCount => _live.length;

@@ -83,6 +83,27 @@ void main() {
     expect(module.isStarted, isFalse);
   });
 
+  test(
+    'start refuses an aborted context and stop before start is a no-op',
+    () async {
+      final module = WebViewModule(
+        port: RecordingWebViewPort(),
+        runner: testTaskRunner(),
+      );
+      final aborted = ZfaContext.root(
+        deadline: DateTime.now().subtract(const Duration(seconds: 1)),
+      );
+
+      await module.stop();
+      expect(module.isStarted, isFalse);
+
+      final result = await module.start(aborted);
+
+      expect(result.isErr, isTrue);
+      expect(module.isStarted, isFalse);
+    },
+  );
+
   test('the codec decodes a valid intent and rejects an invalid one', () {
     final decode = WebViewModule.codec(CreateWebViewIntent.fromWire);
 

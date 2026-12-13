@@ -6,7 +6,10 @@ Aligns the package onto the Zuraffa v8 kernel (`zuraffa_core`,
 * `WebViewModule` now implements `ZfaModule` (identity, descriptors,
   configure, start/stop lifecycle) while keeping constructor-injected ports.
 * Regenerated every `.zorphy.dart` part with Zorphy 3.8.2; no `.g.dart`
-  directives remain.
+  directives remain. Entity collection getters (`CaptureLog.exchanges`,
+  `CapturedExchange.requestHeaders`, `WebViewRequest.headers`, ...) now return
+  `List`/`Map.unmodifiable`, so mutating one throws `UnsupportedError` — a
+  runtime-visible change for consumers.
 * Removed the analyzer's remaining infos and migrated the example to
   `material_ui`.
 * Moved the documentation folder to the Pub-conventional `doc/`.
