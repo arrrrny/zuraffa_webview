@@ -37,7 +37,7 @@ WebViewRequest request({
   baseUri: null,
 );
 
-WebViewConfiguration configuration(WebViewRequest initialRequest) =>
+WebViewConfiguration configuration(WebViewRequest? initialRequest) =>
     WebViewConfiguration.fromTrusted(
       settings: settings(),
       initialRequest: initialRequest,
@@ -49,7 +49,7 @@ void main() {
 
   group('WebViewConfigurationPolicy (FR-001, FR-002)', () {
     test('a configuration is valid only when its request is', () {
-      expect(policy.validateRequest(null).isOk, isTrue);
+      expect(policy.validate(configuration(null)).isOk, isTrue);
       expect(policy.validate(configuration(request())).isOk, isTrue);
 
       expect(

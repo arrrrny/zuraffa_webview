@@ -293,6 +293,23 @@ void main() {
       expect(port.readCookiesCalls, 2);
     });
 
+    test('two loads of the same URL reach the port twice', () async {
+      final port = RecordingWebViewPort();
+      final runner = ZfaTaskRunner(
+        storage: InMemoryTaskStorage(),
+        ownerId: 'identity-load',
+      );
+      final controller = (await WebViewController.create(
+        port: port,
+        runner: runner,
+      )).valueOrNull!;
+
+      await controller.loadRequest(uri: 'https://a.test/');
+      await controller.loadRequest(uri: 'https://a.test/');
+
+      expect(port.loadCalls, 2);
+    });
+
     test('two different scripts on one view both reach the port', () async {
       final port = RecordingWebViewPort();
       final runner = ZfaTaskRunner(

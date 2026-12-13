@@ -32,6 +32,7 @@ class LoadRequestIntent implements ZorphyIntentBase {
     this.body,
     this.html,
     this.baseUri,
+    this.requestNonce,
   });
 
   final String webViewId;
@@ -49,6 +50,8 @@ class LoadRequestIntent implements ZorphyIntentBase {
   final String? html;
 
   final String? baseUri;
+
+  final String? requestNonce;
 
   static const ZorphyIntentDescriptor<LoadRequestIntent> descriptor =
       _LoadRequestIntentDescriptor._();
@@ -108,6 +111,7 @@ class LoadRequestIntent implements ZorphyIntentBase {
           'body',
           'html',
           'baseUri',
+          'requestNonce',
           'kind',
         }.contains(key)) {
           violations.add(
@@ -165,6 +169,15 @@ class LoadRequestIntent implements ZorphyIntentBase {
     if (raw_baseUri != null) {
       _baseUri = _boundaryAs<String>(raw_baseUri, '/baseUri', violations);
     }
+    final Object? raw_requestNonce = rawMap['requestNonce'];
+    String? _requestNonce;
+    if (raw_requestNonce != null) {
+      _requestNonce = _boundaryAs<String>(
+        raw_requestNonce,
+        '/requestNonce',
+        violations,
+      );
+    }
     if (violations.isNotEmpty) {
       return BoundaryErr<LoadRequestIntent>(
         targetType: 'LoadRequestIntent',
@@ -181,6 +194,7 @@ class LoadRequestIntent implements ZorphyIntentBase {
         body: _body,
         html: _html,
         baseUri: _baseUri,
+        requestNonce: _requestNonce,
       ),
     );
   }
@@ -217,6 +231,10 @@ class LoadRequestIntent implements ZorphyIntentBase {
         final _baseUri = this.baseUri;
         return _baseUri == null ? null : _baseUri;
       })(),
+      'requestNonce': (() {
+        final _requestNonce = this.requestNonce;
+        return _requestNonce == null ? null : _requestNonce;
+      })(),
     };
   }
 
@@ -240,6 +258,10 @@ class LoadRequestIntent implements ZorphyIntentBase {
     'baseUri': (() {
       final _baseUri = this.baseUri;
       return _baseUri == null ? null : _baseUri;
+    })(),
+    'requestNonce': (() {
+      final _requestNonce = this.requestNonce;
+      return _requestNonce == null ? null : _requestNonce;
     })(),
   });
 }
@@ -279,6 +301,7 @@ class LoadRequestIntentMockData {
       body: 'body-${seed}',
       html: 'html-${seed}',
       baseUri: 'baseuri-${seed}',
+      requestNonce: 'requestnonce-${seed}',
     );
   }
 
@@ -320,6 +343,7 @@ class LoadRequestIntentWireFixtures {
     maps.add(Map<String, Object?>.of(base)..['body'] = 12345);
     maps.add(Map<String, Object?>.of(base)..['html'] = 12345);
     maps.add(Map<String, Object?>.of(base)..['baseUri'] = 12345);
+    maps.add(Map<String, Object?>.of(base)..['requestNonce'] = 12345);
     return maps;
   }
 }

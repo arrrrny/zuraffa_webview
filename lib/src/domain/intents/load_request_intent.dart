@@ -12,4 +12,5 @@ abstract class $LoadRequestIntent {
   String? get body;
   String? get html;
   String? get baseUri;
+  String? get requestNonce;
 }

@@ -3,16 +3,25 @@ part of 'web_view_configuration.dart';
 
 // ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
+final class _ZorphyCopyWithSentinel {
+  const _ZorphyCopyWithSentinel();
+}
+
+const Object _sentinel = _ZorphyCopyWithSentinel();
+bool _zorphyCopyWithIdentical(Object? a, Object? b) {
+  return identical(a, b);
+}
+
 final class WebViewConfiguration implements ZorphyValueBase {
   const WebViewConfiguration.fromTrusted({
     required this.settings,
-    required this.initialRequest,
+    this.initialRequest,
     required this.profileId,
   });
 
   final WebViewSettings settings;
 
-  final WebViewRequest initialRequest;
+  final WebViewRequest? initialRequest;
 
   final String profileId;
 
@@ -129,25 +138,27 @@ final class WebViewConfiguration implements ZorphyValueBase {
     }
     final Object? raw_initialRequest = rawMap['initialRequest'];
     WebViewRequest? _initialRequest;
-    final map_initialRequest = _boundaryObject(
-      raw_initialRequest,
-      initialRequestPointer,
-      violations,
-    );
-    if (map_initialRequest != null) {
-      WebViewRequest.fromWire(
-        map_initialRequest,
-        mode: mode,
-        depth: depth + 1,
-        maxDepth: maxDepth,
-      ).fold(
-        (value) {
-          _initialRequest = value;
-        },
-        (error) => violations.addAll(
-          _boundaryPrefix(error.violations, initialRequestPointer),
-        ),
+    if (raw_initialRequest != null) {
+      final map_initialRequest = _boundaryObject(
+        raw_initialRequest,
+        initialRequestPointer,
+        violations,
       );
+      if (map_initialRequest != null) {
+        WebViewRequest.fromWire(
+          map_initialRequest,
+          mode: mode,
+          depth: depth + 1,
+          maxDepth: maxDepth,
+        ).fold(
+          (value) {
+            _initialRequest = value;
+          },
+          (error) => violations.addAll(
+            _boundaryPrefix(error.violations, initialRequestPointer),
+          ),
+        );
+      }
     }
     final Object? raw_profileId = rawMap['profileId'];
     final String? _profileId = _boundaryAs<String>(
@@ -164,7 +175,7 @@ final class WebViewConfiguration implements ZorphyValueBase {
     return BoundaryOk<WebViewConfiguration>(
       WebViewConfiguration.fromTrusted(
         settings: _settings!,
-        initialRequest: _initialRequest!,
+        initialRequest: _initialRequest,
         profileId: _profileId!,
       ),
     );
@@ -181,10 +192,13 @@ final class WebViewConfiguration implements ZorphyValueBase {
       depth: depth + 1,
       maxDepth: maxDepth,
     );
-    map['initialRequest'] = this.initialRequest.toWire(
-      depth: depth + 1,
-      maxDepth: maxDepth,
-    );
+    final _initialRequest = this.initialRequest;
+    if (_initialRequest != null) {
+      map['initialRequest'] = _initialRequest.toWire(
+        depth: depth + 1,
+        maxDepth: maxDepth,
+      );
+    }
     map['profileId'] = this.profileId;
     return map;
   }
@@ -221,16 +235,6 @@ final class WebViewConfiguration implements ZorphyValueBase {
               root.copyWith(settings: value as WebViewSettings),
         ).then(nested);
       }
-      if (pointer.startsWith('/initialRequest/')) {
-        final nested = WebViewRequest.resolvePath(remainder);
-        if (nested == null) return null;
-        return ZorphyLens<WebViewConfiguration, WebViewRequest>(
-          path: initialRequestPointer,
-          get: (root) => root.initialRequest,
-          set: (root, value) =>
-              root.copyWith(initialRequest: value as WebViewRequest),
-        ).then(nested);
-      }
     }
     return switch (pointer) {
       settingsPointer => ZorphyLens<WebViewConfiguration, Object?>(
@@ -242,7 +246,7 @@ final class WebViewConfiguration implements ZorphyValueBase {
         path: initialRequestPointer,
         get: (root) => root.initialRequest,
         set: (root, value) =>
-            root.copyWith(initialRequest: value as WebViewRequest),
+            root.copyWith(initialRequest: value as WebViewRequest?),
       ),
       profileIdPointer => ZorphyLens<WebViewConfiguration, Object?>(
         path: profileIdPointer,
@@ -271,7 +275,7 @@ final class _WebViewConfigurationCopyWith
   @override
   WebViewConfiguration call({
     Object? settings,
-    Object? initialRequest,
+    Object? initialRequest = _sentinel,
     Object? profileId,
   }) {
     _value;
@@ -279,9 +283,9 @@ final class _WebViewConfigurationCopyWith
       settings: settings == null
           ? _value.settings
           : settings as WebViewSettings,
-      initialRequest: initialRequest == null
+      initialRequest: _zorphyCopyWithIdentical(initialRequest, _sentinel)
           ? _value.initialRequest
-          : initialRequest as WebViewRequest,
+          : initialRequest as WebViewRequest?,
       profileId: profileId == null ? _value.profileId : profileId as String,
     );
   }
@@ -385,19 +389,19 @@ final class WebViewConfigurationLenses {
     WebViewSettings value,
   ) => root.copyWith(settings: value);
 
-  ZorphyLens<WebViewConfiguration, WebViewRequest> get initialRequest =>
-      const ZorphyLens<WebViewConfiguration, WebViewRequest>(
+  ZorphyLens<WebViewConfiguration, WebViewRequest?> get initialRequest =>
+      const ZorphyLens<WebViewConfiguration, WebViewRequest?>(
         path: WebViewConfiguration.initialRequestPointer,
         get: _getInitialRequest,
         set: _setInitialRequest,
       );
 
-  static WebViewRequest _getInitialRequest(WebViewConfiguration root) =>
+  static WebViewRequest? _getInitialRequest(WebViewConfiguration root) =>
       root.initialRequest;
 
   static WebViewConfiguration _setInitialRequest(
     WebViewConfiguration root,
-    WebViewRequest value,
+    WebViewRequest? value,
   ) => root.copyWith(initialRequest: value);
 
   ZorphyLens<WebViewConfiguration, String> get profileId =>
@@ -432,8 +436,8 @@ abstract final class WebViewConfigurationFields {
         set: _setSettings,
       );
 
-  static const ZorphyField<WebViewConfiguration, WebViewRequest>
-  initialRequest = ZorphyField<WebViewConfiguration, WebViewRequest>(
+  static const ZorphyField<WebViewConfiguration, WebViewRequest?>
+  initialRequest = ZorphyField<WebViewConfiguration, WebViewRequest?>(
     name: 'initialRequest',
     jsonKey: 'initialRequest',
     pointer: WebViewConfiguration.initialRequestPointer,
@@ -465,12 +469,12 @@ abstract final class WebViewConfigurationFields {
     WebViewSettings value,
   ) => root.copyWith(settings: value);
 
-  static WebViewRequest _getInitialRequest(WebViewConfiguration root) =>
+  static WebViewRequest? _getInitialRequest(WebViewConfiguration root) =>
       root.initialRequest;
 
   static WebViewConfiguration _setInitialRequest(
     WebViewConfiguration root,
-    WebViewRequest value,
+    WebViewRequest? value,
   ) => root.copyWith(initialRequest: value);
 
   static String _getProfileId(WebViewConfiguration root) => root.profileId;

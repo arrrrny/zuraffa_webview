@@ -241,6 +241,7 @@ final class WebViewController {
         body: body,
         html: html,
         baseUri: baseUri,
+        requestNonce: 'load-${_instanceCounter++}',
       ),
       _context,
     );

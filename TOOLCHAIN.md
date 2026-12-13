@@ -74,21 +74,19 @@ mandate, each was reported before the workaround was applied.
 - Behaviors are delivered as generated Zuraffa use cases.
 - TDD with 100% line coverage.
 
-## 5. Flutter Web lane: unblocked through a pinned framework commit
+## 5. Flutter Web lane: RESOLVED in the published framework
 
-- **Symptom**: `flutter test --platform chrome` failed to compile any test that
+- **Symptom (past)**: `flutter test --platform chrome` failed to compile any test that
   transitively imports the published `zuraffa_core`:
   `The integer literal 0xcbf29ce484222325 can't be represented exactly in JavaScript`
   (`zuraffa_core/lib/src/durable/canonical_json.dart`).
 - **Reported**: https://github.com/arrrrny/zuraffa/issues/2434
-- **Workaround**: `pubspec.yaml` carries a development-only `dependency_overrides`
-  entry that pins `zuraffa_core` to commit
-  `145f279bda348dc0ac6081199b6bb9b2eeb50585` of
-  `https://github.com/arrrrny/zuraffa_core.git` (the fix). Overrides never affect
-  consumers; drop the block once a release carries the fix.
-- With it, `flutter test --platform chrome test/web/dom_web_content_host_browser.dart`
-  passes (7 tests) and CI runs it in the `test-web` job. The file has no `_test.dart`
-  suffix on purpose, so the default VM suite never loads it.
+- **Resolution**: the fix ships in the published `zuraffa_core` 8.0.0-dev.35, so the
+  temporary git `dependency_overrides` block was removed and the package is resolved from
+  pub.dev again (zuraffa / zuraffa_core / zuraffa_flutter 8.0.0-dev.35, zorphy 3.7.0).
+- `flutter test --platform chrome test/web/dom_web_content_host_browser.dart` passes
+  (11 tests) and CI runs it in the `test-web` job. The file has no `_test.dart` suffix on
+  purpose, so the default VM suite never loads it.
 - One additional fix was ours: the JS compiler rejects a tear-off of the interop
   `setItem` extension member, so the Web host calls it through a closure.
 
@@ -102,14 +100,30 @@ mandate, each was reported before the workaround was applied.
   Consumers copy before use; the test-list behavior U16 stays PENDING until Zorphy offers
   an immutable-collection option.
 
-## Audit of the filed reports (2026-12-12)
+## 7. Intent fields are limited to the command wire envelope
+
+- **Symptom**: an intent field typed with a project union fails generation:
+  `ZORPHY_E004: intent field "method" has type "WebViewHttpMethod" with no canonical
+  command wire envelope` (`--> fix: replace with a @ZorphyValue command payload`).
+- **Status**: still enforced in zorphy 3.7.0 (retried 2026-12-13, also with a
+  `@ZorphyValue` union root - still refused).
+- **Workaround**: intents carry primitives (the union case as a `String`); the typed
+  unions live on the domain entities and the adapter converts at the boundary.
+
+## Audit of the filed reports (2026-12-13)
 
 | Report | Latest source | Action |
 | --- | --- | --- |
 | zuraffa#2428 rebuild script | fixed | none |
-| zuraffa#2434 web compile | fixed on origin/master, not in published dev.27 | pinned via a git dependency override; web lane green |
+| zuraffa#2434 web compile | fixed in the published zuraffa_core 8.0.0-dev.35 | git override removed; web lane green from pub.dev |
 | zuraffa_codegen#498 sibling types | fixed | flattening already reverted |
-| zuraffa_codegen#495/#518 test import | fixed for new output; 16 legacy generated tests still import package:test | keep the test dep until regenerated |
-| zuraffa_codegen#491/#517 package command | still broken in dev.27 (latest) | re-filed as #517 |
-| zuraffa_codegen#502/#519 serviceField | still broken | re-filed as #519 |
+| zuraffa_codegen#495/#518 test import | still `package:test` in scaffolds emitted by the installed dev.27 | keep the `test` dev dependency until the CLI is upgraded and the scaffolds regenerated |
+| zuraffa_codegen#491/#517 package command | still broken in dev.27 | manual `flutter create` scaffold |
+| zuraffa_codegen#502/#519 serviceField | still broken | pass `serviceField` explicitly |
 | zuraffa_codegen#505 primitive outputType | still open | return a domain type instead |
+| zuraffa_codegen#574 ephemeral use case scaffold | open | keep durable use cases, identity by nonce |
+| zuraffa_codegen#577 tdd verify crash on non-Dart evidence | open | cite only Dart test files in the test column |
+| zorphy#1040 mutable collection fields | open | copy before use; U16 stays PENDING |
+
+Also fixed by the 2026-12-13 upgrade (no workaround left): `WebViewConfiguration`'s
+nullable `initialRequest` is now emitted as a truly optional field by zorphy 3.7.0.
