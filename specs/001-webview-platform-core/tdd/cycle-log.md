@@ -1422,3 +1422,12 @@ flaky test.
   `window.zuraffaWebview.callHandler("echo", {a: 1})` reaches the registered Dart
   handler with its payload, and the page promise resolves with the handler's reply.
 - commit: pending
+
+## Cycle 125: U117 the example drives the embedded widget
+
+- change: `example/lib/main.dart` is now an embedded browser (the `WebView` widget
+  with an owned controller, a URL bar, and back/forward/reload/stop) instead of
+  headless buttons; the status line follows the controller's navigation state.
+- validation: `flutter analyze` clean and `flutter build ios --simulator --debug`
+  succeeded. Widget behavior is covered by `webview_widget_test.dart`.
+- commit: pending

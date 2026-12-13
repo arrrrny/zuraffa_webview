@@ -9,8 +9,9 @@ import 'package:zuraffa_webview/zuraffa_webview.dart';
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('the embedded WebView mounts a platform view and disposes',
-      (tester) async {
+  testWidgets('the embedded WebView mounts a platform view and disposes', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       MaterialApp(
         home: WebView(
