@@ -1,0 +1,278 @@
+import 'dart:async';
+
+import 'package:zuraffa_core/zuraffa_core.dart';
+import 'package:zuraffa_webview/src/data/platforms/webview_content_host.dart';
+import 'package:zuraffa_webview/src/domain/entities/navigation_state/navigation_state.dart';
+import 'package:zuraffa_webview/src/domain/entities/platform_capabilities/platform_capabilities.dart';
+import 'package:zuraffa_webview/src/domain/entities/user_script/user_script.dart';
+import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
+
+/// A deterministic [WebViewContentHost] that records calls and lets tests script
+/// results and events.
+final class FakeWebViewContentHost implements WebViewContentHost {
+  FakeWebViewContentHost({this.viewId = 'w1'});
+
+  String viewId;
+
+  @override
+  PlatformCapabilities capabilities = PlatformCapabilities.fromTrusted(
+    platform: 'web',
+    supportedOperations: const [
+      'readNavigationState',
+      'loadRequest',
+      'reload',
+      'stopLoading',
+      'goBack',
+      'goForward',
+      'evaluateJavaScript',
+      'setCookie',
+      'readCookies',
+      'deleteCookie',
+      'writeStorage',
+      'readStorage',
+      'clearStorage',
+      'applySettings',
+    ],
+    supportsEmbedded: true,
+    supportsHeadless: false,
+    supportsBrowser: true,
+    supportsBridge: false,
+    supportsCapture: false,
+    supportsInterception: false,
+    supportsFileAccess: false,
+    notes: null,
+  );
+
+  Result<String, AppFailure>? createResult;
+  Result<void, AppFailure> voidResult = Result.ok(null);
+  Result<Object?, AppFailure> javaScriptResult = Result.ok('hello');
+  final List<(String, String)> evaluatedScripts = <(String, String)>[];
+  final List<(String, Map<String, Object?>)> storedCookies =
+      <(String, Map<String, Object?>)>[];
+  Result<Object?, AppFailure> cookiesResult = Result.ok(const <Object?>[]);
+  final List<(String, Uri)> cookieReads = <(String, Uri)>[];
+  final List<(String, String, Map<String, String>)> storageWrites =
+      <(String, String, Map<String, String>)>[];
+  Result<Object?, AppFailure> storageReadResult = Result.ok('{"k":"v"}');
+  final List<(String, String)> storageReads = <(String, String)>[];
+  final List<(String, String)> storageClears = <(String, String)>[];
+  final List<(String, String, String?, String?)> deletedCookies =
+      <(String, String, String?, String?)>[];
+  final List<(String, String, String)> bridgeMessages =
+      <(String, String, String)>[];
+  final List<(String, String, Uri?)> htmlLoads = <(String, String, Uri?)>[];
+  Result<NavigationState, AppFailure> stateResult = Result.ok(
+    NavigationState.fromTrusted(
+      url: Uri.parse('https://a.test/'),
+      title: 'A',
+      isLoading: false,
+      progress: 1,
+      canGoBack: false,
+      canGoForward: false,
+    ),
+  );
+
+  final List<String> calls = <String>[];
+
+  /// When set, [navigate] waits for it before answering.
+  Completer<void>? navigateGate;
+
+  /// When set, [navigate] throws it instead of answering.
+  Object? navigateError;
+  final StreamController<WebViewEvent> _events =
+      StreamController<WebViewEvent>.broadcast();
+
+  String? lastProfileId;
+
+  @override
+  Future<Result<String, AppFailure>> createView({
+    required String initialUrl,
+    required String settingsJson,
+    String profileId = 'default',
+  }) async {
+    lastProfileId = profileId;
+    calls.add('create($initialUrl,$settingsJson)');
+    return createResult ?? Result.ok(viewId);
+  }
+
+  @override
+  Future<Result<void, AppFailure>> disposeView(String webViewId) async {
+    calls.add('dispose($webViewId)');
+    return voidResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> navigate(String webViewId, Uri uri) async {
+    calls.add('navigate($webViewId,$uri)');
+    await navigateGate?.future;
+    final error = navigateError;
+    if (error != null) throw error;
+    return voidResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> reload(String webViewId) async {
+    calls.add('reload($webViewId)');
+    return voidResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> stop(String webViewId) async {
+    calls.add('stop($webViewId)');
+    return voidResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> goBack(String webViewId) async {
+    calls.add('back($webViewId)');
+    return voidResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> goForward(String webViewId) async {
+    calls.add('forward($webViewId)');
+    return voidResult;
+  }
+
+  @override
+  Future<Result<NavigationState, AppFailure>> readNavigationState(
+    String webViewId,
+  ) async {
+    calls.add('read($webViewId)');
+    return stateResult;
+  }
+
+  @override
+  Future<Result<Object?, AppFailure>> evaluateJavaScript(
+    String webViewId,
+    String script,
+  ) async {
+    evaluatedScripts.add((webViewId, script));
+    return javaScriptResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> setCookie(
+    String webViewId,
+    Map<String, Object?> cookie,
+  ) async {
+    storedCookies.add((webViewId, cookie));
+    return voidResult;
+  }
+
+  @override
+  Future<Result<Object?, AppFailure>> readCookies(
+    String webViewId,
+    Uri url,
+  ) async {
+    cookieReads.add((webViewId, url));
+    return cookiesResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> writeStorage(
+    String webViewId,
+    String area,
+    Map<String, String> entries,
+  ) async {
+    storageWrites.add((webViewId, area, entries));
+    return voidResult;
+  }
+
+  @override
+  Future<Result<Object?, AppFailure>> readStorage(
+    String webViewId,
+    String area,
+  ) async {
+    storageReads.add((webViewId, area));
+    return storageReadResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> clearStorage(
+    String webViewId,
+    String area,
+  ) async {
+    storageClears.add((webViewId, area));
+    return voidResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> sendBridgeMessage(
+    String webViewId,
+    String handler,
+    String payloadJson,
+  ) async {
+    bridgeMessages.add((webViewId, handler, payloadJson));
+    return voidResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> deleteCookie(
+    String webViewId,
+    String name,
+    String? domain,
+    String? path,
+  ) async {
+    deletedCookies.add((webViewId, name, domain, path));
+    return voidResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> loadHtml(
+    String webViewId,
+    String html, {
+    Uri? baseUri,
+  }) async {
+    htmlLoads.add((webViewId, html, baseUri));
+    return voidResult;
+  }
+
+  int clearCookiesCalls = 0;
+  final List<(String, String)> appliedSettings = <(String, String)>[];
+
+  @override
+  Future<Result<void, AppFailure>> applySettings(
+    String webViewId,
+    String changedSettingsJson,
+  ) async {
+    appliedSettings.add((webViewId, changedSettingsJson));
+    return voidResult;
+  }
+
+  final List<UserScript> addedUserScripts = <UserScript>[];
+  final List<(String, String)> removedUserScripts = <(String, String)>[];
+
+  @override
+  Future<Result<void, AppFailure>> addUserScript(
+    String webViewId,
+    UserScript script,
+  ) async {
+    addedUserScripts.add(script);
+    return voidResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> removeUserScript(
+    String webViewId,
+    String scriptId,
+  ) async {
+    removedUserScripts.add((webViewId, scriptId));
+    return voidResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> clearCookies(String webViewId) async {
+    clearCookiesCalls++;
+    return voidResult;
+  }
+
+  @override
+  Stream<WebViewEvent> eventsOf(String webViewId) => _events.stream;
+
+  /// Emits [event] on the host event stream.
+  void emit(WebViewEvent event) => _events.add(event);
+
+  /// Closes the host event stream.
+  Future<void> close() => _events.close();
+}

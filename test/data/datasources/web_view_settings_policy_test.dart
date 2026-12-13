@@ -1,0 +1,82 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zuraffa_webview/src/data/datasources/web_view_settings_policy.dart';
+
+void main() {
+  const policy = WebViewSettingsPolicy();
+
+  Map<String, Object?> decode(String json) =>
+      (jsonDecode(json) as Map).cast<String, Object?>();
+
+  group('WebViewSettingsPolicy (FR-011, FR-037)', () {
+    test('an empty payload resolves to the documented defaults', () {
+      final resolved = policy.resolve('{}');
+
+      expect(resolved.isOk, isTrue);
+      expect(decode(resolved.valueOrNull!), {
+        'javaScriptEnabled': true,
+        'domStorageEnabled': true,
+        'bridgeEnabled': false,
+        'captureEnabled': false,
+        'debuggingEnabled': false,
+        'mixedContentMode': 'neverAllow',
+      });
+    });
+
+    test('supplied values override the defaults', () {
+      final resolved = policy.resolve(
+        '{"javaScriptEnabled":false,"mixedContentMode":"alwaysAllow"}',
+      );
+
+      final settings = decode(resolved.valueOrNull!);
+      expect(settings['javaScriptEnabled'], isFalse);
+      expect(settings['mixedContentMode'], 'alwaysAllow');
+      expect(settings['domStorageEnabled'], isTrue);
+    });
+
+    test('the bridge needs at least one allowed origin', () {
+      final none = policy.resolve('{"bridgeEnabled":true}');
+      final empty = policy.resolve(
+        '{"bridgeEnabled":true,"bridgeAllowedOrigins":[]}',
+      );
+      final one = policy.resolve(
+        '{"bridgeEnabled":true,"bridgeAllowedOrigins":["https://a.test"]}',
+      );
+
+      expect(none.errorOrNull?.code, 'webview.invalidRequest');
+      expect(empty.errorOrNull?.code, 'webview.invalidRequest');
+      expect(one.isOk, isTrue);
+    });
+
+    test('the diff carries only the changed settings', () {
+      expect(policy.diff('{}', '{"javaScriptEnabled":false}'), {
+        'javaScriptEnabled': false,
+      });
+      expect(policy.diff('{}', '{"mixedContentMode":"neverAllow"}'), isEmpty);
+      expect(
+        policy.diff(
+          '{"bridgeEnabled":false}',
+          '{"bridgeEnabled":true,"bridgeAllowedOrigins":["https://a.test"]}',
+        ),
+        {
+          'bridgeEnabled': true,
+          'bridgeAllowedOrigins': ['https://a.test'],
+        },
+      );
+      expect(policy.diff('not json', '{}'), isEmpty);
+    });
+
+    test('a non-object or non-boolean flag is refused', () {
+      expect(
+        policy.resolve('not json').errorOrNull?.code,
+        'webview.invalidRequest',
+      );
+      expect(policy.resolve('[]').errorOrNull?.code, 'webview.invalidRequest');
+      expect(
+        policy.resolve('{"bridgeEnabled":"yes"}').errorOrNull?.code,
+        'webview.invalidRequest',
+      );
+    });
+  });
+}

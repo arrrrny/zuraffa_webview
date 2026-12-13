@@ -1,0 +1,94 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
+import 'package:zuraffa_webview/src/domain/ports/webview_platform_port.dart';
+
+import 'platform_port_contract.dart';
+
+/// A [PortHarness] for an adapter that talks over one [MethodChannel].
+///
+/// The mock native side answers the envelope operations the shared contract
+/// exercises, and [emit] pushes an engine event back over the same channel so
+/// the contract can observe event forwarding and post-dispose silence.
+final class ChannelPortHarness implements PortHarness {
+  ChannelPortHarness({
+    required String channelName,
+    required WebViewPlatformPort Function() create,
+    this.viewId = 'w1',
+  }) : _channel = MethodChannel(channelName) {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    _messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    _messenger.setMockMethodCallHandler(_channel, _answer);
+    _port = create();
+  }
+
+  final String viewId;
+  final MethodChannel _channel;
+  late final TestDefaultBinaryMessenger _messenger;
+  late final WebViewPlatformPort _port;
+
+  Future<Object?> _answer(MethodCall call) async {
+    final args = (call.arguments as Map).cast<String, Object?>();
+    return switch (args['op']) {
+      'createView' => {'ok': true, 'value': viewId},
+      'readNavigationState' => {
+        'ok': true,
+        'value': {
+          'url': 'https://a.test/',
+          'title': 'A',
+          'progress': 1.0,
+          'isLoading': false,
+          'canGoBack': false,
+          'canGoForward': false,
+        },
+      },
+      _ => {'ok': true, 'value': null},
+    };
+  }
+
+  @override
+  WebViewPlatformPort get port => _port;
+
+  @override
+  void emit(WebViewEvent event) {
+    final (type, webViewId, payload) = switch (event) {
+      Created(:final webViewId) => (
+        'created',
+        webViewId,
+        const <String, Object?>{},
+      ),
+      ProgressChanged(:final webViewId, :final progress) => (
+        'progressChanged',
+        webViewId,
+        <String, Object?>{'progress': progress},
+      ),
+      Disposed(:final webViewId) => (
+        'disposed',
+        webViewId,
+        const <String, Object?>{},
+      ),
+      _ => throw ArgumentError.value(
+        event,
+        'event',
+        'not emitted by this harness',
+      ),
+    };
+    _messenger.handlePlatformMessage(
+      _channel.name,
+      const StandardMethodCodec().encodeMethodCall(
+        MethodCall('event', {
+          'webViewId': webViewId,
+          'type': type,
+          'payload': payload,
+        }),
+      ),
+      (_) {},
+    );
+  }
+
+  @override
+  Future<void> close() async {
+    _messenger.setMockMethodCallHandler(_channel, null);
+  }
+}

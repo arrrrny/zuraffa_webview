@@ -1,0 +1,465 @@
+import 'dart:async';
+import 'dart:js_interop';
+import 'dart:js_interop_unsafe';
+
+import 'package:zuraffa_core/zuraffa_core.dart';
+import 'package:web/web.dart' as web;
+
+import '../../../domain/entities/navigation_state/navigation_state.dart';
+import '../../../domain/entities/platform_capabilities/platform_capabilities.dart';
+import '../../../domain/entities/user_script/user_script.dart';
+import '../../../domain/entities/web_view_event/web_view_event.dart';
+import '../webview_content_host.dart';
+
+/// The real iframe-backed [WebViewContentHost] for Flutter Web.
+///
+/// It is deliberately thin: it owns iframe elements and translates browser
+/// answers into typed results. Cross-origin access is a browser security
+/// boundary, so it is reported as a typed `policyDenied` failure instead of
+/// being swallowed. The Flutter widget layer decides where the iframe is
+/// shown; this host only manages the element and its events.
+final class DomWebViewContentHost implements WebViewContentHost {
+  DomWebViewContentHost({web.HTMLElement? container})
+    : _container = container ?? web.document.body!;
+
+  final web.HTMLElement _container;
+  final Map<String, _DomView> _views = <String, _DomView>{};
+  int _nextId = 0;
+
+  @override
+  PlatformCapabilities capabilities = PlatformCapabilities.fromTrusted(
+    platform: 'web',
+    supportedOperations: const [
+      'readNavigationState',
+      'loadRequest',
+      'reload',
+      'stopLoading',
+      'goBack',
+      'goForward',
+    ],
+    supportsEmbedded: true,
+    supportsHeadless: false,
+    supportsBrowser: true,
+    supportsBridge: false,
+    supportsCapture: false,
+    supportsInterception: false,
+    supportsFileAccess: false,
+    notes: 'The Web adapter is an iframe: cross-origin pages are opaque.',
+  );
+
+  @override
+  Future<Result<String, AppFailure>> createView({
+    required String initialUrl,
+    required String settingsJson,
+    String profileId = 'default',
+  }) async {
+    final id = 'web-${_nextId++}';
+    final iframe = web.HTMLIFrameElement()
+      ..style.border = 'none'
+      ..style.width = '100%'
+      ..style.height = '100%';
+    final events = StreamController<WebViewEvent>.broadcast();
+    final onLoad = ((web.Event event) {
+      final state = _readState(iframe, id);
+      if (state.isOk) {
+        final s = state.valueOrNull!;
+        events.add(
+          NavigationStateChanged.fromTrusted(
+            webViewId: id,
+            url: s.url,
+            title: s.title,
+            progress: 1,
+            canGoBack: s.canGoBack,
+            canGoForward: s.canGoForward,
+          ),
+        );
+      } else {
+        final failure = state.errorOrNull!;
+        events.add(
+          LoadFailed.fromTrusted(
+            webViewId: id,
+            code: failure.code ?? 'webview.unknown',
+            message: failure.message,
+            statusCode: null,
+          ),
+        );
+      }
+    }).toJS;
+
+    iframe.addEventListener('load', onLoad);
+    iframe.src = initialUrl;
+    _container.append(iframe);
+    _views[id] = _DomView(iframe: iframe, events: events, onLoad: onLoad);
+    return Result.ok(id);
+  }
+
+  @override
+  Future<Result<void, AppFailure>> disposeView(String webViewId) async {
+    final view = _views.remove(webViewId);
+    if (view == null) return Result.ok(null);
+    view.iframe.removeEventListener('load', view.onLoad);
+    view.iframe.remove();
+    await view.events.close();
+    return Result.ok(null);
+  }
+
+  @override
+  Future<Result<void, AppFailure>> navigate(String webViewId, Uri uri) async {
+    final view = _views[webViewId];
+    if (view == null) return Result.err(_gone());
+    view.iframe.src = uri.toString();
+    return Result.ok(null);
+  }
+
+  @override
+  Future<Result<void, AppFailure>> loadHtml(
+    String webViewId,
+    String html, {
+    Uri? baseUri,
+  }) async {
+    final view = _views[webViewId];
+    if (view == null) return Result.err(_gone());
+    view.iframe.srcdoc =
+        (baseUri == null ? html : '<base href="${baseUri.toString()}">$html')
+            .toJS;
+    return Result.ok(null);
+  }
+
+  @override
+  Future<Result<void, AppFailure>> applySettings(
+    String webViewId,
+    String changedSettingsJson,
+  ) async {
+    final view = _views[webViewId];
+    if (view == null) return Result.err(_gone());
+    return Result.err(_unsupported('applySettings'));
+  }
+
+  @override
+  Future<Result<void, AppFailure>> addUserScript(
+    String webViewId,
+    UserScript script,
+  ) async {
+    final view = _views[webViewId];
+    if (view == null) return Result.err(_gone());
+    return Result.err(_unsupported('addUserScript'));
+  }
+
+  @override
+  Future<Result<void, AppFailure>> removeUserScript(
+    String webViewId,
+    String scriptId,
+  ) async {
+    final view = _views[webViewId];
+    if (view == null) return Result.err(_gone());
+    return Result.err(_unsupported('removeUserScript'));
+  }
+
+  AppFailure _unsupported(String operation) => AppFailure.unexpected(
+    message: 'The Web host does not support $operation',
+    code: 'webview.unsupported',
+  );
+
+  @override
+  Future<Result<void, AppFailure>> reload(String webViewId) =>
+      _guarded(webViewId, (window) => window.location.reload());
+
+  @override
+  Future<Result<void, AppFailure>> stop(String webViewId) =>
+      _guarded(webViewId, (window) => window.stop());
+
+  @override
+  Future<Result<void, AppFailure>> goBack(String webViewId) =>
+      _guarded(webViewId, (window) => window.history.back());
+
+  @override
+  Future<Result<void, AppFailure>> goForward(String webViewId) =>
+      _guarded(webViewId, (window) => window.history.forward());
+
+  @override
+  Future<Result<NavigationState, AppFailure>> readNavigationState(
+    String webViewId,
+  ) async {
+    final view = _views[webViewId];
+    if (view == null) return Result.err(_gone());
+    return _readState(view.iframe, webViewId);
+  }
+
+  @override
+  Future<Result<Object?, AppFailure>> evaluateJavaScript(
+    String webViewId,
+    String script,
+  ) async {
+    final view = _views[webViewId];
+    if (view == null) return Result.err(_gone());
+    try {
+      final window = view.iframe.contentWindow;
+      if (window == null) return Result.err(_crossOrigin());
+      final value = (window as JSObject).callMethod<JSAny?>(
+        'eval'.toJS,
+        script.toJS,
+      );
+      return Result.ok(value.dartify());
+    } on Object {
+      return Result.err(_crossOrigin());
+    }
+  }
+
+  @override
+  Future<Result<void, AppFailure>> setCookie(
+    String webViewId,
+    Map<String, Object?> cookie,
+  ) async {
+    final view = _views[webViewId];
+    if (view == null) return Result.err(_gone());
+    try {
+      final document = view.iframe.contentDocument;
+      if (document == null) return Result.err(_crossOrigin());
+      final name = cookie['name'] as String? ?? '';
+      final value = cookie['value'] as String? ?? '';
+      final path = cookie['path'] as String? ?? '/';
+      final domain = cookie['domain'] as String? ?? '';
+      final secure = cookie['secure'] == true ? '; Secure' : '';
+      final httpOnly = cookie['httpOnly'] == true ? '; HttpOnly' : '';
+      final expiresAt = cookie['expiresAt'] as String?;
+      final expires = expiresAt == null
+          ? ''
+          : '; Expires=${DateTime.parse(expiresAt).toUtc().toIso8601String()}';
+      document.cookie =
+          '$name=$value; Path=$path${domain.isEmpty ? '' : '; Domain=$domain'}$expires$secure$httpOnly';
+      return Result.ok(null);
+    } on Object {
+      return Result.err(_crossOrigin());
+    }
+  }
+
+  @override
+  Future<Result<Object?, AppFailure>> readCookies(
+    String webViewId,
+    Uri url,
+  ) async {
+    final view = _views[webViewId];
+    if (view == null) return Result.err(_gone());
+    try {
+      final document = view.iframe.contentDocument;
+      if (document == null) return Result.err(_crossOrigin());
+      final cookies = <Object?>[];
+      for (final pair in document.cookie.split(';')) {
+        final trimmed = pair.trim();
+        if (trimmed.isEmpty) continue;
+        final index = trimmed.indexOf('=');
+        cookies.add({
+          'name': index < 0 ? trimmed : trimmed.substring(0, index),
+          'value': index < 0 ? '' : trimmed.substring(index + 1),
+          'domain': url.host,
+          'path': '/',
+          'secure': false,
+          'httpOnly': false,
+          'sameSite': '',
+        });
+      }
+      return Result.ok(cookies);
+    } on Object {
+      return Result.err(_crossOrigin());
+    }
+  }
+
+  @override
+  Future<Result<void, AppFailure>> writeStorage(
+    String webViewId,
+    String area,
+    Map<String, String> entries,
+  ) async {
+    final view = _views[webViewId];
+    if (view == null) return Result.err(_gone());
+    try {
+      final window = view.iframe.contentWindow;
+      if (window == null) return Result.err(_crossOrigin());
+      final storage = area == 'session'
+          ? window.sessionStorage
+          : window.localStorage;
+      entries.forEach((key, value) => storage.setItem(key, value));
+      return Result.ok(null);
+    } on Object {
+      return Result.err(_crossOrigin());
+    }
+  }
+
+  @override
+  Future<Result<Object?, AppFailure>> readStorage(
+    String webViewId,
+    String area,
+  ) async {
+    final view = _views[webViewId];
+    if (view == null) return Result.err(_gone());
+    try {
+      final window = view.iframe.contentWindow;
+      if (window == null) return Result.err(_crossOrigin());
+      final storage = area == 'session'
+          ? window.sessionStorage
+          : window.localStorage;
+      final entries = <String, String>{};
+      for (var i = 0; i < storage.length; i++) {
+        final key = storage.key(i);
+        if (key == null) continue;
+        entries[key] = storage.getItem(key) ?? '';
+      }
+      return Result.ok(entries);
+    } on Object {
+      return Result.err(_crossOrigin());
+    }
+  }
+
+  @override
+  Future<Result<void, AppFailure>> clearStorage(
+    String webViewId,
+    String area,
+  ) async {
+    final view = _views[webViewId];
+    if (view == null) return Result.err(_gone());
+    try {
+      final window = view.iframe.contentWindow;
+      if (window == null) return Result.err(_crossOrigin());
+      final storage = area == 'session'
+          ? window.sessionStorage
+          : window.localStorage;
+      storage.clear();
+      return Result.ok(null);
+    } on Object {
+      return Result.err(_crossOrigin());
+    }
+  }
+
+  @override
+  Future<Result<void, AppFailure>> sendBridgeMessage(
+    String webViewId,
+    String handler,
+    String payloadJson,
+  ) async {
+    final view = _views[webViewId];
+    if (view == null) return Result.err(_gone());
+    try {
+      final window = view.iframe.contentWindow;
+      if (window == null) return Result.err(_crossOrigin());
+      window.postMessage(
+        {
+          'type': 'zuraffaWebview.message',
+          'handler': handler,
+          'payloadJson': payloadJson,
+        }.jsify(),
+        '*'.toJS,
+      );
+      return Result.ok(null);
+    } on Object {
+      return Result.err(_crossOrigin());
+    }
+  }
+
+  @override
+  Future<Result<void, AppFailure>> deleteCookie(
+    String webViewId,
+    String name,
+    String? domain,
+    String? path,
+  ) async {
+    final view = _views[webViewId];
+    if (view == null) return Result.err(_gone());
+    try {
+      final document = view.iframe.contentDocument;
+      if (document == null) return Result.err(_crossOrigin());
+      final scope =
+          '${domain == null ? '' : '; Domain=$domain'}${path == null ? '' : '; Path=$path'}';
+      document.cookie = '$name=; Expires=Thu, 01 Jan 1970 00:00:00 GMT$scope';
+      return Result.ok(null);
+    } on Object {
+      return Result.err(_crossOrigin());
+    }
+  }
+
+  @override
+  Future<Result<void, AppFailure>> clearCookies(String webViewId) async {
+    final view = _views[webViewId];
+    if (view == null) return Result.err(_gone());
+    try {
+      final document = view.iframe.contentDocument;
+      if (document == null) return Result.err(_crossOrigin());
+      for (final entry in document.cookie.split(';')) {
+        final name = entry.split('=').first.trim();
+        if (name.isEmpty) continue;
+        document.cookie =
+            '$name=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/';
+      }
+      return Result.ok(null);
+    } on Object {
+      return Result.err(_crossOrigin());
+    }
+  }
+
+  @override
+  Stream<WebViewEvent> eventsOf(String webViewId) =>
+      _views[webViewId]?.events.stream ?? const Stream<WebViewEvent>.empty();
+
+  Future<Result<void, AppFailure>> _guarded(
+    String webViewId,
+    void Function(web.Window window) action,
+  ) async {
+    final view = _views[webViewId];
+    if (view == null) return Result.err(_gone());
+    try {
+      final window = view.iframe.contentWindow;
+      if (window == null) return Result.err(_crossOrigin());
+      action(window);
+      return Result.ok(null);
+    } on Object {
+      return Result.err(_crossOrigin());
+    }
+  }
+
+  Result<NavigationState, AppFailure> _readState(
+    web.HTMLIFrameElement iframe,
+    String webViewId,
+  ) {
+    try {
+      final window = iframe.contentWindow;
+      if (window == null) return Result.err(_crossOrigin());
+      final location = window.location;
+      final href = location.href;
+      String? title;
+      try {
+        title = iframe.contentDocument?.title;
+      } on Object {
+        title = null;
+      }
+      return Result.ok(
+        NavigationState.fromTrusted(
+          url: Uri.tryParse(href),
+          title: title,
+          isLoading: false,
+          progress: 1,
+          canGoBack: window.history.length > 1,
+          canGoForward: false,
+        ),
+      );
+    } on Object {
+      return Result.err(_crossOrigin());
+    }
+  }
+
+  AppFailure _crossOrigin() => AppFailure.policyDenied(
+    message: 'The page is cross-origin: the browser sandbox denies this access',
+    code: 'webview.crossOrigin',
+  );
+
+  AppFailure _gone() => AppFailure.conflict(
+    message: 'The WebView has been disposed',
+    code: 'webview.disposed',
+  );
+}
+
+final class _DomView {
+  _DomView({required this.iframe, required this.events, required this.onLoad});
+
+  final web.HTMLIFrameElement iframe;
+  final StreamController<WebViewEvent> events;
+  final JSFunction onLoad;
+}

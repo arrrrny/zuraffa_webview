@@ -1,0 +1,68 @@
+import 'package:zorphy_annotation/zorphy_annotation.dart';
+
+part 'web_view_event.zorphy.dart';
+
+@ZorphyUnion()
+abstract class $WebViewEvent {}
+
+@ZorphyUnion()
+abstract class $Created implements $WebViewEvent {
+  String get webViewId;
+}
+
+@ZorphyUnion()
+abstract class $LoadStarted implements $WebViewEvent {
+  String get webViewId;
+  Uri get url;
+}
+
+@ZorphyUnion()
+abstract class $ProgressChanged implements $WebViewEvent {
+  String get webViewId;
+  double get progress;
+}
+
+@ZorphyUnion()
+abstract class $LoadStopped implements $WebViewEvent {
+  String get webViewId;
+  Uri? get url;
+  String? get title;
+}
+
+@ZorphyUnion()
+abstract class $LoadFailed implements $WebViewEvent {
+  String get webViewId;
+  String get code;
+  String get message;
+  int? get statusCode;
+}
+
+@ZorphyUnion()
+abstract class $NavigationStateChanged implements $WebViewEvent {
+  String get webViewId;
+  Uri? get url;
+  String? get title;
+  double get progress;
+  bool get canGoBack;
+  bool get canGoForward;
+}
+
+@ZorphyUnion()
+abstract class $BridgeMessageReceived implements $WebViewEvent {
+  String get webViewId;
+  String get messageId;
+  String get handler;
+  String get payloadJson;
+  String get origin;
+}
+
+@ZorphyUnion()
+abstract class $CaptureRecorded implements $WebViewEvent {
+  String get webViewId;
+  String get exchangeId;
+}
+
+@ZorphyUnion()
+abstract class $Disposed implements $WebViewEvent {
+  String get webViewId;
+}

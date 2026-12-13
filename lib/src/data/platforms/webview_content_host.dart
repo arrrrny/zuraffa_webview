@@ -1,0 +1,125 @@
+import 'package:zuraffa_core/zuraffa_core.dart';
+
+import '../../domain/entities/navigation_state/navigation_state.dart';
+import '../../domain/entities/platform_capabilities/platform_capabilities.dart';
+import '../../domain/entities/user_script/user_script.dart';
+import '../../domain/entities/web_view_event/web_view_event.dart';
+
+/// The browser-DOM edge of the Web adapter.
+///
+/// The production implementation drives a real iframe through `package:web`;
+/// tests inject a deterministic double. Every method returns a typed result, so
+/// the browser exception vocabulary never leaves this seam.
+abstract interface class WebViewContentHost {
+  /// What the browser engine can do on this page.
+  PlatformCapabilities get capabilities;
+
+  /// Creates a browsing context and returns its id.
+  Future<Result<String, AppFailure>> createView({
+    required String initialUrl,
+    required String settingsJson,
+    String profileId = 'default',
+  });
+
+  /// Releases the browsing context.
+  Future<Result<void, AppFailure>> disposeView(String webViewId);
+
+  /// Navigates to [uri].
+  Future<Result<void, AppFailure>> navigate(String webViewId, Uri uri);
+
+  /// Loads [html] into the view, resolving relative URLs against [baseUri].
+  Future<Result<void, AppFailure>> loadHtml(
+    String webViewId,
+    String html, {
+    Uri? baseUri,
+  });
+
+  /// Reloads the current document.
+  Future<Result<void, AppFailure>> reload(String webViewId);
+
+  /// Stops loading.
+  Future<Result<void, AppFailure>> stop(String webViewId);
+
+  /// Navigates history one entry back.
+  Future<Result<void, AppFailure>> goBack(String webViewId);
+
+  /// Navigates history one entry forward.
+  Future<Result<void, AppFailure>> goForward(String webViewId);
+
+  /// Evaluates [script] in the page of [webViewId] and returns the raw value.
+  ///
+  /// The caller maps it into the typed `JavaScriptResult` union.
+  Future<Result<Object?, AppFailure>> evaluateJavaScript(
+    String webViewId,
+    String script,
+  );
+
+  /// Applies [changedSettingsJson] (only the changed fields) to [webViewId].
+  Future<Result<void, AppFailure>> applySettings(
+    String webViewId,
+    String changedSettingsJson,
+  );
+
+  /// Injects [script] into the page of [webViewId].
+  Future<Result<void, AppFailure>> addUserScript(
+    String webViewId,
+    UserScript script,
+  );
+
+  /// Removes the injected script [scriptId] from [webViewId].
+  Future<Result<void, AppFailure>> removeUserScript(
+    String webViewId,
+    String scriptId,
+  );
+
+  /// Stores one cookie in the profile of [webViewId].
+  Future<Result<void, AppFailure>> setCookie(
+    String webViewId,
+    Map<String, Object?> cookie,
+  );
+
+  /// Reads the cookies visible to [url] from the profile of [webViewId].
+  Future<Result<Object?, AppFailure>> readCookies(String webViewId, Uri url);
+
+  /// Removes every cookie stored in the profile of [webViewId].
+  Future<Result<void, AppFailure>> clearCookies(String webViewId);
+
+  /// Writes [entries] into [area] of the page of [webViewId].
+  Future<Result<void, AppFailure>> writeStorage(
+    String webViewId,
+    String area,
+    Map<String, String> entries,
+  );
+
+  /// Reads [area] of the page of [webViewId] as a JSON string or map.
+  Future<Result<Object?, AppFailure>> readStorage(
+    String webViewId,
+    String area,
+  );
+
+  /// Clears [area] of the page of [webViewId].
+  Future<Result<void, AppFailure>> clearStorage(String webViewId, String area);
+
+  /// Posts one bridge message to the page of [webViewId].
+  Future<Result<void, AppFailure>> sendBridgeMessage(
+    String webViewId,
+    String handler,
+    String payloadJson,
+  );
+
+  /// Deletes one cookie from the profile of [webViewId].
+  Future<Result<void, AppFailure>> deleteCookie(
+    String webViewId,
+    String name,
+    String? domain,
+    String? path,
+  );
+
+  /// Reads the current navigation state.
+  Future<Result<NavigationState, AppFailure>> readNavigationState(
+    String webViewId,
+  );
+
+  /// The events of one browsing context, in engine order.
+  Stream<WebViewEvent> eventsOf(String webViewId);
+}

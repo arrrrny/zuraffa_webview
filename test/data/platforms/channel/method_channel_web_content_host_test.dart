@@ -1,0 +1,467 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zuraffa_webview/src/data/platforms/channel/method_channel_webview_content_host.dart';
+import 'package:zuraffa_webview/src/domain/entities/platform_capabilities/platform_capabilities.dart';
+import 'package:zuraffa_webview/src/domain/entities/script_injection_time/script_injection_time.dart';
+import 'package:zuraffa_webview/src/domain/entities/user_script/user_script.dart';
+import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
+
+const channelName = 'dev.zuraffa.test/webview';
+
+PlatformCapabilities capabilities() => PlatformCapabilities.fromTrusted(
+  platform: 'macos',
+  supportedOperations: const [
+    'createView',
+    'loadRequest',
+    'readNavigationState',
+    'disposeView',
+  ],
+  supportsEmbedded: true,
+  supportsHeadless: true,
+  supportsBrowser: true,
+  supportsBridge: false,
+  supportsCapture: false,
+  supportsInterception: false,
+  supportsFileAccess: true,
+  notes: null,
+);
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  const channel = MethodChannel(channelName);
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+
+  MethodChannelWebViewContentHost host({Duration? timeout}) =>
+      MethodChannelWebViewContentHost(
+        channel: channel,
+        capabilities: capabilities(),
+        timeout: timeout ?? const Duration(seconds: 5),
+      );
+
+  tearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+  test('createView sends one typed envelope and decodes the handle', () async {
+    MethodCall? received;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      received = call;
+      return {'ok': true, 'value': 'w1'};
+    });
+
+    final created = await host().createView(
+      initialUrl: 'https://a.test/',
+      settingsJson: '{"javaScriptEnabled":true}',
+    );
+
+    expect(created.valueOrNull, 'w1');
+    expect(received!.method, 'invoke');
+    final args = (received!.arguments as Map).cast<String, Object?>();
+    expect(args['op'], 'createView');
+    expect(args['v'], 1);
+    expect(args['id'], isNotEmpty);
+    expect((args['payload'] as Map)['initialUrl'], 'https://a.test/');
+  });
+
+  test('an error envelope becomes its documented typed failure', () async {
+    messenger.setMockMethodCallHandler(
+      channel,
+      (call) async => {'ok': false, 'code': 'timeout', 'message': 'slow'},
+    );
+
+    final created = await host().createView(
+      initialUrl: 'about:blank',
+      settingsJson: '{}',
+    );
+
+    expect(created.isErr, isTrue);
+    expect(created.errorOrNull?.code, 'webview.timeout');
+  });
+
+  test('a PlatformException maps through the failure mapper', () async {
+    messenger.setMockMethodCallHandler(
+      channel,
+      (call) async =>
+          throw PlatformException(code: 'permission', message: 'no'),
+    );
+
+    final created = await host().createView(
+      initialUrl: 'about:blank',
+      settingsJson: '{}',
+    );
+
+    expect(created.errorOrNull?.code, 'webview.crossOrigin');
+  });
+
+  test('a missing native host is a typed unsupported failure', () async {
+    // No mock handler registered: the messenger answers MissingPluginException.
+    final created = await host().createView(
+      initialUrl: 'about:blank',
+      settingsJson: '{}',
+    );
+
+    expect(created.isErr, isTrue);
+    expect(created.errorOrNull?.code, 'webview.unsupported');
+  });
+
+  test('a slow native call times out typed', () async {
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      return {'ok': true, 'value': 'late'};
+    });
+
+    final created = await host(timeout: const Duration(milliseconds: 20))
+        .createView(initialUrl: 'about:blank', settingsJson: '{}');
+
+    expect(created.isErr, isTrue);
+    expect(created.errorOrNull?.code, 'webview.timeout');
+  });
+
+  test(
+    'readNavigationState decodes the native snapshot field by field',
+    () async {
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        final op = (call.arguments as Map)['op'];
+        if (op == 'createView') return {'ok': true, 'value': 'w1'};
+        return {
+          'ok': true,
+          'value': {
+            'url': 'https://a.test/',
+            'title': 'A',
+            'isLoading': false,
+            'progress': 1.5,
+            'canGoBack': true,
+            'canGoForward': false,
+          },
+        };
+      });
+      final h = host();
+      await h.createView(initialUrl: 'about:blank', settingsJson: '{}');
+
+      final state = await h.readNavigationState('w1');
+
+      expect(state.valueOrNull?.url, Uri.parse('https://a.test/'));
+      expect(state.valueOrNull?.title, 'A');
+      expect(state.valueOrNull?.progress, 1);
+      expect(state.valueOrNull?.canGoBack, isTrue);
+    },
+  );
+
+  test('a native event is decoded into the view event stream', () async {
+    final h = host();
+    final events = <WebViewEvent>[];
+    h.eventsOf('w1').listen(events.add);
+
+    await messenger.handlePlatformMessage(
+      channelName,
+      const StandardMethodCodec().encodeMethodCall(
+        MethodCall('event', {
+          'webViewId': 'w1',
+          'type': 'progressChanged',
+          'payload': {'progress': 0.5},
+        }),
+      ),
+      (_) {},
+    );
+    await Future<void>.delayed(Duration.zero);
+
+    expect(events.single, isA<ProgressChanged>());
+    expect((events.single as ProgressChanged).progress, 0.5);
+  });
+
+  test(
+    'evaluateJavaScript sends the script and returns the raw value',
+    () async {
+      MethodCall? received;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        received = call;
+        return {'ok': true, 'value': 2};
+      });
+
+      final result = await host().evaluateJavaScript('w1', '1+1');
+
+      expect(result.valueOrNull, 2);
+      final args = (received!.arguments as Map).cast<String, Object?>();
+      expect(args['op'], 'evaluateJavaScript');
+      expect((args['payload'] as Map)['script'], '1+1');
+      expect((args['payload'] as Map)['webViewId'], 'w1');
+    },
+  );
+
+  test('evaluateJavaScript maps a native error reply', () async {
+    messenger.setMockMethodCallHandler(
+      channel,
+      (call) async => {'ok': false, 'code': 'toolarge', 'message': 'big'},
+    );
+
+    final result = await host().evaluateJavaScript('w1', 'x');
+
+    expect(result.isErr, isTrue);
+    expect(result.errorOrNull?.code, 'webview.resultTooLarge');
+  });
+
+  test('a native bridge message is decoded into the event stream', () async {
+    final h = host();
+    final events = <WebViewEvent>[];
+    h.eventsOf('w1').listen(events.add);
+
+    await messenger.handlePlatformMessage(
+      channelName,
+      const StandardMethodCodec().encodeMethodCall(
+        MethodCall('event', {
+          'webViewId': 'w1',
+          'type': 'bridgeMessage',
+          'payload': {
+            'messageId': 'm1',
+            'handler': 'geo.lookup',
+            'payloadJson': '{"city":"Izmir"}',
+            'origin': 'https://a.test',
+          },
+        }),
+      ),
+      (_) {},
+    );
+    await Future<void>.delayed(Duration.zero);
+
+    final message = events.single as BridgeMessageReceived;
+    expect(message.handler, 'geo.lookup');
+    expect(message.origin, 'https://a.test');
+  });
+
+  test('sendBridgeMessage sends the op envelope', () async {
+    MethodCall? received;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      received = call;
+      return {'ok': true, 'value': null};
+    });
+
+    final result = await host().sendBridgeMessage(
+      'w1',
+      'session.changed',
+      '{"a":1}',
+    );
+
+    expect(result.isOk, isTrue);
+    final args = (received!.arguments as Map).cast<String, Object?>();
+    expect(args['op'], 'sendBridgeMessage');
+    final payload = (args['payload'] as Map).cast<String, Object?>();
+    expect(payload['handler'], 'session.changed');
+    expect(payload['payloadJson'], '{"a":1}');
+  });
+
+  test('every navigation op sends its envelope', () async {
+    final ops = <String>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      ops.add((call.arguments as Map)['op'] as String);
+      return {'ok': true, 'value': null};
+    });
+
+    final h = host();
+    await h.navigate('w1', Uri.parse('https://a.test/'));
+    await h.reload('w1');
+    await h.stop('w1');
+    await h.goBack('w1');
+    await h.goForward('w1');
+
+    expect(ops, [
+      'loadRequest',
+      'reload',
+      'stopLoading',
+      'goBack',
+      'goForward',
+    ]);
+  });
+
+  test('user scripts send their source and id over the envelope', () async {
+    final sent = <Map<Object?, Object?>>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      sent.add((call.arguments as Map).cast<Object?, Object?>());
+      return {'ok': true, 'value': null};
+    });
+
+    final h = host();
+    await h.addUserScript(
+      'w1',
+      UserScript.fromTrusted(
+        id: 's1',
+        source: 'window.x = 1;',
+        injectionTime: const DocumentStart(),
+        allowList: const [],
+        blockList: const [],
+      ),
+    );
+    await h.addUserScript(
+      'w1',
+      UserScript.fromTrusted(
+        id: 's2',
+        source: 'window.y = 2;',
+        injectionTime: const DocumentEnd(),
+        allowList: const [],
+        blockList: const [],
+      ),
+    );
+    await h.removeUserScript('w1', 's1');
+
+    final addPayload = (sent.first['payload'] as Map).cast<Object?, Object?>();
+    final script = (addPayload['script'] as Map).cast<Object?, Object?>();
+    expect(addPayload['webViewId'], 'w1');
+    expect(script['id'], 's1');
+    expect(script['source'], 'window.x = 1;');
+    expect(script['injectionTime'], 'documentStart');
+    final endScript = ((sent[1]['payload'] as Map)['script'] as Map)
+        .cast<Object?, Object?>();
+    expect(endScript['injectionTime'], 'documentEnd');
+    final removePayload = (sent.last['payload'] as Map)
+        .cast<Object?, Object?>();
+    expect(removePayload['scriptId'], 's1');
+  });
+
+  test('loadHtml sends the html and the base uri', () async {
+    MethodCall? received;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      received = call;
+      return {'ok': true, 'value': null};
+    });
+
+    final result = await host().loadHtml(
+      'w1',
+      '<h1>hi</h1>',
+      baseUri: Uri.parse('https://a.test/'),
+    );
+
+    expect(result.isOk, isTrue);
+    final args = (received!.arguments as Map).cast<String, Object?>();
+    expect(args['op'], 'loadHtml');
+    final payload = (args['payload'] as Map).cast<String, Object?>();
+    expect(payload['webViewId'], 'w1');
+    expect(payload['html'], '<h1>hi</h1>');
+    expect(payload['baseUri'], 'https://a.test/');
+  });
+
+  test('every native event type decodes', () async {
+    final h = host();
+    final events = <WebViewEvent>[];
+    h.eventsOf('w1').listen(events.add);
+    Future<void> send(String type, [Map<String, Object?> payload = const {}]) =>
+        messenger.handlePlatformMessage(
+          channelName,
+          const StandardMethodCodec().encodeMethodCall(
+            MethodCall('event', {
+              'webViewId': 'w1',
+              'type': type,
+              'payload': payload,
+            }),
+          ),
+          (_) {},
+        );
+
+    await send('created');
+    await send('loadStarted', {'url': 'https://a.test/'});
+    await send('loadStopped', {'url': 'https://a.test/', 'title': 'A'});
+    await send('loadFailed', {'code': 'x', 'message': 'm'});
+    await send('bridgeMessage', {'handler': 'h'});
+    await send('unknown');
+    await send('disposed');
+    await Future<void>.delayed(Duration.zero);
+
+    expect(events.map((e) => e.runtimeType.toString()), [
+      'Created',
+      'LoadStarted',
+      'LoadStopped',
+      'LoadFailed',
+      'Disposed',
+    ]);
+  });
+
+  test(
+    'an empty reply, a malformed state and a failed dispose are typed',
+    () async {
+      messenger.setMockMethodCallHandler(channel, (call) async => null);
+      final h = host();
+      final empty = await h.createView(
+        initialUrl: 'about:blank',
+        settingsJson: '{}',
+      );
+      expect(empty.isErr, isTrue);
+
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        final op = (call.arguments as Map)['op'];
+        if (op == 'createView') return {'ok': true, 'value': 'w1'};
+        if (op == 'readNavigationState') {
+          return {'ok': true, 'value': 'not a map'};
+        }
+        return {'ok': false, 'code': 'storage', 'message': 'x'};
+      });
+      expect((await h.readNavigationState('w1')).isErr, isTrue);
+      expect((await h.disposeView('w1')).isErr, isTrue);
+    },
+  );
+
+  test('the remaining host operations send their envelopes', () async {
+    final ops = <String>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      ops.add((call.arguments as Map)['op'] as String);
+      return {'ok': true, 'value': null};
+    });
+    final h = host();
+    await h.applySettings('w1', '{"javaScriptEnabled":false}');
+    await h.setCookie('w1', {'name': 'n'});
+    await h.readCookies('w1', Uri.parse('https://a.test/'));
+    await h.clearCookies('w1');
+    await h.writeStorage('w1', 'local', {'k': 'v'});
+    await h.readStorage('w1', 'local');
+    await h.clearStorage('w1', 'local');
+    await h.deleteCookie('w1', 'n', null, '/');
+    expect(ops, [
+      'applySettings',
+      'setCookie',
+      'readCookies',
+      'clearCookies',
+      'writeStorage',
+      'readStorage',
+      'clearStorage',
+      'deleteCookie',
+    ]);
+  });
+
+  test('an empty create handle is a typed failure', () async {
+    messenger.setMockMethodCallHandler(
+      channel,
+      (call) async => {'ok': true, 'value': ''},
+    );
+
+    final created = await host().createView(
+      initialUrl: 'about:blank',
+      settingsJson: '{}',
+    );
+
+    expect(created.isErr, isTrue);
+  });
+
+  test('a raw transport error is normalized', () async {
+    messenger.setMockMethodCallHandler(
+      channel,
+      (call) async => throw StateError('boom'),
+    );
+
+    final created = await host().createView(
+      initialUrl: 'about:blank',
+      settingsJson: '{}',
+    );
+
+    expect(created.isErr, isTrue);
+  });
+
+  test('a malformed error reply is normalized', () async {
+    messenger.setMockMethodCallHandler(
+      channel,
+      (call) async => {'ok': false, 'code': 42, 'message': 'x'},
+    );
+
+    final created = await host().createView(
+      initialUrl: 'about:blank',
+      settingsJson: '{}',
+    );
+
+    expect(created.isErr, isTrue);
+  });
+}

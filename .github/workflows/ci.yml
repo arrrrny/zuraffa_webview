@@ -1,0 +1,123 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: analyze
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed lib test
+      - run: flutter analyze --no-fatal-infos
+      - name: Provenance gate
+        run: bash tool/check_provenance.sh
+
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - name: Unit and contract suite (no native code, no device)
+        run: flutter test --concurrency=2
+      - name: Coverage
+        run: flutter test --coverage --concurrency=2
+      - name: Coverage gate (100% of lib/)
+        run: bash tool/check_coverage.sh
+
+  test-web:
+    name: test-web
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - name: Browser suite (dart:js_interop)
+        run: flutter test --platform chrome test/web/dom_web_content_host_browser.dart
+
+  build-macos:
+    name: build-macos
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - name: Compile the macOS Swift host
+        working-directory: example
+        run: flutter build macos --debug
+
+  build-ios:
+    name: build-ios
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - name: Compile the iOS Swift host
+        working-directory: example
+        run: flutter build ios --simulator --debug
+
+  build-android:
+    name: build-android
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - name: Compile the Android host
+        working-directory: example
+        run: flutter build apk --debug
+
+  build-windows:
+    name: build-windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      # subosito/flutter-action unpacks the SDK with `unzip`, which the
+      # windows-latest image no longer puts on PATH.
+      - name: Provide unzip for the Flutter SDK download
+        run: choco install unzip -y
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - name: Compile the Windows host
+        working-directory: example
+        run: flutter build windows --debug
+
+  build-linux:
+    name: build-linux
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev
+      - run: flutter pub get
+      - name: Compile the Linux host
+        working-directory: example
+        run: flutter build linux --debug

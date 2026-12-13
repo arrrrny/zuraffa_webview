@@ -1,0 +1,1009 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:zuraffa_core/zuraffa_core.dart';
+
+import '../../domain/entities/capture_log/capture_log.dart';
+import '../../domain/entities/cookie/cookie.dart';
+import '../../domain/entities/cookie_collection/cookie_collection.dart';
+import '../../domain/entities/interception_action/interception_action.dart';
+import '../../domain/entities/interception_rule/interception_rule.dart';
+import '../../domain/entities/java_script_result/java_script_result.dart';
+import '../../domain/entities/navigation_state/navigation_state.dart';
+import '../../domain/entities/same_site_policy/same_site_policy.dart';
+import '../../domain/entities/storage_snapshot/storage_snapshot.dart';
+import '../../domain/entities/user_script/user_script.dart';
+import '../../domain/entities/platform_capabilities/platform_capabilities.dart';
+import '../../domain/entities/web_view_event/web_view_event.dart';
+import '../../domain/entities/web_view_handle/web_view_handle.dart';
+import '../../domain/intents/apply_settings_intent.dart';
+import '../../domain/intents/create_headless_webview_intent.dart';
+import '../../domain/intents/create_webview_intent.dart';
+import '../../domain/intents/clear_storage_intent.dart';
+import '../../domain/intents/close_browser_intent.dart';
+import '../../domain/intents/delete_cookie_intent.dart';
+import '../../domain/intents/dispose_webview_intent.dart';
+import '../../domain/intents/evaluate_javascript_intent.dart';
+import '../../domain/intents/go_back_intent.dart';
+import '../../domain/intents/go_forward_intent.dart';
+import '../../domain/intents/load_request_intent.dart';
+import '../../domain/intents/open_browser_intent.dart';
+import '../../domain/intents/read_captured_exchanges_intent.dart';
+import '../../domain/intents/read_cookies_intent.dart';
+import '../../domain/intents/read_navigation_state_intent.dart';
+import '../../domain/intents/read_storage_intent.dart';
+import '../../domain/intents/reload_intent.dart';
+import '../../domain/intents/set_cookie_intent.dart';
+import '../../domain/intents/start_capture_intent.dart';
+import '../../domain/intents/stop_capture_intent.dart';
+import '../../domain/intents/stop_loading_intent.dart';
+import '../../domain/intents/write_storage_intent.dart';
+import '../../domain/ports/webview_platform_port.dart';
+import '../datasources/bridge_protocol.dart';
+import '../datasources/bridge_runtime.dart';
+import '../datasources/capture_feed.dart';
+import '../datasources/capture_instrumentation_script.dart';
+import '../datasources/capture_session.dart';
+import '../datasources/headless_instance_registry.dart';
+import '../datasources/interception_evaluator.dart';
+import '../datasources/navigation_scheme_policy.dart';
+import '../datasources/javascript_result_mapper.dart';
+import '../datasources/web_view_settings_policy.dart';
+import '../datasources/webview_event_stream.dart';
+import 'webview_content_host.dart';
+
+/// The host-backed platform adapter: one implementation of the port over a
+/// [WebViewContentHost].
+///
+/// It owns lifecycle policy only (live-view tracking, typed refusals, event
+/// stream teardown); the engine work belongs to the host (an iframe on Web, a
+/// method channel on native platforms). A host that cannot perform an
+/// operation answers with a typed failure instead of pretending.
+final class HostWebViewAdapter implements WebViewPlatformPort {
+  HostWebViewAdapter(this._host, {HeadlessInstanceRegistry? headless})
+    : _headless = headless ?? HeadlessInstanceRegistry();
+
+  /// Ceiling for one script result, in UTF-8 bytes of its JSON form (FR-017).
+  static const int maxJavaScriptResultBytes = 1024 * 1024;
+
+  final WebViewContentHost _host;
+  final HeadlessInstanceRegistry _headless;
+  final Set<String> _live = <String>{};
+  final Map<String, WebViewEventStream> _events =
+      <String, WebViewEventStream>{};
+  final Map<String, CaptureSession> _captureSessions =
+      <String, CaptureSession>{};
+  final Map<String, CaptureFeed> _captureFeeds = <String, CaptureFeed>{};
+  final Map<String, BridgeRuntime> _bridges = <String, BridgeRuntime>{};
+  final Map<String, BridgeProtocol> _bridgeProtocols =
+      <String, BridgeProtocol>{};
+  final Map<String, Set<_PendingOperation>> _pending =
+      <String, Set<_PendingOperation>>{};
+  final Map<String, Map<String, UserScript>> _userScripts =
+      <String, Map<String, UserScript>>{};
+  final Map<String, String> _settingsById = <String, String>{};
+  final Map<String, InterceptionEvaluator> _interceptors =
+      <String, InterceptionEvaluator>{};
+
+  @override
+  String get platform => _host.capabilities.platform;
+
+  @override
+  PlatformCapabilities get capabilities => _host.capabilities;
+
+  @override
+  Stream<WebViewEvent> eventsOf(String webViewId) =>
+      _eventStream(webViewId).stream;
+
+  WebViewEventStream _eventStream(String webViewId) => _events.putIfAbsent(
+    webViewId,
+    () => WebViewEventStream(
+      _host.eventsOf(webViewId).where((event) => _viewIdOf(event) == webViewId),
+    ),
+  );
+
+  /// The view an event belongs to.
+  ///
+  /// The union has no shared field, so each leaf is matched explicitly; the
+  /// switch is exhaustive and a new leaf is a compile error here.
+  static String? _viewIdOf(WebViewEvent event) => switch (event) {
+    Created(:final webViewId) => webViewId,
+    LoadStarted(:final webViewId) => webViewId,
+    ProgressChanged(:final webViewId) => webViewId,
+    LoadStopped(:final webViewId) => webViewId,
+    LoadFailed(:final webViewId) => webViewId,
+    BridgeMessageReceived(:final webViewId) => webViewId,
+    NavigationStateChanged(:final webViewId) => webViewId,
+    CaptureRecorded(:final webViewId) => webViewId,
+    Disposed(:final webViewId) => webViewId,
+  };
+
+  @override
+  Future<Result<WebViewHandle, AppFailure>> createView(
+    CreateWebViewIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    final settings = const WebViewSettingsPolicy().resolve(intent.settingsJson);
+    if (settings.isErr) return Result.err(settings.errorOrNull!);
+    final created = await _host.createView(
+      initialUrl: intent.initialUrl ?? 'about:blank',
+      settingsJson: settings.valueOrNull!,
+      profileId: intent.profileId,
+    );
+    if (created.isErr) return Result.err(created.errorOrNull!);
+    final id = created.valueOrNull!;
+    if (id.isEmpty) {
+      return Result.err(_invalidRequest('createView returned no handle'));
+    }
+    _live.add(id);
+    // The native host emits `created` while this call is still running, so no
+    // caller can have subscribed yet: the adapter owns the event.
+    _eventStream(id).inject(Created.fromTrusted(webViewId: id));
+    _settingsById[id] = settings.valueOrNull!;
+    _attachBridge(id, settings.valueOrNull!);
+    return Result.ok(WebViewHandle.fromTrusted(id: id));
+  }
+
+  @override
+  Future<Result<WebViewHandle, AppFailure>> createHeadlessView(
+    CreateHeadlessWebViewIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    final cap = intent.maxLiveInstances;
+    if (cap != null && _headless.liveCount == 0) {
+      if (cap < 1) {
+        return Result.err(
+          AppFailure.unexpected(
+            message: 'maxLiveInstances must be at least 1',
+            code: 'webview.invalidRequest',
+          ),
+        );
+      }
+      _headless.maxLiveInstances = cap;
+    }
+    final created = await createView(
+      CreateWebViewIntent(
+        profileId: intent.profileId,
+        initialUrl: intent.initialUrl,
+        settingsJson: intent.settingsJson,
+      ),
+      requestId: requestId,
+      context: context,
+    );
+    if (created.isErr) return created;
+    final id = created.valueOrNull!.id;
+    final acquired = _headless.acquire(id);
+    if (acquired.isErr) {
+      await disposeView(
+        DisposeWebViewIntent(webViewId: id),
+        requestId: requestId,
+        context: context,
+      );
+      return Result.err(acquired.errorOrNull!);
+    }
+    final victim = acquired.valueOrNull;
+    if (victim != null) {
+      await disposeView(
+        DisposeWebViewIntent(webViewId: victim),
+        requestId: requestId,
+        context: context,
+      );
+    }
+    return created;
+  }
+
+  @override
+  Future<Result<WebViewHandle, AppFailure>> disposeView(
+    DisposeWebViewIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    final id = intent.webViewId;
+    if (!_live.remove(id)) {
+      // Idempotent: a second dispose is a no-op success (FR-007).
+      return Result.ok(WebViewHandle.fromTrusted(id: id));
+    }
+    _settlePending(id);
+    _headless.release(id);
+    _userScripts.remove(id);
+    _settingsById.remove(id);
+    _interceptors.remove(id);
+    _bridgeProtocols.remove(id);
+    await _bridges.remove(id)?.dispose();
+    final result = await _host.disposeView(id);
+    await _events.remove(id)?.dispose();
+    await _captureFeeds.remove(id)?.stop();
+    _captureSessions.remove(id)?.stop();
+    return result.isErr
+        ? Result.err(result.errorOrNull!)
+        : Result.ok(WebViewHandle.fromTrusted(id: id));
+  }
+
+  @override
+  Future<Result<NavigationState, AppFailure>> loadRequest(
+    LoadRequestIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) {
+    if (intent.loadType == 'html' || intent.loadType == 'htmlString') {
+      final html = intent.html;
+      if (html == null || html.isEmpty || intent.uri != null) {
+        return Future.value(
+          Result.err(
+            _invalidRequest('an html request requires html and no URI'),
+          ),
+        );
+      }
+      final baseUri = Uri.tryParse(intent.baseUri ?? '');
+      if (intent.baseUri != null && baseUri == null) {
+        return Future.value(
+          Result.err(_invalidRequest('baseUri is not a URI')),
+        );
+      }
+      return _guard(
+        'loadRequest',
+        intent.webViewId,
+        () => _host
+            .loadHtml(intent.webViewId, html, baseUri: baseUri)
+            .then(_thenRead),
+      );
+    }
+    if (intent.html != null) {
+      return Future.value(
+        Result.err(_invalidRequest('only an html request carries html')),
+      );
+    }
+    final parsedUri = Uri.tryParse(intent.uri ?? '');
+    if (parsedUri == null) {
+      return Future.value(Result.err(_invalidRequest('uri is not a URI')));
+    }
+    var uri = parsedUri;
+    final evaluator = _interceptors[intent.webViewId];
+    if (evaluator != null && evaluator.enabled) {
+      switch (evaluator.evaluate(uri)) {
+        case Block():
+          return Future.value(
+            Result.err(
+              AppFailure.policyDenied(
+                message: 'Blocked by an interception rule',
+                code: 'webview.blocked',
+              ),
+            ),
+          );
+        case Redirect(uri: final redirectUri):
+          // Validated when the rules were installed.
+          uri = Uri.parse(redirectUri);
+        case Allow():
+          break;
+      }
+    }
+    if (intent.loadType == 'remote' &&
+        (!uri.hasAuthority ||
+            !(uri.isScheme('http') || uri.isScheme('https')))) {
+      return Future.value(
+        Result.err(
+          _invalidRequest('a remote request requires an absolute http(s) URI'),
+        ),
+      );
+    }
+    final allowed = const NavigationSchemePolicy().check(uri);
+    if (allowed.isErr) return Future.value(Result.err(allowed.errorOrNull!));
+    final method = intent.method.toLowerCase();
+    if (method == 'post' && (intent.body == null || intent.body!.isEmpty)) {
+      return Future.value(
+        Result.err(_invalidRequest('a POST requires a body')),
+      );
+    }
+    if (method != 'post' && intent.body != null && intent.body!.isNotEmpty) {
+      return Future.value(
+        Result.err(_invalidRequest('only a POST carries a body')),
+      );
+    }
+    return _guard(
+      'loadRequest',
+      intent.webViewId,
+      () => _host.navigate(intent.webViewId, uri).then(_thenRead),
+    );
+  }
+
+  @override
+  Future<Result<NavigationState, AppFailure>> reload(
+    ReloadIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => _guard(
+    'reload',
+    intent.webViewId,
+    () => _host.reload(intent.webViewId).then(_thenRead),
+  );
+
+  @override
+  Future<Result<NavigationState, AppFailure>> stopLoading(
+    StopLoadingIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => _guard(
+    'stopLoading',
+    intent.webViewId,
+    () => _host.stop(intent.webViewId).then(_thenRead),
+  );
+
+  @override
+  Future<Result<NavigationState, AppFailure>> goBack(
+    GoBackIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => _guard(
+    'goBack',
+    intent.webViewId,
+    () => _host.goBack(intent.webViewId).then(_thenRead),
+  );
+
+  @override
+  Future<Result<NavigationState, AppFailure>> goForward(
+    GoForwardIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => _guard(
+    'goForward',
+    intent.webViewId,
+    () => _host.goForward(intent.webViewId).then(_thenRead),
+  );
+
+  @override
+  Future<Result<NavigationState, AppFailure>> readNavigationState(
+    ReadNavigationStateIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => _guard('readNavigationState', intent.webViewId, () async {
+    final state = await _host.readNavigationState(intent.webViewId);
+    if (state.isErr) return Result.err(state.errorOrNull!);
+    final value = state.valueOrNull!;
+    if (value.progress < 0 || value.progress > 1) {
+      return Result.err(_invalidRequest('progress must be within 0..1'));
+    }
+    return Result.ok(value);
+  });
+
+  @override
+  Future<Result<JavaScriptResult, AppFailure>> evaluateJavaScript(
+    EvaluateJavaScriptIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    return _run('evaluateJavaScript', intent.webViewId, () async {
+      final result = await _host.evaluateJavaScript(
+        intent.webViewId,
+        intent.script,
+      );
+      if (result.isErr) {
+        final failure = result.errorOrNull!;
+        if (failure.code == 'webview.javascriptException') {
+          return Result.ok(
+            JavaScriptException.fromTrusted(
+              message: failure.message,
+              stack: null,
+            ),
+          );
+        }
+        return Result.err(failure);
+      }
+      final value = result.valueOrNull;
+      final size = _jsonSize(value);
+      if (size != null && size > maxJavaScriptResultBytes) {
+        return Result.err(
+          AppFailure.boundaryViolation(
+            message:
+                'The script result exceeds $maxJavaScriptResultBytes bytes',
+            violations: const [],
+            code: 'webview.resultTooLarge',
+          ),
+        );
+      }
+      return Result.ok(mapJavaScriptResult(value));
+    });
+  }
+
+  @override
+  Future<Result<Cookie, AppFailure>> setCookie(
+    SetCookieIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => _run('setCookie', intent.webViewId, () async {
+    final result = await _host.setCookie(intent.webViewId, {
+      'name': intent.name,
+      'value': intent.value,
+      'domain': intent.domain,
+      'path': intent.path,
+      'expiresAt': intent.expiresAt,
+      'secure': intent.secure,
+      'httpOnly': intent.httpOnly,
+      'sameSite': intent.sameSite,
+    });
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    final expiresAt = intent.expiresAt;
+    return Result.ok(
+      Cookie.fromTrusted(
+        name: intent.name,
+        value: intent.value,
+        domain: intent.domain,
+        path: intent.path,
+        expiresAt: expiresAt == null ? null : DateTime.tryParse(expiresAt),
+        secure: intent.secure,
+        httpOnly: intent.httpOnly,
+        sameSite: _sameSitePolicy(intent.sameSite),
+      ),
+    );
+  });
+
+  @override
+  Future<Result<CookieCollection, AppFailure>> readCookies(
+    ReadCookiesIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    final url = Uri.tryParse(intent.url);
+    if (url == null) {
+      return Result.err(
+        AppFailure.unexpected(
+          message: 'url is not a valid URI',
+          code: 'webview.invalidRequest',
+        ),
+      );
+    }
+    return _run('readCookies', intent.webViewId, () async {
+      final result = await _host.readCookies(intent.webViewId, url);
+      if (result.isErr) return Result.err(result.errorOrNull!);
+      final raw = result.valueOrNull;
+      final entries = raw is List ? raw : const <Object?>[];
+      return Result.ok(
+        CookieCollection.fromTrusted(
+          cookies: [
+            for (final entry in entries)
+              if (entry is Map) _cookieFromNative(entry),
+          ],
+        ),
+      );
+    });
+  }
+
+  @override
+  Future<Result<void, AppFailure>> clearCookies(String webViewId) async {
+    if (!_live.contains(webViewId)) {
+      return Result.err(_disposedFailure());
+    }
+    return _host.clearCookies(webViewId);
+  }
+
+  Cookie _cookieFromNative(Map<Object?, Object?> map) => Cookie.fromTrusted(
+    name: map['name'] as String? ?? '',
+    value: map['value'] as String? ?? '',
+    domain: map['domain'] as String? ?? '',
+    path: map['path'] as String? ?? '/',
+    expiresAt: DateTime.tryParse(map['expiresAt'] as String? ?? ''),
+    secure: map['secure'] == true,
+    httpOnly: map['httpOnly'] == true,
+    sameSite: _sameSitePolicy(map['sameSite'] as String? ?? ''),
+  );
+
+  static SameSitePolicy _sameSitePolicy(String raw) =>
+      switch (raw.toLowerCase()) {
+        'none' => const NonePolicy(),
+        'lax' => const LaxPolicy(),
+        'strict' => const StrictPolicy(),
+        _ => const UnspecifiedPolicy(),
+      };
+
+  @override
+  Future<Result<WebViewHandle, AppFailure>> deleteCookie(
+    DeleteCookieIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    if (!_live.contains(intent.webViewId)) {
+      return Result.err(_disposedFailure());
+    }
+    if (!capabilities.supportedOperations.contains('deleteCookie')) {
+      return Result.err(_unsupportedFailure('deleteCookie'));
+    }
+    final result = await _host.deleteCookie(
+      intent.webViewId,
+      intent.name,
+      intent.domain,
+      intent.path,
+    );
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    return Result.ok(WebViewHandle.fromTrusted(id: intent.webViewId));
+  }
+
+  @override
+  Future<Result<StorageSnapshot, AppFailure>> writeStorage(
+    WriteStorageIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    return _run('writeStorage', intent.webViewId, () async {
+      final origin = await _checkOrigin(intent.webViewId, intent.origin);
+      if (origin.isErr) return Result.err(origin.errorOrNull!);
+      final area = intent.area;
+      if (area != 'local' && area != 'session') {
+        return Result.err(
+          AppFailure.unexpected(
+            message: 'Unknown storage area $area',
+            code: 'webview.invalidRequest',
+          ),
+        );
+      }
+      final Map<String, String> entries;
+      try {
+        final decoded = jsonDecode(intent.entriesJson);
+        if (decoded is! Map) {
+          return Result.err(_invalidStoragePayload());
+        }
+        entries = <String, String>{
+          for (final entry in decoded.entries)
+            '${entry.key}': entry.value is String
+                ? entry.value as String
+                : '${entry.value}',
+        };
+      } on FormatException {
+        return Result.err(_invalidStoragePayload());
+      }
+      final result = await _host.writeStorage(intent.webViewId, area, entries);
+      if (result.isErr) return Result.err(result.errorOrNull!);
+      return Result.ok(
+        StorageSnapshot.fromTrusted(area: area, entries: entries),
+      );
+    });
+  }
+
+  @override
+  Future<Result<StorageSnapshot, AppFailure>> readStorage(
+    ReadStorageIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    return _run('readStorage', intent.webViewId, () async {
+      final origin = await _checkOrigin(intent.webViewId, intent.origin);
+      if (origin.isErr) return Result.err(origin.errorOrNull!);
+      final area = intent.area;
+      if (area != 'local' && area != 'session') {
+        return Result.err(
+          AppFailure.unexpected(
+            message: 'Unknown storage area $area',
+            code: 'webview.invalidRequest',
+          ),
+        );
+      }
+      final result = await _host.readStorage(intent.webViewId, area);
+      if (result.isErr) return Result.err(result.errorOrNull!);
+      final raw = result.valueOrNull;
+      try {
+        final decoded = raw is String ? jsonDecode(raw) : raw;
+        final entries = <String, String>{};
+        if (decoded is Map) {
+          for (final entry in decoded.entries) {
+            entries['${entry.key}'] = '${entry.value}';
+          }
+        }
+        return Result.ok(
+          StorageSnapshot.fromTrusted(area: area, entries: entries),
+        );
+      } on FormatException {
+        return Result.err(_invalidStoragePayload());
+      }
+    });
+  }
+
+  @override
+  Future<Result<StorageSnapshot, AppFailure>> clearStorage(
+    ClearStorageIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    return _run('clearStorage', intent.webViewId, () async {
+      final origin = await _checkOrigin(intent.webViewId, intent.origin);
+      if (origin.isErr) return Result.err(origin.errorOrNull!);
+      final area = intent.area;
+      if (area != 'local' && area != 'session') {
+        return Result.err(
+          AppFailure.unexpected(
+            message: 'Unknown storage area $area',
+            code: 'webview.invalidRequest',
+          ),
+        );
+      }
+      final result = await _host.clearStorage(intent.webViewId, area);
+      if (result.isErr) return Result.err(result.errorOrNull!);
+      return Result.ok(
+        StorageSnapshot.fromTrusted(
+          area: area,
+          entries: const <String, String>{},
+        ),
+      );
+    });
+  }
+
+  AppFailure _invalidStoragePayload() => AppFailure.unexpected(
+    message: 'entriesJson is not a JSON object',
+    code: 'webview.invalidRequest',
+  );
+
+  AppFailure _invalidRequest(String message) =>
+      AppFailure.unexpected(message: message, code: 'webview.invalidRequest');
+
+  /// Refuses a storage operation whose caller names a different origin than
+  /// the one the view is on (FR-022).
+  Future<Result<void, AppFailure>> _checkOrigin(
+    String webViewId,
+    String? expected,
+  ) async {
+    if (expected == null) return Result.ok(null);
+    final state = await _host.readNavigationState(webViewId);
+    if (state.isErr) return Result.err(state.errorOrNull!);
+    final url = state.valueOrNull?.url;
+    final origin = url == null ? null : '${url.scheme}://${url.authority}';
+    if (origin == expected) return Result.ok(null);
+    return Result.err(
+      AppFailure.policyDenied(
+        message: 'The page origin $origin is not $expected',
+        code: 'webview.originMismatch',
+      ),
+    );
+  }
+
+  /// The UTF-8 size of [value]'s JSON form, or null when it is not encodable.
+  static int? _jsonSize(Object? value) {
+    try {
+      return utf8.encode(jsonEncode(value)).length;
+    } on Object {
+      return null;
+    }
+  }
+
+  /// Serves the page bridge for [id] when the resolved settings enable it.
+  void _attachBridge(String id, String settingsJson) {
+    final settings = (jsonDecode(settingsJson) as Map).cast<String, Object?>();
+    if (settings['bridgeEnabled'] != true) return;
+    final origins = (settings['bridgeAllowedOrigins'] as List? ?? const [])
+        .whereType<String>()
+        .toList(growable: false);
+    final protocol = BridgeProtocol(allowedOrigins: origins);
+    _bridgeProtocols[id] = protocol;
+    _bridges[id] = BridgeRuntime(host: _host, webViewId: id, protocol: protocol)
+      ..attach();
+  }
+
+  @override
+  Future<Result<CaptureLog, AppFailure>> startCapture(
+    StartCaptureIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    final webViewId = intent.webViewId;
+    if (!_live.contains(webViewId)) {
+      return Result.err(_disposedFailure());
+    }
+    if (!capabilities.supportsCapture) {
+      return Result.err(_unsupportedFailure('startCapture'));
+    }
+    final session = _captureSessions.putIfAbsent(
+      webViewId,
+      () => CaptureSession(
+        webViewId: webViewId,
+        capacity: intent.capacity ?? 200,
+        bodyByteLimit: intent.bodyByteLimit ?? 512 * 1024,
+      ),
+    )..start();
+    _captureFeeds
+        .putIfAbsent(
+          webViewId,
+          () =>
+              CaptureFeed(host: _host, webViewId: webViewId, session: session),
+        )
+        .start();
+    await _host.evaluateJavaScript(webViewId, captureInstrumentationScript);
+    return Result.ok(CaptureLog.fromTrusted(exchanges: session.read()));
+  }
+
+  @override
+  Future<Result<CaptureLog, AppFailure>> stopCapture(
+    StopCaptureIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    await _captureFeeds.remove(intent.webViewId)?.stop();
+    final session = _captureSessions.remove(intent.webViewId);
+    final log = session == null
+        ? CaptureLog.fromTrusted(exchanges: const [])
+        : CaptureLog.fromTrusted(exchanges: session.read());
+    session?.stop();
+    return Result.ok(log);
+  }
+
+  @override
+  Future<Result<CaptureLog, AppFailure>> readCapturedExchanges(
+    ReadCapturedExchangesIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) {
+    if (!capabilities.supportsCapture) {
+      return Future.value(
+        Result.err(_unsupportedFailure('readCapturedExchanges')),
+      );
+    }
+    final session = _captureSessions[intent.webViewId];
+    return Future.value(
+      Result.ok(
+        CaptureLog.fromTrusted(
+          exchanges: session?.read(limit: intent.limit) ?? const [],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Future<Result<void, AppFailure>> setInterceptionRules(
+    String webViewId,
+    List<InterceptionRule> rules,
+  ) async {
+    if (!_live.contains(webViewId)) {
+      return Result.err(_disposedFailure());
+    }
+    final ids = <String>{};
+    for (final rule in rules) {
+      if (!ids.add(rule.id)) {
+        return Result.err(
+          AppFailure.conflict(
+            message: 'Duplicate interception rule ${rule.id}',
+            code: 'webview.conflict',
+          ),
+        );
+      }
+      final action = rule.action;
+      if (action is Redirect && Uri.tryParse(action.uri) == null) {
+        return Result.err(
+          _invalidRequest('a redirect rule has an invalid URI'),
+        );
+      }
+    }
+    _interceptors[webViewId] = InterceptionEvaluator(
+      rules: rules,
+      enabled: rules.isNotEmpty,
+    );
+    return Result.ok(null);
+  }
+
+  @override
+  Future<Result<WebViewHandle, AppFailure>> applySettings(
+    ApplySettingsIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    return _run('applySettings', intent.webViewId, () async {
+      const policy = WebViewSettingsPolicy();
+      final resolved = policy.resolve(intent.settingsJson);
+      if (resolved.isErr) return Result.err(resolved.errorOrNull!);
+      final previous = _settingsById[intent.webViewId] ?? '{}';
+      final changed = policy.diff(previous, resolved.valueOrNull!);
+      if (changed.isNotEmpty) {
+        final applied = await _host.applySettings(
+          intent.webViewId,
+          jsonEncode(changed),
+        );
+        if (applied.isErr) return Result.err(applied.errorOrNull!);
+        _settingsById[intent.webViewId] = resolved.valueOrNull!;
+      }
+      return Result.ok(WebViewHandle.fromTrusted(id: intent.webViewId));
+    });
+  }
+
+  @override
+  Future<Result<void, AppFailure>> addUserScript(
+    String webViewId,
+    UserScript script,
+  ) async {
+    if (!_live.contains(webViewId)) {
+      return Result.err(_disposedFailure());
+    }
+    if (script.source.trim().isEmpty) {
+      return Result.err(_invalidRequest('a user script needs a source'));
+    }
+    final registry = _userScripts[webViewId] ??= <String, UserScript>{};
+    if (registry.containsKey(script.id)) {
+      return Result.err(
+        AppFailure.conflict(
+          message: 'A script with id ${script.id} is already injected',
+          code: 'webview.conflict',
+        ),
+      );
+    }
+    registry[script.id] = script;
+    return _host.addUserScript(webViewId, script);
+  }
+
+  @override
+  Future<Result<void, AppFailure>> removeUserScript(
+    String webViewId,
+    String scriptId,
+  ) async {
+    if (!_live.contains(webViewId)) {
+      return Result.err(_disposedFailure());
+    }
+    _userScripts[webViewId]?.remove(scriptId);
+    return _host.removeUserScript(webViewId, scriptId);
+  }
+
+  @override
+  Future<Result<List<UserScript>, AppFailure>> userScripts(
+    String webViewId,
+  ) async {
+    if (!_live.contains(webViewId)) {
+      return Result.err(_disposedFailure());
+    }
+    return Result.ok(
+      List<UserScript>.unmodifiable(
+        (_userScripts[webViewId] ?? const <String, UserScript>{}).values,
+      ),
+    );
+  }
+
+  @override
+  Future<Result<void, AppFailure>> registerBridgeHandler(
+    String webViewId,
+    String handler,
+    Future<String> Function(String payloadJson) callback,
+  ) async {
+    final protocol = _bridgeProtocols[webViewId];
+    if (protocol == null) {
+      return Result.err(_unsupportedFailure('registerBridgeHandler'));
+    }
+    return protocol.registerHandler(
+      handler,
+      (message) => callback(message.payloadJson),
+    );
+  }
+
+  @override
+  Future<Result<void, AppFailure>> unregisterBridgeHandler(
+    String webViewId,
+    String handler,
+  ) async {
+    final protocol = _bridgeProtocols[webViewId];
+    if (protocol == null) {
+      return Result.err(_unsupportedFailure('unregisterBridgeHandler'));
+    }
+    return protocol.unregisterHandler(handler);
+  }
+
+  @override
+  Future<Result<void, AppFailure>> sendBridgeMessage(
+    String webViewId,
+    String handler,
+    String payloadJson,
+  ) async {
+    if (!_live.contains(webViewId)) {
+      return Result.err(_disposedFailure());
+    }
+    return _host.sendBridgeMessage(webViewId, handler, payloadJson);
+  }
+
+  @override
+  Future<Result<WebViewHandle, AppFailure>> openBrowser(
+    OpenBrowserIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) {
+    final uri = Uri.tryParse(intent.url);
+    if (uri == null) {
+      return Future.value(Result.err(_invalidRequest('url is not a URI')));
+    }
+    final allowed = const NavigationSchemePolicy().check(uri);
+    if (allowed.isErr) return Future.value(Result.err(allowed.errorOrNull!));
+    return createView(
+      CreateWebViewIntent(
+        profileId: 'default',
+        initialUrl: intent.url,
+        settingsJson: '{}',
+      ),
+      requestId: requestId,
+      context: context,
+    );
+  }
+
+  @override
+  Future<Result<WebViewHandle, AppFailure>> closeBrowser(
+    CloseBrowserIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => disposeView(
+    DisposeWebViewIntent(webViewId: intent.webViewId),
+    requestId: requestId,
+    context: context,
+  );
+
+  Future<Result<T, AppFailure>> _run<T>(
+    String capability,
+    String webViewId,
+    Future<Result<T, AppFailure>> Function() body,
+  ) {
+    if (!_live.contains(webViewId)) {
+      return Future.value(Result.err(_disposedFailure()));
+    }
+    if (!capabilities.supportedOperations.contains(capability)) {
+      return Future.value(Result.err(_unsupportedFailure(capability)));
+    }
+    final completer = Completer<Result<T, AppFailure>>();
+    final pending = _PendingOperation((failure) {
+      if (!completer.isCompleted) completer.complete(Result.err(failure));
+    });
+    (_pending[webViewId] ??= <_PendingOperation>{}).add(pending);
+    body().then(
+      (result) {
+        _pending[webViewId]?.remove(pending);
+        if (!completer.isCompleted) completer.complete(result);
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        _pending[webViewId]?.remove(pending);
+        if (!completer.isCompleted) {
+          completer.complete(Result.err(AppFailure.from(error, stackTrace)));
+        }
+      },
+    );
+    return completer.future;
+  }
+
+  /// Settles every in-flight operation of [webViewId] as disposed (FR-007).
+  void _settlePending(String webViewId) {
+    final pending = _pending.remove(webViewId);
+    if (pending == null) return;
+    for (final operation in pending) {
+      operation.settle(_disposedFailure());
+    }
+  }
+
+  Future<Result<NavigationState, AppFailure>> _guard(
+    String capability,
+    String webViewId,
+    Future<Result<NavigationState, AppFailure>> Function() operation,
+  ) => _run(capability, webViewId, operation);
+
+  Future<Result<NavigationState, AppFailure>> _thenRead(
+    Result<void, AppFailure> result,
+  ) {
+    if (result.isErr) {
+      return Future.value(Result.err(result.errorOrNull!));
+    }
+    return Future.value(Result.ok(_idleState()));
+  }
+
+  AppFailure _disposedFailure() => AppFailure.conflict(
+    message: 'The WebView has been disposed',
+    code: 'webview.disposed',
+  );
+
+  AppFailure _unsupportedFailure(String operation) => AppFailure.unexpected(
+    message: 'The platform does not support $operation',
+    code: 'webview.unsupported',
+  );
+
+  NavigationState _idleState() => NavigationState.fromTrusted(
+    url: null,
+    title: null,
+    isLoading: false,
+    progress: 0,
+    canGoBack: false,
+    canGoForward: false,
+  );
+}
+
+/// One in-flight port operation that [HostWebViewAdapter.disposeView] can
+/// settle early with a typed disposed failure (FR-007).
+final class _PendingOperation {
+  _PendingOperation(this.settle);
+
+  /// Completes the caller with [failure] unless it already settled.
+  final void Function(AppFailure failure) settle;
+}

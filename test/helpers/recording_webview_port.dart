@@ -1,0 +1,598 @@
+import 'dart:async';
+
+import 'package:zuraffa_core/zuraffa_core.dart';
+import 'package:zuraffa_webview/src/domain/entities/capture_log/capture_log.dart';
+import 'package:zuraffa_webview/src/domain/entities/cookie/cookie.dart';
+import 'package:zuraffa_webview/src/domain/entities/cookie_collection/cookie_collection.dart';
+import 'package:zuraffa_webview/src/domain/entities/interception_rule/interception_rule.dart';
+import 'package:zuraffa_webview/src/domain/entities/user_script/user_script.dart';
+import 'package:zuraffa_webview/src/domain/entities/java_script_result/java_script_result.dart';
+import 'package:zuraffa_webview/src/domain/entities/navigation_state/navigation_state.dart';
+import 'package:zuraffa_webview/src/domain/entities/platform_capabilities/platform_capabilities.dart';
+import 'package:zuraffa_webview/src/domain/entities/same_site_policy/same_site_policy.dart';
+import 'package:zuraffa_webview/src/domain/entities/storage_snapshot/storage_snapshot.dart';
+import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
+import 'package:zuraffa_webview/src/domain/entities/web_view_handle/web_view_handle.dart';
+import 'package:zuraffa_webview/src/domain/intents/create_headless_webview_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/close_browser_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/create_webview_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/open_browser_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/apply_settings_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/clear_storage_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/delete_cookie_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/dispose_webview_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/evaluate_javascript_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/read_captured_exchanges_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/read_cookies_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/set_cookie_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/start_capture_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/stop_capture_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/read_storage_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/write_storage_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/go_back_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/go_forward_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/load_request_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/read_navigation_state_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/reload_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/stop_loading_intent.dart';
+import 'package:zuraffa_webview/src/domain/ports/webview_platform_port.dart';
+
+/// A deterministic [NavigationState] for assertions.
+NavigationState sampleNavigationState({
+  bool isLoading = false,
+  double progress = 1,
+  Uri? url,
+}) => NavigationState.fromTrusted(
+  url: url ?? Uri.parse('https://example.com/'),
+  title: 'Example',
+  isLoading: isLoading,
+  progress: progress,
+  canGoBack: false,
+  canGoForward: false,
+);
+
+/// A durable runner with in-memory storage, sufficient for a unit test.
+ZfaTaskRunner testTaskRunner() =>
+    ZfaTaskRunner(storage: InMemoryTaskStorage(), ownerId: 'test');
+
+/// Records every call made through the platform port and answers with
+/// configurable results.
+final class RecordingWebViewPort implements WebViewPlatformPort {
+  RecordingWebViewPort({
+    Result<NavigationState, AppFailure>? readResult,
+    Result<NavigationState, AppFailure>? loadResult,
+    Result<NavigationState, AppFailure>? reloadResult,
+    Result<NavigationState, AppFailure>? stopResult,
+    Result<NavigationState, AppFailure>? goBackResult,
+    Result<NavigationState, AppFailure>? goForwardResult,
+    Result<WebViewHandle, AppFailure>? disposeResult,
+    Result<WebViewHandle, AppFailure>? createResult,
+  }) : readResult = readResult ?? Result.ok(sampleNavigationState()),
+       loadResult = loadResult ?? Result.ok(sampleNavigationState()),
+       reloadResult = reloadResult ?? Result.ok(sampleNavigationState()),
+       stopResult = stopResult ?? Result.ok(sampleNavigationState()),
+       goBackResult = goBackResult ?? Result.ok(sampleNavigationState()),
+       goForwardResult = goForwardResult ?? Result.ok(sampleNavigationState()),
+       disposeResult =
+           disposeResult ?? Result.ok(WebViewHandle.fromTrusted(id: 'w1')),
+       createResult =
+           createResult ?? Result.ok(WebViewHandle.fromTrusted(id: 'w1'));
+
+  Result<NavigationState, AppFailure> readResult;
+  Result<NavigationState, AppFailure> loadResult;
+  Result<NavigationState, AppFailure> reloadResult;
+  Result<NavigationState, AppFailure> stopResult;
+  Result<NavigationState, AppFailure> goBackResult;
+  Result<NavigationState, AppFailure> goForwardResult;
+  Result<WebViewHandle, AppFailure> disposeResult;
+  Result<WebViewHandle, AppFailure> createResult;
+
+  int readCalls = 0;
+  int loadCalls = 0;
+  int reloadCalls = 0;
+  int stopCalls = 0;
+  int goBackCalls = 0;
+  int goForwardCalls = 0;
+  int disposeCalls = 0;
+  int createCalls = 0;
+  int createHeadlessCalls = 0;
+  int openBrowserCalls = 0;
+  int closeBrowserCalls = 0;
+  OpenBrowserIntent? openBrowserIntent;
+  CloseBrowserIntent? closeBrowserIntent;
+  CreateHeadlessWebViewIntent? createHeadlessIntent;
+  Result<WebViewHandle, AppFailure> createHeadlessResult = Result.ok(
+    WebViewHandle.fromTrusted(id: 'w2'),
+  );
+  Completer<void>? createGate;
+  int evaluateCalls = 0;
+  int setCookieCalls = 0;
+  int deleteCookieCalls = 0;
+  int startCaptureCalls = 0;
+  int stopCaptureCalls = 0;
+  int readCapturedExchangesCalls = 0;
+  ReadCapturedExchangesIntent? readCapturedExchangesIntent;
+  StopCaptureIntent? stopCaptureIntent;
+  StartCaptureIntent? startCaptureIntent;
+  Result<CaptureLog, AppFailure> startCaptureResult = Result.ok(
+    CaptureLog.fromTrusted(exchanges: const []),
+  );
+  DeleteCookieIntent? deleteCookieIntent;
+  Result<WebViewHandle, AppFailure> deleteCookieResult = Result.ok(
+    WebViewHandle.fromTrusted(id: 'w1'),
+  );
+  int readCookiesCalls = 0;
+  int writeStorageCalls = 0;
+  int readStorageCalls = 0;
+  int clearStorageCalls = 0;
+  ReadNavigationStateIntent? readIntent;
+  LoadRequestIntent? loadIntent;
+  ReloadIntent? reloadIntent;
+  StopLoadingIntent? stopIntent;
+  GoBackIntent? goBackIntent;
+  GoForwardIntent? goForwardIntent;
+  DisposeWebViewIntent? disposeIntent;
+  CreateWebViewIntent? createIntent;
+  EvaluateJavaScriptIntent? evaluateIntent;
+  SetCookieIntent? setCookieIntent;
+  ReadCookiesIntent? readCookiesIntent;
+  WriteStorageIntent? writeStorageIntent;
+  ReadStorageIntent? readStorageIntent;
+  ClearStorageIntent? clearStorageIntent;
+  Result<StorageSnapshot, AppFailure> clearStorageResult = Result.ok(
+    StorageSnapshot.fromTrusted(area: 'local', entries: const {}),
+  );
+  Result<StorageSnapshot, AppFailure> readStorageResult = Result.ok(
+    StorageSnapshot.fromTrusted(area: 'local', entries: const {'k': 'v'}),
+  );
+  Result<StorageSnapshot, AppFailure> writeStorageResult = Result.ok(
+    StorageSnapshot.fromTrusted(area: 'local', entries: const {'k': 'v'}),
+  );
+  Result<CookieCollection, AppFailure> readCookiesResult = Result.ok(
+    CookieCollection.fromTrusted(cookies: const []),
+  );
+  Result<Cookie, AppFailure> setCookieResult = Result.ok(
+    Cookie.fromTrusted(
+      name: 'session',
+      value: 'v1',
+      domain: 'example.com',
+      path: '/',
+      expiresAt: null,
+      secure: false,
+      httpOnly: false,
+      sameSite: const UnspecifiedPolicy(),
+    ),
+  );
+  Result<JavaScriptResult, AppFailure> evaluateResult = Result.ok(
+    const JavaScriptNull(),
+  );
+  final List<String> requestIds = <String>[];
+  ZfaContext? lastContext;
+
+  final StreamController<WebViewEvent> _events =
+      StreamController<WebViewEvent>.broadcast();
+
+  @override
+  PlatformCapabilities capabilities = PlatformCapabilities.fromTrusted(
+    platform: 'fake',
+    supportedOperations: const [
+      'readNavigationState',
+      'loadRequest',
+      'reload',
+      'stopLoading',
+      'goBack',
+      'goForward',
+      'createView',
+      'disposeView',
+    ],
+    supportsEmbedded: true,
+    supportsHeadless: true,
+    supportsBrowser: true,
+    supportsBridge: true,
+    supportsCapture: true,
+    supportsInterception: true,
+    supportsFileAccess: true,
+    notes: null,
+  );
+
+  @override
+  String get platform => 'fake';
+
+  @override
+  Stream<WebViewEvent> eventsOf(String webViewId) => _events.stream;
+
+  /// Emits [event] on the recorded event stream.
+  void emit(WebViewEvent event) => _events.add(event);
+
+  /// Closes the recorded event stream.
+  Future<void> closeEvents() => _events.close();
+
+  @override
+  Future<Result<NavigationState, AppFailure>> readNavigationState(
+    ReadNavigationStateIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    readCalls++;
+    readIntent = intent;
+    requestIds.add(requestId);
+    lastContext = context;
+    return readResult;
+  }
+
+  @override
+  Future<Result<NavigationState, AppFailure>> loadRequest(
+    LoadRequestIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    loadCalls++;
+    loadIntent = intent;
+    requestIds.add(requestId);
+    lastContext = context;
+    return loadResult;
+  }
+
+  @override
+  Future<Result<NavigationState, AppFailure>> reload(
+    ReloadIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    reloadCalls++;
+    reloadIntent = intent;
+    requestIds.add(requestId);
+    lastContext = context;
+    return reloadResult;
+  }
+
+  @override
+  Future<Result<NavigationState, AppFailure>> stopLoading(
+    StopLoadingIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    stopCalls++;
+    stopIntent = intent;
+    requestIds.add(requestId);
+    lastContext = context;
+    return stopResult;
+  }
+
+  @override
+  Future<Result<NavigationState, AppFailure>> goBack(
+    GoBackIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    goBackCalls++;
+    goBackIntent = intent;
+    requestIds.add(requestId);
+    lastContext = context;
+    return goBackResult;
+  }
+
+  @override
+  Future<Result<NavigationState, AppFailure>> goForward(
+    GoForwardIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    goForwardCalls++;
+    goForwardIntent = intent;
+    requestIds.add(requestId);
+    lastContext = context;
+    return goForwardResult;
+  }
+
+  @override
+  Future<Result<WebViewHandle, AppFailure>> disposeView(
+    DisposeWebViewIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    disposeCalls++;
+    disposeIntent = intent;
+    requestIds.add(requestId);
+    lastContext = context;
+    return disposeResult;
+  }
+
+  @override
+  Future<Result<JavaScriptResult, AppFailure>> evaluateJavaScript(
+    EvaluateJavaScriptIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    evaluateCalls++;
+    evaluateIntent = intent;
+    requestIds.add(requestId);
+    lastContext = context;
+    return evaluateResult;
+  }
+
+  @override
+  Future<Result<Cookie, AppFailure>> setCookie(
+    SetCookieIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    setCookieCalls++;
+    setCookieIntent = intent;
+    requestIds.add(requestId);
+    lastContext = context;
+    return setCookieResult;
+  }
+
+  @override
+  Future<Result<CookieCollection, AppFailure>> readCookies(
+    ReadCookiesIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    readCookiesCalls++;
+    readCookiesIntent = intent;
+    requestIds.add(requestId);
+    lastContext = context;
+    return readCookiesResult;
+  }
+
+  @override
+  Future<Result<StorageSnapshot, AppFailure>> writeStorage(
+    WriteStorageIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    writeStorageCalls++;
+    writeStorageIntent = intent;
+    requestIds.add(requestId);
+    lastContext = context;
+    return writeStorageResult;
+  }
+
+  @override
+  Future<Result<StorageSnapshot, AppFailure>> readStorage(
+    ReadStorageIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    readStorageCalls++;
+    readStorageIntent = intent;
+    requestIds.add(requestId);
+    lastContext = context;
+    return readStorageResult;
+  }
+
+  @override
+  Future<Result<StorageSnapshot, AppFailure>> clearStorage(
+    ClearStorageIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    clearStorageCalls++;
+    clearStorageIntent = intent;
+    requestIds.add(requestId);
+    lastContext = context;
+    return clearStorageResult;
+  }
+
+  @override
+  Future<Result<WebViewHandle, AppFailure>> createHeadlessView(
+    CreateHeadlessWebViewIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    createHeadlessCalls++;
+    createHeadlessIntent = intent;
+    requestIds.add(requestId);
+    lastContext = context;
+    return createHeadlessResult;
+  }
+
+  @override
+  Future<Result<WebViewHandle, AppFailure>> deleteCookie(
+    DeleteCookieIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    deleteCookieCalls++;
+    deleteCookieIntent = intent;
+    requestIds.add(requestId);
+    lastContext = context;
+    return deleteCookieResult;
+  }
+
+  int registerBridgeHandlerCalls = 0;
+  int unregisterBridgeHandlerCalls = 0;
+  String? registeredBridgeHandler;
+  String? unregisteredBridgeHandler;
+  Future<String> Function(String payloadJson)? bridgeCallback;
+
+  @override
+  Future<Result<void, AppFailure>> registerBridgeHandler(
+    String webViewId,
+    String handler,
+    Future<String> Function(String payloadJson) callback,
+  ) async {
+    registerBridgeHandlerCalls++;
+    registeredBridgeHandler = handler;
+    bridgeCallback = callback;
+    return Result.ok(null);
+  }
+
+  @override
+  Future<Result<void, AppFailure>> unregisterBridgeHandler(
+    String webViewId,
+    String handler,
+  ) async {
+    unregisterBridgeHandlerCalls++;
+    unregisteredBridgeHandler = handler;
+    return Result.ok(null);
+  }
+
+  int sendBridgeMessageCalls = 0;
+  (String, String, String)? sentBridgeMessage;
+
+  @override
+  Future<Result<void, AppFailure>> sendBridgeMessage(
+    String webViewId,
+    String handler,
+    String payloadJson,
+  ) async {
+    sendBridgeMessageCalls++;
+    sentBridgeMessage = (webViewId, handler, payloadJson);
+    return Result.ok(null);
+  }
+
+  int clearCookiesCalls = 0;
+
+  @override
+  Future<Result<void, AppFailure>> clearCookies(String webViewId) async {
+    clearCookiesCalls++;
+    return Result.ok(null);
+  }
+
+  int setInterceptionRulesCalls = 0;
+  List<InterceptionRule>? interceptionRules;
+
+  @override
+  Future<Result<void, AppFailure>> setInterceptionRules(
+    String webViewId,
+    List<InterceptionRule> rules,
+  ) async {
+    setInterceptionRulesCalls++;
+    interceptionRules = rules;
+    return Result.ok(null);
+  }
+
+  int applySettingsCalls = 0;
+  ApplySettingsIntent? applySettingsIntent;
+
+  @override
+  Future<Result<WebViewHandle, AppFailure>> applySettings(
+    ApplySettingsIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    applySettingsCalls++;
+    applySettingsIntent = intent;
+    return Result.ok(WebViewHandle.fromTrusted(id: intent.webViewId));
+  }
+
+  int addUserScriptCalls = 0;
+  int removeUserScriptCalls = 0;
+  UserScript? addedUserScript;
+  (String, String)? removedUserScript;
+  List<UserScript> userScriptList = const <UserScript>[];
+
+  @override
+  Future<Result<void, AppFailure>> addUserScript(
+    String webViewId,
+    UserScript script,
+  ) async {
+    addUserScriptCalls++;
+    addedUserScript = script;
+    return Result.ok(null);
+  }
+
+  @override
+  Future<Result<void, AppFailure>> removeUserScript(
+    String webViewId,
+    String scriptId,
+  ) async {
+    removeUserScriptCalls++;
+    removedUserScript = (webViewId, scriptId);
+    return Result.ok(null);
+  }
+
+  @override
+  Future<Result<List<UserScript>, AppFailure>> userScripts(
+    String webViewId,
+  ) async => Result.ok(userScriptList);
+
+  @override
+  Future<Result<CaptureLog, AppFailure>> startCapture(
+    StartCaptureIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    startCaptureCalls++;
+    startCaptureIntent = intent;
+    requestIds.add(requestId);
+    lastContext = context;
+    return startCaptureResult;
+  }
+
+  @override
+  Future<Result<CaptureLog, AppFailure>> stopCapture(
+    StopCaptureIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    stopCaptureCalls++;
+    stopCaptureIntent = intent;
+    requestIds.add(requestId);
+    lastContext = context;
+    return startCaptureResult;
+  }
+
+  @override
+  Future<Result<CaptureLog, AppFailure>> readCapturedExchanges(
+    ReadCapturedExchangesIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    readCapturedExchangesCalls++;
+    readCapturedExchangesIntent = intent;
+    requestIds.add(requestId);
+    lastContext = context;
+    return startCaptureResult;
+  }
+
+  @override
+  Future<Result<WebViewHandle, AppFailure>> openBrowser(
+    OpenBrowserIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    openBrowserCalls++;
+    openBrowserIntent = intent;
+    requestIds.add(requestId);
+    lastContext = context;
+    return createHeadlessResult;
+  }
+
+  @override
+  Future<Result<WebViewHandle, AppFailure>> closeBrowser(
+    CloseBrowserIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    closeBrowserCalls++;
+    closeBrowserIntent = intent;
+    requestIds.add(requestId);
+    lastContext = context;
+    return disposeResult;
+  }
+
+  @override
+  Future<Result<WebViewHandle, AppFailure>> createView(
+    CreateWebViewIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    createCalls++;
+    createIntent = intent;
+    if (createGate != null) await createGate!.future;
+    requestIds.add(requestId);
+    lastContext = context;
+    return createResult;
+  }
+}
+
+CreateHeadlessWebViewIntent headlessIntent() => CreateHeadlessWebViewIntent(
+  profileId: 'default',
+  initialUrl: 'https://a.test/',
+  settingsJson: '{}',
+  maxLiveInstances: null,
+);

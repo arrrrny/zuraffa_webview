@@ -1,0 +1,268 @@
+import 'package:zuraffa_core/zuraffa_core.dart';
+
+import '../entities/capture_log/capture_log.dart';
+import '../entities/cookie/cookie.dart';
+import '../entities/interception_rule/interception_rule.dart';
+import '../entities/user_script/user_script.dart';
+import '../entities/cookie_collection/cookie_collection.dart';
+import '../entities/java_script_result/java_script_result.dart';
+import '../entities/navigation_state/navigation_state.dart';
+import '../entities/storage_snapshot/storage_snapshot.dart';
+import '../entities/platform_capabilities/platform_capabilities.dart';
+import '../entities/web_view_event/web_view_event.dart';
+import '../entities/web_view_handle/web_view_handle.dart';
+import '../intents/apply_settings_intent.dart';
+import '../intents/clear_storage_intent.dart';
+import '../intents/close_browser_intent.dart';
+import '../intents/create_headless_webview_intent.dart';
+import '../intents/create_webview_intent.dart';
+import '../intents/delete_cookie_intent.dart';
+import '../intents/dispose_webview_intent.dart';
+import '../intents/evaluate_javascript_intent.dart';
+import '../intents/go_back_intent.dart';
+import '../intents/go_forward_intent.dart';
+import '../intents/load_request_intent.dart';
+import '../intents/open_browser_intent.dart';
+import '../intents/read_captured_exchanges_intent.dart';
+import '../intents/read_cookies_intent.dart';
+import '../intents/read_navigation_state_intent.dart';
+import '../intents/read_storage_intent.dart';
+import '../intents/set_cookie_intent.dart';
+import '../intents/start_capture_intent.dart';
+import '../intents/stop_capture_intent.dart';
+import '../intents/write_storage_intent.dart';
+import '../intents/reload_intent.dart';
+import '../intents/stop_loading_intent.dart';
+
+/// The single seam between the Dart core and every platform engine.
+///
+/// This interface is an inward-facing abstraction owned by the domain: the
+/// generated use cases depend on it, and the data-layer adapters implement it
+/// over an injected transport. Adapters never add policy
+/// (contracts/platform-port.md).
+abstract interface class WebViewPlatformPort {
+  /// The event stream of [webViewId], in engine order.
+  ///
+  /// The stream is closed when the view is disposed and emits nothing after.
+  Stream<WebViewEvent> eventsOf(String webViewId);
+
+  /// What this adapter supports, declared by the platform engine.
+  PlatformCapabilities get capabilities;
+
+  /// The platform this adapter serves (`android`, `ios`, `macos`, `web`,
+  /// `windows`, `linux`).
+  String get platform;
+
+  /// Reads the current navigation state of [ReadNavigationStateIntent.webViewId].
+  Future<Result<NavigationState, AppFailure>> readNavigationState(
+    ReadNavigationStateIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Starts loading [LoadRequestIntent]'s request in its target view and
+  /// returns the navigation state at dispatch.
+  ///
+  /// Load progress arrives as events.
+  Future<Result<NavigationState, AppFailure>> loadRequest(
+    LoadRequestIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Reloads the current document of [ReloadIntent.webViewId] and returns the
+  /// navigation state at dispatch.
+  Future<Result<NavigationState, AppFailure>> reload(
+    ReloadIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Stops the in-flight load of [StopLoadingIntent.webViewId] and returns the
+  /// navigation state at dispatch.
+  Future<Result<NavigationState, AppFailure>> stopLoading(
+    StopLoadingIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Navigates [GoBackIntent.webViewId] one entry back and returns the
+  /// navigation state at dispatch.
+  Future<Result<NavigationState, AppFailure>> goBack(
+    GoBackIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Navigates [GoForwardIntent.webViewId] one entry forward and returns the
+  /// navigation state at dispatch.
+  Future<Result<NavigationState, AppFailure>> goForward(
+    GoForwardIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Disposes [DisposeWebViewIntent.webViewId] and returns its handle.
+  ///
+  /// Adapters MUST release the engine; the live-view count returns to zero.
+  Future<Result<WebViewHandle, AppFailure>> disposeView(
+    DisposeWebViewIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Creates a view for [CreateWebViewIntent] and returns its handle.
+  Future<Result<WebViewHandle, AppFailure>> createView(
+    CreateWebViewIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Evaluates [EvaluateJavaScriptIntent.script] in its view.
+  Future<Result<JavaScriptResult, AppFailure>> evaluateJavaScript(
+    EvaluateJavaScriptIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Stores [SetCookieIntent] in its view's profile and returns the cookie.
+  /// Installs the ordered [rules] that decide how [webViewId] handles its
+  /// requests. An empty list disables interception.
+  Future<Result<void, AppFailure>> setInterceptionRules(
+    String webViewId,
+    List<InterceptionRule> rules,
+  );
+
+  /// Applies a settings change to [ApplySettingsIntent.webViewId].
+  ///
+  /// Only the fields that changed are sent to the host (FR-012).
+  Future<Result<WebViewHandle, AppFailure>> applySettings(
+    ApplySettingsIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Injects [script] into the page of [webViewId].
+  Future<Result<void, AppFailure>> addUserScript(
+    String webViewId,
+    UserScript script,
+  );
+
+  /// Removes the injected script [scriptId] from [webViewId].
+  Future<Result<void, AppFailure>> removeUserScript(
+    String webViewId,
+    String scriptId,
+  );
+
+  /// The scripts currently injected into [webViewId].
+  Future<Result<List<UserScript>, AppFailure>> userScripts(String webViewId);
+
+  /// Creates or updates the cookie described by [SetCookieIntent].
+  Future<Result<Cookie, AppFailure>> setCookie(
+    SetCookieIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Reads the cookies visible to [ReadCookiesIntent.url].
+  Future<Result<CookieCollection, AppFailure>> readCookies(
+    ReadCookiesIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Writes [WriteStorageIntent] entries into the page's web storage.
+  Future<Result<StorageSnapshot, AppFailure>> writeStorage(
+    WriteStorageIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Reads the web storage of [ReadStorageIntent.area] for its page.
+  Future<Result<StorageSnapshot, AppFailure>> readStorage(
+    ReadStorageIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Clears [ClearStorageIntent.area] for its page.
+  Future<Result<StorageSnapshot, AppFailure>> clearStorage(
+    ClearStorageIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Creates a headless view under the process-wide live-instance cap.
+  Future<Result<WebViewHandle, AppFailure>> createHeadlessView(
+    CreateHeadlessWebViewIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Removes every cookie in the profile of [webViewId].
+  Future<Result<void, AppFailure>> clearCookies(String webViewId);
+
+  /// Deletes a cookie and returns the view handle.
+  Future<Result<WebViewHandle, AppFailure>> deleteCookie(
+    DeleteCookieIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Starts capture for a view and returns the current log.
+  Future<Result<CaptureLog, AppFailure>> startCapture(
+    StartCaptureIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Stops capture for a view and returns the final log.
+  Future<Result<CaptureLog, AppFailure>> stopCapture(
+    StopCaptureIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Reads the capture log of a view.
+  Future<Result<CaptureLog, AppFailure>> readCapturedExchanges(
+    ReadCapturedExchangesIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Registers [handler] on the page bridge of [webViewId].
+  ///
+  /// [callback] receives the page's JSON payload and returns the JSON reply.
+  Future<Result<void, AppFailure>> registerBridgeHandler(
+    String webViewId,
+    String handler,
+    Future<String> Function(String payloadJson) callback,
+  );
+
+  /// Removes a previously registered bridge [handler].
+  Future<Result<void, AppFailure>> unregisterBridgeHandler(
+    String webViewId,
+    String handler,
+  );
+
+  /// Posts one bridge message to the page listener of [webViewId].
+  Future<Result<void, AppFailure>> sendBridgeMessage(
+    String webViewId,
+    String handler,
+    String payloadJson,
+  );
+
+  /// Opens a browser surface at [OpenBrowserIntent.url].
+  Future<Result<WebViewHandle, AppFailure>> openBrowser(
+    OpenBrowserIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Closes the browser of [CloseBrowserIntent.webViewId].
+  Future<Result<WebViewHandle, AppFailure>> closeBrowser(
+    CloseBrowserIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+}

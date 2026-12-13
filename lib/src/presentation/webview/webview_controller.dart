@@ -1,0 +1,654 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:zuraffa_core/zuraffa_core.dart';
+
+import '../../domain/entities/capture_log/capture_log.dart';
+import '../../domain/entities/cookie/cookie.dart';
+import '../../domain/entities/cookie_collection/cookie_collection.dart';
+import '../../domain/entities/java_script_result/java_script_result.dart';
+import '../../domain/entities/navigation_state/navigation_state.dart';
+import '../../domain/entities/platform_capabilities/platform_capabilities.dart';
+import '../../domain/entities/storage_snapshot/storage_snapshot.dart';
+import '../../domain/entities/user_script/user_script.dart';
+import '../../domain/entities/web_view_event/web_view_event.dart';
+import '../../domain/entities/web_view_handle/web_view_handle.dart';
+import '../../domain/intents/apply_settings_intent.dart';
+import '../../domain/intents/clear_storage_intent.dart';
+import '../../domain/intents/close_browser_intent.dart';
+import '../../domain/intents/create_headless_webview_intent.dart';
+import '../../domain/intents/create_webview_intent.dart';
+import '../../domain/intents/delete_cookie_intent.dart';
+import '../../domain/intents/dispose_webview_intent.dart';
+import '../../domain/intents/evaluate_javascript_intent.dart';
+import '../../domain/intents/go_back_intent.dart';
+import '../../domain/intents/go_forward_intent.dart';
+import '../../domain/intents/load_request_intent.dart';
+import '../../domain/intents/open_browser_intent.dart';
+import '../../domain/intents/read_captured_exchanges_intent.dart';
+import '../../domain/intents/read_cookies_intent.dart';
+import '../../domain/intents/read_navigation_state_intent.dart';
+import '../../domain/intents/start_capture_intent.dart';
+import '../../domain/intents/stop_capture_intent.dart';
+import '../../domain/intents/read_storage_intent.dart';
+import '../../domain/intents/set_cookie_intent.dart';
+import '../../domain/intents/write_storage_intent.dart';
+import '../../domain/intents/reload_intent.dart';
+import '../../domain/intents/stop_loading_intent.dart';
+import '../../domain/ports/webview_platform_port.dart';
+import '../../domain/usecases/apply_settings.dart';
+import '../../domain/usecases/clear_storage.dart';
+import '../../domain/usecases/close_browser.dart';
+import '../../domain/usecases/create_headless_web_view.dart';
+import '../../domain/usecases/create_web_view.dart';
+import '../../domain/usecases/delete_cookie.dart';
+import '../../domain/usecases/dispose_web_view.dart';
+import '../../domain/usecases/evaluate_java_script.dart';
+import '../../domain/usecases/go_back.dart';
+import '../../domain/usecases/go_forward.dart';
+import '../../domain/usecases/load_request.dart';
+import '../../domain/usecases/open_browser.dart';
+import '../../domain/usecases/read_captured_exchanges.dart';
+import '../../domain/usecases/read_cookies.dart';
+import '../../domain/usecases/read_navigation_state.dart';
+import '../../domain/usecases/read_storage.dart';
+import '../../domain/usecases/reload.dart';
+import '../../domain/usecases/set_cookie.dart';
+import '../../domain/usecases/start_capture.dart';
+import '../../domain/usecases/stop_capture.dart';
+import '../../domain/usecases/write_storage.dart';
+import '../../domain/usecases/stop_loading.dart';
+
+/// The app-facing controller of one live WebView.
+///
+/// Every method is a thin, typed dispatch over the generated use cases; the
+/// controller adds only the lifecycle policy (a single view, typed refusals
+/// after disposal, exactly-once disposal).
+final class WebViewController {
+  WebViewController({
+    required this.handle,
+    required WebViewPlatformPort port,
+    required ZfaTaskRunner runner,
+    ZfaContext? context,
+  }) : _port = port,
+       _runner = runner,
+       _context = context ?? ZfaContext.root(traceId: 'webview-${handle.id}') {
+    _eventSubscription = events.listen(_onEvent);
+  }
+
+  /// The identity of the view this controller owns.
+  final WebViewHandle handle;
+  final WebViewPlatformPort _port;
+  final ZfaTaskRunner _runner;
+  final ZfaContext _context;
+  final ValueNotifier<NavigationState> _navigationState =
+      ValueNotifier<NavigationState>(
+        NavigationState.fromTrusted(
+          url: null,
+          title: null,
+          isLoading: false,
+          progress: 0,
+          canGoBack: false,
+          canGoForward: false,
+        ),
+      );
+
+  /// Distinguishes otherwise identical create requests.
+  static int _instanceCounter = 0;
+  Stream<WebViewEvent>? _events;
+  StreamSubscription<WebViewEvent>? _eventSubscription;
+  bool _disposed = false;
+
+  /// What the platform adapter supports.
+  PlatformCapabilities get capabilities => _port.capabilities;
+
+  /// The live navigation state, driven only by engine events.
+  ValueListenable<NavigationState> get navigationState => _navigationState;
+
+  /// The events of this view, in engine order.
+  Stream<WebViewEvent> get events => _events ??= _port.eventsOf(handle.id);
+
+  /// Whether [dispose] has run.
+  bool get isDisposed => _disposed;
+
+  /// Creates a view and returns its controller, or the typed failure.
+  static Future<Result<WebViewController, AppFailure>> create({
+    required WebViewPlatformPort port,
+    required ZfaTaskRunner runner,
+    String profileId = 'default',
+    String? initialUrl,
+    String settingsJson = '{}',
+    ZfaContext? context,
+  }) async {
+    final result = await CreateWebViewUseCase(runner, port).call(
+      CreateWebViewIntent(
+        profileId: profileId,
+        initialUrl: initialUrl,
+        settingsJson: settingsJson,
+        // Each call is a distinct view: without a discriminator the durable
+        // task identity would make a second identical create a replay.
+        instanceId: 'instance-${_instanceCounter++}',
+      ),
+      context ?? ZfaContext.root(traceId: 'webview-create'),
+    );
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    return Result.ok(
+      WebViewController(
+        handle: result.valueOrNull!,
+        port: port,
+        runner: runner,
+        context: context,
+      ),
+    );
+  }
+
+  /// Creates a headless view (no widget tree) and returns its controller.
+  ///
+  /// It exposes the same controller contract as [create]; only the engine
+  /// hosting differs (FR-026).
+  static Future<Result<WebViewController, AppFailure>> createHeadless({
+    required WebViewPlatformPort port,
+    required ZfaTaskRunner runner,
+    String profileId = 'default',
+    String? initialUrl,
+    String settingsJson = '{}',
+    int? maxLiveInstances,
+    ZfaContext? context,
+  }) async {
+    final result = await CreateHeadlessWebViewUseCase(runner, port).call(
+      CreateHeadlessWebViewIntent(
+        profileId: profileId,
+        initialUrl: initialUrl,
+        settingsJson: settingsJson,
+        maxLiveInstances: maxLiveInstances,
+        requestNonce: 'headless-${_instanceCounter++}',
+      ),
+      context ?? ZfaContext.root(traceId: 'webview-create-headless'),
+    );
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    return Result.ok(
+      WebViewController(
+        handle: result.valueOrNull!,
+        port: port,
+        runner: runner,
+        context: context,
+      ),
+    );
+  }
+
+  /// Opens the in-app browser at [url] and returns its controller.
+  ///
+  /// The platform adapter checks the URL scheme before any view is created.
+  static Future<Result<WebViewController, AppFailure>> openBrowser({
+    required WebViewPlatformPort port,
+    required ZfaTaskRunner runner,
+    required String url,
+    String? chromeJson,
+    ZfaContext? context,
+  }) async {
+    final result = await OpenBrowserUseCase(runner, port).call(
+      OpenBrowserIntent(
+        url: url,
+        chromeJson: chromeJson,
+        requestNonce: 'open-browser-${_instanceCounter++}',
+      ),
+      context ?? ZfaContext.root(traceId: 'webview-open-browser'),
+    );
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    return Result.ok(
+      WebViewController(
+        handle: result.valueOrNull!,
+        port: port,
+        runner: runner,
+        context: context,
+      ),
+    );
+  }
+
+  /// Closes the browser view this controller drives.
+  Future<Result<WebViewHandle, AppFailure>> closeBrowser() {
+    final refusal = _refuseIfDisposed<WebViewHandle>();
+    if (refusal != null) return Future.value(refusal);
+    return CloseBrowserUseCase(_runner, _port).call(
+      CloseBrowserIntent(
+        webViewId: handle.id,
+        requestNonce: 'close-browser-${_instanceCounter++}',
+      ),
+      _context,
+    );
+  }
+
+  /// Loads a request in this view.
+  Future<Result<NavigationState, AppFailure>> loadRequest({
+    String? uri,
+    String loadType = 'remote',
+    String method = 'get',
+    String headersJson = '{}',
+    String? body,
+    String? html,
+    String? baseUri,
+  }) {
+    final refusal = _refuseIfDisposed<NavigationState>();
+    if (refusal != null) return Future.value(refusal);
+    return LoadRequestUseCase(_runner, _port).call(
+      LoadRequestIntent(
+        webViewId: handle.id,
+        loadType: loadType,
+        uri: uri,
+        method: method,
+        headersJson: headersJson,
+        body: body,
+        html: html,
+        baseUri: baseUri,
+        requestNonce: 'load-${_instanceCounter++}',
+      ),
+      _context,
+    );
+  }
+
+  /// Evaluates [script] in the page and returns the typed result.
+  Future<Result<JavaScriptResult, AppFailure>> evaluateJavaScript({
+    required String script,
+  }) {
+    final refusal = _refuseIfDisposed<JavaScriptResult>();
+    if (refusal != null) return Future.value(refusal);
+    return EvaluateJavaScriptUseCase(_runner, _port).call(
+      EvaluateJavaScriptIntent(webViewId: handle.id, script: script),
+      _context,
+    );
+  }
+
+  /// Reads the cookies visible to [url].
+  Future<Result<CookieCollection, AppFailure>> readCookies({required Uri url}) {
+    final refusal = _refuseIfDisposed<CookieCollection>();
+    if (refusal != null) return Future.value(refusal);
+    return ReadCookiesUseCase(_runner, _port).call(
+      ReadCookiesIntent(
+        webViewId: handle.id,
+        url: url.toString(),
+        requestNonce: 'cookies-${_instanceCounter++}',
+      ),
+      _context,
+    );
+  }
+
+  /// Removes every cookie in this view's profile.
+  Future<Result<void, AppFailure>> clearCookies() {
+    final refusal = _refuseIfDisposed<void>();
+    if (refusal != null) return Future.value(refusal);
+    return _port.clearCookies(handle.id);
+  }
+
+  /// Creates or updates the cookie identified by `(name, domain, path)`.
+  Future<Result<Cookie, AppFailure>> setCookie({
+    required String name,
+    required String value,
+    required String domain,
+    required String path,
+    DateTime? expiresAt,
+    bool secure = false,
+    bool httpOnly = false,
+    String sameSite = 'unspecified',
+  }) {
+    final refusal = _refuseIfDisposed<Cookie>();
+    if (refusal != null) return Future.value(refusal);
+    return SetCookieUseCase(_runner, _port).call(
+      SetCookieIntent(
+        webViewId: handle.id,
+        name: name,
+        value: value,
+        domain: domain,
+        path: path,
+        expiresAt: expiresAt?.toUtc().toIso8601String(),
+        secure: secure,
+        httpOnly: httpOnly,
+        sameSite: sameSite,
+        requestNonce: 'set-cookie-${_instanceCounter++}',
+      ),
+      _context,
+    );
+  }
+
+  /// Deletes the cookie named [name], optionally scoped by domain and path.
+  Future<Result<WebViewHandle, AppFailure>> deleteCookie({
+    required String name,
+    String? domain,
+    String? path,
+  }) {
+    final refusal = _refuseIfDisposed<WebViewHandle>();
+    if (refusal != null) return Future.value(refusal);
+    return DeleteCookieUseCase(_runner, _port).call(
+      DeleteCookieIntent(
+        webViewId: handle.id,
+        name: name,
+        domain: domain,
+        path: path,
+        requestNonce: 'delete-cookie-${_instanceCounter++}',
+      ),
+      _context,
+    );
+  }
+
+  /// Writes [entries] into [area] of the page's web storage.
+  Future<Result<StorageSnapshot, AppFailure>> writeStorage({
+    required String area,
+    required Map<String, String> entries,
+    String? origin,
+  }) {
+    final refusal = _refuseIfDisposed<StorageSnapshot>();
+    if (refusal != null) return Future.value(refusal);
+    return WriteStorageUseCase(_runner, _port).call(
+      WriteStorageIntent(
+        webViewId: handle.id,
+        area: area,
+        entriesJson: jsonEncode(entries),
+        requestNonce: 'write-storage-${_instanceCounter++}',
+        origin: origin,
+      ),
+      _context,
+    );
+  }
+
+  /// Reads [area] of the page's web storage.
+  Future<Result<StorageSnapshot, AppFailure>> readStorage({
+    required String area,
+    String? origin,
+  }) {
+    final refusal = _refuseIfDisposed<StorageSnapshot>();
+    if (refusal != null) return Future.value(refusal);
+    return ReadStorageUseCase(_runner, _port).call(
+      ReadStorageIntent(
+        webViewId: handle.id,
+        area: area,
+        requestNonce: 'read-storage-${_instanceCounter++}',
+        origin: origin,
+      ),
+      _context,
+    );
+  }
+
+  /// Clears [area] of the page's web storage.
+  Future<Result<StorageSnapshot, AppFailure>> clearStorage({
+    required String area,
+    String? origin,
+  }) {
+    final refusal = _refuseIfDisposed<StorageSnapshot>();
+    if (refusal != null) return Future.value(refusal);
+    return ClearStorageUseCase(_runner, _port).call(
+      ClearStorageIntent(
+        webViewId: handle.id,
+        area: area,
+        requestNonce: 'clear-storage-${_instanceCounter++}',
+        origin: origin,
+      ),
+      _context,
+    );
+  }
+
+  /// Registers [onCall] as the page bridge handler named [handler].
+  Future<Result<void, AppFailure>> registerBridgeHandler({
+    required String handler,
+    required Future<String> Function(String payloadJson) onCall,
+  }) {
+    final refusal = _refuseIfDisposed<void>();
+    if (refusal != null) return Future.value(refusal);
+    return _port.registerBridgeHandler(handle.id, handler, onCall);
+  }
+
+  /// Removes a previously registered bridge handler.
+  Future<Result<void, AppFailure>> unregisterBridgeHandler({
+    required String handler,
+  }) {
+    final refusal = _refuseIfDisposed<void>();
+    if (refusal != null) return Future.value(refusal);
+    return _port.unregisterBridgeHandler(handle.id, handler);
+  }
+
+  /// Applies a settings change to this view.
+  ///
+  /// Only the fields that differ from the view's current settings reach the
+  /// platform (FR-012).
+  Future<Result<WebViewHandle, AppFailure>> applySettings({
+    required String settingsJson,
+  }) {
+    final refusal = _refuseIfDisposed<WebViewHandle>();
+    if (refusal != null) return Future.value(refusal);
+    return ApplySettingsUseCase(_runner, _port).call(
+      ApplySettingsIntent(
+        webViewId: handle.id,
+        settingsJson: settingsJson,
+        requestNonce: 'apply-settings-${_instanceCounter++}',
+      ),
+      _context,
+    );
+  }
+
+  /// Injects [script] into this view.
+  Future<Result<void, AppFailure>> addUserScript(UserScript script) {
+    final refusal = _refuseIfDisposed<void>();
+    if (refusal != null) return Future.value(refusal);
+    return _port.addUserScript(handle.id, script);
+  }
+
+  /// Removes the injected script [scriptId].
+  Future<Result<void, AppFailure>> removeUserScript(String scriptId) {
+    final refusal = _refuseIfDisposed<void>();
+    if (refusal != null) return Future.value(refusal);
+    return _port.removeUserScript(handle.id, scriptId);
+  }
+
+  /// The scripts currently injected into this view.
+  Future<Result<List<UserScript>, AppFailure>> userScripts() {
+    final refusal = _refuseIfDisposed<List<UserScript>>();
+    if (refusal != null) return Future.value(refusal);
+    return _port.userScripts(handle.id);
+  }
+
+  /// Posts one bridge message to the page listener.
+  Future<Result<void, AppFailure>> sendBridgeMessage({
+    required String handler,
+    required String payloadJson,
+  }) {
+    final refusal = _refuseIfDisposed<void>();
+    if (refusal != null) return Future.value(refusal);
+    return _port.sendBridgeMessage(handle.id, handler, payloadJson);
+  }
+
+  /// Starts capturing this view's traffic.
+  Future<Result<CaptureLog, AppFailure>> startCapture({
+    int? capacity,
+    int? bodyByteLimit,
+  }) {
+    final refusal = _refuseIfDisposed<CaptureLog>();
+    if (refusal != null) return Future.value(refusal);
+    return StartCaptureUseCase(_runner, _port).call(
+      StartCaptureIntent(
+        webViewId: handle.id,
+        capacity: capacity,
+        bodyByteLimit: bodyByteLimit,
+        requestNonce: 'start-capture-${_instanceCounter++}',
+      ),
+      _context,
+    );
+  }
+
+  /// Stops capturing and returns what was captured.
+  Future<Result<CaptureLog, AppFailure>> stopCapture() {
+    final refusal = _refuseIfDisposed<CaptureLog>();
+    if (refusal != null) return Future.value(refusal);
+    return StopCaptureUseCase(_runner, _port).call(
+      StopCaptureIntent(
+        webViewId: handle.id,
+        requestNonce: 'stop-capture-${_instanceCounter++}',
+      ),
+      _context,
+    );
+  }
+
+  /// Reads the captured exchanges, newest first.
+  Future<Result<CaptureLog, AppFailure>> readCapturedExchanges({int? limit}) {
+    final refusal = _refuseIfDisposed<CaptureLog>();
+    if (refusal != null) return Future.value(refusal);
+    return ReadCapturedExchangesUseCase(_runner, _port).call(
+      ReadCapturedExchangesIntent(
+        webViewId: handle.id,
+        limit: limit,
+        requestNonce: 'read-capture-${_instanceCounter++}',
+      ),
+      _context,
+    );
+  }
+
+  /// Reloads the current document.
+  Future<Result<NavigationState, AppFailure>> reload() {
+    final refusal = _refuseIfDisposed<NavigationState>();
+    if (refusal != null) return Future.value(refusal);
+    return ReloadUseCase(_runner, _port).call(
+      ReloadIntent(
+        webViewId: handle.id,
+        requestNonce: 'reload-${_instanceCounter++}',
+      ),
+      _context,
+    );
+  }
+
+  /// Stops the in-flight load.
+  Future<Result<NavigationState, AppFailure>> stopLoading() {
+    final refusal = _refuseIfDisposed<NavigationState>();
+    if (refusal != null) return Future.value(refusal);
+    return StopLoadingUseCase(_runner, _port).call(
+      StopLoadingIntent(
+        webViewId: handle.id,
+        requestNonce: 'stop-${_instanceCounter++}',
+      ),
+      _context,
+    );
+  }
+
+  /// Navigates history one entry back.
+  Future<Result<NavigationState, AppFailure>> goBack() {
+    final refusal = _refuseIfDisposed<NavigationState>();
+    if (refusal != null) return Future.value(refusal);
+    final current = _navigationState.value;
+    if (!current.canGoBack) return Future.value(Result.ok(current));
+    return GoBackUseCase(_runner, _port).call(
+      GoBackIntent(
+        webViewId: handle.id,
+        requestNonce: 'back-${_instanceCounter++}',
+      ),
+      _context,
+    );
+  }
+
+  /// Navigates history one entry forward.
+  Future<Result<NavigationState, AppFailure>> goForward() {
+    final refusal = _refuseIfDisposed<NavigationState>();
+    if (refusal != null) return Future.value(refusal);
+    final current = _navigationState.value;
+    if (!current.canGoForward) return Future.value(Result.ok(current));
+    return GoForwardUseCase(_runner, _port).call(
+      GoForwardIntent(
+        webViewId: handle.id,
+        requestNonce: 'forward-${_instanceCounter++}',
+      ),
+      _context,
+    );
+  }
+
+  /// Reads the current navigation state.
+  Future<Result<NavigationState, AppFailure>> readNavigationState() {
+    final refusal = _refuseIfDisposed<NavigationState>();
+    if (refusal != null) return Future.value(refusal);
+    return ReadNavigationStateUseCase(_runner, _port).call(
+      ReadNavigationStateIntent(
+        webViewId: handle.id,
+        // A read with the same input would replay the first snapshot.
+        requestNonce: 'read-${_instanceCounter++}',
+      ),
+      _context,
+    );
+  }
+
+  /// Disposes the view exactly once.
+  ///
+  /// A second call is a no-op success; every later operation is refused with
+  /// `webview.disposed` without touching the platform.
+  Future<Result<WebViewHandle, AppFailure>> dispose() async {
+    if (_disposed) return Result.ok(handle);
+    _disposed = true;
+    await _eventSubscription?.cancel();
+    _eventSubscription = null;
+    _navigationState.dispose();
+    return DisposeWebViewUseCase(
+      _runner,
+      _port,
+    ).call(DisposeWebViewIntent(webViewId: handle.id), _context);
+  }
+
+  void _onEvent(WebViewEvent event) {
+    if (_disposed) return;
+    final current = _navigationState.value;
+    switch (event) {
+      case LoadStarted(:final url):
+        _navigationState.value = current.copyWith(
+          url: url,
+          isLoading: true,
+          progress: 0,
+        );
+      case ProgressChanged(:final progress):
+        _navigationState.value = current.copyWith(
+          progress: progress,
+          isLoading: progress < 1,
+        );
+      case LoadStopped(:final url, :final title):
+        _navigationState.value = current.copyWith(
+          url: url ?? current.url,
+          title: title,
+          isLoading: false,
+          progress: 1,
+        );
+      case LoadFailed():
+        _navigationState.value = current.copyWith(isLoading: false);
+      case NavigationStateChanged(
+        :final url,
+        :final title,
+        :final progress,
+        :final canGoBack,
+        :final canGoForward,
+      ):
+        _navigationState.value = NavigationState.fromTrusted(
+          url: url,
+          title: title,
+          isLoading: progress < 1,
+          progress: progress,
+          canGoBack: canGoBack,
+          canGoForward: canGoForward,
+        );
+      case Disposed():
+        _navigationState.value = current.copyWith(isLoading: false);
+      case Created() || BridgeMessageReceived() || CaptureRecorded():
+        break;
+    }
+  }
+
+  Result<T, AppFailure>? _refuseIfDisposed<T>() {
+    if (_disposed) {
+      return Result.err(
+        AppFailure.conflict(
+          message: 'The WebView has been disposed',
+          code: 'webview.disposed',
+        ),
+      );
+    }
+    if (_context.cancellation.isCancelled) {
+      return Result.err(
+        AppFailure.cancelled(
+          message: 'The operation was cancelled',
+          code: 'webview.cancelled',
+        ),
+      );
+    }
+    return null;
+  }
+}
