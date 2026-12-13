@@ -984,6 +984,20 @@ void main() {
       ),
     ]);
     expect(invalid.errorOrNull?.code, 'webview.invalidRequest');
+
+    final allowedRule = await adapter.setInterceptionRules('w1', [
+      rule('r4', 1, 'https://allowed.test/*', const Allow()),
+    ]);
+    expect(allowedRule.isOk, isTrue);
+    final allowed = await adapter.loadRequest(
+      load('https://allowed.test/x'),
+      requestId: 'r4',
+      context: context,
+    );
+    expect(allowed.isOk, isTrue, reason: '${allowed.errorOrNull}');
+
+    final missing = await adapter.setInterceptionRules('ghost', const []);
+    expect(missing.errorOrNull?.code, 'webview.disposed');
   });
 
   test('applying settings sends only the changed fields', () async {

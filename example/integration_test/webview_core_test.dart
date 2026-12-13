@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
+import 'package:zuraffa_webview/src/domain/entities/java_script_result/java_script_result.dart';
 import 'package:zuraffa_webview/zuraffa_webview.dart';
 
 /// End-to-end acceptance on a real engine (iOS simulator or macOS).
@@ -186,6 +187,31 @@ void main() {
 
     final disposed = await controller.dispose();
     expect(disposed.isOk, isTrue);
+  });
+
+  testWidgets('a script exception keeps its message and stack', (tester) async {
+    final adapter = defaultTargetPlatform == TargetPlatform.iOS
+        ? createIosWebViewAdapter()
+        : createMacosWebViewAdapter();
+    final runner = ZfaTaskRunner(
+      storage: InMemoryTaskStorage(),
+      ownerId: 'acceptance-exception',
+    );
+    final controller = (await WebViewController.create(
+      port: adapter,
+      runner: runner,
+    )).valueOrNull!;
+
+    final result = await controller.evaluateJavaScript(
+      script: 'throw new Error("boom")',
+    );
+
+    expect(result.valueOrNull, isA<JavaScriptException>());
+    final exception = result.valueOrNull! as JavaScriptException;
+    expect(exception.message, contains('boom'));
+    expect(exception.stack, isNotNull);
+    expect(exception.stack, isNotEmpty);
+    await controller.dispose();
   });
 
   testWidgets('the page bridge runs a registered handler', (tester) async {

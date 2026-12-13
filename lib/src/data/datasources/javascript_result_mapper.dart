@@ -21,6 +21,14 @@ JavaScriptResult mapJavaScriptResult(Object? value) {
     );
   }
   if (value is Map) {
+    if (value['__zuraffaException'] == true) {
+      final message = value['message'];
+      final stack = value['stack'];
+      return JavaScriptException.fromTrusted(
+        message: message is String ? message : 'JavaScript exception',
+        stack: stack is String ? stack : null,
+      );
+    }
     return _encode(value, (json) => JavaScriptMap.fromTrusted(valueJson: json));
   }
   return JavaScriptException.fromTrusted(

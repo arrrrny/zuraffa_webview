@@ -1575,3 +1575,17 @@ flaky test.
 - limit: only navigations issued through the port are intercepted; requests a page
   initiates still need native hooks.
 - commit: pending
+
+## Cycle 138: A10 script exceptions keep message and stack
+
+- test: `test/data/datasources/javascript_result_mapper_test.dart::a native exception map keeps its message and stack`
+  and `example/integration_test/webview_core_test.dart::a script exception keeps its message and stack`
+- red: the mapper test failed - the exception map was carried as a plain `JavaScriptMap`;
+  the first E2E run then showed the message was WebKit's generic
+  `A JavaScript exception occurred` instead of the exception's own text.
+- green: the Apple hosts answer a script error with the structured value
+  `{__zuraffaException: true, message: <WKJavaScriptExceptionMessage>,
+  stack: <source>:<line>:<column>}`, and the mapper turns that into a typed
+  `JavaScriptException` with both fields -> 8 E2E passed on the iPhone 17 simulator,
+  and `flutter build macos --debug` succeeds.
+- commit: pending

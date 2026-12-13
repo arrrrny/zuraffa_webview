@@ -183,10 +183,18 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
         let script = payload["script"] as? String
       else { return }
       webView.evaluateJavaScript(script) { value, error in
-        if let error = error {
+        if let error = error as NSError? {
+          let line = error.userInfo["WKJavaScriptExceptionLineNumber"] ?? ""
+          let column = error.userInfo["WKJavaScriptExceptionColumnNumber"] ?? ""
+          let source = error.userInfo["WKJavaScriptExceptionSourceURL"] ?? ""
+          let jsMessage = error.userInfo["WKJavaScriptExceptionMessage"] as? String
           result([
-            "ok": false, "code": "javascriptException",
-            "message": error.localizedDescription,
+            "ok": true,
+            "value": [
+              "__zuraffaException": true,
+              "message": jsMessage ?? error.localizedDescription,
+              "stack": "\(source):\(line):\(column)",
+            ],
           ])
         } else {
           result(["ok": true, "value": value ?? NSNull()])

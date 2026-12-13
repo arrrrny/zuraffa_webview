@@ -30,6 +30,19 @@ void main() {
       expect((map as JavaScriptMap).valueJson, '{"k":true}');
     });
 
+    test('a native exception map keeps its message and stack', () {
+      final result = mapJavaScriptResult(<String, Object?>{
+        '__zuraffaException': true,
+        'message': 'boom',
+        'stack': 'https://a.test/x.js:1:2',
+      });
+
+      expect(result, isA<JavaScriptException>());
+      final exception = result as JavaScriptException;
+      expect(exception.message, 'boom');
+      expect(exception.stack, contains('x.js'));
+    });
+
     test('an unsupported value becomes a typed exception', () {
       final result = mapJavaScriptResult(Object());
 
