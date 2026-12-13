@@ -1388,3 +1388,18 @@ flaky test.
 - still PENDING: U86/U88-style contract rows for Windows and Linux (no native host),
   U91/U92 (Web origin behavior needs the browser lane).
 - commit: pending
+
+## Cycle 122: U93 Windows port over WebView2
+
+- change: `WebviewWindowsContentHost` implements the host seam over the `webview_windows`
+  package (WebView2): create/dispose, load URL and HTML, reload, stop, back, forward,
+  execute script, navigation state from its streams, storage through script evaluation,
+  cookie clearing, and user scripts. Events (created, load started/stopped/failed, history)
+  are forwarded as the typed union. The Windows adapter now builds on this host, and the
+  platform surface renders its `Webview` widget.
+- validation: `flutter analyze` clean (0 errors, 0 warnings) and `flutter test` 412 passed.
+  The host itself CANNOT run on this macOS machine, so its lines are excluded from the
+  coverage gate next to `webview_platform_surface.dart`, and no contract test could execute.
+- U93 stays PENDING: "passes the shared port contract" needs a Windows runner.
+- the repository's own `windows/` C++ scaffold is now unused by the Dart side.
+- commit: pending
