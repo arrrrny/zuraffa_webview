@@ -28,6 +28,7 @@ class WriteStorageIntent implements ZorphyIntentBase {
     required this.area,
     required this.entriesJson,
     this.requestNonce,
+    this.origin,
   });
 
   final String webViewId;
@@ -37,6 +38,8 @@ class WriteStorageIntent implements ZorphyIntentBase {
   final String entriesJson;
 
   final String? requestNonce;
+
+  final String? origin;
 
   static const ZorphyIntentDescriptor<WriteStorageIntent> descriptor =
       _WriteStorageIntentDescriptor._();
@@ -92,6 +95,7 @@ class WriteStorageIntent implements ZorphyIntentBase {
           'area',
           'entriesJson',
           'requestNonce',
+          'origin',
           'kind',
         }.contains(key)) {
           violations.add(
@@ -128,6 +132,11 @@ class WriteStorageIntent implements ZorphyIntentBase {
         violations,
       );
     }
+    final Object? raw_origin = rawMap['origin'];
+    String? _origin;
+    if (raw_origin != null) {
+      _origin = _boundaryAs<String>(raw_origin, '/origin', violations);
+    }
     if (violations.isNotEmpty) {
       return BoundaryErr<WriteStorageIntent>(
         targetType: 'WriteStorageIntent',
@@ -140,6 +149,7 @@ class WriteStorageIntent implements ZorphyIntentBase {
         area: _area!,
         entriesJson: _entriesJson!,
         requestNonce: _requestNonce,
+        origin: _origin,
       ),
     );
   }
@@ -163,6 +173,10 @@ class WriteStorageIntent implements ZorphyIntentBase {
         final _requestNonce = this.requestNonce;
         return _requestNonce == null ? null : _requestNonce;
       })(),
+      'origin': (() {
+        final _origin = this.origin;
+        return _origin == null ? null : _origin;
+      })(),
     };
   }
 
@@ -173,6 +187,10 @@ class WriteStorageIntent implements ZorphyIntentBase {
     'requestNonce': (() {
       final _requestNonce = this.requestNonce;
       return _requestNonce == null ? null : _requestNonce;
+    })(),
+    'origin': (() {
+      final _origin = this.origin;
+      return _origin == null ? null : _origin;
     })(),
   });
 }
@@ -208,6 +226,7 @@ class WriteStorageIntentMockData {
       area: 'area-${seed}',
       entriesJson: 'entriesjson-${seed}',
       requestNonce: 'requestnonce-${seed}',
+      origin: 'origin-${seed}',
     );
   }
 
@@ -244,6 +263,7 @@ class WriteStorageIntentWireFixtures {
     maps.add(Map<String, Object?>.of(base)..remove('entriesJson'));
     maps.add(Map<String, Object?>.of(base)..['entriesJson'] = 12345);
     maps.add(Map<String, Object?>.of(base)..['requestNonce'] = 12345);
+    maps.add(Map<String, Object?>.of(base)..['origin'] = 12345);
     return maps;
   }
 }

@@ -1529,3 +1529,16 @@ flaky test.
   iOS 17 / macOS 14, non-persistent below) and every cookie operation uses the view's own
   store -> 7 passed on the iPhone 17 simulator, and `flutter build macos --debug` succeeds.
 - commit: pending
+
+## Cycle 135: A19 storage origin guard
+
+- change: the three storage intents gained an optional `origin`; the adapter compares it
+  with the view's current page origin (read from the host) and refuses a mismatch with
+  `webview.originMismatch`, before any storage call. The controller passes it through.
+- test: `test/data/platforms/web/web_webview_adapter_test.dart::a storage write for another origin is refused`
+  -> a write naming `https://b.test` is refused while `https://a.test` reaches the host;
+  60 passed, 0 failed.
+- TDD note: the guard was implemented before its test in this cycle, so there is no red
+  phase to show - recorded honestly rather than staged.
+- U107 and A19 are now DONE.
+- commit: pending

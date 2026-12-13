@@ -493,6 +493,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required ZfaContext context,
   }) async {
     return _run('writeStorage', intent.webViewId, () async {
+      final origin = await _checkOrigin(intent.webViewId, intent.origin);
+      if (origin.isErr) return Result.err(origin.errorOrNull!);
       final area = intent.area;
       if (area != 'local' && area != 'session') {
         return Result.err(
@@ -532,6 +534,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required ZfaContext context,
   }) async {
     return _run('readStorage', intent.webViewId, () async {
+      final origin = await _checkOrigin(intent.webViewId, intent.origin);
+      if (origin.isErr) return Result.err(origin.errorOrNull!);
       final area = intent.area;
       if (area != 'local' && area != 'session') {
         return Result.err(
@@ -568,6 +572,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required ZfaContext context,
   }) async {
     return _run('clearStorage', intent.webViewId, () async {
+      final origin = await _checkOrigin(intent.webViewId, intent.origin);
+      if (origin.isErr) return Result.err(origin.errorOrNull!);
       final area = intent.area;
       if (area != 'local' && area != 'session') {
         return Result.err(
@@ -595,6 +601,26 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
 
   AppFailure _invalidRequest(String message) =>
       AppFailure.unexpected(message: message, code: 'webview.invalidRequest');
+
+  /// Refuses a storage operation whose caller names a different origin than
+  /// the one the view is on (FR-022).
+  Future<Result<void, AppFailure>> _checkOrigin(
+    String webViewId,
+    String? expected,
+  ) async {
+    if (expected == null) return Result.ok(null);
+    final state = await _host.readNavigationState(webViewId);
+    if (state.isErr) return Result.err(state.errorOrNull!);
+    final url = state.valueOrNull?.url;
+    final origin = url == null ? null : '${url.scheme}://${url.authority}';
+    if (origin == expected) return Result.ok(null);
+    return Result.err(
+      AppFailure.policyDenied(
+        message: 'The page origin $origin is not $expected',
+        code: 'webview.originMismatch',
+      ),
+    );
+  }
 
   /// The UTF-8 size of [value]'s JSON form, or null when it is not encodable.
   static int? _jsonSize(Object? value) {

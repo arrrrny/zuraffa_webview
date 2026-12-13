@@ -916,6 +916,47 @@ void main() {
     expect(cookie.sameSite, isA<LaxPolicy>());
   });
 
+  test('a storage write for another origin is refused', () async {
+    await adapter.createView(create(), requestId: 'r0', context: context);
+    host.stateResult = Result.ok(
+      NavigationState.fromTrusted(
+        url: Uri.parse('https://a.test/page'),
+        title: null,
+        isLoading: false,
+        progress: 1,
+        canGoBack: false,
+        canGoForward: false,
+      ),
+    );
+
+    final refused = await adapter.writeStorage(
+      WriteStorageIntent(
+        webViewId: 'w1',
+        area: 'local',
+        entriesJson: '{"k":"v"}',
+        requestNonce: 'n1',
+        origin: 'https://b.test',
+      ),
+      requestId: 'r1',
+      context: context,
+    );
+    final allowed = await adapter.writeStorage(
+      WriteStorageIntent(
+        webViewId: 'w1',
+        area: 'local',
+        entriesJson: '{"k":"v"}',
+        requestNonce: 'n2',
+        origin: 'https://a.test',
+      ),
+      requestId: 'r2',
+      context: context,
+    );
+
+    expect(refused.errorOrNull?.code, 'webview.originMismatch');
+    expect(allowed.isOk, isTrue, reason: '${allowed.errorOrNull}');
+    expect(host.storageWrites, hasLength(1));
+  });
+
   test('clearing cookies reaches the host once', () async {
     await adapter.createView(create(), requestId: 'r0', context: context);
 

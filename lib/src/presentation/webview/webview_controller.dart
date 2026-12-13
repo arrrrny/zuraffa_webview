@@ -331,6 +331,7 @@ final class WebViewController {
   Future<Result<StorageSnapshot, AppFailure>> writeStorage({
     required String area,
     required Map<String, String> entries,
+    String? origin,
   }) {
     final refusal = _refuseIfDisposed<StorageSnapshot>();
     if (refusal != null) return Future.value(refusal);
@@ -340,6 +341,7 @@ final class WebViewController {
         area: area,
         entriesJson: jsonEncode(entries),
         requestNonce: 'write-storage-${_instanceCounter++}',
+        origin: origin,
       ),
       _context,
     );
@@ -348,6 +350,7 @@ final class WebViewController {
   /// Reads [area] of the page's web storage.
   Future<Result<StorageSnapshot, AppFailure>> readStorage({
     required String area,
+    String? origin,
   }) {
     final refusal = _refuseIfDisposed<StorageSnapshot>();
     if (refusal != null) return Future.value(refusal);
@@ -356,6 +359,7 @@ final class WebViewController {
         webViewId: handle.id,
         area: area,
         requestNonce: 'read-storage-${_instanceCounter++}',
+        origin: origin,
       ),
       _context,
     );
@@ -364,6 +368,7 @@ final class WebViewController {
   /// Clears [area] of the page's web storage.
   Future<Result<StorageSnapshot, AppFailure>> clearStorage({
     required String area,
+    String? origin,
   }) {
     final refusal = _refuseIfDisposed<StorageSnapshot>();
     if (refusal != null) return Future.value(refusal);
@@ -372,6 +377,7 @@ final class WebViewController {
         webViewId: handle.id,
         area: area,
         requestNonce: 'clear-storage-${_instanceCounter++}',
+        origin: origin,
       ),
       _context,
     );

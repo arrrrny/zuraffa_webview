@@ -41,8 +41,8 @@ needs.
 | A15 | Reading cookies returns each cookie's name, value, domain, path, expiry, secure, httpOnly and sameSite | US3-AC1 | example | DONE | `test/data/platforms/web/web_webview_adapter_test.dart`, `example/integration_test/webview_core_test.dart` |
 | A16 | Setting a cookie updates an existing `(name, domain, path)` entry in place while a different path creates a distinct entry | US3-AC2 | example | DONE | `example/integration_test/webview_core_test.dart` |
 | A17 | Deleting a cookie by name (optionally domain/path) or clearing all removes exactly the intended entries | US3-AC3 | example | DONE | `example/integration_test/webview_core_test.dart` |
-| A18 | Two views in one profile share cookies while views in different profiles do not | US3-AC4 | example | PENDING | |
-| A19 | Storage writes are visible only from the page's origin, and a write for another origin is refused with a typed error | US3-AC5 | example | PENDING | |
+| A18 | Two views in one profile share cookies while views in different profiles do not | US3-AC4 | example | DONE | `example/integration_test/webview_core_test.dart` |
+| A19 | Storage writes are visible only from the page's origin, and a write for another origin is refused with a typed error | US3-AC5 | example | DONE | `test/data/platforms/web/web_webview_adapter_test.dart` |
 | A20 | Credential-like cookie and storage values never appear unredacted in any emitted event or log | US3-AC6 | example | DONE | `test/data/datasources/secret_redactor_test.dart` |
 | A21 | A headless view created without a widget tree exposes the same controller contract as an embedded view | US4-AC1 | example | DONE | `test/presentation/webview/webview_controller_test.dart` |
 | A22 | The same engine responses produce identical results and events in headless and embedded views | US4-AC2 | example | DONE | `test/acceptance/embedded_webview_acceptance_test.dart` |
@@ -350,7 +350,7 @@ Grouped by the component from `plan.md` that owns each behavior.
 | U104 | Evaluate-JS preserves every JSON shape; exception, too-large and disposed are typed | FR-013, FR-014, FR-017 | example | DONE | `test/domain/usecases/evaluate_javascript_usecase_test.dart`, `test/data/platforms/web/web_webview_adapter_test.dart` |
 | U105 | Add/list/remove user script is per view | FR-015, FR-016 | example | DONE | `test/presentation/webview/webview_controller_test.dart`, `example/integration_test/webview_core_test.dart` |
 | U106 | Cookie read/set/delete/clear return typed results | FR-018, FR-019 | example | DONE | `test/presentation/webview/webview_controller_test.dart`, `test/data/platforms/web/web_webview_adapter_test.dart`, `example/integration_test/webview_core_test.dart` |
-| U107 | Storage read/write/clear are origin-guarded and typed | FR-022, FR-023 | example | PENDING | |
+| U107 | Storage read/write/clear are origin-guarded and typed | FR-022, FR-023 | example | DONE | `test/data/platforms/web/web_webview_adapter_test.dart` |
 | U108 | Headless create uses the same use-case contract as embedded create | FR-026 | example | DONE | `test/presentation/webview/webview_controller_test.dart` |
 | U109 | Browser open/close disposes once and enforces the scheme allowlist | FR-029, FR-032, FR-033 | example | DONE | `test/presentation/webview/webview_controller_test.dart`, `test/data/platforms/web/web_webview_adapter_test.dart` |
 | U110 | Bridge register/unregister/send enforce origin and settle outstanding calls | FR-034, FR-035, FR-036 | example | DONE | `test/data/datasources/bridge_protocol_test.dart`, `test/data/platforms/web/web_webview_adapter_test.dart`, `test/presentation/webview/webview_controller_test.dart` |

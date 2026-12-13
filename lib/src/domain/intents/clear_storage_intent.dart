@@ -7,4 +7,5 @@ abstract class $ClearStorageIntent {
   String get webViewId;
   String get area;
   String? get requestNonce;
+  String? get origin;
 }

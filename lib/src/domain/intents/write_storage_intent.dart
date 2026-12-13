@@ -8,4 +8,5 @@ abstract class $WriteStorageIntent {
   String get area;
   String get entriesJson;
   String? get requestNonce;
+  String? get origin;
 }

@@ -27,6 +27,7 @@ class ReadStorageIntent implements ZorphyIntentBase {
     required this.webViewId,
     required this.area,
     this.requestNonce,
+    this.origin,
   });
 
   final String webViewId;
@@ -34,6 +35,8 @@ class ReadStorageIntent implements ZorphyIntentBase {
   final String area;
 
   final String? requestNonce;
+
+  final String? origin;
 
   static const ZorphyIntentDescriptor<ReadStorageIntent> descriptor =
       _ReadStorageIntentDescriptor._();
@@ -88,6 +91,7 @@ class ReadStorageIntent implements ZorphyIntentBase {
           'webViewId',
           'area',
           'requestNonce',
+          'origin',
           'kind',
         }.contains(key)) {
           violations.add(
@@ -118,6 +122,11 @@ class ReadStorageIntent implements ZorphyIntentBase {
         violations,
       );
     }
+    final Object? raw_origin = rawMap['origin'];
+    String? _origin;
+    if (raw_origin != null) {
+      _origin = _boundaryAs<String>(raw_origin, '/origin', violations);
+    }
     if (violations.isNotEmpty) {
       return BoundaryErr<ReadStorageIntent>(
         targetType: 'ReadStorageIntent',
@@ -129,6 +138,7 @@ class ReadStorageIntent implements ZorphyIntentBase {
         webViewId: _webViewId!,
         area: _area!,
         requestNonce: _requestNonce,
+        origin: _origin,
       ),
     );
   }
@@ -151,6 +161,10 @@ class ReadStorageIntent implements ZorphyIntentBase {
         final _requestNonce = this.requestNonce;
         return _requestNonce == null ? null : _requestNonce;
       })(),
+      'origin': (() {
+        final _origin = this.origin;
+        return _origin == null ? null : _origin;
+      })(),
     };
   }
 
@@ -160,6 +174,10 @@ class ReadStorageIntent implements ZorphyIntentBase {
     'requestNonce': (() {
       final _requestNonce = this.requestNonce;
       return _requestNonce == null ? null : _requestNonce;
+    })(),
+    'origin': (() {
+      final _origin = this.origin;
+      return _origin == null ? null : _origin;
     })(),
   });
 }
@@ -194,6 +212,7 @@ class ReadStorageIntentMockData {
       webViewId: 'webviewid-${seed}',
       area: 'area-${seed}',
       requestNonce: 'requestnonce-${seed}',
+      origin: 'origin-${seed}',
     );
   }
 
@@ -228,6 +247,7 @@ class ReadStorageIntentWireFixtures {
     maps.add(Map<String, Object?>.of(base)..remove('area'));
     maps.add(Map<String, Object?>.of(base)..['area'] = 12345);
     maps.add(Map<String, Object?>.of(base)..['requestNonce'] = 12345);
+    maps.add(Map<String, Object?>.of(base)..['origin'] = 12345);
     return maps;
   }
 }
