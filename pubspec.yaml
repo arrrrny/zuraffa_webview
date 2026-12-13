@@ -1,6 +1,6 @@
 name: zuraffa_webview
 description: "Enterprise-grade Flutter WebView plugin built on Zuraffa and Zorphy with Clean Architecture boundaries."
-version: 8.0.0-dev.37
+version: 8.0.0-dev.38
 homepage: https://github.com/arrrrny/zuraffa_webview
 repository: https://github.com/arrrrny/zuraffa_webview
 
@@ -17,10 +17,8 @@ dependencies:
   meta: ^1.19.0
   plugin_platform_interface: ^2.0.2
   zuraffa_core: ^8.0.0-dev.37
-  zorphy: ^3.8.2
   zorphy_annotation: ^3.8.2
   zuraffa_flutter: ^8.0.0-dev.37
-  zuraffa_ui: ^0.3.1
   zuraffa: ^8.0.0-dev.37
   webview_windows: ^0.4.0
 dev_dependencies:
@@ -29,6 +27,7 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   pigeon: ^29.0.1
   build_runner: ^2.17.1
+  zorphy: ^3.8.2
   test: ^1.32.0
 
 # For information on the generic Dart part of this file, see the
