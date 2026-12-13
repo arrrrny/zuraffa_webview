@@ -178,6 +178,12 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
       WKWebsiteDataStore.default().httpCookieStore.setCookie(cookie) {
         result(["ok": true, "value": NSNull()])
       }
+    case "clearCookies":
+      let store = WKWebsiteDataStore.default().httpCookieStore
+      store.getAllCookies { cookies in
+        for cookie in cookies { store.delete(cookie) }
+        DispatchQueue.main.async { result(Self.ok(NSNull())) }
+      }
     case "readCookies":
       guard let raw = payload["url"] as? String, let url = URL(string: raw) else {
         result(["ok": false, "code": "invalidRequest", "message": "Missing url"])

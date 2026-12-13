@@ -224,10 +224,13 @@ void main() {
         domain: 'a.test',
         path: '/',
       );
+      final cleared = await controller.clearCookies();
 
       expect(read.isOk, isTrue);
       expect(set.isOk, isTrue);
       expect(deleted.isOk, isTrue);
+      expect(cleared.isOk, isTrue);
+      expect(port.clearCookiesCalls, 1);
       expect(port.readCookiesCalls, 1);
       expect(port.setCookieCalls, 1);
       expect(port.deleteCookieCalls, 1);
@@ -486,6 +489,7 @@ void main() {
         'back': await controller.goBack(),
         'forward': await controller.goForward(),
         'closeBrowser': await controller.closeBrowser(),
+        'clearCookies': await controller.clearCookies(),
       };
 
       for (final entry in results.entries) {

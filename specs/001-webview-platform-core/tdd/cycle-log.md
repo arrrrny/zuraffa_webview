@@ -1294,3 +1294,19 @@ flaky test.
   use case with the typed post-dispose refusal -> controller 28 passed
 - the scheme allowlist is enforced in the adapter (`NavigationSchemePolicy`, A29 test).
 - commit: pending
+
+## Cycle 115: U106 clearing cookies
+
+- test: `test/data/platforms/web/web_webview_adapter_test.dart::clearing cookies reaches the host once`
+  and the clear assertions in `example/integration_test/webview_core_test.dart`.
+- red: the adapter test did not compile: `clearCookies` is not defined on the port.
+- green: `WebViewContentHost.clearCookies` and `WebViewPlatformPort.clearCookies` were added;
+  the channel host sends a `clearCookies` envelope, the Web host expires every iframe cookie,
+  the Apple hosts delete every cookie from `WKHTTPCookieStore`, and the controller exposes it
+  with the typed post-dispose refusal -> adapter 56 passed; controller 28 passed.
+- E2E (iPhone 17 simulator, 5 passed): a cookie set through the host is gone after
+  `clearCookies`, and `flutter build macos --debug` compiles the macOS twin.
+- correction in the same cycle: the Android adapter had `supportsBridge: true` and
+  `supportsCapture: true` (set in an earlier cycle) although its Kotlin host serves neither -
+  both flags are now false.
+- commit: pending

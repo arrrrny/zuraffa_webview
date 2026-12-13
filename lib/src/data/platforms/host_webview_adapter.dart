@@ -436,6 +436,14 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     });
   }
 
+  @override
+  Future<Result<void, AppFailure>> clearCookies(String webViewId) async {
+    if (!_live.contains(webViewId)) {
+      return Result.err(_disposedFailure());
+    }
+    return _host.clearCookies(webViewId);
+  }
+
   Cookie _cookieFromNative(Map<Object?, Object?> map) => Cookie.fromTrusted(
     name: map['name'] as String? ?? '',
     value: map['value'] as String? ?? '',

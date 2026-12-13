@@ -442,6 +442,14 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
     return Result.ok(null);
   }
 
+  int clearCookiesCalls = 0;
+
+  @override
+  Future<Result<void, AppFailure>> clearCookies(String webViewId) async {
+    clearCookiesCalls++;
+    return Result.ok(null);
+  }
+
   int addUserScriptCalls = 0;
   int removeUserScriptCalls = 0;
   UserScript? addedUserScript;

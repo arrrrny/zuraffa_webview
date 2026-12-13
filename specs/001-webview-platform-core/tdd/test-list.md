@@ -349,7 +349,7 @@ Grouped by the component from `plan.md` that owns each behavior.
 | U103 | Apply-settings sends only the diff and reports which fields require a reload | FR-012 | example | PENDING | |
 | U104 | Evaluate-JS preserves every JSON shape; exception, too-large and disposed are typed | FR-013, FR-014, FR-017 | example | DONE | `test/domain/usecases/evaluate_javascript_usecase_test.dart`, `test/data/platforms/web/web_webview_adapter_test.dart` |
 | U105 | Add/list/remove user script is per view | FR-015, FR-016 | example | DONE | `test/presentation/webview/webview_controller_test.dart`, `example/integration_test/webview_core_test.dart` |
-| U106 | Cookie read/set/delete/clear return typed results | FR-018, FR-019 | example | PENDING | |
+| U106 | Cookie read/set/delete/clear return typed results | FR-018, FR-019 | example | DONE | `test/presentation/webview/webview_controller_test.dart`, `test/data/platforms/web/web_webview_adapter_test.dart`, `example/integration_test/webview_core_test.dart` |
 | U107 | Storage read/write/clear are origin-guarded and typed | FR-022, FR-023 | example | PENDING | |
 | U108 | Headless create uses the same use-case contract as embedded create | FR-026 | example | PENDING | |
 | U109 | Browser open/close disposes once and enforces the scheme allowlist | FR-029, FR-032, FR-033 | example | DONE | `test/presentation/webview/webview_controller_test.dart`, `test/data/platforms/web/web_webview_adapter_test.dart` |

@@ -880,6 +880,15 @@ void main() {
     expect(second, [0.9]);
   });
 
+  test('clearing cookies reaches the host once', () async {
+    await adapter.createView(create(), requestId: 'r0', context: context);
+
+    final cleared = await adapter.clearCookies('w1');
+
+    expect(cleared.isOk, isTrue, reason: '${cleared.errorOrNull}');
+    expect(host.clearCookiesCalls, 1);
+  });
+
   test('opening the browser on a disallowed scheme is refused', () async {
     final refused = await adapter.openBrowser(
       OpenBrowserIntent(url: 'javascript:alert(1)', chromeJson: null),

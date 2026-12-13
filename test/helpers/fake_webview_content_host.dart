@@ -223,6 +223,7 @@ final class FakeWebViewContentHost implements WebViewContentHost {
     return voidResult;
   }
 
+  int clearCookiesCalls = 0;
   final List<UserScript> addedUserScripts = <UserScript>[];
   final List<(String, String)> removedUserScripts = <(String, String)>[];
 
@@ -241,6 +242,12 @@ final class FakeWebViewContentHost implements WebViewContentHost {
     String scriptId,
   ) async {
     removedUserScripts.add((webViewId, scriptId));
+    return voidResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> clearCookies(String webViewId) async {
+    clearCookiesCalls++;
     return voidResult;
   }
 

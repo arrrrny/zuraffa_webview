@@ -74,6 +74,9 @@ abstract interface class WebViewContentHost {
   /// Reads the cookies visible to [url] from the profile of [webViewId].
   Future<Result<Object?, AppFailure>> readCookies(String webViewId, Uri url);
 
+  /// Removes every cookie stored in the profile of [webViewId].
+  Future<Result<void, AppFailure>> clearCookies(String webViewId);
+
   /// Writes [entries] into [area] of the page of [webViewId].
   Future<Result<void, AppFailure>> writeStorage(
     String webViewId,

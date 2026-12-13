@@ -405,6 +405,7 @@ void main() {
     final h = host();
     await h.setCookie('w1', {'name': 'n'});
     await h.readCookies('w1', Uri.parse('https://a.test/'));
+    await h.clearCookies('w1');
     await h.writeStorage('w1', 'local', {'k': 'v'});
     await h.readStorage('w1', 'local');
     await h.clearStorage('w1', 'local');
@@ -412,6 +413,7 @@ void main() {
     expect(ops, [
       'setCookie',
       'readCookies',
+      'clearCookies',
       'writeStorage',
       'readStorage',
       'clearStorage',

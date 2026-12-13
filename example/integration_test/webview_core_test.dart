@@ -307,6 +307,26 @@ void main() {
     expect(sids, hasLength(1));
     expect(sids!.single.value, '2');
 
+    await controller.setCookie(
+      name: 'tmp',
+      value: '1',
+      domain: 'a.test',
+      path: '/',
+    );
+    final cookiesCleared = await controller.clearCookies();
+    expect(
+      cookiesCleared.isOk,
+      isTrue,
+      reason: '${cookiesCleared.errorOrNull}',
+    );
+    final afterClear = await controller.readCookies(
+      url: Uri.parse('https://a.test/'),
+    );
+    expect(
+      afterClear.valueOrNull?.cookies.map((cookie) => cookie.name),
+      isNot(contains('tmp')),
+    );
+
     final deleted = await controller.deleteCookie(
       name: 'sid',
       domain: 'a.test',

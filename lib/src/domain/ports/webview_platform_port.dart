@@ -181,6 +181,9 @@ abstract interface class WebViewPlatformPort {
   });
 
   /// Deletes a cookie and returns the view handle.
+  /// Removes every cookie in the profile of [webViewId].
+  Future<Result<void, AppFailure>> clearCookies(String webViewId);
+
   Future<Result<WebViewHandle, AppFailure>> deleteCookie(
     DeleteCookieIntent intent, {
     required String requestId,

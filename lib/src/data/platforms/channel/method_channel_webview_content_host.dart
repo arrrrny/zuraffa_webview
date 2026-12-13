@@ -159,6 +159,10 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
       _invoke('readCookies', {'webViewId': webViewId, 'url': url.toString()});
 
   @override
+  Future<Result<void, AppFailure>> clearCookies(String webViewId) =>
+      _void('clearCookies', {'webViewId': webViewId});
+
+  @override
   Future<Result<void, AppFailure>> writeStorage(
     String webViewId,
     String area,

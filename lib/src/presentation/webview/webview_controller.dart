@@ -270,6 +270,13 @@ final class WebViewController {
     );
   }
 
+  /// Removes every cookie in this view's profile.
+  Future<Result<void, AppFailure>> clearCookies() {
+    final refusal = _refuseIfDisposed<void>();
+    if (refusal != null) return Future.value(refusal);
+    return _port.clearCookies(handle.id);
+  }
+
   /// Creates or updates the cookie identified by `(name, domain, path)`.
   Future<Result<Cookie, AppFailure>> setCookie({
     required String name,
