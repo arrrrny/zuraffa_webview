@@ -1633,3 +1633,17 @@ flaky test.
   -> 11 passed (7 host cases + 4 contract cases). The VM contract still passes (4).
 - A46 is DONE.
 - commit: pending
+
+## Cycle 142: U17 configuration validity
+
+- test: `test/data/datasources/web_view_configuration_policy_test.dart` (new)
+- red: the test file did not compile - `WebViewConfigurationPolicy` did not exist.
+- green: the policy accepts a configuration when its initial request is valid and applies
+  the request invariants (html request owns html and no URI, remote needs an absolute
+  http(s) URI, POST needs a body, only POST carries one, file URIs are allowed)
+  -> 1 passed (a single test asserting every branch).
+- finding: `WebViewConfiguration.fromTrusted` requires `initialRequest` even though the
+  declared getter is nullable, so the absent-request case is only reachable through
+  `validateRequest(null)` - and that is how it is tested.
+- U17 is DONE.
+- commit: pending

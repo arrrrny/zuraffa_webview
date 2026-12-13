@@ -122,7 +122,7 @@ Grouped by the component from `plan.md` that owns each behavior.
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
-| U17 | A configuration composes settings and an optional request, and an invalid request makes the configuration invalid | FR-001 | example | PENDING | |
+| U17 | A configuration composes settings and an optional request, and an invalid request makes the configuration invalid | FR-001 | example | DONE | `test/data/datasources/web_view_configuration_policy_test.dart` |
 | U18 | `profileId` defaults to `default` and is preserved when supplied | FR-021 | example | DONE | `test/presentation/webview/webview_controller_test.dart` |
 
 ### `lib/src/domain/entities/platform_capabilities/`
