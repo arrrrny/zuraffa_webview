@@ -920,8 +920,10 @@ void main() {
     await adapter.createView(create(), requestId: 'r0', context: context);
 
     final cleared = await adapter.clearCookies('w1');
+    final missing = await adapter.clearCookies('ghost');
 
     expect(cleared.isOk, isTrue, reason: '${cleared.errorOrNull}');
+    expect(missing.errorOrNull?.code, 'webview.disposed');
     expect(host.clearCookiesCalls, 1);
   });
 

@@ -1403,3 +1403,12 @@ flaky test.
 - U93 stays PENDING: "passes the shared port contract" needs a Windows runner.
 - the repository's own `windows/` C++ scaffold is now unused by the Dart side.
 - commit: pending
+
+## Cycle 123: U93 the clearCookies disposed branch
+
+- evidence: the coverage gate after Cycle 122 read `1546/1547`, the one short line being
+  the disposed branch of `HostWebViewAdapter.clearCookies`.
+- test: `test/data/platforms/web/web_webview_adapter_test.dart` now also calls
+  `clearCookies('ghost')` and expects `webview.disposed`.
+- green: `coverage (hand-written): 1547/1547` -> PASS; adapter 59 passed.
+- commit: pending
