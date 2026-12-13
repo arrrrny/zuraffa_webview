@@ -331,7 +331,7 @@ Grouped by the component from `plan.md` that owns each behavior.
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
 | U95 | The Linux adapter passes the shared port contract | US8-AC2 | contract | PENDING | |
-| U96 | Linux native error codes map to their documented failures | FR-048 | example | PENDING | |
+| U96 | Linux native error codes map to their documented failures | FR-048 | example | DONE | `test/data/platforms/native_error_mapping_test.dart` |
 
 ### `lib/src/application/usecases/` (generated)
 
@@ -403,7 +403,7 @@ Grouped by the component from `plan.md` that owns each behavior.
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
 | U129 | The provenance check finds zero hand-written domain/application types and zero generated-file drift | FR-049, FR-050 | example | DONE | `test/provenance_test.dart` |
-| U130 | The analyzer reports zero warnings and zero errors across the package | FR-053 | example | PENDING | |
+| U130 | The analyzer reports zero warnings and zero errors across the package | FR-053 | example | DONE | `test/architecture/analyzer_gate_test.dart` |
 | U131 | The full suite runs with no native code, no device and no network access | FR-054 | example | PENDING | |
 | U132 | Every public operation and every error code is documented | FR-055 | example | DONE | `test/architecture/error_codes_test.dart` |
 | U133 | Line coverage of `lib/` is 100% as reported by the coverage tool | FR-051 | example | PENDING | |

@@ -1705,3 +1705,16 @@ flaky test.
   registry. Recorded so the mapping is not mistaken for a repository layer.
 - U127 is DONE.
 - commit: pending
+
+## Cycle 147: U130 the analyzer gate as a test, and U96
+
+- test: `test/architecture/analyzer_gate_test.dart` (new) and
+  `test/data/platforms/native_error_mapping_test.dart` (Linux case added)
+- red: none for U96 (the Linux adapter already mapped the envelope); the analyzer
+  test is a gate rather than a behavior. Both recorded as test-after.
+- green: the suite now runs `flutter analyze --no-fatal-infos` itself and fails on a
+  non-zero exit (11 s); a native error envelope on the Linux channel surfaces as the typed
+  `webview.timeout` failure -> 4 platform cases passed.
+- U130 and U96 are DONE. U94 (Windows) stays PENDING: its host cannot run on this machine.
+- U131 (the suite itself) and U133 (a coverage run) cannot be represented as unit tests.
+- commit: pending
