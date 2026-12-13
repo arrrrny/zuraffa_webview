@@ -74,25 +74,30 @@ mandate, each was reported before the workaround was applied.
 - Behaviors are delivered as generated Zuraffa use cases.
 - TDD with 100% line coverage.
 
-## 5. Flutter Web lane blocked by zuraffa_core
+## 5. Flutter Web lane: unblocked through a pinned framework commit
 
-- **Symptom**: `flutter test --platform chrome` fails to compile any test that
-  transitively imports `zuraffa_core`:
+- **Symptom**: `flutter test --platform chrome` failed to compile any test that
+  transitively imports the published `zuraffa_core`:
   `The integer literal 0xcbf29ce484222325 can't be represented exactly in JavaScript`
   (`zuraffa_core/lib/src/durable/canonical_json.dart`).
 - **Reported**: https://github.com/arrrrny/zuraffa/issues/2434
-- **Workaround**: the Web host and its browser test are kept in the tree
-  (`lib/src/data/platforms/web/dom_web_content_host.dart`,
-  `test/web/dom_web_content_host_browser.dart`), but the browser lane cannot run
-  until the upstream fix lands. The file has no `_test.dart` suffix on purpose, so
-  the default VM suite never loads it. Continue with VM-verifiable work meanwhile.
+- **Workaround**: `pubspec.yaml` carries a development-only `dependency_overrides`
+  entry that pins `zuraffa_core` to commit
+  `145f279bda348dc0ac6081199b6bb9b2eeb50585` of
+  `https://github.com/arrrrny/zuraffa_core.git` (the fix). Overrides never affect
+  consumers; drop the block once a release carries the fix.
+- With it, `flutter test --platform chrome test/web/dom_web_content_host_browser.dart`
+  passes (7 tests) and CI runs it in the `test-web` job. The file has no `_test.dart`
+  suffix on purpose, so the default VM suite never loads it.
+- One additional fix was ours: the JS compiler rejects a tear-off of the interop
+  `setItem` extension member, so the Web host calls it through a closure.
 
 ## Audit of the filed reports (2026-12-12)
 
 | Report | Latest source | Action |
 | --- | --- | --- |
 | zuraffa#2428 rebuild script | fixed | none |
-| zuraffa#2434 web compile | fixed on origin/master, not in published dev.27 | web lane parked until the next release |
+| zuraffa#2434 web compile | fixed on origin/master, not in published dev.27 | pinned via a git dependency override; web lane green |
 | zuraffa_codegen#498 sibling types | fixed | flattening already reverted |
 | zuraffa_codegen#495/#518 test import | fixed for new output; 16 legacy generated tests still import package:test | keep the test dep until regenerated |
 | zuraffa_codegen#491/#517 package command | still broken in dev.27 (latest) | re-filed as #517 |

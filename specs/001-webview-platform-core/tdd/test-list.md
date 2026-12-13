@@ -316,8 +316,8 @@ Grouped by the component from `plan.md` that owns each behavior.
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
 | U90 | The Web adapter passes the shared port contract over a fake DOM host | US8-AC2 | contract | DONE | `test/data/platforms/web/web_adapter_contract_test.dart` |
-| U91 | On a cross-origin iframe, cookie writes, storage and script evaluation fail with a typed permission failure | FR-046 | example | PENDING | |
-| U92 | On a same-origin iframe, script evaluation and storage succeed | FR-046 | example | PENDING | |
+| U91 | On a cross-origin iframe, cookie writes, storage and script evaluation fail with a typed permission failure | FR-046 | example | DONE | `test/web/dom_web_content_host_browser.dart` |
+| U92 | On a same-origin iframe, script evaluation and storage succeed | FR-046 | example | DONE | `test/web/dom_web_content_host_browser.dart` |
 
 ### `lib/src/data/platforms/windows/`
 

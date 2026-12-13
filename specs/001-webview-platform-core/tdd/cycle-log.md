@@ -1603,3 +1603,21 @@ flaky test.
   name/value/domain/path/secure defaults only; the page-to-app bridge is still missing, so
   `supportsBridge` and `supportsCapture` stay false.
 - commit: pending
+
+## Cycle 140: U91 the Web lane runs in a browser
+
+- change: a development-only `dependency_overrides` entry pins `zuraffa_core` to the
+  framework commit that fixes its JavaScript compile (arrrrny/zuraffa#2434), and the Web
+  host no longer tears off the interop `setItem` extension member (the JS compiler rejects
+  it; it is called through a closure now).
+- test: `test/web/dom_web_content_host_browser.dart` gained two cases -
+  `on a cross-origin view storage and script are refused` (storage, script, cookie read and
+  cookie write all answer `webview.crossOrigin`) and
+  `on a same-origin view storage and script succeed`.
+- red: the browser lane could not even compile before the pin (`0xcbf29ce484222325`), and
+  then failed on the `setItem` tear-off.
+- green: `flutter test --platform chrome test/web/dom_web_content_host_browser.dart`
+  -> 7 passed. A `test-web` CI job runs it.
+- U91 and U92 are DONE. A46 stays PENDING: the shared port contract itself is not yet run
+  inside the browser.
+- commit: pending

@@ -89,3 +89,13 @@ flutter:
   #
   # For details regarding fonts in packages, see
   # https://flutter.dev/to/font-from-package
+
+# Development-only: pin the kernel to the framework commit that fixes the
+# JavaScript compile of the Web lane (arrrrny/zuraffa#2434), which is not in a
+# published release yet. Overrides never affect consumers; drop this block once
+# the next zuraffa_core release carries the fix.
+dependency_overrides:
+  zuraffa_core:
+    git:
+      url: https://github.com/arrrrny/zuraffa_core.git
+      ref: 145f279bda348dc0ac6081199b6bb9b2eeb50585

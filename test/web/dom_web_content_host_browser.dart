@@ -49,6 +49,43 @@ void main() {
     await host.disposeView(id);
   });
 
+  test('on a cross-origin view storage and script are refused', () async {
+    final created = await host.createView(
+      initialUrl: 'data:text/html,<p>hi</p>',
+      settingsJson: '{}',
+    );
+    final id = created.valueOrNull!;
+    await host.eventsOf(id).first.timeout(const Duration(seconds: 10));
+
+    final storage = await host.writeStorage(id, 'local', {'k': 'v'});
+    final script = await host.evaluateJavaScript(id, '1');
+    final cookies = await host.readCookies(id, Uri.parse('https://a.test/'));
+    final setCookie = await host.setCookie(id, {'name': 'n', 'value': 'v'});
+
+    expect(storage.errorOrNull?.code, 'webview.crossOrigin');
+    expect(script.errorOrNull?.code, 'webview.crossOrigin');
+    expect(cookies.errorOrNull?.code, 'webview.crossOrigin');
+    expect(setCookie.errorOrNull?.code, 'webview.crossOrigin');
+    await host.disposeView(id);
+  });
+
+  test('on a same-origin view storage and script succeed', () async {
+    final created = await host.createView(
+      initialUrl: 'about:blank',
+      settingsJson: '{}',
+    );
+    final id = created.valueOrNull!;
+
+    final storage = await host.writeStorage(id, 'local', {'k': 'v'});
+    final read = await host.readStorage(id, 'local');
+    final script = await host.evaluateJavaScript(id, '1 + 1');
+
+    expect(storage.isOk, isTrue);
+    expect(read.valueOrNull.toString(), contains('v'));
+    expect(script.valueOrNull, 2);
+    await host.disposeView(id);
+  });
+
   test('navigate updates the frame and dispose removes it', () async {
     final created = await host.createView(
       initialUrl: 'about:blank',

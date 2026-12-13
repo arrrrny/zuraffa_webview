@@ -278,7 +278,7 @@ final class DomWebViewContentHost implements WebViewContentHost {
       final storage = area == 'session'
           ? window.sessionStorage
           : window.localStorage;
-      entries.forEach(storage.setItem);
+      entries.forEach((key, value) => storage.setItem(key, value));
       return Result.ok(null);
     } on Object {
       return Result.err(_crossOrigin());
