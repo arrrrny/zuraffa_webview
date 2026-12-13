@@ -1488,3 +1488,14 @@ flaky test.
 - test: the cancelled sweep in `webview_controller_test.dart` now includes those direct
   operations and asserts their port counters stay zero -> 29 passed, 0 failed.
 - commit: pending
+
+## Cycle 131: U103 the settings diff
+
+- test: `test/data/datasources/web_view_settings_policy_test.dart::the diff carries only the changed settings`
+- red: the test file did not compile: `diff` is not defined on `WebViewSettingsPolicy`.
+- green: `diff(previousJson, nextJson)` resolves both sides first (so an omitted key
+  equals its default), compares values by their JSON form, and returns only the changed
+  keys; an invalid payload yields an empty diff -> 5 passed, 0 failed.
+- U103 stays PENDING: there is still no apply-settings use case to send the diff to the
+  port, and nothing reports which fields require a reload.
+- commit: pending

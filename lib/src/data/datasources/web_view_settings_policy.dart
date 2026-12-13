@@ -51,6 +51,25 @@ final class WebViewSettingsPolicy {
     return Result.ok(jsonEncode(resolved));
   }
 
+  /// The settings that actually changed between [previousJson] and
+  /// [nextJson].
+  ///
+  /// Both sides are resolved first, so an omitted key equals its default and
+  /// an unchanged payload produces an empty diff. An invalid payload produces
+  /// an empty diff - the caller validates with [resolve] first (FR-012).
+  Map<String, Object?> diff(String previousJson, String nextJson) {
+    final previous = resolve(previousJson);
+    final next = resolve(nextJson);
+    if (previous.isErr || next.isErr) return const <String, Object?>{};
+    final before = jsonDecode(previous.valueOrNull!) as Map<String, Object?>;
+    final after = jsonDecode(next.valueOrNull!) as Map<String, Object?>;
+    return <String, Object?>{
+      for (final entry in after.entries)
+        if (jsonEncode(before[entry.key]) != jsonEncode(entry.value))
+          entry.key: entry.value,
+    };
+  }
+
   AppFailure _invalid(String message) =>
       AppFailure.unexpected(message: message, code: 'webview.invalidRequest');
 }

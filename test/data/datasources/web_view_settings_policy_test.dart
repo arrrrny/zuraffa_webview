@@ -49,6 +49,24 @@ void main() {
       expect(one.isOk, isTrue);
     });
 
+    test('the diff carries only the changed settings', () {
+      expect(policy.diff('{}', '{"javaScriptEnabled":false}'), {
+        'javaScriptEnabled': false,
+      });
+      expect(policy.diff('{}', '{"mixedContentMode":"neverAllow"}'), isEmpty);
+      expect(
+        policy.diff(
+          '{"bridgeEnabled":false}',
+          '{"bridgeEnabled":true,"bridgeAllowedOrigins":["https://a.test"]}',
+        ),
+        {
+          'bridgeEnabled': true,
+          'bridgeAllowedOrigins': ['https://a.test'],
+        },
+      );
+      expect(policy.diff('not json', '{}'), isEmpty);
+    });
+
     test('a non-object or non-boolean flag is refused', () {
       expect(
         policy.resolve('not json').errorOrNull?.code,
