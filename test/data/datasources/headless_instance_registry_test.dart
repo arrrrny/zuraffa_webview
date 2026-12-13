@@ -94,4 +94,15 @@ void main() {
     expect(r.maxLiveInstances, 1);
     expect(r.liveCount, 0);
   });
+
+  test('rejects a cap below one on construction and setter', () {
+    expect(
+      () => HeadlessInstanceRegistry(maxLiveInstances: 0),
+      throwsA(isA<ArgumentError>()),
+    );
+
+    final registry = HeadlessInstanceRegistry(maxLiveInstances: 2);
+    expect(() => registry.maxLiveInstances = 0, throwsA(isA<ArgumentError>()));
+    expect(registry.maxLiveInstances, 2);
+  });
 }
