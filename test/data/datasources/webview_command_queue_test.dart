@@ -36,18 +36,12 @@ void main() {
       final queue = WebViewCommandQueue();
       final gate = Completer<void>();
 
-      final load = queue.run(
-        () async {
-          await gate.future;
-          return Result.ok('loaded');
-        },
-        supersedable: true,
-      );
+      final load = queue.run(() async {
+        await gate.future;
+        return Result.ok('loaded');
+      }, supersedable: true);
       await Future<void>.delayed(Duration.zero);
-      final next = queue.run(
-        () async => Result.ok('next'),
-        supersedable: true,
-      );
+      final next = queue.run(() async => Result.ok('next'), supersedable: true);
 
       final superseded = await load;
       expect(superseded.errorOrNull?.code, 'webview.cancelled');
@@ -75,6 +69,35 @@ void main() {
       final result = await queue.run(() async => Result.ok(1));
 
       expect(result.errorOrNull?.code, 'webview.disposed');
+      expect(queue.isClosed, isTrue);
+    });
+
+    test(
+      'a throwing command resolves typed without poisoning the queue',
+      () async {
+        final queue = WebViewCommandQueue();
+
+        final failed = queue.run<int>(() async => throw StateError('boom'));
+        final after = queue.run(() async => Result.ok(2));
+
+        expect((await failed).isErr, isTrue);
+        expect((await after).valueOrNull, 2);
+      },
+    );
+
+    test('close settles an in-flight navigation as disposed', () async {
+      final queue = WebViewCommandQueue();
+      final gate = Completer<void>();
+      final inFlight = queue.run(() async {
+        await gate.future;
+        return Result.ok(1);
+      }, supersedable: true);
+      await Future<void>.delayed(Duration.zero);
+
+      queue.close();
+
+      expect((await inFlight).errorOrNull?.code, 'webview.disposed');
+      gate.complete();
     });
   });
 }

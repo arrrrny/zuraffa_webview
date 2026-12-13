@@ -289,6 +289,16 @@ void main() {
         blockList: const [],
       ),
     );
+    await h.addUserScript(
+      'w1',
+      UserScript.fromTrusted(
+        id: 's2',
+        source: 'window.y = 2;',
+        injectionTime: const DocumentEnd(),
+        allowList: const [],
+        blockList: const [],
+      ),
+    );
     await h.removeUserScript('w1', 's1');
 
     final addPayload = (sent.first['payload'] as Map).cast<Object?, Object?>();
@@ -297,7 +307,11 @@ void main() {
     expect(script['id'], 's1');
     expect(script['source'], 'window.x = 1;');
     expect(script['injectionTime'], 'documentStart');
-    final removePayload = (sent.last['payload'] as Map).cast<Object?, Object?>();
+    final endScript = ((sent[1]['payload'] as Map)['script'] as Map)
+        .cast<Object?, Object?>();
+    expect(endScript['injectionTime'], 'documentEnd');
+    final removePayload = (sent.last['payload'] as Map)
+        .cast<Object?, Object?>();
     expect(removePayload['scriptId'], 's1');
   });
 

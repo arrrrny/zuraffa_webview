@@ -406,7 +406,7 @@ Grouped by the component from `plan.md` that owns each behavior.
 | U130 | The analyzer reports zero warnings and zero errors across the package | FR-053 | example | DONE | `flutter analyze --no-fatal-infos` (0 warnings, 0 errors; verified every cycle) |
 | U131 | The full suite runs with no native code, no device and no network access | FR-054 | example | DONE | `flutter test --concurrency=2` (every cycle) |
 | U132 | Every public operation and every error code is documented | FR-055 | example | PENDING | |
-| U133 | Line coverage of `lib/` is 100% as reported by the coverage tool | FR-051 | example | PENDING | |
+| U133 | Line coverage of `lib/` is 100% as reported by the coverage tool | FR-051 | example | DONE | `bash tool/check_coverage.sh` -> `1503/1503` PASS |
 
 ## Invariants and edge cases still to place
 

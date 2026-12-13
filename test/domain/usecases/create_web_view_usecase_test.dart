@@ -7,12 +7,11 @@ import 'package:zuraffa_webview/src/domain/usecases/create_web_view.dart';
 import '../../helpers/fake_webview_content_host.dart';
 import '../../helpers/recording_webview_port.dart';
 
-CreateWebViewIntent intent({String settingsJson = '{}'}) =>
-    CreateWebViewIntent(
-      profileId: 'default',
-      initialUrl: 'https://a.test/',
-      settingsJson: settingsJson,
-    );
+CreateWebViewIntent intent({String settingsJson = '{}'}) => CreateWebViewIntent(
+  profileId: 'default',
+  initialUrl: 'https://a.test/',
+  settingsJson: settingsJson,
+);
 
 void main() {
   group('CreateWebViewUseCase (FR-001)', () {

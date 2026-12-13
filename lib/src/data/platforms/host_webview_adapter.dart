@@ -89,9 +89,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
       .putIfAbsent(
         webViewId,
         () => WebViewEventStream(
-          _host.eventsOf(
-            webViewId,
-          ).where((event) => _viewIdOf(event) == webViewId),
+          _host
+              .eventsOf(webViewId)
+              .where((event) => _viewIdOf(event) == webViewId),
         ),
       )
       .stream;
@@ -324,19 +324,15 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     ReadNavigationStateIntent intent, {
     required String requestId,
     required ZfaContext context,
-  }) => _guard(
-    'readNavigationState',
-    intent.webViewId,
-    () async {
-      final state = await _host.readNavigationState(intent.webViewId);
-      if (state.isErr) return Result.err(state.errorOrNull!);
-      final value = state.valueOrNull!;
-      if (value.progress < 0 || value.progress > 1) {
-        return Result.err(_invalidRequest('progress must be within 0..1'));
-      }
-      return Result.ok(value);
-    },
-  );
+  }) => _guard('readNavigationState', intent.webViewId, () async {
+    final state = await _host.readNavigationState(intent.webViewId);
+    if (state.isErr) return Result.err(state.errorOrNull!);
+    final value = state.valueOrNull!;
+    if (value.progress < 0 || value.progress > 1) {
+      return Result.err(_invalidRequest('progress must be within 0..1'));
+    }
+    return Result.ok(value);
+  });
 
   @override
   Future<Result<JavaScriptResult, AppFailure>> evaluateJavaScript(

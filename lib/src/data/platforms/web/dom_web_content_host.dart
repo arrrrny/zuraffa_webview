@@ -118,10 +118,9 @@ final class DomWebViewContentHost implements WebViewContentHost {
   }) async {
     final view = _views[webViewId];
     if (view == null) return Result.err(_gone());
-    view.iframe.srcdoc = (baseUri == null
-            ? html
-            : '<base href="${baseUri.toString()}">$html')
-        .toJS;
+    view.iframe.srcdoc =
+        (baseUri == null ? html : '<base href="${baseUri.toString()}">$html')
+            .toJS;
     return Result.ok(null);
   }
 

@@ -45,22 +45,31 @@ void main() {
       expect(started.url, Uri.parse('https://a.test/x'));
     });
 
-    test('A5 back, forward, reload and stop reach the port once each', () async {
-      await controller.goBack();
-      await controller.goForward();
-      await controller.reload();
-      await controller.stopLoading();
+    test(
+      'A5 back, forward, reload and stop reach the port once each',
+      () async {
+        await controller.goBack();
+        await controller.goForward();
+        await controller.reload();
+        await controller.stopLoading();
 
-      expect(host.calls.where((call) => call.startsWith('back(')), hasLength(1));
-      expect(
-        host.calls.where((call) => call.startsWith('forward(')),
-        hasLength(1),
-      );
-      expect(
-        host.calls.where((call) => call.startsWith('reload(')),
-        hasLength(1),
-      );
-      expect(host.calls.where((call) => call.startsWith('stop(')), hasLength(1));
-    });
+        expect(
+          host.calls.where((call) => call.startsWith('back(')),
+          hasLength(1),
+        );
+        expect(
+          host.calls.where((call) => call.startsWith('forward(')),
+          hasLength(1),
+        );
+        expect(
+          host.calls.where((call) => call.startsWith('reload(')),
+          hasLength(1),
+        );
+        expect(
+          host.calls.where((call) => call.startsWith('stop(')),
+          hasLength(1),
+        );
+      },
+    );
   });
 }

@@ -164,6 +164,60 @@ void main() {
     expect(port.disposeCalls, 1);
   });
 
+  testWidgets('each changing configuration field recreates the view', (
+    tester,
+  ) async {
+    final port = RecordingWebViewPort();
+    final other = RecordingWebViewPort();
+    final runner = testTaskRunner();
+    final otherRunner = testTaskRunner();
+    Widget view({
+      String? initialUrl,
+      String profileId = 'default',
+      RecordingWebViewPort? usePort,
+      ZfaTaskRunner? useRunner,
+    }) => wrap(
+      WebView(
+        port: usePort ?? port,
+        runner: useRunner ?? runner,
+        initialUrl: initialUrl,
+        profileId: profileId,
+        surfaceBuilder: (context, handle) => const SizedBox(),
+      ),
+    );
+
+    await tester.pumpWidget(view());
+    await pumpFrames(tester);
+    expect(port.createCalls, 1);
+
+    await tester.pumpWidget(view(initialUrl: 'https://a.test/'));
+    await pumpFrames(tester);
+    expect(port.createCalls, 2);
+
+    await tester.pumpWidget(
+      view(initialUrl: 'https://a.test/', profileId: 'work'),
+    );
+    await pumpFrames(tester);
+    expect(port.createCalls, 3);
+
+    await tester.pumpWidget(
+      view(initialUrl: 'https://a.test/', profileId: 'work', usePort: other),
+    );
+    await pumpFrames(tester);
+    expect(other.createCalls, 1);
+
+    await tester.pumpWidget(
+      view(
+        initialUrl: 'https://a.test/',
+        profileId: 'work',
+        usePort: other,
+        useRunner: otherRunner,
+      ),
+    );
+    await pumpFrames(tester);
+    expect(other.createCalls, 2);
+  });
+
   testWidgets('unmounting before create completes disposes the late view', (
     tester,
   ) async {

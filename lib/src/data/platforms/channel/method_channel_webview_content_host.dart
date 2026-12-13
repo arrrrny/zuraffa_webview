@@ -139,10 +139,8 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
   Future<Result<void, AppFailure>> removeUserScript(
     String webViewId,
     String scriptId,
-  ) => _void('removeUserScript', {
-    'webViewId': webViewId,
-    'scriptId': scriptId,
-  });
+  ) =>
+      _void('removeUserScript', {'webViewId': webViewId, 'scriptId': scriptId});
 
   @override
   Future<Result<void, AppFailure>> setCookie(

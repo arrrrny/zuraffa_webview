@@ -828,7 +828,11 @@ void main() {
         requestId: 'r-$progress',
         context: context,
       );
-      expect(read.errorOrNull?.code, 'webview.invalidRequest', reason: '$progress');
+      expect(
+        read.errorOrNull?.code,
+        'webview.invalidRequest',
+        reason: '$progress',
+      );
     }
   });
 
@@ -1028,18 +1032,21 @@ void main() {
     expect((result.valueOrNull! as JavaScriptException).message, 'boom');
   });
 
-  test('an oversized script result fails typed instead of truncating', () async {
-    await adapter.createView(create(), requestId: 'r0', context: context);
-    host.javaScriptResult = Result.ok('x' * (1024 * 1024 + 1));
+  test(
+    'an oversized script result fails typed instead of truncating',
+    () async {
+      await adapter.createView(create(), requestId: 'r0', context: context);
+      host.javaScriptResult = Result.ok('x' * (1024 * 1024 + 1));
 
-    final result = await adapter.evaluateJavaScript(
-      EvaluateJavaScriptIntent(webViewId: 'w1', script: 'big()'),
-      requestId: 'r1',
-      context: context,
-    );
+      final result = await adapter.evaluateJavaScript(
+        EvaluateJavaScriptIntent(webViewId: 'w1', script: 'big()'),
+        requestId: 'r1',
+        context: context,
+      );
 
-    expect(result.errorOrNull?.code, 'webview.resultTooLarge');
-  });
+      expect(result.errorOrNull?.code, 'webview.resultTooLarge');
+    },
+  );
 
   test('user scripts are added, listed and removed', () async {
     await adapter.createView(create(), requestId: 'r0', context: context);
@@ -1061,6 +1068,158 @@ void main() {
     expect(removed.isOk, isTrue);
     expect(host.removedUserScripts.single, ('w1', 's1'));
     expect((await adapter.userScripts('w1')).valueOrNull, isEmpty);
+  });
+
+  test('every event leaf reaches its view stream', () async {
+    await adapter.createView(create(), requestId: 'r0', context: context);
+    final received = <String>[];
+    adapter
+        .eventsOf('w1')
+        .listen((event) => received.add(event.runtimeType.toString()));
+    final events = <WebViewEvent>[
+      Created.fromTrusted(webViewId: 'w1'),
+      LoadStarted.fromTrusted(
+        webViewId: 'w1',
+        url: Uri.parse('https://a.test/'),
+      ),
+      ProgressChanged.fromTrusted(webViewId: 'w1', progress: 0.5),
+      LoadStopped.fromTrusted(webViewId: 'w1', url: null, title: null),
+      LoadFailed.fromTrusted(webViewId: 'w1', code: 'c', message: 'm'),
+      NavigationStateChanged.fromTrusted(
+        webViewId: 'w1',
+        url: null,
+        title: null,
+        progress: 1,
+        canGoBack: false,
+        canGoForward: false,
+      ),
+      BridgeMessageReceived.fromTrusted(
+        webViewId: 'w1',
+        messageId: 'm',
+        handler: 'h',
+        payloadJson: '{}',
+        origin: 'o',
+      ),
+      CaptureRecorded.fromTrusted(webViewId: 'w1', exchangeId: 'e'),
+      Disposed.fromTrusted(webViewId: 'w1'),
+    ];
+    for (final event in events) {
+      host.emit(event);
+    }
+    await Future<void>.delayed(Duration.zero);
+
+    expect(received, events.map((event) => event.runtimeType.toString()));
+  });
+
+  test('an invalid base uri and html on a remote load are refused', () async {
+    await adapter.createView(create(), requestId: 'r0', context: context);
+    LoadRequestIntent request({
+      String? uri,
+      String loadType = 'remote',
+      String? html,
+      String? baseUri,
+    }) => LoadRequestIntent(
+      webViewId: 'w1',
+      loadType: loadType,
+      uri: uri,
+      method: 'get',
+      headersJson: '{}',
+      body: null,
+      html: html,
+      baseUri: baseUri,
+    );
+
+    final badBase = await adapter.loadRequest(
+      request(loadType: 'html', html: 'x', baseUri: 'http://[::1'),
+      requestId: 'r1',
+      context: context,
+    );
+    final htmlOnRemote = await adapter.loadRequest(
+      request(uri: 'https://a.test/', html: 'x'),
+      requestId: 'r2',
+      context: context,
+    );
+
+    expect(badBase.errorOrNull?.code, 'webview.invalidRequest');
+    expect(htmlOnRemote.errorOrNull?.code, 'webview.invalidRequest');
+  });
+
+  test('user script and bridge operations refuse an unknown view', () async {
+    final script = UserScript.fromTrusted(
+      id: 's1',
+      source: 'x',
+      injectionTime: const DocumentStart(),
+      allowList: const [],
+      blockList: const [],
+    );
+
+    final add = await adapter.addUserScript('ghost', script);
+    final remove = await adapter.removeUserScript('ghost', 's1');
+    final list = await adapter.userScripts('ghost');
+    final bridge = await adapter.registerBridgeHandler(
+      'ghost',
+      'h',
+      (payload) async => payload,
+    );
+    final send = await adapter.sendBridgeMessage('ghost', 'h', '{}');
+
+    expect(add.errorOrNull?.code, 'webview.disposed');
+    expect(remove.errorOrNull?.code, 'webview.disposed');
+    expect(list.errorOrNull?.code, 'webview.disposed');
+    expect(bridge.errorOrNull?.code, 'webview.unsupported');
+    expect(send.errorOrNull?.code, 'webview.disposed');
+  });
+
+  test('bridge handlers unregister only where a bridge exists', () async {
+    await adapter.createView(create(), requestId: 'r0', context: context);
+    final withoutBridge = await adapter.unregisterBridgeHandler('w1', 'h');
+    expect(withoutBridge.errorOrNull?.code, 'webview.unsupported');
+
+    host.viewId = 'w2';
+    await adapter.createView(
+      create(
+        settingsJson:
+            '{"bridgeEnabled":true,"bridgeAllowedOrigins":["https://a.test"]}',
+      ),
+      requestId: 'r1',
+      context: context,
+    );
+    await adapter.registerBridgeHandler('w2', 'echo', (p) async => p);
+    final removed = await adapter.unregisterBridgeHandler('w2', 'echo');
+    expect(removed.isOk, isTrue);
+  });
+
+  test('opening a browser with an unparsable url is refused', () async {
+    final result = await adapter.openBrowser(
+      OpenBrowserIntent(url: 'http://[::1', chromeJson: null),
+      requestId: 'b1',
+      context: context,
+    );
+
+    expect(result.errorOrNull?.code, 'webview.invalidRequest');
+    expect(host.calls, isEmpty);
+  });
+
+  test('a host exception becomes a typed failure', () async {
+    await adapter.createView(create(), requestId: 'r0', context: context);
+    host.navigateError = StateError('boom');
+
+    final result = await adapter.loadRequest(
+      LoadRequestIntent(
+        webViewId: 'w1',
+        loadType: 'remote',
+        uri: 'https://a.test/',
+        method: 'get',
+        headersJson: '{}',
+        body: null,
+        html: null,
+        baseUri: null,
+      ),
+      requestId: 'r1',
+      context: context,
+    );
+
+    expect(result.isErr, isTrue);
   });
 
   group('loadRequest validation (U13-U15)', () {

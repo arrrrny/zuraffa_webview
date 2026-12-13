@@ -43,13 +43,12 @@ void main() {
         ).platformCode,
         'native-7',
       );
+      expect(CapacityExceededError.fromTrusted(message: 'm', cap: 3).cap, 3);
       expect(
-        CapacityExceededError.fromTrusted(message: 'm', cap: 3).cap,
-        3,
-      );
-      expect(
-        PermissionError.fromTrusted(message: 'm', origin: 'https://a.test')
-            .origin,
+        PermissionError.fromTrusted(
+          message: 'm',
+          origin: 'https://a.test',
+        ).origin,
         'https://a.test',
       );
     });

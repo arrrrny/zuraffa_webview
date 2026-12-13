@@ -50,7 +50,10 @@ void main() {
     });
 
     test('a non-object or non-boolean flag is refused', () {
-      expect(policy.resolve('not json').errorOrNull?.code, 'webview.invalidRequest');
+      expect(
+        policy.resolve('not json').errorOrNull?.code,
+        'webview.invalidRequest',
+      );
       expect(policy.resolve('[]').errorOrNull?.code, 'webview.invalidRequest');
       expect(
         policy.resolve('{"bridgeEnabled":"yes"}').errorOrNull?.code,

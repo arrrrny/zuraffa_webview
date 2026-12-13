@@ -44,19 +44,21 @@ void main() {
       await controller.dispose();
     });
 
-    test('two creates with the same configuration reach the port twice',
-        () async {
-      final port = RecordingWebViewPort();
-      final runner = ZfaTaskRunner(
-        storage: InMemoryTaskStorage(),
-        ownerId: 'identity-create',
-      );
+    test(
+      'two creates with the same configuration reach the port twice',
+      () async {
+        final port = RecordingWebViewPort();
+        final runner = ZfaTaskRunner(
+          storage: InMemoryTaskStorage(),
+          ownerId: 'identity-create',
+        );
 
-      await WebViewController.create(port: port, runner: runner);
-      await WebViewController.create(port: port, runner: runner);
+        await WebViewController.create(port: port, runner: runner);
+        await WebViewController.create(port: port, runner: runner);
 
-      expect(port.createCalls, 2);
-    });
+        expect(port.createCalls, 2);
+      },
+    );
 
     test('two navigation-state reads reach the port twice', () async {
       final port = RecordingWebViewPort();
@@ -174,7 +176,10 @@ void main() {
         storage: InMemoryTaskStorage(),
         ownerId: 'identity',
       );
-      final created = await WebViewController.create(port: port, runner: runner);
+      final created = await WebViewController.create(
+        port: port,
+        runner: runner,
+      );
       final controller = created.valueOrNull!;
 
       await controller.evaluateJavaScript(script: '1+1');
@@ -212,6 +217,7 @@ void main() {
         value: 'v1',
         domain: 'a.test',
         path: '/',
+        expiresAt: DateTime.utc(2027),
       );
       final deleted = await controller.deleteCookie(
         name: 'sid',
@@ -282,21 +288,24 @@ void main() {
       await controller.dispose();
     });
 
-    test('createHeadless resolves a controller over the headless use case', () async {
-      final port = RecordingWebViewPort();
+    test(
+      'createHeadless resolves a controller over the headless use case',
+      () async {
+        final port = RecordingWebViewPort();
 
-      final created = await WebViewController.createHeadless(
-        port: port,
-        runner: testTaskRunner(),
-        maxLiveInstances: 2,
-      );
+        final created = await WebViewController.createHeadless(
+          port: port,
+          runner: testTaskRunner(),
+          maxLiveInstances: 2,
+        );
 
-      expect(created.isOk, isTrue, reason: '${created.errorOrNull}');
-      expect(port.createHeadlessCalls, 1);
-      expect(port.createHeadlessIntent?.maxLiveInstances, 2);
-      expect(port.createHeadlessIntent?.profileId, 'default');
-      await created.valueOrNull!.dispose();
-    });
+        expect(created.isOk, isTrue, reason: '${created.errorOrNull}');
+        expect(port.createHeadlessCalls, 1);
+        expect(port.createHeadlessIntent?.maxLiveInstances, 2);
+        expect(port.createHeadlessIntent?.profileId, 'default');
+        await created.valueOrNull!.dispose();
+      },
+    );
 
     test('user script operations reach the port once each', () async {
       final port = RecordingWebViewPort();
@@ -394,12 +403,77 @@ void main() {
       )).valueOrNull!;
       await controller.dispose();
 
-      port.emit(
-        ProgressChanged.fromTrusted(webViewId: 'w1', progress: 0.5),
-      );
+      port.emit(ProgressChanged.fromTrusted(webViewId: 'w1', progress: 0.5));
       await Future<void>.delayed(Duration.zero);
 
       expect(controller.navigationState.value.progress, 0);
+    });
+
+    test('every operation is refused after dispose', () async {
+      final port = RecordingWebViewPort();
+      final controller = (await WebViewController.create(
+        port: port,
+        runner: testTaskRunner(),
+      )).valueOrNull!;
+      await controller.dispose();
+      final script = UserScript.fromTrusted(
+        id: 's1',
+        source: 'x',
+        injectionTime: const DocumentStart(),
+        allowList: const [],
+        blockList: const [],
+      );
+
+      final results = <String, Result<Object?, AppFailure>>{
+        'load': await controller.loadRequest(uri: 'https://a.test/'),
+        'evaluate': await controller.evaluateJavaScript(script: '1'),
+        'setCookie': await controller.setCookie(
+          name: 'n',
+          value: 'v',
+          domain: 'a.test',
+          path: '/',
+        ),
+        'readCookies': await controller.readCookies(
+          url: Uri.parse('https://a.test/'),
+        ),
+        'deleteCookie': await controller.deleteCookie(name: 'n'),
+        'writeStorage': await controller.writeStorage(
+          area: 'local',
+          entries: const {},
+        ),
+        'readStorage': await controller.readStorage(area: 'local'),
+        'clearStorage': await controller.clearStorage(area: 'local'),
+        'startCapture': await controller.startCapture(),
+        'stopCapture': await controller.stopCapture(),
+        'readCapture': await controller.readCapturedExchanges(),
+        'addScript': await controller.addUserScript(script),
+        'removeScript': await controller.removeUserScript('s1'),
+        'scripts': await controller.userScripts(),
+        'sendBridge': await controller.sendBridgeMessage(
+          handler: 'h',
+          payloadJson: '{}',
+        ),
+        'registerBridge': await controller.registerBridgeHandler(
+          handler: 'h',
+          onCall: (payload) async => payload,
+        ),
+        'unregisterBridge': await controller.unregisterBridgeHandler(
+          handler: 'h',
+        ),
+        'readState': await controller.readNavigationState(),
+        'reload': await controller.reload(),
+        'stop': await controller.stopLoading(),
+        'back': await controller.goBack(),
+        'forward': await controller.goForward(),
+      };
+
+      for (final entry in results.entries) {
+        expect(
+          entry.value.errorOrNull?.code,
+          'webview.disposed',
+          reason: entry.key,
+        );
+      }
     });
 
     test('cookie operations are refused after dispose', () async {

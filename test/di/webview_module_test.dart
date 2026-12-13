@@ -19,7 +19,6 @@ void main() {
     expect(() => module.register(bootstrap), returnsNormally);
   });
 
-
   test('the codec decodes a valid intent and rejects an invalid one', () {
     final decode = WebViewModule.codec(CreateWebViewIntent.fromWire);
 

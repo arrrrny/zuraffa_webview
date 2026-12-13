@@ -87,6 +87,7 @@ final class WebViewController {
           canGoForward: false,
         ),
       );
+
   /// Distinguishes otherwise identical create requests.
   static int _instanceCounter = 0;
   Stream<WebViewEvent>? _events;
@@ -210,9 +211,7 @@ final class WebViewController {
   }
 
   /// Reads the cookies visible to [url].
-  Future<Result<CookieCollection, AppFailure>> readCookies({
-    required Uri url,
-  }) {
+  Future<Result<CookieCollection, AppFailure>> readCookies({required Uri url}) {
     final refusal = _refuseIfDisposed<CookieCollection>();
     if (refusal != null) return Future.value(refusal);
     return ReadCookiesUseCase(_runner, _port).call(
@@ -424,10 +423,7 @@ final class WebViewController {
   Future<Result<NavigationState, AppFailure>> reload() {
     final refusal = _refuseIfDisposed<NavigationState>();
     if (refusal != null) return Future.value(refusal);
-    return ReloadUseCase(
-      _runner,
-      _port,
-    ).call(
+    return ReloadUseCase(_runner, _port).call(
       ReloadIntent(
         webViewId: handle.id,
         requestNonce: 'reload-${_instanceCounter++}',
@@ -440,10 +436,7 @@ final class WebViewController {
   Future<Result<NavigationState, AppFailure>> stopLoading() {
     final refusal = _refuseIfDisposed<NavigationState>();
     if (refusal != null) return Future.value(refusal);
-    return StopLoadingUseCase(
-      _runner,
-      _port,
-    ).call(
+    return StopLoadingUseCase(_runner, _port).call(
       StopLoadingIntent(
         webViewId: handle.id,
         requestNonce: 'stop-${_instanceCounter++}',
@@ -456,10 +449,7 @@ final class WebViewController {
   Future<Result<NavigationState, AppFailure>> goBack() {
     final refusal = _refuseIfDisposed<NavigationState>();
     if (refusal != null) return Future.value(refusal);
-    return GoBackUseCase(
-      _runner,
-      _port,
-    ).call(
+    return GoBackUseCase(_runner, _port).call(
       GoBackIntent(
         webViewId: handle.id,
         requestNonce: 'back-${_instanceCounter++}',
@@ -472,10 +462,7 @@ final class WebViewController {
   Future<Result<NavigationState, AppFailure>> goForward() {
     final refusal = _refuseIfDisposed<NavigationState>();
     if (refusal != null) return Future.value(refusal);
-    return GoForwardUseCase(
-      _runner,
-      _port,
-    ).call(
+    return GoForwardUseCase(_runner, _port).call(
       GoForwardIntent(
         webViewId: handle.id,
         requestNonce: 'forward-${_instanceCounter++}',
@@ -488,10 +475,7 @@ final class WebViewController {
   Future<Result<NavigationState, AppFailure>> readNavigationState() {
     final refusal = _refuseIfDisposed<NavigationState>();
     if (refusal != null) return Future.value(refusal);
-    return ReadNavigationStateUseCase(
-      _runner,
-      _port,
-    ).call(
+    return ReadNavigationStateUseCase(_runner, _port).call(
       ReadNavigationStateIntent(
         webViewId: handle.id,
         // A read with the same input would replay the first snapshot.

@@ -1261,3 +1261,24 @@ flaky test.
 - also reconciled: U105 (user scripts per view, verified by the controller test and the
   isolation E2E), U130 (analyzer 0 warnings / 0 errors) and U131 (the headless suite).
 - commit: pending
+
+## Cycle 113: U133 closing the coverage short lines
+
+- evidence: `bash tool/check_coverage.sh` on the first fresh run -> `1471/1519`, with short
+  lines in webview_controller, host_webview_adapter, webview_command_queue,
+  method_channel_webview_content_host and webview_widget.
+- tests added: every `WebViewEvent` leaf through the view stream; an invalid base URI and html
+  on a remote load; script/bridge operations on an unknown view; unregister with and without
+  a bridge; an unparsable browser URL; a host exception; the command queue's throwing
+  command, `isClosed`, and close-settles-in-flight; one recreate per changing widget field;
+  the channel's `documentEnd` mapping; a sweep refusing every controller operation after
+  dispose; a cookie expiry; bridge register/unregister refusals.
+- second run: `1516/1519`, only three controller lines short (the bridge refusals and the
+  cookie expiry) -> those are now covered.
+- third run: `coverage (hand-written): 1503/1503` -> PASS (the total moved because a
+  regenerated scaffold replaced some hand-written lines).
+- also found: `dart format --set-exit-if-changed` would have failed the CI (17 files), so the
+  whole tree was formatted; the check now reports 0 changed.
+- provenance gate negative check: a stray untracked `*.zorphy.dart` makes
+  `tool/check_provenance.sh` exit 1; removing it returns PASS.
+- commit: pending

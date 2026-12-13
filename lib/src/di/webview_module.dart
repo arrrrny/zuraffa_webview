@@ -67,7 +67,8 @@ final class WebViewModule {
   @visibleForTesting
   static I Function(Map<String, Object?>) codec<I>(
     ZorphyBoundaryResult<I> Function(Map<String, Object?> raw) fromWire,
-  ) => (wire) => fromWire(wire).getOrThrow();
+  ) =>
+      (wire) => fromWire(wire).getOrThrow();
 
   /// Registers every WebView use case on [bootstrap].
   void register(ZuraffaBootstrap bootstrap) {

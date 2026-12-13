@@ -106,10 +106,7 @@ void main() {
     source.add(ProgressChanged.fromTrusted(webViewId: 'w1', progress: 0.5));
     await Future<void>.delayed(Duration.zero);
 
-    expect(received.map((event) => event.runtimeType), [
-      Created,
-      Disposed,
-    ]);
+    expect(received.map((event) => event.runtimeType), [Created, Disposed]);
     await subscription.cancel();
     await events.dispose();
     await source.close();

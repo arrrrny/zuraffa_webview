@@ -3,17 +3,16 @@ import 'package:zuraffa_webview/src/domain/entities/web_view_http_method/web_vie
 import 'package:zuraffa_webview/src/domain/entities/web_view_load_type/web_view_load_type.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_request/web_view_request.dart';
 
-WebViewRequest request({
-  WebViewHttpMethod method = const Get(),
-}) => WebViewRequest.fromTrusted(
-  loadType: const Remote(),
-  uri: Uri.parse('https://example.com/'),
-  method: method,
-  headers: const {'accept': 'text/html'},
-  body: null,
-  html: null,
-  baseUri: null,
-);
+WebViewRequest request({WebViewHttpMethod method = const Get()}) =>
+    WebViewRequest.fromTrusted(
+      loadType: const Remote(),
+      uri: Uri.parse('https://example.com/'),
+      method: method,
+      headers: const {'accept': 'text/html'},
+      body: null,
+      html: null,
+      baseUri: null,
+    );
 
 void main() {
   group('WebViewRequest (FR-002)', () {
