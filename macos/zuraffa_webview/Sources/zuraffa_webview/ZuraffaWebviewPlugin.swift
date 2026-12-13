@@ -396,7 +396,6 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
     }
     let webView = WebViewSurface(frame: .zero, configuration: configuration)
     webView.navigationDelegate = self
-    webView.autoresizingMask = [.width, .height]
     webView.onAttachedToWindow = { [weak self, weak webView] in
       guard let self = self, let webView = webView else { return }
       self.flushPendingNavigation(id: id, webView: webView)
@@ -433,7 +432,7 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
   /// window, the same request is issued again so the engine really starts it.
   private func flushPendingNavigation(id: String, webView: WKWebView) {
     guard attachedViews.insert(id).inserted else { return }
-    if let pending = pendingNavigations[id] {
+    if let pending = pendingNavigations.removeValue(forKey: id) {
       switch pending {
       case .request(let request):
         webView.load(request)
@@ -444,7 +443,9 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
       }
       return
     }
-    if let url = webView.url {
+    // Nothing pending: the navigation already reported (or none was issued).
+    // Re-issuing a finished load would reload the page and re-emit its events.
+    if let url = webView.url, webView.isLoading {
       webView.load(URLRequest(url: url))
     }
   }
@@ -535,6 +536,8 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
 
   func webView(_ webView: WKWebView, didFinish: WKNavigation!) {
     guard let id = id(of: webView) else { return }
+    // The navigation reported: it must not be re-issued on attach.
+    pendingNavigations.removeValue(forKey: id)
     processRecoveries.removeValue(forKey: id)
     emit(
       id: id, type: "loadStopped",
@@ -658,7 +661,12 @@ final class WebViewFactory: NSObject, FlutterPlatformViewFactory {
     let params = args as? [String: Any] ?? [:]
     let webViewId = params["webViewId"] as? String ?? ""
     guard let webView = host.webView(for: webViewId) else {
-      return WKWebView(frame: .zero)
+      // Same sizing and delegate as a managed view, so an unknown handle still
+      // yields a usable, correctly sized surface.
+      let fallback = WKWebView(frame: .zero)
+      fallback.autoresizingMask = [.width, .height]
+      fallback.navigationDelegate = host
+      return fallback
     }
     // Flutter sizes the platform view after mounting it; follow that size so
     // the embedded surface never stays at its creation frame of zero.
