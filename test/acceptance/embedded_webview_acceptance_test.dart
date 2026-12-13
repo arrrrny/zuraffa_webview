@@ -45,6 +45,55 @@ void main() {
       expect(started.url, Uri.parse('https://a.test/x'));
     });
 
+    test('A3 progress events end in a terminal loadStopped at 100%', () async {
+      final progresses = <double>[];
+      controller.navigationState.addListener(
+        () => progresses.add(controller.navigationState.value.progress),
+      );
+      host.emit(
+        LoadStarted.fromTrusted(
+          webViewId: 'w1',
+          url: Uri.parse('https://a.test/x'),
+        ),
+      );
+      host.emit(ProgressChanged.fromTrusted(webViewId: 'w1', progress: 0.4));
+      host.emit(
+        LoadStopped.fromTrusted(
+          webViewId: 'w1',
+          url: Uri.parse('https://a.test/x'),
+          title: 'X',
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      final last = controller.navigationState.value;
+      expect(last.progress, 1);
+      expect(last.isLoading, isFalse);
+      expect(last.url, Uri.parse('https://a.test/x'));
+      expect(last.title, 'X');
+      expect(progresses, containsAllInOrder([0.4, 1.0]));
+    });
+
+    test(
+      'A4 a failed load is typed and the view accepts the next load',
+      () async {
+        host.emit(
+          LoadFailed.fromTrusted(
+            webViewId: 'w1',
+            code: 'net::err_internet_disconnected',
+            message: 'offline',
+            statusCode: 500,
+          ),
+        );
+        await Future<void>.delayed(Duration.zero);
+
+        expect(controller.navigationState.value.isLoading, isFalse);
+        final next = await controller.loadRequest(uri: 'https://a.test/next');
+        expect(next.isOk, isTrue, reason: '${next.errorOrNull}');
+        expect(host.calls, contains('navigate(w1,https://a.test/next)'));
+      },
+    );
+
     test(
       'A5 back, forward, reload and stop reach the port once each',
       () async {

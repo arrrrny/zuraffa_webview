@@ -1444,3 +1444,13 @@ flaky test.
   so its lines are excluded from the coverage gate next to the platform surface.
 - U95 stays PENDING: "passes the shared port contract" needs a Linux runner.
 - commit: pending
+
+## Cycle 127: A3 progress terminates and A4 a failed load recovers
+
+- test: `test/acceptance/embedded_webview_acceptance_test.dart` (2 tests added)
+- red: none - the controller already forced `progress: 1` on `loadStopped` and kept the
+  view usable after `loadFailed`; recorded as test-after pins.
+- green: the listener observes 0.4 then 1.0, the terminal state carries the final URL,
+  title and 100%, and a failed load leaves the view accepting the next navigation
+  -> 4 passed, 0 failed
+- commit: pending
