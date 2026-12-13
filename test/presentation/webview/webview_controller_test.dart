@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/src/domain/entities/script_injection_time/script_injection_time.dart';
+import 'package:zuraffa_webview/src/domain/entities/web_view_handle/web_view_handle.dart';
 import 'package:zuraffa_webview/src/domain/entities/user_script/user_script.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
 import 'package:zuraffa_webview/src/presentation/webview/webview_controller.dart';
@@ -42,6 +43,24 @@ void main() {
       expect(port.evaluateCalls, 1);
       expect(port.evaluateIntent?.script, '1+1');
       await controller.dispose();
+    });
+
+    test('a cancelled context refuses the operation before the port', () async {
+      final port = RecordingWebViewPort();
+      final controller = WebViewController(
+        handle: WebViewHandle.fromTrusted(id: 'w1'),
+        port: port,
+        runner: testTaskRunner(),
+        context: ZfaContext.root(
+          traceId: 'cancelled',
+          cancellation: CancellationToken()..cancel(),
+        ),
+      );
+
+      final load = await controller.loadRequest(uri: 'https://a.test/');
+
+      expect(load.isErr, isTrue);
+      expect(port.loadCalls, 0);
     });
 
     test(

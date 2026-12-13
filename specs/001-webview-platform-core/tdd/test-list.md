@@ -351,9 +351,9 @@ Grouped by the component from `plan.md` that owns each behavior.
 | U105 | Add/list/remove user script is per view | FR-015, FR-016 | example | DONE | `test/presentation/webview/webview_controller_test.dart`, `example/integration_test/webview_core_test.dart` |
 | U106 | Cookie read/set/delete/clear return typed results | FR-018, FR-019 | example | DONE | `test/presentation/webview/webview_controller_test.dart`, `test/data/platforms/web/web_webview_adapter_test.dart`, `example/integration_test/webview_core_test.dart` |
 | U107 | Storage read/write/clear are origin-guarded and typed | FR-022, FR-023 | example | PENDING | |
-| U108 | Headless create uses the same use-case contract as embedded create | FR-026 | example | PENDING | |
+| U108 | Headless create uses the same use-case contract as embedded create | FR-026 | example | DONE | `test/presentation/webview/webview_controller_test.dart` |
 | U109 | Browser open/close disposes once and enforces the scheme allowlist | FR-029, FR-032, FR-033 | example | DONE | `test/presentation/webview/webview_controller_test.dart`, `test/data/platforms/web/web_webview_adapter_test.dart` |
-| U110 | Bridge register/unregister/send enforce origin and settle outstanding calls | FR-034, FR-035, FR-036 | example | PENDING | |
+| U110 | Bridge register/unregister/send enforce origin and settle outstanding calls | FR-034, FR-035, FR-036 | example | DONE | `test/data/datasources/bridge_protocol_test.dart`, `test/data/platforms/web/web_webview_adapter_test.dart`, `test/presentation/webview/webview_controller_test.dart` |
 | U111 | Capture start/stop/read return typed results | FR-039 | example | DONE | `test/presentation/webview/webview_controller_test.dart`, `test/data/platforms/web/web_webview_adapter_test.dart` |
 | U112 | Set-interception-rules validates and applies ordered rules | FR-042 | example | PENDING | |
 | U113 | Every use case returns a typed cancelled failure when its context is cancelled | FR-048 | example | PENDING | |

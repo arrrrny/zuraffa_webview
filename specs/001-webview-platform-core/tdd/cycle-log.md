@@ -1349,3 +1349,16 @@ flaky test.
   -> 7 passed, 0 failed.
 - A28 is now fully covered: title, toolbar visibility, colors and actions.
 - commit: pending
+
+## Cycle 119: U113 a cancelled context is refused before the port
+
+- test: `test/presentation/webview/webview_controller_test.dart::a cancelled context refuses the operation before the port`
+- red: none - the durable kernel already short-circuits a cancelled context; recorded as a
+  test-after pin.
+- green: a controller built with a pre-cancelled `ZfaContext` returns a typed failure from
+  `loadRequest` and the port is never called -> 29 passed, 0 failed.
+- reconciled: U108 (headless create runs the same generated use case and returns the same
+  controller contract) and U110 (bridge register/unregister/send plus the protocol's origin
+  checks and in-flight settlement) are DONE.
+- U113 stays PENDING: the row says EVERY use case, and only load and evaluate are pinned.
+- commit: pending
