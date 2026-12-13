@@ -22,6 +22,7 @@ dependencies:
   zuraffa_ui: ^0.3.1
   zuraffa: ^8.0.0-dev.32
   webview_windows: ^0.4.0
+  webview_cef: ^0.7.0
 
 dev_dependencies:
   flutter_test:

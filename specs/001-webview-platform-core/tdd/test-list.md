@@ -190,7 +190,7 @@ Grouped by the component from `plan.md` that owns each behavior.
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
-| U35 | Every capability operation dispatches exactly one command through `invoke` | FR-044 | contract | PENDING | |
+| U35 | Every capability operation dispatches exactly one command through `invoke` | FR-044 | contract | DONE | `test/data/platforms/channel/method_channel_web_content_host_test.dart` |
 | U36 | An operation outside the capability descriptor fails with `webview.unsupported` | FR-046 | contract | DONE | `test/data/platforms/web/web_webview_adapter_test.dart` |
 | U37 | The event stream is scoped to one handle and preserves emission order | FR-006 | contract | DONE | `test/data/platforms/web/web_webview_adapter_test.dart` |
 | U38 | Invoking on a disposed handle fails with `webview.disposed` | FR-009 | contract | DONE | `test/data/platforms/web/web_adapter_contract_test.dart` |

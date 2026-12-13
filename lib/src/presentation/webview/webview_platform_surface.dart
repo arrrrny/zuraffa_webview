@@ -1,8 +1,10 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:webview_cef/webview_cef.dart' as cef;
 import 'package:webview_windows/webview_windows.dart' as windows;
 
+import '../../data/platforms/linux/webview_cef_content_host.dart';
 import '../../data/platforms/windows/webview_windows_content_host.dart';
 import '../../domain/entities/web_view_handle/web_view_handle.dart';
 
@@ -43,6 +45,12 @@ Widget platformWebViewSurface(WebViewHandle handle) {
         return const Text('Embedded WebView is not ready on Windows');
       }
       return windows.Webview(controller);
+    case TargetPlatform.linux:
+      final controller = WebviewCefContentHost.controllerFor(handle.id);
+      if (controller == null) {
+        return const Text('Embedded WebView is not ready on Linux');
+      }
+      return cef.WebView(controller);
     default:
       return Text(
         'Embedded WebView is not available on ${defaultTargetPlatform.name} yet',

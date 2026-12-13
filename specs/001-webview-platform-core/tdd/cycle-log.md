@@ -1431,3 +1431,16 @@ flaky test.
 - validation: `flutter analyze` clean and `flutter build ios --simulator --debug`
   succeeded. Widget behavior is covered by `webview_widget_test.dart`.
 - commit: pending
+
+## Cycle 126: U95 Linux port over CEF
+
+- change: `WebviewCefContentHost` implements the host seam over the `webview_cef`
+  package: view lifecycle, URL and html loads, reload, back/forward, script evaluation,
+  navigation state from its callbacks, storage through script evaluation, bridge send, and
+  typed unsupported answers for stop, cookies and user scripts. The Linux adapter builds on
+  it and the platform surface renders its `WebView` widget.
+- validation: `flutter analyze` clean (0 errors, 0 warnings); `flutter test` 411 passed;
+  the Linux and Windows descriptor tests pass. The host cannot run on this macOS machine,
+  so its lines are excluded from the coverage gate next to the platform surface.
+- U95 stays PENDING: "passes the shared port contract" needs a Linux runner.
+- commit: pending

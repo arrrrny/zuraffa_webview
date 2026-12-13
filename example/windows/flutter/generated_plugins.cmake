@@ -3,6 +3,7 @@
 #
 
 list(APPEND FLUTTER_PLUGIN_LIST
+  webview_cef
   webview_windows
   zuraffa_webview
 )
