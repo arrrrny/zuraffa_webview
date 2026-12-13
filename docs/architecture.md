@@ -130,6 +130,23 @@ Rules that the generator enforces and that shape the design:
   spec is wrong or the generator is - in the latter case an issue is filed
   upstream with evidence before any workaround is applied.
 
+## Page bridge
+
+When the resolved settings enable the bridge, the adapter attaches one
+`BridgeRuntime` per view. It listens for page messages from the host, hands
+them to `BridgeProtocol` (origin allowlist, handler registry, payload cap and
+JSON check, exactly-once settlement) and posts the typed reply back through the
+host.
+
+- Handlers are registered from the app through
+  `WebViewPlatformPort.registerBridgeHandler` (exposed by
+  `WebViewController.registerBridgeHandler`); a name must match
+  `^[A-Za-z][A-Za-z0-9_.-]{0,63}$` and a duplicate is refused.
+- An unknown handler, a denied origin, a non-JSON payload or one over the cap is
+  answered with a typed error envelope; nothing runs.
+- The reserved handler `zuraffa.capture` carries capture instrumentation
+  exchanges to `CaptureFeed` (see Capture).
+
 ## Command queue
 
 `WebViewCommandQueue` (`lib/src/data/datasources/`) serializes the commands
