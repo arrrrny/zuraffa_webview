@@ -253,11 +253,14 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     DisposeWebViewIntent intent, {
     required String requestId,
     required ZfaContext context,
-  }) async {
-    final id = intent.webViewId;
+  }) {
     if (!_supports('disposeView')) {
-      return Result.err(_unsupportedFailure('disposeView'));
+      return Future.value(Result.err(_unsupportedFailure('disposeView')));
     }
+    return _disposeView(intent.webViewId);
+  }
+
+  Future<Result<WebViewHandle, AppFailure>> _disposeView(String id) async {
     if (!_live.remove(id)) {
       // Idempotent: a second dispose is a no-op success (FR-007).
       return Result.ok(WebViewHandle.fromTrusted(id: id));
@@ -1306,7 +1309,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     UserScriptGroup group,
   ) async {
     if (!_supports('addUserScriptGroup')) {
-      return Future.value(Result.err(_unsupportedFailure('addUserScriptGroup')));
+      return Future.value(
+        Result.err(_unsupportedFailure('addUserScriptGroup')),
+      );
     }
     if (!_live.contains(webViewId)) {
       return Result.err(_disposedFailure());
@@ -1386,7 +1391,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     String groupId,
   ) async {
     if (!_supports('removeUserScriptGroup')) {
-      return Future.value(Result.err(_unsupportedFailure('removeUserScriptGroup')));
+      return Future.value(
+        Result.err(_unsupportedFailure('removeUserScriptGroup')),
+      );
     }
     if (!_live.contains(webViewId)) {
       return Result.err(_disposedFailure());
@@ -1465,7 +1472,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     String channelId,
   ) async {
     if (!_supports('closeWebMessageChannel')) {
-      return Future.value(Result.err(_unsupportedFailure('closeWebMessageChannel')));
+      return Future.value(
+        Result.err(_unsupportedFailure('closeWebMessageChannel')),
+      );
     }
     if (!_live.contains(webViewId)) {
       return Result.err(_disposedFailure());
@@ -1546,11 +1555,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     if (!_supports('closeBrowser')) {
       return Future.value(Result.err(_unsupportedFailure('closeBrowser')));
     }
-    return disposeView(
-      DisposeWebViewIntent(webViewId: intent.webViewId),
-      requestId: requestId,
-      context: context,
-    );
+    return _disposeView(intent.webViewId);
   }
 
   Future<Result<T, AppFailure>> _run<T>(

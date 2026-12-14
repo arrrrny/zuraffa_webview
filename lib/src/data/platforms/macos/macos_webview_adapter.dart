@@ -71,7 +71,9 @@ PlatformCapabilities macosWebViewCapabilities() =>
       supportsCapture: true,
       supportsInterception: true,
       supportsFileAccess: true,
-      notes: null,
+      notes:
+          'Context menu entries are not served by the macOS host; every '
+          'other port operation is.',
     );
 
 /// Builds the macOS adapter over its method channel.

@@ -20,7 +20,7 @@ final class WebAdapterHarness implements PortHarness {
   WebViewPlatformPort get port => adapter;
 
   @override
-  int get platformCalls => host.platformCalls;
+  int? get platformCalls => host.platformCalls;
 
   @override
   void emit(WebViewEvent event) => host.emit(event);

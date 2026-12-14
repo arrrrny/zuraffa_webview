@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
+import 'package:zuraffa_webview/src/domain/entities/context_menu_entry/context_menu_entry.dart';
+import 'package:zuraffa_webview/src/domain/entities/embedded_view_size/embedded_view_size.dart';
 import 'package:zuraffa_webview/src/domain/entities/injection_content/injection_content.dart';
 import 'package:zuraffa_webview/src/domain/entities/interception_rule/interception_rule.dart';
 import 'package:zuraffa_webview/src/domain/entities/script_injection_time/script_injection_time.dart';
@@ -403,8 +405,35 @@ List<PortOperationCase> portOperationCases() => [
     'closeWebMessageChannel',
     (port, id, context) => port.closeWebMessageChannel(id, 'chan'),
   ),
+  PortOperationCase(
+    'setPullToRefresh',
+    (port, id, context) => port.setPullToRefresh(id, true),
+  ),
+  PortOperationCase(
+    'takeDroppedFiles',
+    (port, id, context) => port.takeDroppedFiles(id),
+  ),
+  PortOperationCase(
+    'setContextMenuEntries',
+    (port, id, context) =>
+        port.setContextMenuEntries(id, const <ContextMenuEntry>[]),
+  ),
+  PortOperationCase(
+    'reportViewSize',
+    (port, id, context) => port.reportViewSize(
+      id,
+      EmbeddedViewSize.fromTrusted(
+        width: 100,
+        height: 100,
+        devicePixelRatio: 1,
+      ),
+    ),
+  ),
+  PortOperationCase(
+    'insertText',
+    (port, id, context) => port.insertText(id, 'hello'),
+  ),
 ];
-
 
 Future<String> _openView(PortHarness harness, ZfaContext context) async {
   if (!harness.port.capabilities.supportedOperations.contains('createView')) {
@@ -422,6 +451,38 @@ Future<String> _openView(PortHarness harness, ZfaContext context) async {
   );
   return created.valueOrNull!.id;
 }
+
+/// Operations that can settle without touching the platform, and the only
+/// outcomes allowed when they do.
+///
+/// Every other declared operation must reach the platform. Each entry states
+/// why its operation may stay adapter-side, so an over-declaration cannot slip
+/// in silently: a new one fails until it is deliberately added here.
+final Map<String, bool Function(Result<Object?, AppFailure>)>
+adapterServedOutcomes = {
+  // The user-script registry and the interception evaluator live in the
+  // adapter; the platform is never asked.
+  'userScripts': (result) => result.isOk,
+  'setInterceptionRules': (result) => result.isOk,
+  // Nothing to apply (or the settings were rejected) before the host call.
+  'applySettings': (result) =>
+      result.isOk || result.errorOrNull?.code == 'webview.invalidRequest',
+  // No live channel: the adapter refuses typed.
+  'postWebMessage': (result) =>
+      result.errorOrNull?.code == 'webview.channelClosed',
+  'closeWebMessageChannel': (result) =>
+      result.errorOrNull?.code == 'webview.channelClosed',
+  // The bridge registry lives in the adapter.
+  'registerBridgeHandler': (result) => result.isOk,
+  'unregisterBridgeHandler': (result) =>
+      result.errorOrNull?.code == 'webview.bridgeHandlerGone',
+  // No such script group: the adapter refuses typed.
+  'removeUserScriptGroup': (result) =>
+      result.errorOrNull?.code == 'webview.notFound',
+  // No capture session: an empty log settles without the platform.
+  'readCapturedExchanges': (result) => result.isOk,
+  'stopCapture': (result) => result.isOk,
+};
 
 /// Runs the parity matrix: one row per port operation, asserting that the
 /// adapter's descriptor and its observed behavior agree exactly (FR-002,
@@ -443,7 +504,12 @@ void runPlatformParityMatrix(
 
     test('the descriptor names only port operations, once each', () {
       final declared = harness.port.capabilities.supportedOperations;
-      expect(declared.toSet().difference(portOperations.toSet()), isEmpty);
+      expect(
+        declared.toSet().difference(
+          portOperations.toSet().union(hostRoutedOperations),
+        ),
+        isEmpty,
+      );
       expect(declared.length, declared.toSet().length);
     });
 
@@ -459,13 +525,27 @@ void runPlatformParityMatrix(
 
         final result = await operation.invoke(harness.port, webViewId, context);
 
-        final calls = harness.platformCalls - callsBefore;
+        final callsAfter = harness.platformCalls;
+        final calls = callsBefore == null || callsAfter == null
+            ? null
+            : callsAfter - callsBefore;
         if (declared) {
           expect(
             result.errorOrNull?.code,
             isNot('webview.unsupported'),
             reason: 'a declared operation must be attempted: ${operation.name}',
           );
+          final allowance = adapterServedOutcomes[operation.name];
+          if (calls != null) {
+            expect(
+              calls > 0 || (allowance?.call(result) ?? false),
+              isTrue,
+              reason:
+                  'a declared operation must reach the platform unless it '
+                  'settles adapter-side with a documented outcome: '
+                  '${operation.name} ($calls calls, $result)',
+            );
+          }
         } else {
           expect(
             result.errorOrNull?.code,
@@ -474,13 +554,15 @@ void runPlatformParityMatrix(
                 'an undeclared operation must refuse typed: '
                 '${operation.name}',
           );
-          expect(
-            calls,
-            0,
-            reason:
-                'an undeclared operation must not reach the platform: '
-                '${operation.name}',
-          );
+          if (calls != null) {
+            expect(
+              calls,
+              0,
+              reason:
+                  'an undeclared operation must not reach the platform: '
+                  '${operation.name}',
+            );
+          }
         }
         if (result.isErr) {
           expect(result.errorOrNull, isA<AppFailure>());

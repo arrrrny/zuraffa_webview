@@ -3,8 +3,12 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:web/web.dart' as web;
+import 'package:zuraffa_webview/src/data/platforms/host_webview_adapter.dart';
 import 'package:zuraffa_webview/src/data/platforms/web/dom_web_content_host.dart';
+import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
+import 'package:zuraffa_webview/src/domain/ports/webview_platform_port.dart';
 
+import '../helpers/platform_parity_matrix.dart';
 import '../helpers/platform_port_contract.dart';
 import '../helpers/web_adapter_harness.dart';
 
@@ -122,4 +126,38 @@ void main() {
 
   // The same port contract the VM runs, compiled to JavaScript.
   runPlatformPortContract('Web adapter in a browser', WebAdapterHarness.new);
+
+  // The parity matrix over the REAL DOM host, not a fake: the descriptor must
+  // match what the host actually serves, and the host must not serve more than
+  // it declares.
+  runPlatformParityMatrix('Web DOM host', DomHostHarness.new);
+}
+
+/// The parity matrix over the real [DomWebViewContentHost].
+///
+/// [platformCalls] is unobservable here: the host is the platform itself, so
+/// there is no boundary to count at. Descriptor/behavior agreement is still
+/// pinned row by row.
+final class DomHostHarness implements PortHarness {
+  DomHostHarness() {
+    _container = web.document.createElement('div') as web.HTMLDivElement;
+    web.document.body?.append(_container);
+    _adapter = HostWebViewAdapter(DomWebViewContentHost(container: _container));
+  }
+
+  late final web.HTMLDivElement _container;
+  late final HostWebViewAdapter _adapter;
+
+  @override
+  WebViewPlatformPort get port => _adapter;
+
+  @override
+  int? get platformCalls => null;
+
+  @override
+  void emit(WebViewEvent event) =>
+      throw UnsupportedError('the real web host emits its own events');
+
+  @override
+  Future<void> close() async => _container.remove();
 }

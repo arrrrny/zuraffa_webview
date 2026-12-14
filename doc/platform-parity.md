@@ -18,40 +18,40 @@ Every `WebViewPlatformPort` operation against every platform descriptor. `yes` m
 
 | Operation | macOS | iOS | Android | Web | Windows | Linux |
 | --- | --- | --- | --- | --- | --- | --- |
-| `readNavigationState` | yes | yes | yes | yes | yes | no |
-| `loadRequest` | yes | yes | yes | yes | yes | no |
-| `reload` | yes | yes | yes | yes | yes | no |
-| `stopLoading` | yes | yes | yes | yes | yes | no |
-| `goBack` | yes | yes | yes | yes | yes | no |
-| `goForward` | yes | yes | yes | yes | yes | no |
-| `disposeView` | yes | yes | yes | yes | yes | no |
-| `createView` | yes | yes | yes | yes | yes | no |
-| `evaluateJavaScript` | yes | yes | yes | yes | yes | no |
+| `readNavigationState` | yes | yes | yes | yes | yes | yes |
+| `loadRequest` | yes | yes | yes | yes | yes | yes |
+| `reload` | yes | yes | yes | yes | yes | yes |
+| `stopLoading` | yes | yes | yes | yes | yes | yes |
+| `goBack` | yes | yes | yes | yes | yes | yes |
+| `goForward` | yes | yes | yes | yes | yes | yes |
+| `disposeView` | yes | yes | yes | yes | yes | yes |
+| `createView` | yes | yes | yes | yes | yes | yes |
+| `evaluateJavaScript` | yes | yes | yes | yes | yes | yes |
 | `setInterceptionRules` | yes | yes | yes | no | no | no |
-| `applySettings` | yes | yes | yes | no | no | no |
-| `addUserScript` | yes | yes | yes | no | no | no |
-| `removeUserScript` | yes | yes | yes | no | no | no |
+| `applySettings` | yes | yes | yes | no | yes | yes |
+| `addUserScript` | yes | yes | yes | no | yes | yes |
+| `removeUserScript` | yes | yes | yes | no | yes | yes |
 | `userScripts` | yes | yes | yes | no | no | no |
-| `setCookie` | yes | yes | yes | yes | no | no |
-| `readCookies` | yes | yes | yes | yes | no | no |
-| `writeStorage` | yes | yes | yes | yes | yes | no |
-| `readStorage` | yes | yes | yes | yes | yes | no |
-| `clearStorage` | yes | yes | yes | yes | yes | no |
+| `setCookie` | yes | yes | yes | yes | no | yes |
+| `readCookies` | yes | yes | yes | yes | no | yes |
+| `writeStorage` | yes | yes | yes | yes | yes | yes |
+| `readStorage` | yes | yes | yes | yes | yes | yes |
+| `clearStorage` | yes | yes | yes | yes | yes | yes |
 | `createHeadlessView` | yes | yes | yes | no | no | no |
-| `clearCookies` | yes | yes | yes | yes | yes | no |
-| `deleteCookie` | yes | yes | yes | yes | no | no |
+| `clearCookies` | yes | yes | yes | yes | yes | yes |
+| `deleteCookie` | yes | yes | yes | yes | no | yes |
 | `startCapture` | yes | yes | no | no | no | no |
 | `stopCapture` | yes | yes | no | no | no | no |
 | `readCapturedExchanges` | yes | yes | no | no | no | no |
 | `registerBridgeHandler` | yes | yes | no | no | no | no |
 | `unregisterBridgeHandler` | yes | yes | no | no | no | no |
-| `sendBridgeMessage` | yes | yes | yes | yes | no | no |
+| `sendBridgeMessage` | yes | yes | yes | yes | yes | yes |
 | `openBrowser` | yes | yes | yes | yes | yes | no |
 | `closeBrowser` | yes | yes | yes | yes | yes | no |
-| `goToHistoryEntry` | yes | no | no | no | no | no |
-| `readWebHistory` | yes | no | no | no | no | no |
-| `reloadFromOrigin` | yes | no | no | no | no | no |
-| `readPageInfo` | yes | no | no | no | no | no |
+| `goToHistoryEntry` | yes | no | no | no | yes | yes |
+| `readWebHistory` | yes | no | no | no | yes | yes |
+| `reloadFromOrigin` | yes | no | no | no | no | yes |
+| `readPageInfo` | yes | no | no | no | yes | yes |
 | `injectStyle` | yes | yes | yes | no | no | no |
 | `injectJavaScript` | yes | yes | yes | no | no | no |
 | `addUserScriptGroup` | yes | yes | yes | no | no | no |
@@ -63,36 +63,43 @@ Every `WebViewPlatformPort` operation against every platform descriptor. `yes` m
 | `createWebMessageChannel` | yes | no | no | no | no | no |
 | `postWebMessage` | yes | no | no | no | no | no |
 | `closeWebMessageChannel` | yes | no | no | no | no | no |
+| `setPullToRefresh` | yes | no | no | no | no | no |
+| `takeDroppedFiles` | yes | no | no | no | no | no |
+| `setContextMenuEntries` | no | no | no | no | no | no |
+| `reportViewSize` | yes | no | no | no | no | no |
+| `insertText` | yes | no | no | no | no | no |
 
 ## Platform differences
 
 A missing operation is a typed refusal (`webview.unsupported`), never a silent no-op. The reason for each platform's omissions lives in its descriptor `notes` and is repeated here.
 
 ### macOS
-Declares every port operation.
+> Context menu entries are not served by the macOS host; every other port operation is.
+
+Not declared: `setContextMenuEntries`.
 
 ### iOS
 > The iOS host does not serve history or page-info operations.
 
-Not declared: `goToHistoryEntry`, `readWebHistory`, `reloadFromOrigin`, `readPageInfo`, `listStorageOrigins`, `readOriginStorage`, `deleteOriginStorage`, `deleteAllStorage`, `createWebMessageChannel`, `postWebMessage`, `closeWebMessageChannel`.
+Not declared: `goToHistoryEntry`, `readWebHistory`, `reloadFromOrigin`, `readPageInfo`, `listStorageOrigins`, `readOriginStorage`, `deleteOriginStorage`, `deleteAllStorage`, `createWebMessageChannel`, `postWebMessage`, `closeWebMessageChannel`, `setPullToRefresh`, `takeDroppedFiles`, `setContextMenuEntries`, `reportViewSize`, `insertText`.
 
 ### Android
 > The Android host does not serve capture, bridge registration, history, or page-info operations.
 
-Not declared: `startCapture`, `stopCapture`, `readCapturedExchanges`, `registerBridgeHandler`, `unregisterBridgeHandler`, `goToHistoryEntry`, `readWebHistory`, `reloadFromOrigin`, `readPageInfo`, `listStorageOrigins`, `readOriginStorage`, `deleteOriginStorage`, `deleteAllStorage`, `createWebMessageChannel`, `postWebMessage`, `closeWebMessageChannel`.
+Not declared: `startCapture`, `stopCapture`, `readCapturedExchanges`, `registerBridgeHandler`, `unregisterBridgeHandler`, `goToHistoryEntry`, `readWebHistory`, `reloadFromOrigin`, `readPageInfo`, `listStorageOrigins`, `readOriginStorage`, `deleteOriginStorage`, `deleteAllStorage`, `createWebMessageChannel`, `postWebMessage`, `closeWebMessageChannel`, `setPullToRefresh`, `takeDroppedFiles`, `setContextMenuEntries`, `reportViewSize`, `insertText`.
 
 ### Web
 > The Web adapter is an iframe: cross-origin pages are opaque.
 
-Not declared: `setInterceptionRules`, `applySettings`, `addUserScript`, `removeUserScript`, `userScripts`, `createHeadlessView`, `startCapture`, `stopCapture`, `readCapturedExchanges`, `registerBridgeHandler`, `unregisterBridgeHandler`, `goToHistoryEntry`, `readWebHistory`, `reloadFromOrigin`, `readPageInfo`, `injectStyle`, `injectJavaScript`, `addUserScriptGroup`, `removeUserScriptGroup`, `listStorageOrigins`, `readOriginStorage`, `deleteOriginStorage`, `deleteAllStorage`, `createWebMessageChannel`, `postWebMessage`, `closeWebMessageChannel`.
+Not declared: `setInterceptionRules`, `applySettings`, `addUserScript`, `removeUserScript`, `userScripts`, `createHeadlessView`, `startCapture`, `stopCapture`, `readCapturedExchanges`, `registerBridgeHandler`, `unregisterBridgeHandler`, `goToHistoryEntry`, `readWebHistory`, `reloadFromOrigin`, `readPageInfo`, `injectStyle`, `injectJavaScript`, `addUserScriptGroup`, `removeUserScriptGroup`, `listStorageOrigins`, `readOriginStorage`, `deleteOriginStorage`, `deleteAllStorage`, `createWebMessageChannel`, `postWebMessage`, `closeWebMessageChannel`, `setPullToRefresh`, `takeDroppedFiles`, `setContextMenuEntries`, `reportViewSize`, `insertText`.
 
 ### Windows
-> Cookie reads and writes are not exposed by the WebView2 wrapper; storage is served through script evaluation.
+> Cookie reads and writes are not exposed by the WebView2 wrapper; only clearing is. History is recorded from the navigation stream, so repeated URLs resolve to the nearest entry. Page progress is derived (1 loaded, 0 loading). Storage is served through script evaluation.
 
-Not declared: `setInterceptionRules`, `applySettings`, `addUserScript`, `removeUserScript`, `userScripts`, `setCookie`, `readCookies`, `createHeadlessView`, `deleteCookie`, `startCapture`, `stopCapture`, `readCapturedExchanges`, `registerBridgeHandler`, `unregisterBridgeHandler`, `sendBridgeMessage`, `goToHistoryEntry`, `readWebHistory`, `reloadFromOrigin`, `readPageInfo`, `injectStyle`, `injectJavaScript`, `addUserScriptGroup`, `removeUserScriptGroup`, `listStorageOrigins`, `readOriginStorage`, `deleteOriginStorage`, `deleteAllStorage`, `createWebMessageChannel`, `postWebMessage`, `closeWebMessageChannel`.
+Not declared: `setInterceptionRules`, `userScripts`, `setCookie`, `readCookies`, `createHeadlessView`, `deleteCookie`, `startCapture`, `stopCapture`, `readCapturedExchanges`, `registerBridgeHandler`, `unregisterBridgeHandler`, `reloadFromOrigin`, `injectStyle`, `injectJavaScript`, `addUserScriptGroup`, `removeUserScriptGroup`, `listStorageOrigins`, `readOriginStorage`, `deleteOriginStorage`, `deleteAllStorage`, `createWebMessageChannel`, `postWebMessage`, `closeWebMessageChannel`, `setPullToRefresh`, `takeDroppedFiles`, `setContextMenuEntries`, `reportViewSize`, `insertText`.
 
 ### Linux
-> The Linux native host does not implement the WebView channel yet.
+> The WebKitGTK host runs headless; the embedded widget surface is not wired yet. Capture and interception are not implemented. supportZoom and mixedContentMode are not applied.
 
-Not declared: `readNavigationState`, `loadRequest`, `reload`, `stopLoading`, `goBack`, `goForward`, `disposeView`, `createView`, `evaluateJavaScript`, `setInterceptionRules`, `applySettings`, `addUserScript`, `removeUserScript`, `userScripts`, `setCookie`, `readCookies`, `writeStorage`, `readStorage`, `clearStorage`, `createHeadlessView`, `clearCookies`, `deleteCookie`, `startCapture`, `stopCapture`, `readCapturedExchanges`, `registerBridgeHandler`, `unregisterBridgeHandler`, `sendBridgeMessage`, `openBrowser`, `closeBrowser`, `goToHistoryEntry`, `readWebHistory`, `reloadFromOrigin`, `readPageInfo`, `injectStyle`, `injectJavaScript`, `addUserScriptGroup`, `removeUserScriptGroup`, `listStorageOrigins`, `readOriginStorage`, `deleteOriginStorage`, `deleteAllStorage`, `createWebMessageChannel`, `postWebMessage`, `closeWebMessageChannel`.
+Not declared: `setInterceptionRules`, `userScripts`, `createHeadlessView`, `startCapture`, `stopCapture`, `readCapturedExchanges`, `registerBridgeHandler`, `unregisterBridgeHandler`, `openBrowser`, `closeBrowser`, `injectStyle`, `injectJavaScript`, `addUserScriptGroup`, `removeUserScriptGroup`, `listStorageOrigins`, `readOriginStorage`, `deleteOriginStorage`, `deleteAllStorage`, `createWebMessageChannel`, `postWebMessage`, `closeWebMessageChannel`, `setPullToRefresh`, `takeDroppedFiles`, `setContextMenuEntries`, `reportViewSize`, `insertText`.
 <!-- parity:end -->

@@ -30,7 +30,9 @@ void main() {
     for (final entry in platformDescriptors().entries) {
       final declared = entry.value.supportedOperations;
       expect(
-        declared.toSet().difference(portOperations.toSet()),
+        declared.toSet().difference(
+          portOperations.toSet().union(hostRoutedOperations),
+        ),
         isEmpty,
         reason: '${entry.key} declares a name that is not a port operation',
       );

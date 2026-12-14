@@ -30,7 +30,7 @@ final class ChannelPortHarness implements PortHarness {
   int _platformCalls = 0;
 
   @override
-  int get platformCalls => _platformCalls;
+  int? get platformCalls => _platformCalls;
 
   Future<Object?> _answer(MethodCall call) async {
     _platformCalls++;

@@ -50,6 +50,11 @@ const List<String> portOperations = [
   'createWebMessageChannel',
   'postWebMessage',
   'closeWebMessageChannel',
+  'setPullToRefresh',
+  'takeDroppedFiles',
+  'setContextMenuEntries',
+  'reportViewSize',
+  'insertText',
 ];
 
 /// Port members that are not capability-gated operations.
@@ -59,3 +64,11 @@ const Set<String> nonOperationPortMembers = {
   'capabilities',
   'platform',
 };
+
+/// Host operations a descriptor may name although the port does not declare
+/// them directly.
+///
+/// A descriptor describes its content host, and the port can route to a host
+/// operation under another name: `loadRequest` dispatches an html load to
+/// `loadHtml`, which the Linux native registry serves.
+const Set<String> hostRoutedOperations = {'loadHtml'};
