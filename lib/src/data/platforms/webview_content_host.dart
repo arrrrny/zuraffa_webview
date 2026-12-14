@@ -120,6 +120,21 @@ abstract interface class WebViewContentHost {
     String webViewId,
   );
 
+  /// Navigates [webViewId] to the history entry at [index].
+  Future<Result<void, AppFailure>> goToHistoryEntry(
+    String webViewId,
+    int index,
+  );
+
+  /// Reads the back-forward list of [webViewId] as a raw engine map.
+  Future<Result<Object?, AppFailure>> readWebHistory(String webViewId);
+
+  /// Reloads [webViewId] bypassing the cache.
+  Future<Result<void, AppFailure>> reloadFromOrigin(String webViewId);
+
+  /// Reads one atomic page snapshot of [webViewId] as a raw engine map.
+  Future<Result<Object?, AppFailure>> readPageInfo(String webViewId);
+
   /// The events of one browsing context, in engine order.
   Stream<WebViewEvent> eventsOf(String webViewId);
 }

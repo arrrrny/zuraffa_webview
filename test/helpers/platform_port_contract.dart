@@ -6,8 +6,12 @@ import 'package:zuraffa_webview/src/domain/intents/create_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/dispose_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/go_back_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/go_forward_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/go_to_history_entry_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/load_request_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/read_navigation_state_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/read_page_info_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/read_web_history_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/reload_from_origin_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/reload_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/stop_loading_intent.dart';
 import 'package:zuraffa_webview/src/domain/ports/webview_platform_port.dart';
@@ -147,6 +151,42 @@ void runPlatformPortContract(
         final result = await entry.value;
         expect(result.isErr, isTrue, reason: entry.key);
         expect(result.errorOrNull?.code, 'webview.disposed', reason: entry.key);
+      }
+    });
+
+    test('history and page-info operations pass or refuse typed', () async {
+      final handle = await open();
+
+      final results = <String, Result<Object?, AppFailure>>{
+        'goToHistoryEntry': await harness.port.goToHistoryEntry(
+          GoToHistoryEntryIntent(webViewId: handle.id, index: 0),
+          requestId: 'g',
+          context: context,
+        ),
+        'readWebHistory': await harness.port.readWebHistory(
+          ReadWebHistoryIntent(webViewId: handle.id),
+          requestId: 'h',
+          context: context,
+        ),
+        'reloadFromOrigin': await harness.port.reloadFromOrigin(
+          ReloadFromOriginIntent(webViewId: handle.id),
+          requestId: 'ro',
+          context: context,
+        ),
+        'readPageInfo': await harness.port.readPageInfo(
+          ReadPageInfoIntent(webViewId: handle.id),
+          requestId: 'p',
+          context: context,
+        ),
+      };
+
+      for (final entry in results.entries) {
+        final result = entry.value;
+        expect(
+          result.isOk || result.errorOrNull?.code == 'webview.unsupported',
+          isTrue,
+          reason: '${entry.key}: ${result.errorOrNull}',
+        );
       }
     });
 

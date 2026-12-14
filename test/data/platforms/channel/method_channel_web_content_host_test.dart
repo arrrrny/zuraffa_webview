@@ -464,4 +464,59 @@ void main() {
 
     expect(created.isErr, isTrue);
   });
+
+  test('page-state native events are decoded into the stream', () async {
+    final h = host();
+    final events = <WebViewEvent>[];
+    h.eventsOf('w1').listen(events.add);
+    Future<void> emit(String type, Map<String, Object?> payload) =>
+        messenger.handlePlatformMessage(
+          channelName,
+          const StandardMethodCodec().encodeMethodCall(
+            MethodCall('event', {
+              'webViewId': 'w1',
+              'type': type,
+              'payload': payload,
+            }),
+          ),
+          (_) {},
+        );
+
+    await emit('pageTitleChanged', {'title': 'T'});
+    await emit('pageUrlChanged', {'url': 'https://a.test/'});
+    await emit('historyChanged', {'canGoBack': true, 'canGoForward': false});
+    await Future<void>.delayed(Duration.zero);
+
+    expect(events[0], isA<PageTitleChanged>());
+    expect((events[0] as PageTitleChanged).title, 'T');
+    expect(events[1], isA<PageUrlChanged>());
+    expect((events[1] as PageUrlChanged).url, Uri.parse('https://a.test/'));
+    expect(events[2], isA<HistoryChanged>());
+    expect((events[2] as HistoryChanged).canGoBack, isTrue);
+  });
+
+  test('history and page-info operations send their envelopes', () async {
+    final ops = <String>[];
+    final payloads = <String, Map<Object?, Object?>>{};
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      final args = (call.arguments as Map).cast<Object?, Object?>();
+      ops.add(args['op'] as String);
+      payloads[args['op'] as String] =
+          (args['payload'] as Map).cast<Object?, Object?>();
+      return {'ok': true, 'value': null};
+    });
+    final h = host();
+    await h.goToHistoryEntry('w1', 3);
+    await h.readWebHistory('w1');
+    await h.reloadFromOrigin('w1');
+    await h.readPageInfo('w1');
+    expect(ops, [
+      'goToHistoryEntry',
+      'readWebHistory',
+      'reloadFromOrigin',
+      'readPageInfo',
+    ]);
+    expect(payloads['goToHistoryEntry'], {'webViewId': 'w1', 'index': 3});
+    expect(payloads['readWebHistory'], {'webViewId': 'w1'});
+  });
 }

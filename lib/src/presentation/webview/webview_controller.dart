@@ -9,6 +9,8 @@ import '../../domain/entities/cookie/cookie.dart';
 import '../../domain/entities/cookie_collection/cookie_collection.dart';
 import '../../domain/entities/java_script_result/java_script_result.dart';
 import '../../domain/entities/navigation_state/navigation_state.dart';
+import '../../domain/entities/page_info/page_info.dart';
+import '../../domain/entities/web_history/web_history.dart';
 import '../../domain/entities/platform_capabilities/platform_capabilities.dart';
 import '../../domain/entities/storage_snapshot/storage_snapshot.dart';
 import '../../domain/entities/user_script/user_script.dart';
@@ -24,7 +26,11 @@ import '../../domain/intents/dispose_webview_intent.dart';
 import '../../domain/intents/evaluate_javascript_intent.dart';
 import '../../domain/intents/go_back_intent.dart';
 import '../../domain/intents/go_forward_intent.dart';
+import '../../domain/intents/go_to_history_entry_intent.dart';
 import '../../domain/intents/load_request_intent.dart';
+import '../../domain/intents/read_page_info_intent.dart';
+import '../../domain/intents/read_web_history_intent.dart';
+import '../../domain/intents/reload_from_origin_intent.dart';
 import '../../domain/intents/open_browser_intent.dart';
 import '../../domain/intents/read_captured_exchanges_intent.dart';
 import '../../domain/intents/read_cookies_intent.dart';
@@ -47,7 +53,11 @@ import '../../domain/usecases/dispose_web_view.dart';
 import '../../domain/usecases/evaluate_java_script.dart';
 import '../../domain/usecases/go_back.dart';
 import '../../domain/usecases/go_forward.dart';
+import '../../domain/usecases/go_to_history_entry.dart';
 import '../../domain/usecases/load_request.dart';
+import '../../domain/usecases/read_page_info.dart';
+import '../../domain/usecases/read_web_history.dart';
+import '../../domain/usecases/reload_from_origin.dart';
 import '../../domain/usecases/open_browser.dart';
 import '../../domain/usecases/read_captured_exchanges.dart';
 import '../../domain/usecases/read_cookies.dart';
@@ -103,6 +113,7 @@ final class WebViewController {
   static int _instanceCounter = 0;
   Stream<WebViewEvent>? _events;
   StreamSubscription<WebViewEvent>? _eventSubscription;
+  WebHistory? _history;
   bool _disposed = false;
 
   /// What the platform adapter supports.
@@ -575,6 +586,91 @@ final class WebViewController {
     );
   }
 
+  /// Reads the back-forward list and caches it for index validation.
+  Future<Result<WebHistory, AppFailure>> readWebHistory() {
+    final refusal = _refuseIfDisposed<WebHistory>();
+    if (refusal != null) return Future.value(refusal);
+    return ReadWebHistoryUseCase(_runner, _port)
+        .call(
+          ReadWebHistoryIntent(
+            webViewId: handle.id,
+            requestNonce: 'history-${_instanceCounter++}',
+          ),
+          _context,
+        )
+        .then((result) {
+          if (result.isOk) _history = result.valueOrNull;
+          return result;
+        });
+  }
+
+  /// Navigates to the history entry at [index].
+  ///
+  /// The index is validated against the cached (or freshly read) history before
+  /// any command reaches the platform.
+  Future<Result<NavigationState, AppFailure>> goToHistoryEntry(
+    int index,
+  ) async {
+    final refusal = _refuseIfDisposed<NavigationState>();
+    if (refusal != null) return refusal;
+    var history = _history;
+    if (history == null) {
+      final read = await readWebHistory();
+      if (read.isErr) return Result.err(read.errorOrNull!);
+      history = read.valueOrNull!;
+    }
+    if (index < 0 || index >= history.entries.length) {
+      return Result.err(
+        AppFailure.unexpected(
+          message: 'History index $index is out of range',
+          code: 'webview.invalidRequest',
+        ),
+      );
+    }
+    return GoToHistoryEntryUseCase(_runner, _port)
+        .call(
+          GoToHistoryEntryIntent(
+            webViewId: handle.id,
+            index: index,
+            requestNonce: 'go-to-${_instanceCounter++}',
+          ),
+          _context,
+        )
+        .then((result) {
+          // The back-forward list can change under a navigation (a new
+          // navigation truncates the forward entries), so the cached list is
+          // no longer trustworthy.
+          if (result.isOk) _history = null;
+          return result;
+        });
+  }
+
+  /// Reloads the current page bypassing the cache.
+  Future<Result<NavigationState, AppFailure>> reloadFromOrigin() {
+    final refusal = _refuseIfDisposed<NavigationState>();
+    if (refusal != null) return Future.value(refusal);
+    return ReloadFromOriginUseCase(_runner, _port).call(
+      ReloadFromOriginIntent(
+        webViewId: handle.id,
+        requestNonce: 'origin-${_instanceCounter++}',
+      ),
+      _context,
+    );
+  }
+
+  /// Reads one atomic page snapshot.
+  Future<Result<PageInfo, AppFailure>> readPageInfo() {
+    final refusal = _refuseIfDisposed<PageInfo>();
+    if (refusal != null) return Future.value(refusal);
+    return ReadPageInfoUseCase(_runner, _port).call(
+      ReadPageInfoIntent(
+        webViewId: handle.id,
+        requestNonce: 'page-${_instanceCounter++}',
+      ),
+      _context,
+    );
+  }
+
   /// Disposes the view exactly once.
   ///
   /// A second call is a no-op success; every later operation is refused with
@@ -632,6 +728,17 @@ final class WebViewController {
         );
       case Disposed():
         _navigationState.value = current.copyWith(isLoading: false);
+      case PageTitleChanged(:final title):
+        _navigationState.value = current.copyWith(title: title);
+      case PageUrlChanged(:final url):
+        _navigationState.value = current.copyWith(url: url);
+      case HistoryChanged(:final canGoBack, :final canGoForward):
+        // The back-forward list changed, so any cached copy is stale.
+        _history = null;
+        _navigationState.value = current.copyWith(
+          canGoBack: canGoBack,
+          canGoForward: canGoForward,
+        );
       case Created() || BridgeMessageReceived() || CaptureRecorded():
         break;
     }

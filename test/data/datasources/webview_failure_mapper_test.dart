@@ -16,6 +16,10 @@ void main() {
       expect(mapper.map(platformCode: '-999').code, 'webview.cancelled');
       expect(mapper.map(platformCode: 'disposed').code, 'webview.disposed');
       expect(
+        mapper.map(platformCode: 'invalidRequest').code,
+        'webview.invalidRequest',
+      );
+      expect(
         mapper.map(platformCode: 'capacity').code,
         'webview.capacityExceeded',
       );

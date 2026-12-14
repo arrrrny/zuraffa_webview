@@ -10,7 +10,10 @@ import '../../domain/entities/interception_action/interception_action.dart';
 import '../../domain/entities/interception_rule/interception_rule.dart';
 import '../../domain/entities/java_script_result/java_script_result.dart';
 import '../../domain/entities/navigation_state/navigation_state.dart';
+import '../../domain/entities/page_info/page_info.dart';
 import '../../domain/entities/same_site_policy/same_site_policy.dart';
+import '../../domain/entities/web_history/web_history.dart';
+import '../../domain/entities/web_history_entry/web_history_entry.dart';
 import '../../domain/entities/storage_snapshot/storage_snapshot.dart';
 import '../../domain/entities/user_script/user_script.dart';
 import '../../domain/entities/platform_capabilities/platform_capabilities.dart';
@@ -26,7 +29,11 @@ import '../../domain/intents/dispose_webview_intent.dart';
 import '../../domain/intents/evaluate_javascript_intent.dart';
 import '../../domain/intents/go_back_intent.dart';
 import '../../domain/intents/go_forward_intent.dart';
+import '../../domain/intents/go_to_history_entry_intent.dart';
 import '../../domain/intents/load_request_intent.dart';
+import '../../domain/intents/read_page_info_intent.dart';
+import '../../domain/intents/read_web_history_intent.dart';
+import '../../domain/intents/reload_from_origin_intent.dart';
 import '../../domain/intents/open_browser_intent.dart';
 import '../../domain/intents/read_captured_exchanges_intent.dart';
 import '../../domain/intents/read_cookies_intent.dart';
@@ -115,6 +122,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     BridgeMessageReceived(:final webViewId) => webViewId,
     NavigationStateChanged(:final webViewId) => webViewId,
     CaptureRecorded(:final webViewId) => webViewId,
+    PageTitleChanged(:final webViewId) => webViewId,
+    PageUrlChanged(:final webViewId) => webViewId,
+    HistoryChanged(:final webViewId) => webViewId,
     Disposed(:final webViewId) => webViewId,
   };
 
@@ -247,7 +257,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
         intent.webViewId,
         () => _host
             .loadHtml(intent.webViewId, html, baseUri: baseUri)
-            .then(_thenRead),
+            .then((result) => _thenRead(intent.webViewId, result)),
       );
     }
     if (intent.html != null) {
@@ -304,7 +314,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     return _guard(
       'loadRequest',
       intent.webViewId,
-      () => _host.navigate(intent.webViewId, uri).then(_thenRead),
+      () => _host
+          .navigate(intent.webViewId, uri)
+          .then((result) => _thenRead(intent.webViewId, result)),
     );
   }
 
@@ -316,7 +328,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   }) => _guard(
     'reload',
     intent.webViewId,
-    () => _host.reload(intent.webViewId).then(_thenRead),
+    () => _host
+        .reload(intent.webViewId)
+        .then((result) => _thenRead(intent.webViewId, result)),
   );
 
   @override
@@ -327,7 +341,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   }) => _guard(
     'stopLoading',
     intent.webViewId,
-    () => _host.stop(intent.webViewId).then(_thenRead),
+    () => _host
+        .stop(intent.webViewId)
+        .then((result) => _thenRead(intent.webViewId, result)),
   );
 
   @override
@@ -338,7 +354,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   }) => _guard(
     'goBack',
     intent.webViewId,
-    () => _host.goBack(intent.webViewId).then(_thenRead),
+    () => _host
+        .goBack(intent.webViewId)
+        .then((result) => _thenRead(intent.webViewId, result)),
   );
 
   @override
@@ -349,7 +367,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   }) => _guard(
     'goForward',
     intent.webViewId,
-    () => _host.goForward(intent.webViewId).then(_thenRead),
+    () => _host
+        .goForward(intent.webViewId)
+        .then((result) => _thenRead(intent.webViewId, result)),
   );
 
   @override
@@ -366,6 +386,113 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     }
     return Result.ok(value);
   });
+
+  @override
+  Future<Result<NavigationState, AppFailure>> goToHistoryEntry(
+    GoToHistoryEntryIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => _guard(
+    'goToHistoryEntry',
+    intent.webViewId,
+    () => _host
+        .goToHistoryEntry(intent.webViewId, intent.index)
+        .then((result) => _thenRead(intent.webViewId, result)),
+  );
+
+  @override
+  Future<Result<WebHistory, AppFailure>> readWebHistory(
+    ReadWebHistoryIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => _run('readWebHistory', intent.webViewId, () async {
+    final result = await _host.readWebHistory(intent.webViewId);
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    return Result.ok(_historyFrom(result.valueOrNull));
+  });
+
+  @override
+  Future<Result<NavigationState, AppFailure>> reloadFromOrigin(
+    ReloadFromOriginIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => _guard(
+    'reloadFromOrigin',
+    intent.webViewId,
+    () => _host
+        .reloadFromOrigin(intent.webViewId)
+        .then((result) => _thenRead(intent.webViewId, result)),
+  );
+
+  @override
+  Future<Result<PageInfo, AppFailure>> readPageInfo(
+    ReadPageInfoIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => _run('readPageInfo', intent.webViewId, () async {
+    final result = await _host.readPageInfo(intent.webViewId);
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    return Result.ok(_pageInfoFrom(result.valueOrNull));
+  });
+
+  /// Decodes a raw host history map, degrading to an empty history.
+  WebHistory _historyFrom(Object? raw) {
+    if (raw is! Map) {
+      return WebHistory.fromTrusted(currentIndex: -1, entries: const []);
+    }
+    final map = raw.cast<Object?, Object?>();
+    final entries = <WebHistoryEntry>[];
+    final rawEntries = map['entries'];
+    if (rawEntries is List) {
+      for (var position = 0; position < rawEntries.length; position++) {
+        final item = rawEntries[position];
+        if (item is! Map) continue;
+        final entry = item.cast<Object?, Object?>();
+        final index = entry['index'];
+        final url = entry['url'];
+        entries.add(
+          WebHistoryEntry.fromTrusted(
+            index: index is num ? index.toInt() : position,
+            url: url is String ? Uri.tryParse(url) : null,
+            title: entry['title'] as String?,
+            isCurrent: entry['isCurrent'] == true,
+          ),
+        );
+      }
+    }
+    final current = map['currentIndex'];
+    return WebHistory.fromTrusted(
+      currentIndex: current is num
+          ? current.toInt()
+          : (entries.isEmpty ? -1 : 0),
+      entries: entries,
+    );
+  }
+
+  /// Decodes a raw host page snapshot, degrading to documented defaults.
+  PageInfo _pageInfoFrom(Object? raw) {
+    Uri? uri(Object? value) => value is String ? Uri.tryParse(value) : null;
+    if (raw is! Map) {
+      return PageInfo.fromTrusted(
+        url: null,
+        originalUrl: null,
+        title: null,
+        progress: 0,
+        isLoading: false,
+        hasOnlySecureContent: false,
+      );
+    }
+    final map = raw.cast<Object?, Object?>();
+    final progress = map['progress'];
+    return PageInfo.fromTrusted(
+      url: uri(map['url']),
+      originalUrl: uri(map['originalUrl']),
+      title: map['title'] as String?,
+      progress: progress is num ? progress.toDouble().clamp(0, 1) : 0,
+      isLoading: map['isLoading'] == true,
+      hasOnlySecureContent: map['hasOnlySecureContent'] == true,
+    );
+  }
 
   @override
   Future<Result<JavaScriptResult, AppFailure>> evaluateJavaScript(
@@ -970,13 +1097,18 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     Future<Result<NavigationState, AppFailure>> Function() operation,
   ) => _run(capability, webViewId, operation);
 
+  /// Reads the engine's navigation state after a host command.
+  ///
+  /// The command reply carries no state, and FR-005 forbids an optimistic
+  /// local guess, so the state is read back from the engine.
   Future<Result<NavigationState, AppFailure>> _thenRead(
+    String webViewId,
     Result<void, AppFailure> result,
-  ) {
+  ) async {
     if (result.isErr) {
-      return Future.value(Result.err(result.errorOrNull!));
+      return Result.err(result.errorOrNull!);
     }
-    return Future.value(Result.ok(_idleState()));
+    return _host.readNavigationState(webViewId);
   }
 
   AppFailure _disposedFailure() => AppFailure.conflict(
@@ -987,15 +1119,6 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   AppFailure _unsupportedFailure(String operation) => AppFailure.unexpected(
     message: 'The platform does not support $operation',
     code: 'webview.unsupported',
-  );
-
-  NavigationState _idleState() => NavigationState.fromTrusted(
-    url: null,
-    title: null,
-    isLoading: false,
-    progress: 0,
-    canGoBack: false,
-    canGoForward: false,
   );
 }
 

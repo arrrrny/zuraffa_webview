@@ -54,7 +54,10 @@ public class ZuraffaWebviewPlugin: NSObject, FlutterPlugin {
 final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
   private let channel: FlutterMethodChannel
   private var webViews: [String: WKWebView] = [:]
+  /// The first URL of each view's current navigation (the redirect-chain origin).
+  private var originalUrls: [String: URL] = [:]
   private var progressObservers: [String: NSKeyValueObservation] = [:]
+  private var pageObservers: [String: [NSKeyValueObservation]] = [:]
   private var nextId = 0
   private var userScripts: [String: [String: WKUserScript]] = [:]
   private var bridgeEnabledViews: Set<String> = []
@@ -342,6 +345,32 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
     case "readNavigationState":
       guard let webView = view(payload, result) else { return }
       result(Self.ok(Self.snapshot(webView)))
+    case "goToHistoryEntry":
+      guard let webView = view(payload, result) else { return }
+      guard let index = payload["index"] as? Int,
+        let item = webView.backForwardList.item(at: index)
+      else {
+        result([
+          "ok": false, "code": "invalidRequest",
+          "message": "History index is out of range",
+        ])
+        return
+      }
+      webView.go(to: item)
+      // The navigation is asynchronous: its state is delivered as events (and
+      // read back by the adapter), so no half-applied snapshot is returned.
+      result(Self.ok(NSNull()))
+    case "readWebHistory":
+      guard let webView = view(payload, result) else { return }
+      result(Self.ok(Self.history(webView)))
+    case "reloadFromOrigin":
+      guard let webView = view(payload, result) else { return }
+      webView.reloadFromOrigin()
+      // As above: the reload commits later, so report no stale snapshot.
+      result(Self.ok(NSNull()))
+    case "readPageInfo":
+      guard let webView = view(payload, result) else { return }
+      result(Self.ok(pageInfo(webView)))
     default:
       result([
         "ok": false, "code": "unsupported",
@@ -376,6 +405,22 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
         id: id, type: "progressChanged",
         payload: ["progress": view.estimatedProgress])
     }
+    pageObservers[id] = [
+      webView.observe(\.title, options: [.new]) { [weak self] view, _ in
+        guard let self, let id = self.id(of: view) else { return }
+        self.emit(
+          id: id, type: "pageTitleChanged",
+          payload: ["title": view.title ?? ""])
+      },
+      webView.observe(\.url, options: [.new]) { [weak self] view, _ in
+        guard let self, let id = self.id(of: view), let url = view.url else {
+          return
+        }
+        self.emit(
+          id: id, type: "pageUrlChanged",
+          payload: ["url": url.absoluteString])
+      },
+    ]
     if let initialUrl = payload["initialUrl"] as? String,
       let url = URL(string: initialUrl)
     {
@@ -393,7 +438,9 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
       result(Self.ok(NSNull()))
       return
     }
+    originalUrls.removeValue(forKey: id)
     progressObservers.removeValue(forKey: id)?.invalidate()
+    pageObservers.removeValue(forKey: id)?.forEach { $0.invalidate() }
     userScripts.removeValue(forKey: id)
     bridgeEnabledViews.remove(id)
     webView.stopLoading()
@@ -439,6 +486,52 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
       .replacingOccurrences(of: "\n", with: "\\n")
   }
 
+  /// The session history with absolute indices and exactly one current entry.
+  private static func history(_ webView: WKWebView) -> [String: Any] {
+    let list = webView.backForwardList
+    var entries: [[String: Any]] = []
+    for item in list.backList {
+      entries.append([
+        "index": entries.count, "url": item.url.absoluteString,
+        "title": item.title ?? NSNull(), "isCurrent": false,
+      ])
+    }
+    let currentIndex: Int
+    if let current = list.currentItem {
+      currentIndex = entries.count
+      entries.append([
+        "index": currentIndex,
+        "url": current.url.absoluteString,
+        "title": current.title ?? NSNull(), "isCurrent": true,
+      ])
+    } else {
+      // Before the first load (or after a content-process crash) there is no
+      // current item; an empty history is currentIndex -1, not a fabricated 0.
+      currentIndex = -1
+    }
+    for item in list.forwardList {
+      entries.append([
+        "index": entries.count, "url": item.url.absoluteString,
+        "title": item.title ?? NSNull(), "isCurrent": false,
+      ])
+    }
+    return ["currentIndex": currentIndex, "entries": entries]
+  }
+
+  /// One atomic page snapshot read from the same `WKWebView`.
+  private func pageInfo(_ webView: WKWebView) -> [String: Any] {
+    let id = self.id(of: webView)
+    return [
+      "url": webView.url?.absoluteString ?? NSNull(),
+      "originalUrl": (id.flatMap { originalUrls[$0] } ?? webView.url)?
+        .absoluteString ?? NSNull(),
+      "title": webView.title ?? NSNull(),
+      "progress": webView.estimatedProgress,
+      "isLoading": webView.isLoading,
+      "hasOnlySecureContent": webView.hasOnlySecureContent,
+    ]
+  }
+
   private static func snapshot(_ webView: WKWebView) -> [String: Any] {
     [
       "url": webView.url?.absoluteString ?? NSNull(),
@@ -463,7 +556,19 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
   func webView(_ webView: WKWebView, didStartProvisionalNavigation: WKNavigation!)
   {
     guard let id = id(of: webView), let url = webView.url else { return }
+    originalUrls[id] = url
     emit(id: id, type: "loadStarted", payload: ["url": url.absoluteString])
+  }
+
+  func webView(_ webView: WKWebView, didCommit: WKNavigation!) {
+    guard let id = id(of: webView) else { return }
+    // A real navigation delegate callback: the back-forward list has just
+    // changed, so this is a live source for the history event.
+    emit(
+      id: id, type: "historyChanged",
+      payload: [
+        "canGoBack": webView.canGoBack, "canGoForward": webView.canGoForward,
+      ])
   }
 
   func webView(_ webView: WKWebView, didFinish: WKNavigation!) {

@@ -241,6 +241,24 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
   }
 
   @override
+  Future<Result<void, AppFailure>> goToHistoryEntry(
+    String webViewId,
+    int index,
+  ) => _void('goToHistoryEntry', {'webViewId': webViewId, 'index': index});
+
+  @override
+  Future<Result<Object?, AppFailure>> readWebHistory(String webViewId) =>
+      _invoke('readWebHistory', {'webViewId': webViewId});
+
+  @override
+  Future<Result<void, AppFailure>> reloadFromOrigin(String webViewId) =>
+      _void('reloadFromOrigin', {'webViewId': webViewId});
+
+  @override
+  Future<Result<Object?, AppFailure>> readPageInfo(String webViewId) =>
+      _invoke('readPageInfo', {'webViewId': webViewId});
+
+  @override
   Future<Result<NavigationState, AppFailure>> readNavigationState(
     String webViewId,
   ) async {
@@ -394,6 +412,21 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
         );
       case 'disposed':
         return Disposed.fromTrusted(webViewId: webViewId);
+      case 'pageTitleChanged':
+        return PageTitleChanged.fromTrusted(
+          webViewId: webViewId,
+          title: payload['title'] as String? ?? '',
+        );
+      case 'pageUrlChanged':
+        final url = uriOf(payload['url']);
+        if (url == null) return null;
+        return PageUrlChanged.fromTrusted(webViewId: webViewId, url: url);
+      case 'historyChanged':
+        return HistoryChanged.fromTrusted(
+          webViewId: webViewId,
+          canGoBack: payload['canGoBack'] == true,
+          canGoForward: payload['canGoForward'] == true,
+        );
       default:
         return null;
     }

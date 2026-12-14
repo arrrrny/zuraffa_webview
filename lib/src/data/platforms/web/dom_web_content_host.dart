@@ -155,6 +155,24 @@ final class DomWebViewContentHost implements WebViewContentHost {
     return Result.err(_unsupported('removeUserScript'));
   }
 
+  @override
+  Future<Result<void, AppFailure>> goToHistoryEntry(
+    String webViewId,
+    int index,
+  ) => Future.value(Result.err(_unsupported('goToHistoryEntry')));
+
+  @override
+  Future<Result<Object?, AppFailure>> readWebHistory(String webViewId) =>
+      Future.value(Result.err(_unsupported('readWebHistory')));
+
+  @override
+  Future<Result<void, AppFailure>> reloadFromOrigin(String webViewId) =>
+      Future.value(Result.err(_unsupported('reloadFromOrigin')));
+
+  @override
+  Future<Result<Object?, AppFailure>> readPageInfo(String webViewId) =>
+      Future.value(Result.err(_unsupported('readPageInfo')));
+
   AppFailure _unsupported(String operation) => AppFailure.unexpected(
     message: 'The Web host does not support $operation',
     code: 'webview.unsupported',

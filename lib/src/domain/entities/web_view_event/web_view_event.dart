@@ -66,3 +66,22 @@ abstract class $CaptureRecorded implements $WebViewEvent {
 abstract class $Disposed implements $WebViewEvent {
   String get webViewId;
 }
+
+@ZorphyUnion()
+abstract class $PageTitleChanged implements $WebViewEvent {
+  String get webViewId;
+  String get title;
+}
+
+@ZorphyUnion()
+abstract class $PageUrlChanged implements $WebViewEvent {
+  String get webViewId;
+  Uri get url;
+}
+
+@ZorphyUnion()
+abstract class $HistoryChanged implements $WebViewEvent {
+  String get webViewId;
+  bool get canGoBack;
+  bool get canGoForward;
+}

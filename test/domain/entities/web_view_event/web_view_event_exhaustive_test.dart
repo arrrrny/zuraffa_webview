@@ -12,12 +12,43 @@ String describe(WebViewEvent event) => switch (event) {
   BridgeMessageReceived() => 'bridgeMessage',
   CaptureRecorded() => 'captureRecorded',
   Disposed() => 'disposed',
+  PageTitleChanged() => 'pageTitleChanged',
+  PageUrlChanged() => 'pageUrlChanged',
+  HistoryChanged() => 'historyChanged',
 };
 
 void main() {
   group('WebViewEvent (FR-006)', () {
     test('is a closed lifecycle union with one leaf per event kind', () {
       expect(describe, isA<String Function(WebViewEvent)>());
+    });
+
+    test('the page-state leaves carry their payloads (FR-009..FR-011)', () {
+      expect(
+        describe(
+          PageTitleChanged.fromTrusted(webViewId: 'w1', title: 'Title'),
+        ),
+        'pageTitleChanged',
+      );
+      expect(
+        describe(
+          PageUrlChanged.fromTrusted(
+            webViewId: 'w1',
+            url: Uri.parse('https://a.test/'),
+          ),
+        ),
+        'pageUrlChanged',
+      );
+      expect(
+        describe(
+          HistoryChanged.fromTrusted(
+            webViewId: 'w1',
+            canGoBack: true,
+            canGoForward: false,
+          ),
+        ),
+        'historyChanged',
+      );
     });
   });
 }
