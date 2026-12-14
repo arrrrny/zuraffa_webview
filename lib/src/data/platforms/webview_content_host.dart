@@ -275,11 +275,12 @@ abstract interface class WebViewContentHost {
     Map<String, Object?> settings,
   );
 
-  /// Starts tracing.
-  Future<Result<void, AppFailure>> startTracing();
+  /// Starts tracing; the reply carries the host's tracing settings when the
+  /// host reports them.
+  Future<Result<Object?, AppFailure>> startTracing();
 
-  /// Stops tracing.
-  Future<Result<void, AppFailure>> stopTracing();
+  /// Stops tracing; the reply carries the host's tracing settings.
+  Future<Result<Object?, AppFailure>> stopTracing();
 
   /// The trace events of the running trace.
   Stream<TraceEvent> get traceEvents;

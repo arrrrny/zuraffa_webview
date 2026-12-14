@@ -568,6 +568,8 @@ final class FakeWebViewContentHost implements WebViewContentHost {
   final List<Map<String, Object?>> tracingConfigs = <Map<String, Object?>>[];
   int startTracingCalls = 0;
   int stopTracingCalls = 0;
+  Result<Object?, AppFailure> startTracingResult = Result.ok(null);
+  Result<Object?, AppFailure> stopTracingResult = Result.ok(null);
   final List<(String, String)> webAuthCalls = <(String, String)>[];
   int listPrintJobCalls = 0;
   final List<String> cancelledJobs = <String>[];
@@ -664,15 +666,15 @@ final class FakeWebViewContentHost implements WebViewContentHost {
   }
 
   @override
-  Future<Result<void, AppFailure>> startTracing() async {
+  Future<Result<Object?, AppFailure>> startTracing() async {
     startTracingCalls++;
-    return serviceVoidResult;
+    return startTracingResult;
   }
 
   @override
-  Future<Result<void, AppFailure>> stopTracing() async {
+  Future<Result<Object?, AppFailure>> stopTracing() async {
     stopTracingCalls++;
-    return serviceVoidResult;
+    return stopTracingResult;
   }
 
   @override

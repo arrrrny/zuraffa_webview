@@ -1839,7 +1839,15 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
       'password': intent.password,
     });
     if (result.isErr) return Result.err(result.errorOrNull!);
-    return Result.ok(_credentialsOf(result.valueOrNull, intent));
+    return Result.ok(
+      _credentialsOf(
+        result.valueOrNull,
+        host: intent.host,
+        realm: intent.realm,
+        username: intent.username,
+        password: intent.password,
+      ),
+    );
   }
 
   @override
@@ -1855,12 +1863,10 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     return Result.ok(
       _credentialsOf(
         result.valueOrNull,
-        StoreCredentialsIntent(
-          host: intent.host,
-          realm: intent.realm,
-          username: '',
-          password: '',
-        ),
+        host: intent.host,
+        realm: intent.realm,
+        username: '',
+        password: '',
       ),
     );
   }
@@ -1892,10 +1898,10 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required ZfaContext context,
   }) async {
     if (intent.root.isEmpty) {
-      return Result.err(_invalid('The server root must not be empty'));
+      return Result.err(_invalidRequest('The server root must not be empty'));
     }
     if (intent.port < 1 || intent.port > 65535) {
-      return Result.err(_invalid('The server port must be 1..65535'));
+      return Result.err(_invalidRequest('The server port must be 1..65535'));
     }
     final result = await _host.startLocalhostServer(intent.root, intent.port);
     if (result.isErr) return Result.err(result.errorOrNull!);
@@ -1940,7 +1946,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required ZfaContext context,
   }) async {
     if (intent.scope.isEmpty) {
-      return Result.err(_invalid('A service-worker scope must not be empty'));
+      return Result.err(
+        _invalidRequest('A service-worker scope must not be empty'),
+      );
     }
     final result = await _host.unregisterServiceWorker(intent.scope);
     if (result.isErr) return Result.err(result.errorOrNull!);
@@ -1954,7 +1962,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required ZfaContext context,
   }) async {
     if (intent.categories.isEmpty) {
-      return Result.err(_invalid('At least one tracing category is required'));
+      return Result.err(
+        _invalidRequest('At least one tracing category is required'),
+      );
     }
     final result = await _host.configureTracing(<String, Object?>{
       'categories': intent.categories,
@@ -1976,6 +1986,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   }) async {
     final result = await _host.startTracing();
     if (result.isErr) return Result.err(result.errorOrNull!);
+    _tracing = _tracingOf(result.valueOrNull) ?? _tracing;
     return Result.ok(_tracing);
   }
 
@@ -1987,6 +1998,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   }) async {
     final result = await _host.stopTracing();
     if (result.isErr) return Result.err(result.errorOrNull!);
+    _tracing = _tracingOf(result.valueOrNull) ?? _tracing;
     return Result.ok(_tracing);
   }
 
@@ -1998,10 +2010,12 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   }) async {
     final uri = Uri.tryParse(intent.url);
     if (uri == null || (uri.scheme != 'http' && uri.scheme != 'https')) {
-      return Result.err(_invalid('The session URL must be http or https'));
+      return Result.err(
+        _invalidRequest('The session URL must be http or https'),
+      );
     }
     if (intent.callbackScheme.isEmpty) {
-      return Result.err(_invalid('A callback scheme is required'));
+      return Result.err(_invalidRequest('A callback scheme is required'));
     }
     final result = await _host.startWebAuthSession(
       intent.url,
@@ -2029,7 +2043,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required ZfaContext context,
   }) async {
     if (intent.jobId.isEmpty) {
-      return Result.err(_invalid('A print job id must not be empty'));
+      return Result.err(_invalidRequest('A print job id must not be empty'));
     }
     final result = await _host.cancelPrintJob(intent.jobId);
     if (result.isErr) return Result.err(result.errorOrNull!);
@@ -2046,24 +2060,22 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
       if (entry is String) entry,
   ];
 
-  AppFailure _invalid(String message) =>
-      AppFailure.unexpected(message: message, code: 'webview.invalidRequest');
-
   AppFailure? _proxyProblem(String? host, int? port) {
     if (host != null && host.isEmpty) {
-      return _invalid('A proxy host must not be empty');
+      return _invalidRequest('A proxy host must not be empty');
     }
     if (port != null && (port < 1 || port > 65535)) {
-      return _invalid('A proxy port must be 1..65535');
+      return _invalidRequest('A proxy port must be 1..65535');
     }
     return null;
   }
 
   AppFailure? _credentialsProblem(String host, String realm, String? username) {
-    if (host.isEmpty) return _invalid('A credentials host is required');
-    if (realm.isEmpty) return _invalid('A credentials realm is required');
+    if (host.isEmpty) return _invalidRequest('A credentials host is required');
+    if (realm.isEmpty)
+      return _invalidRequest('A credentials realm is required');
     if (username != null && username.isEmpty) {
-      return _invalid('A credentials username is required');
+      return _invalidRequest('A credentials username is required');
     }
     return null;
   }
@@ -2089,13 +2101,30 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     );
   }
 
-  AuthCredentials _credentialsOf(Object? raw, StoreCredentialsIntent query) {
+  TracingSettings? _tracingOf(Object? raw) {
+    if (raw is! Map) return null;
+    final categories = raw['categories'];
+    if (categories is! List) return null;
+    final destination = raw['destination'];
+    return TracingSettings.fromTrusted(
+      categories: categories.whereType<String>().toList(growable: false),
+      destination: destination is String ? destination : null,
+    );
+  }
+
+  AuthCredentials _credentialsOf(
+    Object? raw, {
+    required String host,
+    required String realm,
+    required String username,
+    required String password,
+  }) {
     final map = _rawMap(raw);
     return AuthCredentials.fromTrusted(
-      host: _stringOf(map['host']) ?? query.host,
-      realm: _stringOf(map['realm']) ?? query.realm,
-      username: _stringOf(map['username']) ?? query.username,
-      password: _stringOf(map['password']) ?? query.password,
+      host: _stringOf(map['host']) ?? host,
+      realm: _stringOf(map['realm']) ?? realm,
+      username: _stringOf(map['username']) ?? username,
+      password: _stringOf(map['password']) ?? password,
     );
   }
 

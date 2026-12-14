@@ -192,64 +192,43 @@ void main() {
       expect(events.single.payloadJson, isNull);
     });
 
-    test('stop ends the stream and start reopens it (FR-011)', () async {
+    test('the trace stream survives stop and start (FR-011)', () async {
       messenger.setMockMethodCallHandler(
         channel,
         (call) async => {'ok': true, 'value': null},
       );
       final service = host();
+      final events = <TraceEvent>[];
       var firstDone = false;
-      final first = <TraceEvent>[];
-      final firstSubscription = service.traceEvents.listen(
-        first.add,
+      // ONE subscription for the host's lifetime: stop must not end it.
+      final subscription = service.traceEvents.listen(
+        events.add,
         onDone: () => firstDone = true,
       );
 
-      await messenger.handlePlatformMessage(
+      Future<void> emit(String name) => messenger.handlePlatformMessage(
         channelName,
         const StandardMethodCodec().encodeMethodCall(
-          const MethodCall('event', {
+          MethodCall('event', {
             'type': 'traceEvent',
-            'payload': {'name': 'before'},
+            'payload': {'name': name},
           }),
         ),
         (_) {},
       );
+
+      await emit('before');
       await service.stopTracing();
-      await pumpEventQueue();
-      expect(firstDone, isTrue);
-
-      // A late native event after stop is dropped instead of throwing.
-      await messenger.handlePlatformMessage(
-        channelName,
-        const StandardMethodCodec().encodeMethodCall(
-          const MethodCall('event', {
-            'type': 'traceEvent',
-            'payload': {'name': 'late'},
-          }),
-        ),
-        (_) {},
-      );
-
+      // A late native event after stop is still delivered on the open stream
+      // instead of throwing into a closed one.
+      await emit('late');
       await service.startTracing();
-      final second = <TraceEvent>[];
-      final secondSubscription = service.traceEvents.listen(second.add);
-      await messenger.handlePlatformMessage(
-        channelName,
-        const StandardMethodCodec().encodeMethodCall(
-          const MethodCall('event', {
-            'type': 'traceEvent',
-            'payload': {'name': 'after'},
-          }),
-        ),
-        (_) {},
-      );
+      await emit('after');
       await pumpEventQueue();
-      await firstSubscription.cancel();
-      await secondSubscription.cancel();
+      await subscription.cancel();
 
-      expect(first.map((event) => event.name), ['before']);
-      expect(second.map((event) => event.name), ['after']);
+      expect(firstDone, isFalse);
+      expect(events.map((event) => event.name), ['before', 'late', 'after']);
     });
   });
 }

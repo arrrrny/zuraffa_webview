@@ -5,6 +5,7 @@ import FlutterMacOS
 import Network
 import UserNotifications
 import ObjectiveC
+import Security
 import WebKit
 import UniformTypeIdentifiers
 
@@ -140,11 +141,7 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
   init(channel: FlutterMethodChannel) {
     self.channel = channel
     super.init()
-    if let stored = UserDefaults.standard.dictionary(
-      forKey: "zuraffa_webview_credentials") as? [String: [String: String]]
-    {
-      credentialStore = stored
-    }
+    loadCredentials()
     UNUserNotificationCenter.current().delegate = self
   }
 
@@ -631,8 +628,9 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
       let entry = [
         "host": host, "realm": realm, "username": username, "password": password,
       ]
-      credentialStore["\(realm)@\(host)"] = entry
-      persistCredentials()
+      let key = "\(realm)@\(host)"
+      credentialStore[key] = entry
+      persistCredential(entry, key: key)
       result(Self.ok(entry))
     case "readCredentials":
       guard let host = payload["host"] as? String,
@@ -652,8 +650,9 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
         result(Self.invalid("Credentials need host and realm"))
         return
       }
-      credentialStore.removeValue(forKey: "\(realm)@\(host)")
-      persistCredentials()
+      let key = "\(realm)@\(host)"
+      credentialStore.removeValue(forKey: key)
+      persistCredential(nil, key: key)
       result(Self.ok(NSNull()))
     case "startLocalhostServer":
       guard let root = payload["root"] as? String,
@@ -665,6 +664,7 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
       }
       do {
         let server = try LocalhostServer(root: root, port: rawPort)
+        try server.start()
         localhostServer?.stop()
         localhostServer = server
         result(
@@ -701,19 +701,27 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
         store.removeData(
           ofTypes: [WKWebsiteDataTypeServiceWorkerRegistrations], for: matching
         ) {
-          result(Self.ok([String: Any]()))
+          // Dart decodes the remaining workers as a list, never a map.
+          result(
+            Self.ok(
+              records.filter { $0.displayName != scope }.map {
+                [
+                  "scope": $0.displayName, "state": "registered",
+                  "origin": $0.displayName,
+                ]
+              }))
         }
       }
     case "configureTracing":
       tracingCategories = payload["categories"] as? [String] ?? []
       tracingDestination = payload["destination"] as? String
-      result(Self.ok(NSNull()))
+      result(Self.ok(tracingSettings()))
     case "startTracing":
       tracingActive = true
-      result(Self.ok(NSNull()))
+      result(Self.ok(tracingSettings()))
     case "stopTracing":
       tracingActive = false
-      result(Self.ok(NSNull()))
+      result(Self.ok(tracingSettings()))
     case "startWebAuthSession":
       guard let urlString = payload["url"] as? String,
         let callbackScheme = payload["callbackScheme"] as? String,
@@ -724,7 +732,8 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
       }
       let session = ASWebAuthenticationSession(
         url: url, callbackURLScheme: callbackScheme
-      ) { callbackURL, error in
+      ) { [weak self] callbackURL, error in
+        self?.webAuthSession = nil
         if let error = error {
           if (error as NSError).code == ASWebAuthenticationSessionError.canceledLogin.rawValue {
             result(Self.ok(["cancelled": true]))
@@ -746,14 +755,22 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
       webAuthSession = session
       session.start()
     case "listPrintJobs":
-      result(Self.ok(Self.printJobs()))
+      // lpstat blocks until it exits: run it off the main thread and answer
+      // on the main thread.
+      DispatchQueue.global(qos: .userInitiated).async {
+        let jobs = Self.printJobs()
+        DispatchQueue.main.async { result(Self.ok(jobs)) }
+      }
     case "cancelPrintJob":
       guard let jobId = payload["jobId"] as? String else {
         result(Self.invalid("A print job id is required"))
         return
       }
-      Self.cancelPrintJob(jobId)
-      result(Self.ok(Self.printJobs()))
+      DispatchQueue.global(qos: .userInitiated).async {
+        Self.cancelPrintJob(jobId)
+        let jobs = Self.printJobs()
+        DispatchQueue.main.async { result(Self.ok(jobs)) }
+      }
     case "respondToPasskey":
       guard let webView = view(payload, result),
         let viewId = self.id(of: webView),
@@ -1064,6 +1081,8 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     let configuration = WKWebViewConfiguration()
     configuration.websiteDataStore = dataStore(
       for: payload["profileId"] as? String ?? "default")
+    // A view created after setProxy must still receive the proxy.
+    applyProxy(to: configuration.websiteDataStore)
     let settings = settingsMap(payload)
     configure(configuration, settings)
     if settings["bridgeEnabled"] as? Bool == true {
@@ -1326,17 +1345,146 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     ["ok": false, "code": code, "message": error.localizedDescription]
   }
 
-  /// Persists the credentials database across launches.
-  private func persistCredentials() {
-    UserDefaults.standard.set(credentialStore, forKey: "zuraffa_webview_credentials")
+  /// The defaults key holding only the non-secret index of stored credentials.
+  private static let credentialKeysDefaultsKey = "zuraffa_webview_credential_keys"
+  /// The Keychain service every credential item is filed under.
+  private static let credentialKeychainService = "dev.zuraffa.webview.credentials"
+
+  /// The Keychain query of one credential, keyed `realm@host`.
+  private static func credentialQuery(_ key: String) -> [String: Any] {
+    [
+      kSecClass as String: kSecClassInternetPassword,
+      kSecAttrServer as String: key,
+      kSecAttrAccount as String: credentialKeychainService,
+    ]
+  }
+
+  /// Loads the credentials index from defaults and each secret from Keychain.
+  private func loadCredentials() {
+    let keys =
+      UserDefaults.standard.stringArray(forKey: Self.credentialKeysDefaultsKey)
+      ?? []
+    for key in keys {
+      var query = Self.credentialQuery(key)
+      query[kSecReturnData as String] = true
+      query[kSecMatchLimit as String] = kSecMatchLimitOne
+      var item: CFTypeRef?
+      guard SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess,
+        let data = item as? Data,
+        let object = try? JSONSerialization.jsonObject(with: data),
+        let entry = object as? [String: String]
+      else { continue }
+      credentialStore[key] = entry
+    }
+  }
+
+  /// Writes one credential to Keychain (or removes it when [entry] is nil) and
+  /// keeps only its key in defaults.
+  private func persistCredential(_ entry: [String: String]?, key: String) {
+    var keys = Set(
+      UserDefaults.standard.stringArray(forKey: Self.credentialKeysDefaultsKey)
+        ?? [])
+    SecItemDelete(Self.credentialQuery(key) as CFDictionary)
+    if let entry = entry,
+      let data = try? JSONSerialization.data(withJSONObject: entry)
+    {
+      var add = Self.credentialQuery(key)
+      add[kSecValueData as String] = data
+      if SecItemAdd(add as CFDictionary, nil) == errSecSuccess {
+        keys.insert(key)
+      }
+    } else {
+      keys.remove(key)
+    }
+    UserDefaults.standard.set(
+      Array(keys), forKey: Self.credentialKeysDefaultsKey)
+  }
+
+  /// The tracing settings as the host currently knows them.
+  private func tracingSettings() -> [String: Any] {
+    [
+      "categories": tracingCategories,
+      "destination": tracingDestination ?? NSNull(),
+    ]
+  }
+
+  /// Forwards the page's performance entries while tracing is active.
+  ///
+  /// Entries are filtered by `tracingCategories` (all entries when empty). A
+  /// `tracingDestination` of `console` logs them, any other value appends JSON
+  /// lines to that file, and no destination streams them to the Dart channel.
+  private func collectTrace(_ entries: [[String: Any]]) {
+    guard tracingActive else { return }
+    let filtered =
+      tracingCategories.isEmpty
+      ? entries
+      : entries.filter {
+        tracingCategories.contains($0["category"] as? String ?? "")
+      }
+    guard !filtered.isEmpty else { return }
+    if let destination = tracingDestination, !destination.isEmpty {
+      if destination == "console" {
+        for entry in filtered {
+          NSLog("trace: %@", entry.description as NSString)
+        }
+      } else {
+        appendTrace(filtered, to: destination)
+      }
+      return
+    }
+    for entry in filtered {
+      channel.invokeMethod(
+        "event", arguments: ["type": "traceEvent", "payload": entry])
+    }
+  }
+
+  /// Appends [entries] as JSON lines to the file at [path].
+  private func appendTrace(_ entries: [[String: Any]], to path: String) {
+    var lines: [String] = []
+    for entry in entries {
+      guard let data = try? JSONSerialization.data(withJSONObject: entry),
+        let line = String(data: data, encoding: .utf8)
+      else { continue }
+      lines.append(line)
+    }
+    guard !lines.isEmpty else { return }
+    let text = lines.joined(separator: "\n") + "\n"
+    let url = URL(fileURLWithPath: path)
+    if let handle = try? FileHandle(forWritingTo: url) {
+      defer { try? handle.close() }
+      _ = try? handle.seekToEnd()
+      try? handle.write(contentsOf: Data(text.utf8))
+    } else {
+      try? text.write(to: url, atomically: true, encoding: .utf8)
+    }
   }
 
   /// Applies [settings] (or clears the proxy when nil) to every live view.
   ///
   /// `WKWebsiteDataStore.proxyConfigurations` is the process-wide WebKit proxy
   /// API and needs macOS 14; older systems keep the stored configuration only.
+  /// WebKit's `ProxyConfiguration` carries only the CONNECT endpoint, so a
+  /// username, password or bypass list is kept for `readProxy` but cannot be
+  /// honored by the engine.
   private func applyProxy(_ settings: [String: Any]?) {
     guard #available(macOS 14.0, *) else { return }
+    let configurations = proxyConfigurations(settings)
+    for webView in webViews.values {
+      webView.configuration.websiteDataStore.proxyConfigurations = configurations
+    }
+  }
+
+  /// Applies the currently stored proxy to a data store created after the last
+  /// `setProxy` call (a new view or profile).
+  private func applyProxy(to store: WKWebsiteDataStore) {
+    guard #available(macOS 14.0, *) else { return }
+    store.proxyConfigurations = proxyConfigurations(proxySettings)
+  }
+
+  @available(macOS 14.0, *)
+  private func proxyConfigurations(
+    _ settings: [String: Any]?
+  ) -> [ProxyConfiguration] {
     var configurations: [ProxyConfiguration] = []
     if let settings = settings,
       let host = settings["host"] as? String,
@@ -1347,9 +1495,7 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
         host: NWEndpoint.Host(host), port: NWEndpoint.Port(rawValue: rawPort)!)
       configurations = [ProxyConfiguration(httpCONNECTProxy: endpoint)]
     }
-    for webView in webViews.values {
-      webView.configuration.websiteDataStore.proxyConfigurations = configurations
-    }
+    return configurations
   }
 
   /// The platform's print queue as `id`/`name`/`state` entries.
@@ -1381,13 +1527,6 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     process.arguments = [jobId]
     guard (try? process.run()) != nil else { return }
     process.waitUntilExit()
-  }
-
-  private static func escape(_ value: String) -> String {
-    value
-      .replacingOccurrences(of: "\\", with: "\\\\")
-      .replacingOccurrences(of: "'", with: "\\'")
-      .replacingOccurrences(of: "\n", with: "\\n")
   }
 
   /// A JavaScript string literal for [value], quoted by the JSON encoder.
@@ -1536,14 +1675,19 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
         "title": webView.title ?? NSNull(),
       ])
     if tracingActive {
+      let categories = tracingCategories
+      // The host reads both settings: categories filter the entries and the
+      // destination decides where collectTrace sends them.
+      let filter =
+        categories.isEmpty
+        ? "true"
+        : categories.map { "e.entryType === \(Self.literal($0))" }
+          .joined(separator: " || ")
       webView.evaluateJavaScript(
-        "performance.getEntries().map(function (e) { return {name: e.name, category: e.entryType, timestampMicros: Math.round(e.startTime * 1000)}; })"
+        "performance.getEntries().filter(function (e) { return \(filter); }).map(function (e) { return {name: e.name, category: e.entryType, timestampMicros: Math.round(e.startTime * 1000)}; })"
       ) { value, _ in
         guard let entries = value as? [[String: Any]] else { return }
-        for entry in entries {
-          self.channel.invokeMethod(
-            "event", arguments: ["type": "traceEvent", "payload": entry])
-        }
+        self.collectTrace(entries)
       }
     }
   }
@@ -2346,18 +2490,30 @@ final class LocalhostServer {
       .split(separator: "\r\n").first ?? ""
     let parts = line.split(separator: " ")
     let target = parts.count > 1 ? String(parts[1]).split(separator: "?").first.map(String.init) ?? "/" : "/"
-    let relative = String(target.drop(while: { $0 == "/" }))
-    let file = (root as NSString).appendingPathComponent(relative)
+    let relative =
+      String(target.drop(while: { $0 == "/" })).removingPercentEncoding ?? ""
+    // Containment: `..` segments and symlinks must never escape `root`.
+    // Both paths are standardized and symlink-resolved before the prefix
+    // check, so neither a traversal nor a link under root can read outside it.
+    let base = URL(fileURLWithPath: root).standardizedFileURL
+      .resolvingSymlinksInPath()
+    let file = base.appendingPathComponent(relative).standardizedFileURL
+      .resolvingSymlinksInPath()
     var header: String
     var body = Data()
-    if FileManager.default.fileExists(atPath: file),
-      let contents = FileManager.default.contents(atPath: file)
-    {
-      body = contents
-      header = "HTTP/1.1 200 OK\r\nContent-Type: \(LocalhostServer.contentType(for: (file as NSString).pathExtension))\r\nContent-Length: \(body.count)\r\nConnection: close\r\n\r\n"
+    if file.path == base.path || file.path.hasPrefix(base.path + "/") {
+      if FileManager.default.fileExists(atPath: file.path),
+        let contents = FileManager.default.contents(atPath: file.path)
+      {
+        body = contents
+        header = "HTTP/1.1 200 OK\r\nContent-Type: \(LocalhostServer.contentType(for: (file.path as NSString).pathExtension))\r\nContent-Length: \(body.count)\r\nConnection: close\r\n\r\n"
+      } else {
+        body = Data("Not Found".utf8)
+        header = "HTTP/1.1 404 Not Found\r\nContent-Type: text/plain\r\nContent-Length: \(body.count)\r\nConnection: close\r\n\r\n"
+      }
     } else {
-      body = Data("Not Found".utf8)
-      header = "HTTP/1.1 404 Not Found\r\nContent-Type: text/plain\r\nContent-Length: \(body.count)\r\nConnection: close\r\n\r\n"
+      body = Data("Forbidden".utf8)
+      header = "HTTP/1.1 403 Forbidden\r\nContent-Type: text/plain\r\nContent-Length: \(body.count)\r\nConnection: close\r\n\r\n"
     }
     var outbound = Data(header.utf8)
     outbound.append(body)

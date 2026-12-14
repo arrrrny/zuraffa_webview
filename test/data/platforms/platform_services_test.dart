@@ -417,6 +417,63 @@ void main() {
       expect(host.stopTracingCalls, 1);
     });
 
+    test('start and stop return the settings the host reports', () async {
+      host.startTracingResult = Result.ok(<String, Object?>{
+        'categories': <Object?>['network', 'render', 7],
+        'destination': 'file',
+      });
+      host.stopTracingResult = Result.ok(<String, Object?>{
+        'categories': <String>['network'],
+        'destination': 7,
+      });
+
+      final started = await adapter.startTracing(
+        StartTracingIntent(),
+        requestId: 'r',
+        context: context,
+      );
+      expect(started.valueOrNull?.categories, ['network', 'render']);
+      expect(started.valueOrNull?.destination, 'file');
+
+      final stopped = await adapter.stopTracing(
+        StopTracingIntent(),
+        requestId: 'r',
+        context: context,
+      );
+      expect(stopped.valueOrNull?.categories, ['network']);
+      expect(stopped.valueOrNull?.destination, isNull);
+    });
+
+    test('a host reply without settings keeps the configured ones', () async {
+      await adapter.configureTracing(
+        ConfigureTracingIntent(
+          categories: const ['network'],
+          destination: 'file',
+        ),
+        requestId: 'r',
+        context: context,
+      );
+      host.startTracingResult = Result.ok(null);
+      host.stopTracingResult = Result.ok(const <String, Object?>{
+        'destination': 'console',
+      });
+
+      final started = await adapter.startTracing(
+        StartTracingIntent(),
+        requestId: 'r',
+        context: context,
+      );
+      expect(started.valueOrNull?.categories, ['network']);
+      expect(started.valueOrNull?.destination, 'file');
+
+      final stopped = await adapter.stopTracing(
+        StopTracingIntent(),
+        requestId: 'r',
+        context: context,
+      );
+      expect(stopped.valueOrNull?.destination, 'file');
+    });
+
     test('trace events arrive on the adapter stream', () async {
       final events = <TraceEvent>[];
       final subscription = adapter.traceEvents.listen(events.add);
@@ -561,6 +618,8 @@ void main() {
     test('every service forwards a host failure', () async {
       host.serviceVoidResult = Result.err(boom());
       host.serviceReadResult = Result.err(boom());
+      host.startTracingResult = Result.err(boom());
+      host.stopTracingResult = Result.err(boom());
 
       void expectFailed(Result<Object?, AppFailure> result) {
         expect(result.isErr, isTrue);

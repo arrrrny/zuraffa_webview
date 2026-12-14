@@ -509,7 +509,7 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
   @override
   Stream<TraceEvent> get traceEvents => _traceEvents.stream;
 
-  StreamController<TraceEvent> _traceEvents =
+  final StreamController<TraceEvent> _traceEvents =
       StreamController<TraceEvent>.broadcast();
 
   @override
@@ -565,19 +565,12 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
   ) => _void('configureTracing', settings);
 
   @override
-  Future<Result<void, AppFailure>> startTracing() {
-    if (_traceEvents.isClosed) {
-      _traceEvents = StreamController<TraceEvent>.broadcast();
-    }
-    return _void('startTracing', const {});
-  }
+  Future<Result<Object?, AppFailure>> startTracing() =>
+      _invoke('startTracing', const {});
 
   @override
-  Future<Result<void, AppFailure>> stopTracing() async {
-    final result = await _void('stopTracing', const {});
-    await _traceEvents.close();
-    return result;
-  }
+  Future<Result<Object?, AppFailure>> stopTracing() =>
+      _invoke('stopTracing', const {});
 
   @override
   Future<Result<Object?, AppFailure>> startWebAuthSession(

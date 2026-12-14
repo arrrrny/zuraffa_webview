@@ -666,11 +666,11 @@ final class WebviewWindowsContentHost implements WebViewContentHost {
   ) => Future.value(Result.err(_unsupported('configureTracing')));
 
   @override
-  Future<Result<void, AppFailure>> startTracing() =>
+  Future<Result<Object?, AppFailure>> startTracing() =>
       Future.value(Result.err(_unsupported('startTracing')));
 
   @override
-  Future<Result<void, AppFailure>> stopTracing() =>
+  Future<Result<Object?, AppFailure>> stopTracing() =>
       Future.value(Result.err(_unsupported('stopTracing')));
 
   @override
