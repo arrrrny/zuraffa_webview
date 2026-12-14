@@ -41,6 +41,9 @@ final class FakeWebViewContentHost implements WebViewContentHost {
 
   Result<String, AppFailure>? createResult;
   Result<void, AppFailure> voidResult = Result.ok(null);
+
+  /// Overrides [voidResult] for [removeUserScript] only, when set.
+  Result<void, AppFailure>? removeUserScriptResult;
   Result<Object?, AppFailure> javaScriptResult = Result.ok('hello');
   final List<(String, String)> evaluatedScripts = <(String, String)>[];
   final List<(String, Map<String, Object?>)> storedCookies =
@@ -243,6 +246,50 @@ final class FakeWebViewContentHost implements WebViewContentHost {
     return voidResult;
   }
 
+  Result<Object?, AppFailure> storageOriginsResult = Result.ok(<Object?>[]);
+  final List<(String, String?)> storageOriginLists = <(String, String?)>[];
+  Result<Object?, AppFailure> originStorageReadResult = Result.ok('{"k":"v"}');
+  final List<(String, String, String)> originStorageReads =
+      <(String, String, String)>[];
+  final List<(String, String, String?)> originStorageDeletes =
+      <(String, String, String?)>[];
+  int deleteAllStorageCalls = 0;
+
+  @override
+  Future<Result<Object?, AppFailure>> listStorageOrigins(
+    String webViewId,
+    String? area,
+  ) async {
+    storageOriginLists.add((webViewId, area));
+    return storageOriginsResult;
+  }
+
+  @override
+  Future<Result<Object?, AppFailure>> readOriginStorage(
+    String webViewId,
+    String origin,
+    String area,
+  ) async {
+    originStorageReads.add((webViewId, origin, area));
+    return originStorageReadResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> deleteOriginStorage(
+    String webViewId,
+    String origin,
+    String? area,
+  ) async {
+    originStorageDeletes.add((webViewId, origin, area));
+    return voidResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> deleteAllStorage(String webViewId) async {
+    deleteAllStorageCalls++;
+    return voidResult;
+  }
+
   @override
   Future<Result<void, AppFailure>> sendBridgeMessage(
     String webViewId,
@@ -250,6 +297,39 @@ final class FakeWebViewContentHost implements WebViewContentHost {
     String payloadJson,
   ) async {
     bridgeMessages.add((webViewId, handler, payloadJson));
+    return voidResult;
+  }
+
+  Result<String, AppFailure> messageChannelResult = Result.ok('channel-1');
+  final List<String> createdChannels = <String>[];
+  final List<(String, String, String)> postedWebMessages =
+      <(String, String, String)>[];
+  final List<(String, String)> closedChannels = <(String, String)>[];
+
+  @override
+  Future<Result<String, AppFailure>> createMessageChannel(
+    String webViewId,
+  ) async {
+    createdChannels.add(webViewId);
+    return messageChannelResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> postWebMessage(
+    String webViewId,
+    String channelId,
+    String dataJson,
+  ) async {
+    postedWebMessages.add((webViewId, channelId, dataJson));
+    return voidResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> closeMessageChannel(
+    String webViewId,
+    String channelId,
+  ) async {
+    closedChannels.add((webViewId, channelId));
     return voidResult;
   }
 
@@ -304,7 +384,7 @@ final class FakeWebViewContentHost implements WebViewContentHost {
     String scriptId,
   ) async {
     removedUserScripts.add((webViewId, scriptId));
-    return voidResult;
+    return removeUserScriptResult ?? voidResult;
   }
 
   @override

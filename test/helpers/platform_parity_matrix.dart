@@ -1,8 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
+import 'package:zuraffa_webview/src/domain/entities/injection_content/injection_content.dart';
 import 'package:zuraffa_webview/src/domain/entities/interception_rule/interception_rule.dart';
 import 'package:zuraffa_webview/src/domain/entities/script_injection_time/script_injection_time.dart';
 import 'package:zuraffa_webview/src/domain/entities/user_script/user_script.dart';
+import 'package:zuraffa_webview/src/domain/entities/user_script_group/user_script_group.dart';
 import 'package:zuraffa_webview/src/domain/intents/apply_settings_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/clear_storage_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/close_browser_intent.dart';
@@ -336,7 +338,73 @@ List<PortOperationCase> portOperationCases() => [
       context: context,
     ),
   ),
+  PortOperationCase(
+    'injectStyle',
+    (port, id, context) => port.injectStyle(
+      id,
+      const StringInjection.fromTrusted(content: 'body { color: red; }'),
+      injectionTime: const DocumentStart(),
+    ),
+  ),
+  PortOperationCase(
+    'injectJavaScript',
+    (port, id, context) => port.injectJavaScript(
+      id,
+      const StringInjection.fromTrusted(content: 'window.__x = 1;'),
+      injectionTime: const DocumentStart(),
+    ),
+  ),
+  PortOperationCase(
+    'addUserScriptGroup',
+    (port, id, context) => port.addUserScriptGroup(
+      id,
+      UserScriptGroup.fromTrusted(
+        id: 'group',
+        injectionTime: const DocumentStart(),
+        forMainFrameOnly: true,
+        scripts: const [
+          StringInjection.fromTrusted(content: 'window.__g = 1;'),
+        ],
+        styles: const [],
+      ),
+    ),
+  ),
+  PortOperationCase(
+    'removeUserScriptGroup',
+    (port, id, context) => port.removeUserScriptGroup(id, 'group'),
+  ),
+  PortOperationCase(
+    'listStorageOrigins',
+    (port, id, context) => port.listStorageOrigins(id, area: 'local'),
+  ),
+  PortOperationCase(
+    'readOriginStorage',
+    (port, id, context) =>
+        port.readOriginStorage(id, 'https://a.test', 'local'),
+  ),
+  PortOperationCase(
+    'deleteOriginStorage',
+    (port, id, context) =>
+        port.deleteOriginStorage(id, 'https://a.test', area: 'local'),
+  ),
+  PortOperationCase(
+    'deleteAllStorage',
+    (port, id, context) => port.deleteAllStorage(id),
+  ),
+  PortOperationCase(
+    'createWebMessageChannel',
+    (port, id, context) => port.createWebMessageChannel(id),
+  ),
+  PortOperationCase(
+    'postWebMessage',
+    (port, id, context) => port.postWebMessage(id, 'chan', '{}'),
+  ),
+  PortOperationCase(
+    'closeWebMessageChannel',
+    (port, id, context) => port.closeWebMessageChannel(id, 'chan'),
+  ),
 ];
+
 
 Future<String> _openView(PortHarness harness, ZfaContext context) async {
   if (!harness.port.capabilities.supportedOperations.contains('createView')) {

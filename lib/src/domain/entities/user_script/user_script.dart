@@ -10,4 +10,8 @@ abstract class $UserScript {
   ScriptInjectionTime get injectionTime;
   List<String> get allowList;
   List<String> get blockList;
+
+  /// Whether only the main frame receives the script. Null means the
+  /// platform default (main frame only).
+  bool? get forMainFrameOnly;
 }

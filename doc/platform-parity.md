@@ -52,6 +52,17 @@ Every `WebViewPlatformPort` operation against every platform descriptor. `yes` m
 | `readWebHistory` | yes | no | no | no | no | no |
 | `reloadFromOrigin` | yes | no | no | no | no | no |
 | `readPageInfo` | yes | no | no | no | no | no |
+| `injectStyle` | yes | yes | yes | no | no | no |
+| `injectJavaScript` | yes | yes | yes | no | no | no |
+| `addUserScriptGroup` | yes | yes | yes | no | no | no |
+| `removeUserScriptGroup` | yes | yes | yes | no | no | no |
+| `listStorageOrigins` | yes | no | no | no | no | no |
+| `readOriginStorage` | yes | no | no | no | no | no |
+| `deleteOriginStorage` | yes | no | no | no | no | no |
+| `deleteAllStorage` | yes | no | no | no | no | no |
+| `createWebMessageChannel` | yes | no | no | no | no | no |
+| `postWebMessage` | yes | no | no | no | no | no |
+| `closeWebMessageChannel` | yes | no | no | no | no | no |
 
 ## Platform differences
 
@@ -63,25 +74,25 @@ Declares every port operation.
 ### iOS
 > The iOS host does not serve history or page-info operations.
 
-Not declared: `goToHistoryEntry`, `readWebHistory`, `reloadFromOrigin`, `readPageInfo`.
+Not declared: `goToHistoryEntry`, `readWebHistory`, `reloadFromOrigin`, `readPageInfo`, `listStorageOrigins`, `readOriginStorage`, `deleteOriginStorage`, `deleteAllStorage`, `createWebMessageChannel`, `postWebMessage`, `closeWebMessageChannel`.
 
 ### Android
 > The Android host does not serve capture, bridge registration, history, or page-info operations.
 
-Not declared: `startCapture`, `stopCapture`, `readCapturedExchanges`, `registerBridgeHandler`, `unregisterBridgeHandler`, `goToHistoryEntry`, `readWebHistory`, `reloadFromOrigin`, `readPageInfo`.
+Not declared: `startCapture`, `stopCapture`, `readCapturedExchanges`, `registerBridgeHandler`, `unregisterBridgeHandler`, `goToHistoryEntry`, `readWebHistory`, `reloadFromOrigin`, `readPageInfo`, `listStorageOrigins`, `readOriginStorage`, `deleteOriginStorage`, `deleteAllStorage`, `createWebMessageChannel`, `postWebMessage`, `closeWebMessageChannel`.
 
 ### Web
 > The Web adapter is an iframe: cross-origin pages are opaque.
 
-Not declared: `setInterceptionRules`, `applySettings`, `addUserScript`, `removeUserScript`, `userScripts`, `createHeadlessView`, `startCapture`, `stopCapture`, `readCapturedExchanges`, `registerBridgeHandler`, `unregisterBridgeHandler`, `goToHistoryEntry`, `readWebHistory`, `reloadFromOrigin`, `readPageInfo`.
+Not declared: `setInterceptionRules`, `applySettings`, `addUserScript`, `removeUserScript`, `userScripts`, `createHeadlessView`, `startCapture`, `stopCapture`, `readCapturedExchanges`, `registerBridgeHandler`, `unregisterBridgeHandler`, `goToHistoryEntry`, `readWebHistory`, `reloadFromOrigin`, `readPageInfo`, `injectStyle`, `injectJavaScript`, `addUserScriptGroup`, `removeUserScriptGroup`, `listStorageOrigins`, `readOriginStorage`, `deleteOriginStorage`, `deleteAllStorage`, `createWebMessageChannel`, `postWebMessage`, `closeWebMessageChannel`.
 
 ### Windows
 > Cookie reads and writes are not exposed by the WebView2 wrapper; storage is served through script evaluation.
 
-Not declared: `setInterceptionRules`, `applySettings`, `addUserScript`, `removeUserScript`, `userScripts`, `setCookie`, `readCookies`, `createHeadlessView`, `deleteCookie`, `startCapture`, `stopCapture`, `readCapturedExchanges`, `registerBridgeHandler`, `unregisterBridgeHandler`, `sendBridgeMessage`, `goToHistoryEntry`, `readWebHistory`, `reloadFromOrigin`, `readPageInfo`.
+Not declared: `setInterceptionRules`, `applySettings`, `addUserScript`, `removeUserScript`, `userScripts`, `setCookie`, `readCookies`, `createHeadlessView`, `deleteCookie`, `startCapture`, `stopCapture`, `readCapturedExchanges`, `registerBridgeHandler`, `unregisterBridgeHandler`, `sendBridgeMessage`, `goToHistoryEntry`, `readWebHistory`, `reloadFromOrigin`, `readPageInfo`, `injectStyle`, `injectJavaScript`, `addUserScriptGroup`, `removeUserScriptGroup`, `listStorageOrigins`, `readOriginStorage`, `deleteOriginStorage`, `deleteAllStorage`, `createWebMessageChannel`, `postWebMessage`, `closeWebMessageChannel`.
 
 ### Linux
 > The Linux native host does not implement the WebView channel yet.
 
-Not declared: `readNavigationState`, `loadRequest`, `reload`, `stopLoading`, `goBack`, `goForward`, `disposeView`, `createView`, `evaluateJavaScript`, `setInterceptionRules`, `applySettings`, `addUserScript`, `removeUserScript`, `userScripts`, `setCookie`, `readCookies`, `writeStorage`, `readStorage`, `clearStorage`, `createHeadlessView`, `clearCookies`, `deleteCookie`, `startCapture`, `stopCapture`, `readCapturedExchanges`, `registerBridgeHandler`, `unregisterBridgeHandler`, `sendBridgeMessage`, `openBrowser`, `closeBrowser`, `goToHistoryEntry`, `readWebHistory`, `reloadFromOrigin`, `readPageInfo`.
+Not declared: `readNavigationState`, `loadRequest`, `reload`, `stopLoading`, `goBack`, `goForward`, `disposeView`, `createView`, `evaluateJavaScript`, `setInterceptionRules`, `applySettings`, `addUserScript`, `removeUserScript`, `userScripts`, `setCookie`, `readCookies`, `writeStorage`, `readStorage`, `clearStorage`, `createHeadlessView`, `clearCookies`, `deleteCookie`, `startCapture`, `stopCapture`, `readCapturedExchanges`, `registerBridgeHandler`, `unregisterBridgeHandler`, `sendBridgeMessage`, `openBrowser`, `closeBrowser`, `goToHistoryEntry`, `readWebHistory`, `reloadFromOrigin`, `readPageInfo`, `injectStyle`, `injectJavaScript`, `addUserScriptGroup`, `removeUserScriptGroup`, `listStorageOrigins`, `readOriginStorage`, `deleteOriginStorage`, `deleteAllStorage`, `createWebMessageChannel`, `postWebMessage`, `closeWebMessageChannel`.
 <!-- parity:end -->

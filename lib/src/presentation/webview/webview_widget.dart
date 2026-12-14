@@ -29,6 +29,7 @@ final class WebView extends StatefulWidget {
     this.initialUrl,
     this.settingsJson = '{}',
     this.profileId = 'default',
+    this.incognito = false,
     this.surfaceBuilder,
   });
 
@@ -49,6 +50,9 @@ final class WebView extends StatefulWidget {
 
   /// The browser profile.
   final String profileId;
+
+  /// Whether the profile is incognito (nothing persists across a restart).
+  final bool incognito;
 
   /// Overrides the platform surface (tests, custom chrome).
   final WebViewSurfaceBuilder? surfaceBuilder;
@@ -76,6 +80,7 @@ final class _WebViewState extends State<WebView> {
       initialUrl: widget.initialUrl,
       settingsJson: widget.settingsJson,
       profileId: widget.profileId,
+      incognito: widget.incognito,
     );
     if (!mounted) {
       await created.valueOrNull?.dispose();
@@ -97,6 +102,7 @@ final class _WebViewState extends State<WebView> {
         oldWidget.settingsJson != widget.settingsJson ||
         oldWidget.initialUrl != widget.initialUrl ||
         oldWidget.profileId != widget.profileId ||
+        oldWidget.incognito != widget.incognito ||
         oldWidget.port != widget.port ||
         oldWidget.runner != widget.runner;
     if (!changed) return;

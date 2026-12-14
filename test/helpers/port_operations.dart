@@ -39,11 +39,23 @@ const List<String> portOperations = [
   'readWebHistory',
   'reloadFromOrigin',
   'readPageInfo',
+  'injectStyle',
+  'injectJavaScript',
+  'addUserScriptGroup',
+  'removeUserScriptGroup',
+  'listStorageOrigins',
+  'readOriginStorage',
+  'deleteOriginStorage',
+  'deleteAllStorage',
+  'createWebMessageChannel',
+  'postWebMessage',
+  'closeWebMessageChannel',
 ];
 
 /// Port members that are not capability-gated operations.
 const Set<String> nonOperationPortMembers = {
   'eventsOf',
+  'webMessagesOf',
   'capabilities',
   'platform',
 };

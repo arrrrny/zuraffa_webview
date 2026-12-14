@@ -9,7 +9,10 @@ import '../../helpers/recording_webview_port.dart';
 void main() {
   group('ReadWebHistoryUseCase (FR-003)', () {
     test('returns the port history unchanged', () async {
-      final history = WebHistory.fromTrusted(currentIndex: -1, entries: const []);
+      final history = WebHistory.fromTrusted(
+        currentIndex: -1,
+        entries: const [],
+      );
       final port = RecordingWebViewPort(
         readWebHistoryResult: Result.ok(history),
       );

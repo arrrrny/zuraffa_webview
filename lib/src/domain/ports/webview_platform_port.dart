@@ -2,8 +2,13 @@ import 'package:zuraffa_core/zuraffa_core.dart';
 
 import '../entities/capture_log/capture_log.dart';
 import '../entities/cookie/cookie.dart';
+import '../entities/injection_content/injection_content.dart';
 import '../entities/interception_rule/interception_rule.dart';
+import '../entities/script_injection_time/script_injection_time.dart';
 import '../entities/user_script/user_script.dart';
+import '../entities/user_script_group/user_script_group.dart';
+import '../entities/web_message/web_message.dart';
+import '../entities/web_message_channel/web_message_channel.dart';
 import '../entities/cookie_collection/cookie_collection.dart';
 import '../entities/java_script_result/java_script_result.dart';
 import '../entities/navigation_state/navigation_state.dart';
@@ -198,6 +203,32 @@ abstract interface class WebViewPlatformPort {
     required ZfaContext context,
   });
 
+  /// Lists the origins holding [area] data in the profile of [webViewId].
+  ///
+  /// A null [area] asks for every area; each origin appears once (FR-009).
+  Future<Result<List<String>, AppFailure>> listStorageOrigins(
+    String webViewId, {
+    String? area,
+  });
+
+  /// Reads [area] of [origin] from the profile of [webViewId] (FR-010).
+  Future<Result<StorageSnapshot, AppFailure>> readOriginStorage(
+    String webViewId,
+    String origin,
+    String area,
+  );
+
+  /// Deletes [area] of [origin] (every area when null) from the profile
+  /// (FR-011).
+  Future<Result<void, AppFailure>> deleteOriginStorage(
+    String webViewId,
+    String origin, {
+    String? area,
+  });
+
+  /// Deletes every storage origin of the profile of [webViewId] (FR-011).
+  Future<Result<void, AppFailure>> deleteAllStorage(String webViewId);
+
   /// Creates a headless view under the process-wide live-instance cap.
   Future<Result<WebViewHandle, AppFailure>> createHeadlessView(
     CreateHeadlessWebViewIntent intent, {
@@ -239,6 +270,7 @@ abstract interface class WebViewPlatformPort {
   /// Registers [handler] on the page bridge of [webViewId].
   ///
   /// [callback] receives the page's JSON payload and returns the JSON reply.
+  /// A duplicate name is refused with `webview.bridgeHandlerExists`.
   Future<Result<void, AppFailure>> registerBridgeHandler(
     String webViewId,
     String handler,
@@ -257,6 +289,56 @@ abstract interface class WebViewPlatformPort {
     String handler,
     String payloadJson,
   );
+
+  /// Injects [content] as CSS into [webViewId] at [injectionTime] (FR-008).
+  Future<Result<void, AppFailure>> injectStyle(
+    String webViewId,
+    InjectionContent content, {
+    required ScriptInjectionTime injectionTime,
+  });
+
+  /// Injects [content] as JavaScript into [webViewId] at [injectionTime]
+  /// (FR-009).
+  Future<Result<void, AppFailure>> injectJavaScript(
+    String webViewId,
+    InjectionContent content, {
+    required ScriptInjectionTime injectionTime,
+  });
+
+  /// Adds every script and style of [group] as one removable unit (FR-011).
+  Future<Result<void, AppFailure>> addUserScriptGroup(
+    String webViewId,
+    UserScriptGroup group,
+  );
+
+  /// Removes the whole group [groupId] from [webViewId].
+  Future<Result<void, AppFailure>> removeUserScriptGroup(
+    String webViewId,
+    String groupId,
+  );
+
+  /// Opens a messaging channel on [webViewId] (FR-012).
+  Future<Result<WebMessageChannel, AppFailure>> createWebMessageChannel(
+    String webViewId,
+  );
+
+  /// Posts [dataJson] to [channelId]; a closed channel refuses typed.
+  Future<Result<void, AppFailure>> postWebMessage(
+    String webViewId,
+    String channelId,
+    String dataJson,
+  );
+
+  /// Closes [channelId]; no message is delivered on either side afterwards.
+  Future<Result<void, AppFailure>> closeWebMessageChannel(
+    String webViewId,
+    String channelId,
+  );
+
+  /// Messages posted by the page of [webViewId] (FR-013).
+  ///
+  /// The stream closes when the view is disposed (FR-014).
+  Stream<WebMessage> webMessagesOf(String webViewId);
 
   /// Opens a browser surface at [OpenBrowserIntent.url].
   Future<Result<WebViewHandle, AppFailure>> openBrowser(

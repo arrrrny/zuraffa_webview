@@ -5,6 +5,9 @@
 /// literal `webview.*` code in `lib/` is missing from [all], or when a port
 /// operation has no documentation.
 abstract final class WebViewErrorCodes {
+  /// The arguments passed to a script exceeded the configured ceiling.
+  static const String argumentsTooLarge = 'webview.argumentsTooLarge';
+
   /// A navigation was refused by an interception rule.
   static const String blocked = 'webview.blocked';
 
@@ -31,6 +34,31 @@ abstract final class WebViewErrorCodes {
 
   /// The requested change conflicts with the current state.
   static const String conflict = 'webview.conflict';
+
+  /// The message channel is closed, so nothing is delivered.
+  static const String channelClosed = 'webview.channelClosed';
+
+  /// The asset named by an injection does not exist or cannot be read.
+  static const String injectionAssetMissing = 'webview.injectionAssetMissing';
+
+  /// Fetching the URL of an injection failed.
+  static const String injectionFetchFailed = 'webview.injectionFetchFailed';
+
+  /// No URL fetcher is configured on this host.
+  static const String injectionFetchUnavailable =
+      'webview.injectionFetchUnavailable';
+
+  /// The fetched or injected content could not be decoded.
+  static const String injectionParseFailed = 'webview.injectionParseFailed';
+
+  /// Fetching the URL of an injection timed out.
+  static const String injectionTimeout = 'webview.injectionTimeout';
+
+  /// One injection exceeded the documented size ceiling.
+  static const String injectionTooLarge = 'webview.injectionTooLarge';
+
+  /// The named resource does not exist.
+  static const String notFound = 'webview.notFound';
 
   /// The page is cross-origin, so the browser refuses access.
   static const String crossOrigin = 'webview.crossOrigin';
@@ -70,6 +98,7 @@ abstract final class WebViewErrorCodes {
 
   /// Every catalogued code.
   static const Set<String> all = <String>{
+    argumentsTooLarge,
     blocked,
     bridgeDisabled,
     bridgeHandlerExists,
@@ -78,12 +107,20 @@ abstract final class WebViewErrorCodes {
     cancelled,
     capacityExceeded,
     captureEntryNotFound,
+    channelClosed,
     conflict,
     crossOrigin,
     disposed,
+    injectionAssetMissing,
+    injectionFetchFailed,
+    injectionFetchUnavailable,
+    injectionParseFailed,
+    injectionTimeout,
+    injectionTooLarge,
     invalidRequest,
     javascriptException,
     loadFailed,
+    notFound,
     originMismatch,
     resultTooLarge,
     schemeDenied,
