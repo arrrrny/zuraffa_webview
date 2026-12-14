@@ -108,13 +108,23 @@ final class WebHistory implements ZorphyValueBase, ZorphyBoundedWireEncodable {
       final decoded_entries = <WebHistoryEntry>[];
       for (var i = 0; i < list_entries.length; i++) {
         final path_entries = entriesPointer + '[$i]';
-        final element_entries = _boundaryAs<WebHistoryEntry>(
+        final element_entries = _boundaryObject(
           list_entries[i],
           path_entries,
           violations,
         );
         if (element_entries != null) {
-          decoded_entries.add(element_entries);
+          WebHistoryEntry.fromWire(
+            element_entries,
+            mode: mode,
+            depth: depth + 1,
+            maxDepth: maxDepth,
+          ).fold(
+            (value) => decoded_entries.add(value),
+            (error) => violations.addAll(
+              _boundaryPrefix(error.violations, path_entries),
+            ),
+          );
         }
       }
       _entries = decoded_entries;
@@ -138,7 +148,9 @@ final class WebHistory implements ZorphyValueBase, ZorphyBoundedWireEncodable {
     }
     final map = <String, Object?>{};
     map['currentIndex'] = this.currentIndex;
-    map['entries'] = this.entries;
+    map['entries'] = this.entries
+        .map((e) => e.toWire(depth: depth + 1, maxDepth: maxDepth))
+        .toList();
     return map;
   }
 
@@ -224,12 +236,44 @@ String _boundaryDescribe(Object? value) {
   return '${value.runtimeType} ("$clipped")';
 }
 
+List<FieldViolation> _boundaryPrefix(
+  List<FieldViolation> violations,
+  String path,
+) {
+  return violations
+      .map(
+        (violation) => FieldViolation(
+          path: path + violation.path,
+          expected: violation.expected,
+          actual: violation.actual,
+          code: violation.code,
+        ),
+      )
+      .toList();
+}
+
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   if (value is T) return value;
   violations.add(
     FieldViolation(
       path: path,
       expected: '$T',
+      actual: _boundaryDescribe(value),
+    ),
+  );
+  return null;
+}
+
+Map<String, Object?>? _boundaryObject(
+  Object? value,
+  String path,
+  List<FieldViolation> violations,
+) {
+  if (value is Map<String, Object?>) return value;
+  violations.add(
+    FieldViolation(
+      path: path,
+      expected: 'Map<String, Object?>',
       actual: _boundaryDescribe(value),
     ),
   );
