@@ -67,14 +67,21 @@ import 'webview_content_host.dart';
 /// method channel on native platforms). A host that cannot perform an
 /// operation answers with a typed failure instead of pretending.
 final class HostWebViewAdapter implements WebViewPlatformPort {
-  HostWebViewAdapter(this._host, {HeadlessInstanceRegistry? headless})
-    : _headless = headless ?? HeadlessInstanceRegistry();
+  HostWebViewAdapter(
+    this._host, {
+    HeadlessInstanceRegistry? headless,
+    DateTime Function()? clock,
+  }) : _headless = headless ?? HeadlessInstanceRegistry(),
+       _clock = clock ?? DateTime.now;
 
   /// Ceiling for one script result, in UTF-8 bytes of its JSON form (FR-017).
   static const int maxJavaScriptResultBytes = 1024 * 1024;
 
   final WebViewContentHost _host;
   final HeadlessInstanceRegistry _headless;
+
+  /// The wall clock for cookie expiry decisions (FR-004).
+  final DateTime Function() _clock;
   final Set<String> _live = <String>{};
   final Map<String, WebViewEventStream> _events =
       <String, WebViewEventStream>{};
@@ -539,6 +546,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) => _run('setCookie', intent.webViewId, () async {
+    final invalid = _validateCookie(intent);
+    if (invalid != null) return Result.err(invalid);
     final result = await _host.setCookie(intent.webViewId, {
       'name': intent.name,
       'value': intent.value,
@@ -572,7 +581,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required ZfaContext context,
   }) async {
     final url = Uri.tryParse(intent.url);
-    if (url == null) {
+    if (url == null || !url.hasScheme || url.host.isEmpty) {
       return Result.err(
         AppFailure.unexpected(
           message: 'url is not a valid URI',
@@ -590,10 +599,40 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
           cookies: [
             for (final entry in entries)
               if (entry is Map) _cookieFromNative(entry),
-          ],
+          ].where((cookie) => !_isExpired(cookie)).toList(),
         ),
       );
     });
+  }
+
+  /// Whether [cookie]'s expiry is at or before the current clock (FR-004).
+  bool _isExpired(Cookie cookie) {
+    final expiresAt = cookie.expiresAt;
+    return expiresAt != null && !expiresAt.isAfter(_clock());
+  }
+
+  /// The typed refusal for an invalid [SetCookieIntent], or null when valid.
+  ///
+  /// Validation happens before the platform is called, so a bad cookie is
+  /// never partially written (FR-014).
+  AppFailure? _validateCookie(SetCookieIntent intent) {
+    if (intent.name.isEmpty) {
+      return _invalidRequest('Cookie name must not be empty');
+    }
+    if (intent.domain.isEmpty) {
+      return _invalidRequest('Cookie domain must not be empty');
+    }
+    if (!intent.path.startsWith('/')) {
+      return _invalidRequest('Cookie path must start with /');
+    }
+    final expiresAt = intent.expiresAt;
+    if (expiresAt != null && DateTime.tryParse(expiresAt) == null) {
+      return _invalidRequest('Cookie expiry is not an ISO-8601 date');
+    }
+    if (intent.sameSite.toLowerCase() == 'none' && !intent.secure) {
+      return _invalidRequest('SameSite=None requires Secure');
+    }
+    return null;
   }
 
   @override
@@ -631,6 +670,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   }) async {
     if (!_live.contains(intent.webViewId)) {
       return Result.err(_disposedFailure());
+    }
+    if (intent.name.isEmpty) {
+      return Result.err(_invalidRequest('Cookie name must not be empty'));
     }
     if (!capabilities.supportedOperations.contains('deleteCookie')) {
       return Result.err(_unsupportedFailure('deleteCookie'));
@@ -751,6 +793,110 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
         ),
       );
     });
+  }
+
+  @override
+  Future<Result<List<String>, AppFailure>> listStorageOrigins(
+    String webViewId, {
+    String? area,
+  }) async {
+    if (!_live.contains(webViewId)) return Result.err(_disposedFailure());
+    if (area != null && !_storageAreas.contains(area)) {
+      return Result.err(_invalidRequest('Unknown storage area $area'));
+    }
+    if (!capabilities.supportedOperations.contains('listStorageOrigins')) {
+      return Result.err(_unsupportedFailure('listStorageOrigins'));
+    }
+    final result = await _host.listStorageOrigins(webViewId, area);
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    final raw = result.valueOrNull;
+    final origins = <String>{};
+    if (raw is List) {
+      for (final entry in raw) {
+        final origin = entry is String ? _normalizedOrigin(entry) : null;
+        if (origin != null) origins.add(origin);
+      }
+    }
+    return Result.ok(origins.toList()..sort());
+  }
+
+  @override
+  Future<Result<StorageSnapshot, AppFailure>> readOriginStorage(
+    String webViewId,
+    String origin,
+    String area,
+  ) async {
+    if (!_live.contains(webViewId)) return Result.err(_disposedFailure());
+    if (!_storageAreas.contains(area)) {
+      return Result.err(_invalidRequest('Unknown storage area $area'));
+    }
+    final normalized = _normalizedOrigin(origin);
+    if (normalized == null) {
+      return Result.err(_invalidRequest('Origin must be scheme://host[:port]'));
+    }
+    if (!capabilities.supportedOperations.contains('readOriginStorage')) {
+      return Result.err(_unsupportedFailure('readOriginStorage'));
+    }
+    final result = await _host.readOriginStorage(webViewId, normalized, area);
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    final raw = result.valueOrNull;
+    try {
+      final decoded = raw is String ? jsonDecode(raw) : raw;
+      final entries = <String, String>{};
+      if (decoded is Map) {
+        for (final entry in decoded.entries) {
+          entries['${entry.key}'] = '${entry.value}';
+        }
+      }
+      return Result.ok(
+        StorageSnapshot.fromTrusted(area: area, entries: entries),
+      );
+    } on FormatException {
+      return Result.err(_invalidStoragePayload());
+    }
+  }
+
+  @override
+  Future<Result<void, AppFailure>> deleteOriginStorage(
+    String webViewId,
+    String origin, {
+    String? area,
+  }) async {
+    if (!_live.contains(webViewId)) return Result.err(_disposedFailure());
+    if (area != null && !_storageAreas.contains(area)) {
+      return Result.err(_invalidRequest('Unknown storage area $area'));
+    }
+    final normalized = _normalizedOrigin(origin);
+    if (normalized == null) {
+      return Result.err(_invalidRequest('Origin must be scheme://host[:port]'));
+    }
+    if (!capabilities.supportedOperations.contains('deleteOriginStorage')) {
+      return Result.err(_unsupportedFailure('deleteOriginStorage'));
+    }
+    return _host.deleteOriginStorage(webViewId, normalized, area);
+  }
+
+  @override
+  Future<Result<void, AppFailure>> deleteAllStorage(String webViewId) async {
+    if (!_live.contains(webViewId)) return Result.err(_disposedFailure());
+    if (!capabilities.supportedOperations.contains('deleteAllStorage')) {
+      return Result.err(_unsupportedFailure('deleteAllStorage'));
+    }
+    return _host.deleteAllStorage(webViewId);
+  }
+
+  static const Set<String> _storageAreas = {'local', 'session'};
+
+  /// The canonical `scheme://host[:port]` form of [origin], or null when
+  /// [origin] is not a bare origin.
+  static String? _normalizedOrigin(String origin) {
+    final uri = Uri.tryParse(origin);
+    if (uri == null || !uri.hasScheme || uri.host.isEmpty) return null;
+    if (uri.hasQuery || uri.hasFragment) return null;
+    if (uri.userInfo.isNotEmpty) return null;
+    if (uri.path.isNotEmpty && uri.path != '/') return null;
+    final port = uri.hasPort ? ':${uri.port}' : '';
+    return '${uri.scheme}://${uri.host}$port';
   }
 
   AppFailure _invalidStoragePayload() => AppFailure.unexpected(

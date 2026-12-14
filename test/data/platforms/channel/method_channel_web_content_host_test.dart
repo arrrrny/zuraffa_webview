@@ -519,4 +519,42 @@ void main() {
     expect(payloads['goToHistoryEntry'], {'webViewId': 'w1', 'index': 3});
     expect(payloads['readWebHistory'], {'webViewId': 'w1'});
   });
+
+  test('the storage manager operations send their payloads', () async {
+    final ops = <String>[];
+    final payloads = <String, Map<Object?, Object?>>{};
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      final args = (call.arguments as Map).cast<Object?, Object?>();
+      ops.add(args['op'] as String);
+      payloads[args['op'] as String] = (args['payload'] as Map)
+          .cast<Object?, Object?>();
+      return {'ok': true, 'value': '{"k":"v"}'};
+    });
+    final h = host();
+    await h.listStorageOrigins('w1', 'local');
+    await h.readOriginStorage('w1', 'https://a.test', 'session');
+    await h.deleteOriginStorage('w1', 'https://a.test', null);
+    await h.deleteAllStorage('w1');
+    expect(ops, [
+      'listStorageOrigins',
+      'readOriginStorage',
+      'deleteOriginStorage',
+      'deleteAllStorage',
+    ]);
+    expect(payloads['listStorageOrigins'], {
+      'webViewId': 'w1',
+      'area': 'local',
+    });
+    expect(payloads['readOriginStorage'], {
+      'webViewId': 'w1',
+      'origin': 'https://a.test',
+      'area': 'session',
+    });
+    expect(payloads['deleteOriginStorage'], {
+      'webViewId': 'w1',
+      'origin': 'https://a.test',
+      'area': null,
+    });
+    expect(payloads['deleteAllStorage'], {'webViewId': 'w1'});
+  });
 }

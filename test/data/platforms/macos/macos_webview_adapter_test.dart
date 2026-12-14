@@ -60,6 +60,19 @@ void main() {
     }
   });
 
+  test('the descriptor lists the storage manager operations [A17]', () {
+    final capabilities = createMacosWebViewAdapter().capabilities;
+
+    for (final operation in [
+      'listStorageOrigins',
+      'readOriginStorage',
+      'deleteOriginStorage',
+      'deleteAllStorage',
+    ]) {
+      expect(capabilities.supportedOperations, contains(operation));
+    }
+  });
+
   test(
     'the four operations reach the macOS channel and decode [U43]',
     () async {

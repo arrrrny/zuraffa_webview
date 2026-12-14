@@ -31,6 +31,10 @@ final class FakeWebViewContentHost implements WebViewContentHost {
       'writeStorage',
       'readStorage',
       'clearStorage',
+      'listStorageOrigins',
+      'readOriginStorage',
+      'deleteOriginStorage',
+      'deleteAllStorage',
       'applySettings',
       'goToHistoryEntry',
       'readWebHistory',
@@ -238,6 +242,50 @@ final class FakeWebViewContentHost implements WebViewContentHost {
     String area,
   ) async {
     storageClears.add((webViewId, area));
+    return voidResult;
+  }
+
+  Result<Object?, AppFailure> storageOriginsResult = Result.ok(<Object?>[]);
+  final List<(String, String?)> storageOriginLists = <(String, String?)>[];
+  Result<Object?, AppFailure> originStorageReadResult = Result.ok('{"k":"v"}');
+  final List<(String, String, String)> originStorageReads =
+      <(String, String, String)>[];
+  final List<(String, String, String?)> originStorageDeletes =
+      <(String, String, String?)>[];
+  int deleteAllStorageCalls = 0;
+
+  @override
+  Future<Result<Object?, AppFailure>> listStorageOrigins(
+    String webViewId,
+    String? area,
+  ) async {
+    storageOriginLists.add((webViewId, area));
+    return storageOriginsResult;
+  }
+
+  @override
+  Future<Result<Object?, AppFailure>> readOriginStorage(
+    String webViewId,
+    String origin,
+    String area,
+  ) async {
+    originStorageReads.add((webViewId, origin, area));
+    return originStorageReadResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> deleteOriginStorage(
+    String webViewId,
+    String origin,
+    String? area,
+  ) async {
+    originStorageDeletes.add((webViewId, origin, area));
+    return voidResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> deleteAllStorage(String webViewId) async {
+    deleteAllStorageCalls++;
     return voidResult;
   }
 

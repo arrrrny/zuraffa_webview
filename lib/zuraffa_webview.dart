@@ -79,6 +79,7 @@ export 'src/data/datasources/capture_buffer.dart';
 export 'src/data/datasources/capture_recorder.dart';
 export 'src/data/datasources/capture_session.dart';
 export 'src/data/datasources/cookie_jar.dart';
+export 'src/data/datasources/profile_store_registry.dart';
 export 'src/data/datasources/headless_instance_registry.dart';
 export 'src/data/datasources/interception_evaluator.dart';
 export 'src/data/datasources/javascript_result_mapper.dart';

@@ -65,12 +65,16 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
 
   /// The data store of a profile: `default` is the app default, every other
   /// profile gets its own persistent store (non-persistent before iOS 17 /
-  /// macOS 14, which have no per-identifier store).
+  /// macOS 14, which have no per-identifier store). A key starting with
+  /// `incognito:` is a per-process ephemeral profile: it shares one
+  /// non-persistent store within the process and nothing survives a restart.
   private func dataStore(for profileId: String) -> WKWebsiteDataStore {
     if profileId == "default" { return .default() }
     if let existing = dataStores[profileId] { return existing }
     let store: WKWebsiteDataStore
-    if #available(macOS 14.0, iOS 17.0, *) {
+    if profileId.hasPrefix("incognito:") {
+      store = .nonPersistent()
+    } else if #available(macOS 14.0, iOS 17.0, *) {
       store = WKWebsiteDataStore(forIdentifier: Self.identifier(for: profileId))
     } else {
       store = .nonPersistent()
@@ -220,6 +224,22 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
         properties[.expires] = date
       }
       if cookieFields["secure"] as? Bool == true { properties[.secure] = "TRUE" }
+      if cookieFields["httpOnly"] as? Bool == true {
+        // NSHTTPCookie has no public property key for HTTP-only.
+        properties[HTTPCookiePropertyKey(rawValue: "HttpOnly")] = "TRUE"
+      }
+      if #available(macOS 10.15, iOS 13.0, *) {
+        switch (cookieFields["sameSite"] as? String)?.lowercased() {
+        case "lax": properties[.sameSitePolicy] = HTTPCookieStringPolicy.sameSiteLax
+        case "strict": properties[.sameSitePolicy] = HTTPCookieStringPolicy.sameSiteStrict
+        // HTTPCookieStringPolicy declares no `sameSiteNone` member on Apple SDKs;
+        // the raw value is how SameSite=None is expressed (WebKit maps any
+        // non-lax/strict policy to SameSite::None).
+        case "none":
+          properties[.sameSitePolicy] = HTTPCookieStringPolicy(rawValue: "None")
+        default: break
+        }
+      }
       guard let cookie = HTTPCookie(properties: properties) else {
         result(["ok": false, "code": "invalidRequest", "message": "Invalid cookie"])
         return
@@ -242,7 +262,9 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
       store.getAllCookies { cookies in
         let host = url.host ?? ""
         let path = url.path.isEmpty ? "/" : url.path
+        let now = Date()
         let matching = cookies.filter { cookie in
+          if let expires = cookie.expiresDate, expires <= now { return false }
           let domainMatch = host == cookie.domain || host.hasSuffix("." + cookie.domain)
           let pathMatch = path == cookie.path || path.hasPrefix(cookie.path)
           return domainMatch && pathMatch
@@ -252,6 +274,17 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
             "domain": cookie.domain, "path": cookie.path,
             "secure": cookie.isSecure, "httpOnly": cookie.isHTTPOnly,
           ]
+          if #available(macOS 10.15, iOS 13.0, *) {
+            switch cookie.sameSitePolicy {
+            case HTTPCookieStringPolicy.sameSiteLax: map["sameSite"] = "lax"
+            case HTTPCookieStringPolicy.sameSiteStrict: map["sameSite"] = "strict"
+            case let policy? where policy.rawValue.lowercased() == "none":
+              map["sameSite"] = "none"
+            default: map["sameSite"] = "unspecified"
+            }
+          } else {
+            map["sameSite"] = "unspecified"
+          }
           if let expires = cookie.expiresDate {
             map["expiresAt"] = ISO8601DateFormatter().string(from: expires)
           }
@@ -302,6 +335,27 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
           result(["ok": true, "value": NSNull()])
         }
       }
+    case "listStorageOrigins":
+      guard let webView = view(payload, result) else { return }
+      listStorageOrigins(
+        webView: webView, area: payload["area"] as? String, result: result)
+    case "readOriginStorage":
+      guard let webView = view(payload, result),
+        let origin = payload["origin"] as? String,
+        let area = payload["area"] as? String
+      else { return }
+      readOriginStorage(
+        webView: webView, origin: origin, area: area, result: result)
+    case "deleteOriginStorage":
+      guard let webView = view(payload, result),
+        let origin = payload["origin"] as? String
+      else { return }
+      deleteOriginStorage(
+        webView: webView, origin: origin, area: payload["area"] as? String,
+        result: result)
+    case "deleteAllStorage":
+      guard let webView = view(payload, result) else { return }
+      deleteAllStorage(webView: webView, result: result)
     case "sendBridgeMessage":
       guard let webView = view(payload, result),
         let handler = payload["handler"] as? String,
@@ -376,6 +430,203 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
         "ok": false, "code": "unsupported",
         "message": "The macOS host does not support \(op)",
       ])
+    }
+  }
+
+  // MARK: - Storage origins
+
+  /// The `scheme://host[:port]` origin of the view's current page.
+  private func origin(of webView: WKWebView) -> String? {
+    guard let url = webView.url, let scheme = url.scheme, let host = url.host else {
+      return nil
+    }
+    let port = url.port.map { ":\($0)" } ?? ""
+    return "\(scheme)://\(host)\(port)"
+  }
+
+  /// The JS storage object of [area].
+  private static func storageObject(_ area: String) -> String {
+    area == "session" ? "sessionStorage" : "localStorage"
+  }
+
+  /// The `scheme://host` origin WebKit attributes a storage record to.
+  ///
+  /// `WKWebsiteDataRecord.displayName` is the host/domain WebKit groups the
+  /// record under (e.g. `example.com`), not a full origin, so canonicalize it
+  /// to the default-scheme origin the Dart port validates.
+  private static func storageOrigin(_ record: WKWebsiteDataRecord) -> String {
+    let name = record.displayName
+    return name.contains("://") ? name : "https://\(name)"
+  }
+
+  /// Lists the origins holding [area] data in the view's profile.
+  private func listStorageOrigins(
+    webView: WKWebView, area: String?, result: @escaping FlutterResult
+  ) {
+    let store = webView.configuration.websiteDataStore
+    store.fetchDataRecords(ofTypes: [WKWebsiteDataTypeLocalStorage]) { records in
+      var origins = Set<String>()
+      if area == nil || area == "local" {
+        for record in records
+        where record.dataTypes.contains(WKWebsiteDataTypeLocalStorage) {
+          origins.insert(Self.storageOrigin(record))
+        }
+      }
+      if area == nil || area == "session", let current = self.origin(of: webView) {
+        origins.insert(current)
+      }
+      DispatchQueue.main.async {
+        result(["ok": true, "value": Array(origins).sorted()])
+      }
+    }
+  }
+
+  /// Reads [area] of [origin] in the view's profile.
+  private func readOriginStorage(
+    webView: WKWebView, origin: String, area: String,
+    result: @escaping FlutterResult
+  ) {
+    // Session storage is per-page: a temporary page can never see another
+    // origin's session area, so refuse instead of returning an empty snapshot.
+    if area == "session", self.origin(of: webView) != origin {
+      DispatchQueue.main.async {
+        result([
+          "ok": false, "code": "storage",
+          "message": "Session storage is only readable from the view's current origin",
+        ])
+      }
+      return
+    }
+    let script =
+      "JSON.stringify(Object.fromEntries(Object.entries(\(Self.storageObject(area)))))"
+    withStoragePage(webView: webView, origin: origin) { page, error in
+      guard let page = page else {
+        DispatchQueue.main.async {
+          result([
+            "ok": false, "code": "storage",
+            "message": error ?? "Origin unavailable",
+          ])
+        }
+        return
+      }
+      page.evaluateJavaScript(script) { value, error in
+        if let error = error {
+          DispatchQueue.main.async {
+            result([
+              "ok": false, "code": "storage",
+              "message": error.localizedDescription,
+            ])
+          }
+        } else {
+          DispatchQueue.main.async { result(["ok": true, "value": value ?? "{}"]) }
+        }
+      }
+    }
+  }
+
+  /// Runs [body] on a page of [origin]: the view itself when it is already
+  /// there, otherwise a temporary view sharing the profile's data store.
+  private func withStoragePage(
+    webView: WKWebView,
+    origin: String,
+    body: @escaping (WKWebView?, String?) -> Void
+  ) {
+    if self.origin(of: webView) == origin {
+      body(webView, nil)
+      return
+    }
+    guard let url = URL(string: origin) else {
+      body(nil, "Invalid origin")
+      return
+    }
+    let configuration = WKWebViewConfiguration()
+    configuration.websiteDataStore = webView.configuration.websiteDataStore
+    let page = WKWebView(frame: .zero, configuration: configuration)
+    var settled = false
+    let settle: (WKWebView?, String?) -> Void = { page, error in
+      guard !settled else { return }
+      settled = true
+      body(page, error)
+    }
+    var delegate: NavigationOnce?
+    delegate = NavigationOnce { error in
+      // Break the delegate -> closure -> delegate cycle once the load settles.
+      let kept = delegate
+      delegate = nil
+      _ = kept
+      if let error = error {
+        settle(nil, error.localizedDescription)
+        return
+      }
+      settle(page, nil)
+    }
+    page.navigationDelegate = delegate
+    page.load(URLRequest(url: url))
+    // A load that never settles (unreachable host, stalled server) would leak
+    // the page and leave the Dart future hanging: enforce a deadline.
+    DispatchQueue.main.asyncAfter(deadline: .now() + 10) {
+      guard !settled else { return }
+      page.stopLoading()
+      page.navigationDelegate = nil
+      delegate = nil
+      settle(nil, "Timed out loading \(origin)")
+    }
+  }
+
+  /// Deletes [area] of [origin] (every area when null) from the view's profile.
+  private func deleteOriginStorage(
+    webView: WKWebView, origin: String, area: String?,
+    result: @escaping FlutterResult
+  ) {
+    // The live page's session area is per-page: a foreign origin cannot be
+    // cleared from here, so refuse instead of reporting a no-op as success.
+    if area == "session", self.origin(of: webView) != origin {
+      DispatchQueue.main.async {
+        result([
+          "ok": false, "code": "storage",
+          "message": "Session storage is only deletable from the view's current origin",
+        ])
+      }
+      return
+    }
+    let store = webView.configuration.websiteDataStore
+    var types = Set<String>()
+    if area == nil || area == "local" {
+      types.insert(WKWebsiteDataTypeLocalStorage)
+    }
+    if area == nil || area == "session" {
+      types.insert(WKWebsiteDataTypeSessionStorage)
+    }
+    store.fetchDataRecords(ofTypes: types) { records in
+      let matching = records.filter {
+        Self.storageOrigin($0) == origin && !$0.dataTypes.isDisjoint(with: types)
+      }
+      store.removeData(ofTypes: types, for: matching) {
+        // Session storage of a live view is not a data record: clear it there.
+        if (area == nil || area == "session"), self.origin(of: webView) == origin {
+          webView.evaluateJavaScript("sessionStorage.clear()") { _, _ in
+            DispatchQueue.main.async { result(["ok": true, "value": NSNull()]) }
+          }
+        } else {
+          DispatchQueue.main.async { result(["ok": true, "value": NSNull()]) }
+        }
+      }
+    }
+  }
+
+  /// Deletes every storage origin of the view's profile.
+  private func deleteAllStorage(
+    webView: WKWebView, result: @escaping FlutterResult
+  ) {
+    let store = webView.configuration.websiteDataStore
+    let types: Set<String> = [
+      WKWebsiteDataTypeLocalStorage, WKWebsiteDataTypeSessionStorage,
+    ]
+    store.removeData(ofTypes: types, modifiedSince: .distantPast) {
+      webView.evaluateJavaScript("localStorage.clear(); sessionStorage.clear()") {
+        _, _ in
+        DispatchQueue.main.async { result(["ok": true, "value": NSNull()]) }
+      }
     }
   }
 
@@ -679,4 +930,40 @@ final class WebViewFactory: NSObject, FlutterPlatformViewFactory {
     FlutterStandardMessageCodec.sharedInstance()
   }
 
+}
+
+/// Fires one callback when a page finishes or fails its first load.
+///
+/// `WKWebView.navigationDelegate` is weak, so `withStoragePage` keeps this
+/// alive through the closure until the load settles.
+final class NavigationOnce: NSObject, WKNavigationDelegate {
+  init(_ completion: @escaping (Error?) -> Void) {
+    self.completion = completion
+  }
+
+  private let completion: (Error?) -> Void
+  private var fired = false
+
+  func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+    finish(nil)
+  }
+
+  func webView(
+    _ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error
+  ) {
+    finish(error)
+  }
+
+  func webView(
+    _ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!,
+    withError error: Error
+  ) {
+    finish(error)
+  }
+
+  private func finish(_ error: Error?) {
+    if fired { return }
+    fired = true
+    completion(error)
+  }
 }
