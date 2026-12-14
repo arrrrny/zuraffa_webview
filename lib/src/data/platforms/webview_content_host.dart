@@ -135,6 +135,9 @@ abstract interface class WebViewContentHost {
   /// Reads one atomic page snapshot of [webViewId] as a raw engine map.
   Future<Result<Object?, AppFailure>> readPageInfo(String webViewId);
 
+  /// Reads the effective settings and the last apply report of [webViewId].
+  Future<Result<Object?, AppFailure>> readEffectiveSettings(String webViewId);
+
   /// The events of one browsing context, in engine order.
   Stream<WebViewEvent> eventsOf(String webViewId);
 }

@@ -1,8 +1,14 @@
+import 'package:zorphy_annotation/zorphy_annotation.dart';
+
 import 'dart:async';
 import 'dart:convert';
 
 import 'package:zuraffa_core/zuraffa_core.dart';
 
+import '../../domain/entities/mixed_content_mode/mixed_content_mode.dart';
+import '../../domain/entities/web_view_settings/web_view_settings.dart';
+import '../../domain/entities/settings_report/settings_report.dart';
+import '../../domain/entities/effective_settings/effective_settings.dart';
 import '../../domain/entities/capture_log/capture_log.dart';
 import '../../domain/entities/cookie/cookie.dart';
 import '../../domain/entities/cookie_collection/cookie_collection.dart';
@@ -19,6 +25,7 @@ import '../../domain/entities/user_script/user_script.dart';
 import '../../domain/entities/platform_capabilities/platform_capabilities.dart';
 import '../../domain/entities/web_view_event/web_view_event.dart';
 import '../../domain/entities/web_view_handle/web_view_handle.dart';
+import '../../domain/intents/read_effective_settings_intent.dart';
 import '../../domain/intents/apply_settings_intent.dart';
 import '../../domain/intents/create_headless_webview_intent.dart';
 import '../../domain/intents/create_webview_intent.dart';
@@ -434,6 +441,73 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     if (result.isErr) return Result.err(result.errorOrNull!);
     return Result.ok(_pageInfoFrom(result.valueOrNull));
   });
+
+  @override
+  Future<Result<EffectiveSettings, AppFailure>> readEffectiveSettings(
+    ReadEffectiveSettingsIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => _run('readEffectiveSettings', intent.webViewId, () async {
+    final result = await _host.readEffectiveSettings(intent.webViewId);
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    return Result.ok(_effectiveFrom(result.valueOrNull));
+  });
+
+  /// Decodes a raw effective-settings reply, degrading to documented defaults.
+  EffectiveSettings _effectiveFrom(Object? raw) {
+    final map = raw is Map
+        ? raw.cast<Object?, Object?>()
+        : const <Object?, Object?>{};
+    return EffectiveSettings.fromTrusted(
+      settings: _settingsFrom(map['settings']),
+      report: _reportFrom(map['report']),
+    );
+  }
+
+  WebViewSettings _settingsFrom(Object? raw) {
+    if (raw is Map) {
+      try {
+        return WebViewSettings.fromWire(
+          raw.cast<String, Object?>(),
+          mode: ZorphyWireMode.tolerant,
+        ).getOrThrow();
+      } on Object {
+        // Degrade to the documented defaults below.
+      }
+    }
+    return WebViewSettings.fromTrusted(
+      javaScriptEnabled: true,
+      domStorageEnabled: true,
+      userAgent: null,
+      mediaPlaybackRequiresUserGesture: true,
+      mixedContentMode: const NeverAllow.fromTrusted(),
+      supportZoom: true,
+      backgroundColor: 0,
+      debuggingEnabled: false,
+      bridgeEnabled: false,
+      bridgeAllowedOrigins: const [],
+      captureEnabled: false,
+    );
+  }
+
+  SettingsReport _reportFrom(Object? raw) {
+    if (raw is Map) {
+      try {
+        return SettingsReport.fromWire(
+          raw.cast<String, Object?>(),
+          mode: ZorphyWireMode.tolerant,
+        ).getOrThrow();
+      } on Object {
+        // Degrade to the empty report below.
+      }
+    }
+    return SettingsReport.fromTrusted(
+      applied: const [],
+      immutable: const [],
+      unsupported: const [],
+      unchanged: const [],
+    );
+  }
 
   /// Decodes a raw host history map, degrading to an empty history.
   WebHistory _historyFrom(Object? raw) {

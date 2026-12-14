@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:zuraffa_core/zuraffa_core.dart';
+import 'package:zuraffa_webview/src/domain/intents/read_effective_settings_intent.dart';
+import 'package:zuraffa_webview/src/domain/entities/effective_settings/effective_settings.dart';
 import 'package:zuraffa_webview/src/domain/entities/capture_log/capture_log.dart';
 import 'package:zuraffa_webview/src/domain/entities/cookie/cookie.dart';
 import 'package:zuraffa_webview/src/domain/entities/cookie_collection/cookie_collection.dart';
@@ -81,7 +83,9 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
            goToHistoryEntryResult ?? Result.ok(sampleNavigationState()),
        readWebHistoryResult =
            readWebHistoryResult ??
-           Result.ok(WebHistory.fromTrusted(currentIndex: -1, entries: const [])),
+           Result.ok(
+             WebHistory.fromTrusted(currentIndex: -1, entries: const []),
+           ),
        reloadFromOriginResult =
            reloadFromOriginResult ?? Result.ok(sampleNavigationState()),
        readPageInfoResult =
@@ -680,6 +684,25 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
     requestIds.add(requestId);
     lastContext = context;
     return readPageInfoResult;
+  }
+
+  Result<EffectiveSettings, AppFailure> readEffectiveSettingsResult =
+      Result.err(
+        AppFailure.unexpected(
+          message: 'readEffectiveSettings not stubbed',
+          code: 'test.notStubbed',
+        ),
+      );
+
+  @override
+  Future<Result<EffectiveSettings, AppFailure>> readEffectiveSettings(
+    ReadEffectiveSettingsIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    requestIds.add(requestId);
+    lastContext = context;
+    return readEffectiveSettingsResult;
   }
 }
 

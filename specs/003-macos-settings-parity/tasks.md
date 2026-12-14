@@ -38,15 +38,15 @@ Single Flutter plugin package: `lib/`, `test/`, `macos/`, `specs/003-macos-setti
 - [X] T003 [P] Extract the reference settings inventory (field name, type, default, platform note) from `~/Developer/zikzak_inappwebview/zikzak_inappwebview_platform_interface/lib/src/domain/entities/in_app_webview_settings/in_app_webview_settings.dart` into `specs/003-macos-settings-parity/settings-inventory.md`
 - [X] T004 [P] Record the macOS mutability classification (runtime / creation-only / unsupported + reason) per field in `specs/003-macos-settings-parity/settings-macos-matrix.md`
 - [X] T005 Extend `WebViewSettings` with the full field set via `zfa entity create` and `dart run build_runner build` at `lib/src/domain/entities/web_view_settings/web_view_settings.dart` (keep the existing 11 fields untouched)
-- [ ] T006 Generate `UnsupportedSetting`, `SettingsReport` and `EffectiveSettings` entities at `lib/src/domain/entities/settings_report/` and `lib/src/domain/entities/effective_settings/`
-- [ ] T007 Generate `ReadEffectiveSettingsIntent` at `lib/src/domain/intents/read_effective_settings_intent.dart`
-- [ ] T008 Generate the `ReadEffectiveSettings` use case with `zfa make` at `lib/src/domain/usecases/read_effective_settings.dart`
-- [ ] T009 Extend `WebViewPlatformPort` with `readEffectiveSettings` at `lib/src/domain/ports/webview_platform_port.dart` (contract in `specs/003-macos-settings-parity/contracts/settings-port.md`)
-- [ ] T010 Extend `WebViewContentHost` with `readEffectiveSettings` at `lib/src/data/platforms/webview_content_host.dart`
-- [ ] T011 Implement `readEffectiveSettings` in `HostWebViewAdapter` at `lib/src/data/platforms/host_webview_adapter.dart`
-- [ ] T012 Implement the `readEffectiveSettings` channel op in `MethodChannelWebViewContentHost` at `lib/src/data/platforms/channel/method_channel_webview_content_host.dart`
+- [X] T006 Generate `UnsupportedSetting`, `SettingsReport` and `EffectiveSettings` entities at `lib/src/domain/entities/settings_report/` and `lib/src/domain/entities/effective_settings/`
+- [X] T007 Generate `ReadEffectiveSettingsIntent` at `lib/src/domain/intents/read_effective_settings_intent.dart`
+- [X] T008 Generate the `ReadEffectiveSettings` use case with `zfa make` at `lib/src/domain/usecases/read_effective_settings.dart`
+- [X] T009 Extend `WebViewPlatformPort` with `readEffectiveSettings` at `lib/src/domain/ports/webview_platform_port.dart` (contract in `specs/003-macos-settings-parity/contracts/settings-port.md`)
+- [X] T010 Extend `WebViewContentHost` with `readEffectiveSettings` at `lib/src/data/platforms/webview_content_host.dart`
+- [X] T011 Implement `readEffectiveSettings` in `HostWebViewAdapter` at `lib/src/data/platforms/host_webview_adapter.dart`
+- [X] T012 Implement the `readEffectiveSettings` channel op in `MethodChannelWebViewContentHost` at `lib/src/data/platforms/channel/method_channel_webview_content_host.dart`
 - [ ] T013 Add the Swift applier dispatch skeleton (per-setting closures, report assembly) in `macos/zuraffa_webview/Sources/zuraffa_webview/ZuraffaWebviewPlugin.swift`
-- [ ] T014 Export the new entities, intent and use case from `lib/zuraffa_webview.dart`
+- [X] T014 Export the new entities, intent and use case from `lib/zuraffa_webview.dart`
 
 **Checkpoint**: The settings vocabulary exists end to end; stories can start.
 

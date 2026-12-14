@@ -415,6 +415,10 @@ final class WebviewWindowsContentHost implements WebViewContentHost {
   Future<Result<Object?, AppFailure>> readPageInfo(String webViewId) =>
       Future.value(Result.err(_unsupported('readPageInfo')));
 
+  @override
+  Future<Result<Object?, AppFailure>> readEffectiveSettings(String webViewId) =>
+      Future.value(Result.err(_unsupported('readEffectiveSettings')));
+
   static AppFailure _unsupported(String operation) => AppFailure.unexpected(
     message: 'The Windows host does not support $operation',
     code: 'webview.unsupported',

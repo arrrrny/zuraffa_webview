@@ -1,5 +1,6 @@
 import 'package:zuraffa_core/zuraffa_core.dart';
 
+import '../entities/effective_settings/effective_settings.dart';
 import '../entities/capture_log/capture_log.dart';
 import '../entities/cookie/cookie.dart';
 import '../entities/interception_rule/interception_rule.dart';
@@ -13,6 +14,7 @@ import '../entities/web_history/web_history.dart';
 import '../entities/platform_capabilities/platform_capabilities.dart';
 import '../entities/web_view_event/web_view_event.dart';
 import '../entities/web_view_handle/web_view_handle.dart';
+import '../intents/read_effective_settings_intent.dart';
 import '../intents/apply_settings_intent.dart';
 import '../intents/clear_storage_intent.dart';
 import '../intents/close_browser_intent.dart';
@@ -296,6 +298,14 @@ abstract interface class WebViewPlatformPort {
   /// Reads one atomic page snapshot of [ReadPageInfoIntent.webViewId].
   Future<Result<PageInfo, AppFailure>> readPageInfo(
     ReadPageInfoIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Reads the effective settings and the last apply report of
+  /// [ReadEffectiveSettingsIntent.webViewId].
+  Future<Result<EffectiveSettings, AppFailure>> readEffectiveSettings(
+    ReadEffectiveSettingsIntent intent, {
     required String requestId,
     required ZfaContext context,
   });

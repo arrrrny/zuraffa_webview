@@ -173,6 +173,10 @@ final class DomWebViewContentHost implements WebViewContentHost {
   Future<Result<Object?, AppFailure>> readPageInfo(String webViewId) =>
       Future.value(Result.err(_unsupported('readPageInfo')));
 
+  @override
+  Future<Result<Object?, AppFailure>> readEffectiveSettings(String webViewId) =>
+      Future.value(Result.err(_unsupported('readEffectiveSettings')));
+
   AppFailure _unsupported(String operation) => AppFailure.unexpected(
     message: 'The Web host does not support $operation',
     code: 'webview.unsupported',
