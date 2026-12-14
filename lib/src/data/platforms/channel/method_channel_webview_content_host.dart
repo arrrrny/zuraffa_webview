@@ -7,8 +7,10 @@ import 'package:zuraffa_core/zuraffa_core.dart';
 import '../../../domain/entities/context_menu_entry/context_menu_entry.dart';
 import '../../../domain/entities/dropped_file/dropped_file.dart';
 import '../../../domain/entities/embedded_view_size/embedded_view_size.dart';
+import '../../../domain/entities/media_capture_state/media_capture_state.dart';
 import '../../../domain/entities/navigation_state/navigation_state.dart';
 import '../../../domain/entities/platform_capabilities/platform_capabilities.dart';
+import '../../../domain/entities/print_job_state/print_job_state.dart';
 import '../../../domain/entities/script_injection_time/script_injection_time.dart';
 import '../../../domain/entities/user_script/user_script.dart';
 import '../../../domain/entities/web_view_event/web_view_event.dart';
@@ -425,6 +427,80 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
       _void('insertText', {'webViewId': webViewId, 'text': text});
 
   @override
+  Future<Result<Object?, AppFailure>> printPage(
+    String webViewId,
+    String jobName,
+    String? frameName,
+    String settingsJson,
+  ) => _invoke('printPage', {
+    'webViewId': webViewId,
+    'jobName': jobName,
+    'frameName': frameName,
+    'settingsJson': settingsJson,
+  });
+
+  @override
+  Future<Result<Object?, AppFailure>> createPdf(
+    String webViewId,
+    String optionsJson,
+  ) => _invoke('createPdf', {
+    'webViewId': webViewId,
+    'optionsJson': optionsJson,
+  });
+
+  @override
+  Future<Result<Object?, AppFailure>> captureScreenshot(
+    String webViewId, {
+    int? x,
+    int? y,
+    int? width,
+    int? height,
+  }) => _invoke('captureScreenshot', {
+    'webViewId': webViewId,
+    'x': x,
+    'y': y,
+    'width': width,
+    'height': height,
+  });
+
+  @override
+  Future<Result<Object?, AppFailure>> saveWebArchive(String webViewId) =>
+      _invoke('saveWebArchive', {'webViewId': webViewId});
+
+  @override
+  Future<Result<void, AppFailure>> openWebArchive(
+    String webViewId,
+    String base64Data,
+    String mimeType,
+  ) => _void('openWebArchive', {
+    'webViewId': webViewId,
+    'data': base64Data,
+    'mimeType': mimeType,
+  });
+
+  @override
+  Future<Result<Object?, AppFailure>> findInPage(
+    String webViewId,
+    String query,
+  ) => _invoke('findInPage', {'webViewId': webViewId, 'query': query});
+
+  @override
+  Future<Result<Object?, AppFailure>> findNext(String webViewId) =>
+      _invoke('findNext', {'webViewId': webViewId});
+
+  @override
+  Future<Result<Object?, AppFailure>> findPrevious(String webViewId) =>
+      _invoke('findPrevious', {'webViewId': webViewId});
+
+  @override
+  Future<Result<Object?, AppFailure>> clearFind(String webViewId) =>
+      _invoke('clearFind', {'webViewId': webViewId});
+
+  @override
+  Future<Result<Object?, AppFailure>> stopMediaCapture(String webViewId) =>
+      _invoke('stopMediaCapture', {'webViewId': webViewId});
+
+  @override
   Future<Result<NavigationState, AppFailure>> readNavigationState(
     String webViewId,
   ) async {
@@ -606,8 +682,74 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
           sourceOrigin: stringOf(payload['sourceOrigin']) ?? '',
           sourceFrameId: stringOf(payload['sourceFrameId']) ?? 'main',
         );
+      case 'printJobStateChanged':
+        final jobId = payload['jobId'];
+        if (jobId is! String) return null;
+        final state = _printStateFrom(payload['state']);
+        if (state == null) return null;
+        return PrintJobStateChanged.fromTrusted(
+          webViewId: webViewId,
+          jobId: jobId,
+          state: state,
+        );
+      case 'mediaCaptureStateChanged':
+        final state = _mediaStateFrom(payload);
+        if (state == null) return null;
+        return MediaCaptureStateChanged.fromTrusted(
+          webViewId: webViewId,
+          state: state,
+        );
       default:
         return null;
     }
+  }
+
+  /// Decodes one native print-job state report.
+  PrintJobState? _printStateFrom(Object? raw) {
+    final map = raw is Map
+        ? raw.cast<Object?, Object?>()
+        : const <Object?, Object?>{};
+    switch (map['state'] ?? raw) {
+      case 'queued':
+        return PrintJobQueued();
+      case 'printing':
+        return PrintJobPrinting();
+      case 'completed':
+        return PrintJobCompleted();
+      case 'failed':
+        final code = map['code'];
+        final message = map['message'];
+        return PrintJobFailed.fromTrusted(
+          code: code is String ? code : 'webview.unknown',
+          message: message is String ? message : 'The print job failed',
+        );
+    }
+    return null;
+  }
+
+  /// Decodes one native media-capture state report.
+  MediaCaptureState? _mediaStateFrom(Map<Object?, Object?> payload) {
+    final camera = payload['camera'] == true;
+    final microphone = payload['microphone'] == true;
+    switch (payload['state']) {
+      case 'started':
+        return MediaCaptureStarted.fromTrusted(
+          camera: camera,
+          microphone: microphone,
+        );
+      case 'stopped':
+        return MediaCaptureStopped.fromTrusted(
+          camera: camera,
+          microphone: microphone,
+        );
+      case 'failed':
+        final code = payload['code'];
+        final message = payload['message'];
+        return MediaCaptureFailed.fromTrusted(
+          code: code is String ? code : 'webview.unknown',
+          message: message is String ? message : 'The capture failed',
+        );
+    }
+    return null;
   }
 }

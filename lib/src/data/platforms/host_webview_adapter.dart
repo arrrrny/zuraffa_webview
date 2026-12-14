@@ -9,16 +9,27 @@ import '../../domain/entities/cookie_collection/cookie_collection.dart';
 import '../../domain/entities/context_menu_entry/context_menu_entry.dart';
 import '../../domain/entities/dropped_file/dropped_file.dart';
 import '../../domain/entities/embedded_view_size/embedded_view_size.dart';
+import '../../domain/entities/find_session/find_session.dart';
 import '../../domain/entities/interception_action/interception_action.dart';
 import '../../domain/entities/interception_rule/interception_rule.dart';
 import '../../domain/entities/injection_content/injection_content.dart';
 import '../../domain/entities/java_script_result/java_script_result.dart';
+import '../../domain/entities/media_capture_state/media_capture_state.dart';
 import '../../domain/entities/navigation_state/navigation_state.dart';
 import '../../domain/entities/page_info/page_info.dart';
+import '../../domain/entities/pdf_margins/pdf_margins.dart';
+import '../../domain/entities/pdf_document/pdf_document.dart';
+import '../../domain/entities/pdf_options/pdf_options.dart';
+import '../../domain/entities/pdf_page_size/pdf_page_size.dart';
+import '../../domain/entities/print_job/print_job.dart';
+import '../../domain/entities/print_job_state/print_job_state.dart';
+import '../../domain/entities/print_settings/print_settings.dart';
 import '../../domain/entities/same_site_policy/same_site_policy.dart';
+import '../../domain/entities/screenshot/screenshot.dart';
 import '../../domain/entities/script_injection_time/script_injection_time.dart';
 import '../../domain/entities/user_script/user_script.dart';
 import '../../domain/entities/user_script_group/user_script_group.dart';
+import '../../domain/entities/web_archive/web_archive.dart';
 import '../../domain/entities/web_message/web_message.dart';
 import '../../domain/entities/web_message_channel/web_message_channel.dart';
 import '../../domain/entities/web_history/web_history.dart';
@@ -28,17 +39,25 @@ import '../../domain/entities/platform_capabilities/platform_capabilities.dart';
 import '../../domain/entities/web_view_event/web_view_event.dart';
 import '../../domain/entities/web_view_handle/web_view_handle.dart';
 import '../../domain/intents/apply_settings_intent.dart';
+import '../../domain/intents/capture_screenshot_intent.dart';
+import '../../domain/intents/clear_find_intent.dart';
 import '../../domain/intents/create_headless_webview_intent.dart';
+import '../../domain/intents/create_pdf_intent.dart';
 import '../../domain/intents/create_webview_intent.dart';
 import '../../domain/intents/clear_storage_intent.dart';
 import '../../domain/intents/close_browser_intent.dart';
 import '../../domain/intents/delete_cookie_intent.dart';
 import '../../domain/intents/dispose_webview_intent.dart';
 import '../../domain/intents/evaluate_javascript_intent.dart';
+import '../../domain/intents/find_in_page_intent.dart';
+import '../../domain/intents/find_next_intent.dart';
+import '../../domain/intents/find_previous_intent.dart';
 import '../../domain/intents/go_back_intent.dart';
 import '../../domain/intents/go_forward_intent.dart';
 import '../../domain/intents/go_to_history_entry_intent.dart';
 import '../../domain/intents/load_request_intent.dart';
+import '../../domain/intents/open_web_archive_intent.dart';
+import '../../domain/intents/print_page_intent.dart';
 import '../../domain/intents/read_page_info_intent.dart';
 import '../../domain/intents/read_web_history_intent.dart';
 import '../../domain/intents/reload_from_origin_intent.dart';
@@ -48,10 +67,12 @@ import '../../domain/intents/read_cookies_intent.dart';
 import '../../domain/intents/read_navigation_state_intent.dart';
 import '../../domain/intents/read_storage_intent.dart';
 import '../../domain/intents/reload_intent.dart';
+import '../../domain/intents/save_web_archive_intent.dart';
 import '../../domain/intents/set_cookie_intent.dart';
 import '../../domain/intents/start_capture_intent.dart';
 import '../../domain/intents/stop_capture_intent.dart';
 import '../../domain/intents/stop_loading_intent.dart';
+import '../../domain/intents/stop_media_capture_intent.dart';
 import '../../domain/intents/write_storage_intent.dart';
 import '../../domain/ports/webview_platform_port.dart';
 import '../datasources/bridge_protocol.dart';
@@ -150,6 +171,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     PageUrlChanged(:final webViewId) => webViewId,
     HistoryChanged(:final webViewId) => webViewId,
     WebMessageReceived(:final webViewId) => webViewId,
+    PrintJobStateChanged(:final webViewId) => webViewId,
+    MediaCaptureStateChanged(:final webViewId) => webViewId,
     Disposed(:final webViewId) => webViewId,
   };
 
@@ -1619,6 +1642,378 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
       final result = await _host.insertText(webViewId, text);
       return result.isErr ? Result.err(result.errorOrNull!) : Result.ok(null);
     });
+  }
+
+  // ---------------------------------------------------------------------
+  // Media, print and capture (spec 008)
+  // ---------------------------------------------------------------------
+
+  @override
+  Future<Result<PrintJob, AppFailure>> printPage(
+    PrintPageIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => _run('printPage', intent.webViewId, () async {
+    if (intent.jobName.trim().isEmpty) {
+      return Result.err(_invalidRequest('a print job needs a name'));
+    }
+    if (intent.copies < 1) {
+      return Result.err(_invalidRequest('copies must be at least 1'));
+    }
+    final options = _pdfOptions(
+      pageWidth: intent.pageWidth,
+      pageHeight: intent.pageHeight,
+      marginTop: intent.marginTop,
+      marginRight: intent.marginRight,
+      marginBottom: intent.marginBottom,
+      marginLeft: intent.marginLeft,
+      background: intent.background,
+    );
+    if (options.isErr) return Result.err(options.errorOrNull!);
+    final settings = PrintSettings.fromTrusted(
+      options: options.valueOrNull!,
+      copies: intent.copies,
+    );
+    final result = await _host.printPage(
+      intent.webViewId,
+      intent.jobName,
+      intent.frameName,
+      jsonEncode(settings.toWire()),
+    );
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    final reply = _mapOf(result.valueOrNull);
+    final id = reply?['id'];
+    final state = _printStateOf(reply?['state']);
+    if (id is! String || id.isEmpty || state == null) {
+      return Result.err(_invalidRequest('printPage returned a malformed job'));
+    }
+    final name = reply?['name'];
+    return Result.ok(
+      PrintJob.fromTrusted(
+        id: id,
+        name: name is String && name.isNotEmpty ? name : intent.jobName,
+        state: state,
+      ),
+    );
+  });
+
+  @override
+  Future<Result<PdfDocument, AppFailure>> createPdf(
+    CreatePdfIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => _run('createPdf', intent.webViewId, () async {
+    final options = _pdfOptions(
+      pageWidth: intent.pageWidth,
+      pageHeight: intent.pageHeight,
+      marginTop: intent.marginTop,
+      marginRight: intent.marginRight,
+      marginBottom: intent.marginBottom,
+      marginLeft: intent.marginLeft,
+      background: intent.background,
+    );
+    if (options.isErr) return Result.err(options.errorOrNull!);
+    final result = await _host.createPdf(
+      intent.webViewId,
+      jsonEncode(options.valueOrNull!.toWire()),
+    );
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    final reply = _mapOf(result.valueOrNull);
+    final bytes = _bytesOf(reply?['bytes']);
+    final pageCount = _intOf(reply?['pageCount']);
+    if (bytes == null || bytes.isEmpty || pageCount == null || pageCount < 1) {
+      return Result.err(_invalidRequest('createPdf returned no PDF'));
+    }
+    return Result.ok(
+      PdfDocument.fromTrusted(
+        bytes: List<int>.unmodifiable(bytes),
+        pageCount: pageCount,
+      ),
+    );
+  });
+
+  @override
+  Future<Result<Screenshot, AppFailure>> captureScreenshot(
+    CaptureScreenshotIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => _run('captureScreenshot', intent.webViewId, () async {
+    final hasX = intent.x != null;
+    final hasY = intent.y != null;
+    final hasWidth = intent.width != null;
+    final hasHeight = intent.height != null;
+    final anyRegion = hasX || hasY || hasWidth || hasHeight;
+    if (anyRegion && !(hasX && hasY && hasWidth && hasHeight)) {
+      return Result.err(
+        _invalidRequest('a capture region needs x, y, width and height'),
+      );
+    }
+    if (hasWidth && (intent.width! <= 0 || intent.height! <= 0)) {
+      return Result.err(_invalidRequest('a capture region must be positive'));
+    }
+    if (hasX && (intent.x! < 0 || intent.y! < 0)) {
+      return Result.err(_invalidRequest('a capture region cannot be negative'));
+    }
+    final result = await _host.captureScreenshot(
+      intent.webViewId,
+      x: intent.x,
+      y: intent.y,
+      width: intent.width,
+      height: intent.height,
+    );
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    final reply = _mapOf(result.valueOrNull);
+    final bytes = _bytesOf(reply?['bytes']);
+    final width = _intOf(reply?['width']);
+    final height = _intOf(reply?['height']);
+    if (bytes == null ||
+        bytes.isEmpty ||
+        width == null ||
+        height == null ||
+        width <= 0 ||
+        height <= 0) {
+      return Result.err(_invalidRequest('captureScreenshot returned no image'));
+    }
+    return Result.ok(
+      Screenshot.fromTrusted(
+        bytes: List<int>.unmodifiable(bytes),
+        width: width,
+        height: height,
+      ),
+    );
+  });
+
+  @override
+  Future<Result<WebArchive, AppFailure>> saveWebArchive(
+    SaveWebArchiveIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => _run('saveWebArchive', intent.webViewId, () async {
+    final result = await _host.saveWebArchive(intent.webViewId);
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    final reply = _mapOf(result.valueOrNull);
+    final bytes = _bytesOf(reply?['bytes']);
+    if (bytes == null || bytes.isEmpty) {
+      return Result.err(_invalidRequest('saveWebArchive returned no archive'));
+    }
+    final mimeType = reply?['mimeType'];
+    return Result.ok(
+      WebArchive.fromTrusted(
+        bytes: List<int>.unmodifiable(bytes),
+        mimeType: mimeType is String && mimeType.isNotEmpty
+            ? mimeType
+            : 'application/x-webarchive',
+      ),
+    );
+  });
+
+  @override
+  Future<Result<WebViewHandle, AppFailure>> openWebArchive(
+    OpenWebArchiveIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => _run('openWebArchive', intent.webViewId, () async {
+    if (intent.data.isEmpty) {
+      return Result.err(_invalidRequest('an archive cannot be empty'));
+    }
+    if (intent.mimeType.trim().isEmpty) {
+      return Result.err(_invalidRequest('an archive needs a mime type'));
+    }
+    final result = await _host.openWebArchive(
+      intent.webViewId,
+      base64Encode(intent.data),
+      intent.mimeType,
+    );
+    return result.isErr
+        ? Result.err(result.errorOrNull!)
+        : Result.ok(WebViewHandle.fromTrusted(id: intent.webViewId));
+  });
+
+  @override
+  Future<Result<FindSession, AppFailure>> findInPage(
+    FindInPageIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => _run('findInPage', intent.webViewId, () async {
+    if (intent.query.isEmpty) {
+      final cleared = await _host.clearFind(intent.webViewId);
+      if (cleared.isErr) return Result.err(cleared.errorOrNull!);
+      return Result.ok(
+        FindSession.fromTrusted(query: '', matchCount: 0, activeIndex: -1),
+      );
+    }
+    final result = await _host.findInPage(intent.webViewId, intent.query);
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    return _findSession(intent.query, result.valueOrNull);
+  });
+
+  @override
+  Future<Result<FindSession, AppFailure>> findNext(
+    FindNextIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => _run(
+    'findNext',
+    intent.webViewId,
+    () async => _findResult(await _host.findNext(intent.webViewId)),
+  );
+
+  @override
+  Future<Result<FindSession, AppFailure>> findPrevious(
+    FindPreviousIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => _run(
+    'findPrevious',
+    intent.webViewId,
+    () async => _findResult(await _host.findPrevious(intent.webViewId)),
+  );
+
+  @override
+  Future<Result<FindSession, AppFailure>> clearFind(
+    ClearFindIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => _run('clearFind', intent.webViewId, () async {
+    final result = await _host.clearFind(intent.webViewId);
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    return Result.ok(
+      FindSession.fromTrusted(query: '', matchCount: 0, activeIndex: -1),
+    );
+  });
+
+  @override
+  Future<Result<MediaCaptureState, AppFailure>> stopMediaCapture(
+    StopMediaCaptureIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => _run('stopMediaCapture', intent.webViewId, () async {
+    final result = await _host.stopMediaCapture(intent.webViewId);
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    final reply = _mapOf(result.valueOrNull);
+    return Result.ok(
+      MediaCaptureStopped.fromTrusted(
+        camera: reply?['camera'] == true,
+        microphone: reply?['microphone'] == true,
+      ),
+    );
+  });
+
+  /// Decodes a raw find reply, keeping its match invariants.
+  Result<FindSession, AppFailure> _findResult(Result<Object?, AppFailure> raw) {
+    if (raw.isErr) return Result.err(raw.errorOrNull!);
+    return _findSession(null, raw.valueOrNull);
+  }
+
+  /// Builds a [FindSession] from a raw host reply.
+  ///
+  /// A missing or negative count is malformed; the active index is pinned to
+  /// the match range so `matchCount == 0` always means no active match.
+  Result<FindSession, AppFailure> _findSession(String? query, Object? raw) {
+    final map = _mapOf(raw);
+    final count = _intOf(map?['matchCount']);
+    if (count == null || count < 0) {
+      return Result.err(_invalidRequest('find returned no match count'));
+    }
+    final reportedQuery = map?['query'];
+    final active = _intOf(map?['activeIndex']);
+    return Result.ok(
+      FindSession.fromTrusted(
+        query: reportedQuery is String ? reportedQuery : (query ?? ''),
+        matchCount: count,
+        activeIndex: count == 0
+            ? -1
+            : (active == null || active < 0 || active >= count ? 0 : active),
+      ),
+    );
+  }
+
+  /// Validates page metrics and builds their value object (FR-009).
+  Result<PdfOptions, AppFailure> _pdfOptions({
+    required double pageWidth,
+    required double pageHeight,
+    required double marginTop,
+    required double marginRight,
+    required double marginBottom,
+    required double marginLeft,
+    required bool background,
+  }) {
+    if (!pageWidth.isFinite ||
+        !pageHeight.isFinite ||
+        pageWidth <= 0 ||
+        pageHeight <= 0) {
+      return Result.err(_invalidRequest('page size must be positive'));
+    }
+    for (final margin in <double>[
+      marginTop,
+      marginRight,
+      marginBottom,
+      marginLeft,
+    ]) {
+      if (!margin.isFinite || margin < 0) {
+        return Result.err(_invalidRequest('margins cannot be negative'));
+      }
+    }
+    return Result.ok(
+      PdfOptions.fromTrusted(
+        pageSize: PdfPageSize.fromTrusted(width: pageWidth, height: pageHeight),
+        margins: PdfMargins.fromTrusted(
+          top: marginTop,
+          right: marginRight,
+          bottom: marginBottom,
+          left: marginLeft,
+        ),
+        background: background,
+      ),
+    );
+  }
+
+  /// Decodes one print job state from a name or a tagged map.
+  PrintJobState? _printStateOf(Object? raw) {
+    if (raw is PrintJobState) return raw;
+    final map = raw is Map ? raw.cast<Object?, Object?>() : null;
+    final name = raw is String ? raw : map?['state'] ?? map?['kind'];
+    switch (name) {
+      case 'queued':
+        return PrintJobQueued();
+      case 'printing':
+        return PrintJobPrinting();
+      case 'completed':
+        return PrintJobCompleted();
+      case 'failed':
+        final code = map?['code'];
+        final message = map?['message'];
+        return PrintJobFailed.fromTrusted(
+          code: code is String ? code : 'webview.unknown',
+          message: message is String ? message : 'The print job failed',
+        );
+    }
+    return null;
+  }
+
+  Map<Object?, Object?>? _mapOf(Object? raw) =>
+      raw is Map ? raw.cast<Object?, Object?>() : null;
+
+  int? _intOf(Object? raw) => raw is num ? raw.toInt() : null;
+
+  /// Decodes bytes as a base64 string or a list of byte values.
+  List<int>? _bytesOf(Object? raw) {
+    if (raw is String) {
+      try {
+        return base64Decode(raw);
+      } on FormatException {
+        return null;
+      }
+    }
+    if (raw is List) {
+      final bytes = <int>[];
+      for (final value in raw) {
+        if (value is! int || value < 0 || value > 255) return null;
+        bytes.add(value);
+      }
+      return bytes;
+    }
+    return null;
   }
 
   AppFailure _disposedFailure() => AppFailure.conflict(

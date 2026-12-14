@@ -1,0 +1,98 @@
+import 'dart:async';
+
+import 'package:zuraffa_core/zuraffa_core.dart';
+
+import '../../domain/entities/print_job/print_job.dart';
+import '../../domain/entities/print_job_state/print_job_state.dart';
+
+/// Tracks the lifecycle of the print jobs a view started.
+///
+/// A job is born `queued` and only moves forward: `printing` before a terminal
+/// `completed` or `failed`. A terminal job never moves again, and an unknown id
+/// is refused typed instead of silently registered, so the manager's view can
+/// never disagree with the host's report.
+final class PrintJobManager {
+  PrintJobManager({this.maxRetainedJobs = 20});
+
+  /// The number of jobs kept before the oldest one is evicted.
+  final int maxRetainedJobs;
+
+  final Map<String, PrintJob> _jobs = <String, PrintJob>{};
+  final StreamController<PrintJob> _changes =
+      StreamController<PrintJob>.broadcast();
+
+  /// Every job state change, in order.
+  Stream<PrintJob> get changes => _changes.stream;
+
+  /// Every tracked job, oldest first.
+  List<PrintJob> get jobs => List<PrintJob>.unmodifiable(_jobs.values);
+
+  /// The job [id], or null when it was never registered or was evicted.
+  PrintJob? job(String id) => _jobs[id];
+
+  /// Whether [state] is terminal (no later state exists).
+  static bool isTerminal(PrintJobState state) =>
+      state is PrintJobCompleted || state is PrintJobFailed;
+
+  /// Registers [job] and applies its state.
+  ///
+  /// A duplicate id or an id past its terminal state is refused typed.
+  Result<PrintJob, AppFailure> register(PrintJob job) {
+    if (job.id.isEmpty) {
+      return Result.err(_invalid('A print job needs an id'));
+    }
+    if (_jobs.containsKey(job.id)) {
+      return Result.err(_conflict('Print job ${job.id} is already tracked'));
+    }
+    final queued = PrintJob.fromTrusted(
+      id: job.id,
+      name: job.name,
+      state: PrintJobQueued(),
+    );
+    _record(queued);
+    if (job.state is PrintJobQueued) return Result.ok(queued);
+    return transition(job.id, job.state);
+  }
+
+  /// Moves job [id] to [next].
+  Result<PrintJob, AppFailure> transition(String id, PrintJobState next) {
+    final current = _jobs[id];
+    if (current == null) {
+      return Result.err(_notFound('No print job $id'));
+    }
+    if (isTerminal(current.state)) {
+      return Result.err(_conflict('Print job $id already finished'));
+    }
+    final updated = current.copyWith(state: next);
+    _record(updated);
+    return Result.ok(updated);
+  }
+
+  void _record(PrintJob job) {
+    _jobs[job.id] = job;
+    while (_jobs.length > maxRetainedJobs) {
+      final terminal = _jobs.values
+          .where((candidate) => isTerminal(candidate.state))
+          .map((candidate) => candidate.id)
+          .toList();
+      if (terminal.isEmpty) {
+        _jobs.remove(_jobs.keys.first);
+      } else {
+        _jobs.remove(terminal.first);
+      }
+    }
+    if (!_changes.isClosed) _changes.add(job);
+  }
+
+  /// Closes [changes]; later transitions update [jobs] but emit nothing.
+  Future<void> dispose() => _changes.close();
+
+  AppFailure _invalid(String message) =>
+      AppFailure.unexpected(message: message, code: 'webview.invalidRequest');
+
+  AppFailure _conflict(String message) =>
+      AppFailure.conflict(message: message, code: 'webview.conflict');
+
+  AppFailure _notFound(String message) =>
+      AppFailure.notFound(message: message, code: 'webview.notFound');
+}

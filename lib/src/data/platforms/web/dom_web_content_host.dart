@@ -176,6 +176,62 @@ final class DomWebViewContentHost implements WebViewContentHost {
   Future<Result<Object?, AppFailure>> readPageInfo(String webViewId) =>
       Future.value(Result.err(_unsupported('readPageInfo')));
 
+  @override
+  Future<Result<Object?, AppFailure>> printPage(
+    String webViewId,
+    String jobName,
+    String? frameName,
+    String settingsJson,
+  ) => Future.value(Result.err(_unsupported('printPage')));
+
+  @override
+  Future<Result<Object?, AppFailure>> createPdf(
+    String webViewId,
+    String optionsJson,
+  ) => Future.value(Result.err(_unsupported('createPdf')));
+
+  @override
+  Future<Result<Object?, AppFailure>> captureScreenshot(
+    String webViewId, {
+    int? x,
+    int? y,
+    int? width,
+    int? height,
+  }) => Future.value(Result.err(_unsupported('captureScreenshot')));
+
+  @override
+  Future<Result<Object?, AppFailure>> saveWebArchive(String webViewId) =>
+      Future.value(Result.err(_unsupported('saveWebArchive')));
+
+  @override
+  Future<Result<void, AppFailure>> openWebArchive(
+    String webViewId,
+    String base64Data,
+    String mimeType,
+  ) => Future.value(Result.err(_unsupported('openWebArchive')));
+
+  @override
+  Future<Result<Object?, AppFailure>> findInPage(
+    String webViewId,
+    String query,
+  ) => Future.value(Result.err(_unsupported('findInPage')));
+
+  @override
+  Future<Result<Object?, AppFailure>> findNext(String webViewId) =>
+      Future.value(Result.err(_unsupported('findNext')));
+
+  @override
+  Future<Result<Object?, AppFailure>> findPrevious(String webViewId) =>
+      Future.value(Result.err(_unsupported('findPrevious')));
+
+  @override
+  Future<Result<Object?, AppFailure>> clearFind(String webViewId) =>
+      Future.value(Result.err(_unsupported('clearFind')));
+
+  @override
+  Future<Result<Object?, AppFailure>> stopMediaCapture(String webViewId) =>
+      Future.value(Result.err(_unsupported('stopMediaCapture')));
+
   AppFailure _unsupported(String operation) => AppFailure.unexpected(
     message: 'The Web host does not support $operation',
     code: 'webview.unsupported',

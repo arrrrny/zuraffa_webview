@@ -5,8 +5,17 @@ import 'package:flutter/foundation.dart';
 import 'package:zorphy_annotation/zorphy_annotation.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 
+import '../../data/datasources/print_job_manager.dart';
 import '../../data/datasources/profile_store_registry.dart';
 import '../../domain/entities/capture_log/capture_log.dart';
+import '../../domain/entities/find_session/find_session.dart';
+import '../../domain/entities/media_capture_state/media_capture_state.dart';
+import '../../domain/entities/pdf_document/pdf_document.dart';
+import '../../domain/entities/pdf_options/pdf_options.dart';
+import '../../domain/entities/print_job/print_job.dart';
+import '../../domain/entities/print_settings/print_settings.dart';
+import '../../domain/entities/screenshot/screenshot.dart';
+import '../../domain/entities/web_archive/web_archive.dart';
 import '../../domain/entities/cookie/cookie.dart';
 import '../../domain/entities/cookie_collection/cookie_collection.dart';
 import '../../domain/entities/injection_content/injection_content.dart';
@@ -28,6 +37,16 @@ import '../../domain/entities/web_message_channel/web_message_channel.dart';
 import '../../domain/entities/web_view_event/web_view_event.dart';
 import '../../domain/entities/web_view_handle/web_view_handle.dart';
 import '../../domain/intents/apply_settings_intent.dart';
+import '../../domain/intents/capture_screenshot_intent.dart';
+import '../../domain/intents/clear_find_intent.dart';
+import '../../domain/intents/create_pdf_intent.dart';
+import '../../domain/intents/find_in_page_intent.dart';
+import '../../domain/intents/find_next_intent.dart';
+import '../../domain/intents/find_previous_intent.dart';
+import '../../domain/intents/open_web_archive_intent.dart';
+import '../../domain/intents/print_page_intent.dart';
+import '../../domain/intents/save_web_archive_intent.dart';
+import '../../domain/intents/stop_media_capture_intent.dart';
 import '../../domain/intents/clear_storage_intent.dart';
 import '../../domain/intents/close_browser_intent.dart';
 import '../../domain/intents/create_headless_webview_intent.dart';
@@ -56,6 +75,16 @@ import '../../domain/intents/stop_loading_intent.dart';
 import '../../domain/ports/webview_platform_port.dart';
 import 'javascript_evaluation.dart';
 import '../../domain/usecases/apply_settings.dart';
+import '../../domain/usecases/capture_screenshot.dart';
+import '../../domain/usecases/clear_find.dart';
+import '../../domain/usecases/create_pdf.dart';
+import '../../domain/usecases/find_in_page.dart';
+import '../../domain/usecases/find_next.dart';
+import '../../domain/usecases/find_previous.dart';
+import '../../domain/usecases/open_web_archive.dart';
+import '../../domain/usecases/print_page.dart';
+import '../../domain/usecases/save_web_archive.dart';
+import '../../domain/usecases/stop_media_capture.dart';
 import '../../domain/usecases/clear_storage.dart';
 import '../../domain/usecases/close_browser.dart';
 import '../../domain/usecases/create_headless_web_view.dart';
@@ -155,6 +184,9 @@ final class WebViewController {
   final StreamController<WebMessage> _webMessages =
       StreamController<WebMessage>.broadcast();
   final Set<String> _openChannels = <String>{};
+  final PrintJobManager _printJobs = PrintJobManager();
+  MediaCaptureState? _mediaCaptureState;
+  FindSession? _findSession;
   WebHistory? _history;
   bool _disposed = false;
 
@@ -171,6 +203,18 @@ final class WebViewController {
   ///
   /// The stream closes when the controller is disposed (FR-014).
   Stream<WebMessage> get webMessages => _webMessages.stream;
+
+  /// The print jobs started by this view, in creation order.
+  List<PrintJob> get printJobs => _printJobs.jobs;
+
+  /// Every print-job state change (queued, printing, completed, failed).
+  Stream<PrintJob> get printJobChanges => _printJobs.changes;
+
+  /// The latest media capture state the page reported.
+  MediaCaptureState? get mediaCaptureState => _mediaCaptureState;
+
+  /// The latest find session, or null before the first search.
+  FindSession? get findSession => _findSession;
 
   /// Whether [dispose] has run.
   bool get isDisposed => _disposed;
@@ -972,6 +1016,194 @@ final class WebViewController {
     return _port.insertText(handle.id, text);
   }
 
+  /// Prints the page (or [frameName]) as [jobName] with [settings].
+  Future<Result<PrintJob, AppFailure>> printPage({
+    required String jobName,
+    String? frameName,
+    required PrintSettings settings,
+  }) {
+    final refusal = _refuseIfDisposed<PrintJob>();
+    if (refusal != null) return Future.value(refusal);
+    return PrintPageUseCase(_runner, _port)
+        .call(
+          PrintPageIntent(
+            webViewId: handle.id,
+            jobName: jobName,
+            frameName: frameName,
+            pageWidth: settings.options.pageSize.width,
+            pageHeight: settings.options.pageSize.height,
+            marginTop: settings.options.margins.top,
+            marginRight: settings.options.margins.right,
+            marginBottom: settings.options.margins.bottom,
+            marginLeft: settings.options.margins.left,
+            background: settings.options.background,
+            copies: settings.copies,
+            requestNonce: 'print-${_instanceCounter++}',
+          ),
+          _context,
+        )
+        .then((result) {
+          if (result.isOk) _printJobs.register(result.valueOrNull!);
+          return result;
+        });
+  }
+
+  /// Creates a PDF of the page with [options].
+  Future<Result<PdfDocument, AppFailure>> createPdf(PdfOptions options) {
+    final refusal = _refuseIfDisposed<PdfDocument>();
+    if (refusal != null) return Future.value(refusal);
+    return CreatePdfUseCase(_runner, _port).call(
+      CreatePdfIntent(
+        webViewId: handle.id,
+        pageWidth: options.pageSize.width,
+        pageHeight: options.pageSize.height,
+        marginTop: options.margins.top,
+        marginRight: options.margins.right,
+        marginBottom: options.margins.bottom,
+        marginLeft: options.margins.left,
+        background: options.background,
+        requestNonce: 'pdf-${_instanceCounter++}',
+      ),
+      _context,
+    );
+  }
+
+  /// Captures the viewport, or the [x],[y],[width],[height] region.
+  Future<Result<Screenshot, AppFailure>> captureScreenshot({
+    int? x,
+    int? y,
+    int? width,
+    int? height,
+  }) {
+    final refusal = _refuseIfDisposed<Screenshot>();
+    if (refusal != null) return Future.value(refusal);
+    return CaptureScreenshotUseCase(_runner, _port).call(
+      CaptureScreenshotIntent(
+        webViewId: handle.id,
+        x: x,
+        y: y,
+        width: width,
+        height: height,
+        requestNonce: 'shot-${_instanceCounter++}',
+      ),
+      _context,
+    );
+  }
+
+  /// Saves the page as a web archive.
+  Future<Result<WebArchive, AppFailure>> saveWebArchive() {
+    final refusal = _refuseIfDisposed<WebArchive>();
+    if (refusal != null) return Future.value(refusal);
+    return SaveWebArchiveUseCase(_runner, _port).call(
+      SaveWebArchiveIntent(
+        webViewId: handle.id,
+        requestNonce: 'archive-${_instanceCounter++}',
+      ),
+      _context,
+    );
+  }
+
+  /// Opens [archive] in this view without network access.
+  Future<Result<WebViewHandle, AppFailure>> openWebArchive(WebArchive archive) {
+    final refusal = _refuseIfDisposed<WebViewHandle>();
+    if (refusal != null) return Future.value(refusal);
+    return OpenWebArchiveUseCase(_runner, _port).call(
+      OpenWebArchiveIntent(
+        webViewId: handle.id,
+        data: archive.bytes,
+        mimeType: archive.mimeType,
+        requestNonce: 'open-archive-${_instanceCounter++}',
+      ),
+      _context,
+    );
+  }
+
+  /// Searches [query] in the page and updates [findSession].
+  Future<Result<FindSession, AppFailure>> findInPage(String query) {
+    final refusal = _refuseIfDisposed<FindSession>();
+    if (refusal != null) return Future.value(refusal);
+    return _trackFind(
+      FindInPageUseCase(_runner, _port).call(
+        FindInPageIntent(
+          webViewId: handle.id,
+          query: query,
+          requestNonce: 'find-${_instanceCounter++}',
+        ),
+        _context,
+      ),
+    );
+  }
+
+  /// Moves the active find match forward.
+  Future<Result<FindSession, AppFailure>> findNext() {
+    final refusal = _refuseIfDisposed<FindSession>();
+    if (refusal != null) return Future.value(refusal);
+    return _trackFind(
+      FindNextUseCase(_runner, _port).call(
+        FindNextIntent(
+          webViewId: handle.id,
+          requestNonce: 'find-next-${_instanceCounter++}',
+        ),
+        _context,
+      ),
+    );
+  }
+
+  /// Moves the active find match back.
+  Future<Result<FindSession, AppFailure>> findPrevious() {
+    final refusal = _refuseIfDisposed<FindSession>();
+    if (refusal != null) return Future.value(refusal);
+    return _trackFind(
+      FindPreviousUseCase(_runner, _port).call(
+        FindPreviousIntent(
+          webViewId: handle.id,
+          requestNonce: 'find-prev-${_instanceCounter++}',
+        ),
+        _context,
+      ),
+    );
+  }
+
+  /// Clears the find session.
+  Future<Result<FindSession, AppFailure>> clearFind() {
+    final refusal = _refuseIfDisposed<FindSession>();
+    if (refusal != null) return Future.value(refusal);
+    return _trackFind(
+      ClearFindUseCase(_runner, _port).call(
+        ClearFindIntent(
+          webViewId: handle.id,
+          requestNonce: 'find-clear-${_instanceCounter++}',
+        ),
+        _context,
+      ),
+    );
+  }
+
+  /// Stops the active media capture and updates [mediaCaptureState].
+  Future<Result<MediaCaptureState, AppFailure>> stopMediaCapture() {
+    final refusal = _refuseIfDisposed<MediaCaptureState>();
+    if (refusal != null) return Future.value(refusal);
+    return StopMediaCaptureUseCase(_runner, _port)
+        .call(
+          StopMediaCaptureIntent(
+            webViewId: handle.id,
+            requestNonce: 'media-${_instanceCounter++}',
+          ),
+          _context,
+        )
+        .then((result) {
+          if (result.isOk) _mediaCaptureState = result.valueOrNull;
+          return result;
+        });
+  }
+
+  Future<Result<FindSession, AppFailure>> _trackFind(
+    Future<Result<FindSession, AppFailure>> pending,
+  ) => pending.then((result) {
+    if (result.isOk) _findSession = result.valueOrNull;
+    return result;
+  });
+
   /// Disposes the view exactly once.
   ///
   /// A second call is a no-op success; every later operation is refused with
@@ -983,6 +1215,7 @@ final class WebViewController {
     _eventSubscription = null;
     _openChannels.clear();
     await _webMessages.close();
+    await _printJobs.dispose();
     _navigationState.dispose();
     return DisposeWebViewUseCase(
       _runner,
@@ -1059,6 +1292,10 @@ final class WebViewController {
             ),
           );
         }
+      case PrintJobStateChanged(:final jobId, :final state):
+        _printJobs.transition(jobId, state);
+      case MediaCaptureStateChanged(:final state):
+        _mediaCaptureState = state;
       case Created() || BridgeMessageReceived() || CaptureRecorded():
         break;
     }
