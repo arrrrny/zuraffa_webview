@@ -1,6 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/src/domain/entities/script_injection_time/script_injection_time.dart';
+import 'package:zuraffa_webview/src/domain/entities/page_info/page_info.dart';
+import 'package:zuraffa_webview/src/domain/entities/web_history/web_history.dart';
+import 'package:zuraffa_webview/src/domain/entities/web_history_entry/web_history_entry.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_handle/web_view_handle.dart';
 import 'package:zuraffa_webview/src/domain/entities/user_script/user_script.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
@@ -819,5 +822,157 @@ void main() {
         expect(read.errorOrNull?.code, 'webview.disposed');
       },
     );
+  });
+
+  group('WebViewController history and page info (FR-001..FR-006)', () {
+    Future<WebViewController> live(RecordingWebViewPort port) async =>
+        (await WebViewController.create(
+          port: port,
+          runner: testTaskRunner(),
+        )).valueOrNull!;
+
+    WebHistory threeEntries() => WebHistory.fromTrusted(
+      currentIndex: 0,
+      entries: [
+        WebHistoryEntry.fromTrusted(
+          index: 0,
+          url: Uri.parse('https://a.test/'),
+          title: 'A',
+          isCurrent: true,
+        ),
+        WebHistoryEntry.fromTrusted(
+          index: 1,
+          url: Uri.parse('https://b.test/'),
+          title: 'B',
+          isCurrent: false,
+        ),
+        WebHistoryEntry.fromTrusted(
+          index: 2,
+          url: Uri.parse('https://c.test/'),
+          title: 'C',
+          isCurrent: false,
+        ),
+      ],
+    );
+
+    test('goToHistoryEntry reads history then sends the index once [A1] [U35]', () async {
+      final port = RecordingWebViewPort()
+        ..readWebHistoryResult = Result.ok(threeEntries());
+      final controller = await live(port);
+
+      final result = await controller.goToHistoryEntry(1);
+
+      expect(result.isOk, isTrue);
+      expect(port.readWebHistoryCalls, 1);
+      expect(port.goToHistoryEntryCalls, 1);
+      expect(port.goToHistoryEntryIntent?.index, 1);
+      await controller.dispose();
+    });
+
+    test('goToHistoryEntry refuses an out-of-range or negative index before the port [A4] [U36]', () async {
+      final port = RecordingWebViewPort()
+        ..readWebHistoryResult = Result.ok(threeEntries());
+      final controller = await live(port);
+
+      for (final index in [7, -1]) {
+        final result = await controller.goToHistoryEntry(index);
+        expect(result.errorOrNull?.code, 'webview.invalidRequest');
+      }
+
+      expect(port.goToHistoryEntryCalls, 0);
+      await controller.dispose();
+    });
+
+    test('goToHistoryEntry on an empty history is refused [U37]', () async {
+      final port = RecordingWebViewPort();
+      final controller = await live(port);
+
+      final result = await controller.goToHistoryEntry(0);
+
+      expect(result.errorOrNull?.code, 'webview.invalidRequest');
+      expect(port.goToHistoryEntryCalls, 0);
+      await controller.dispose();
+    });
+
+    test('readWebHistory returns the list and caches it [A2] [U38]', () async {
+      final port = RecordingWebViewPort()
+        ..readWebHistoryResult = Result.ok(threeEntries());
+      final controller = await live(port);
+
+      final read = await controller.readWebHistory();
+
+      expect(read.valueOrNull, equals(threeEntries()));
+      await controller.goToHistoryEntry(2);
+      expect(port.readWebHistoryCalls, 1);
+      await controller.dispose();
+    });
+
+    test('reloadFromOrigin dispatches once [A3] [U39]', () async {
+      final port = RecordingWebViewPort();
+      final controller = await live(port);
+
+      final result = await controller.reloadFromOrigin();
+
+      expect(result.isOk, isTrue);
+      expect(port.reloadFromOriginCalls, 1);
+      expect(port.reloadCalls, 0);
+      await controller.dispose();
+    });
+
+    test('readPageInfo reports the atomic snapshot [A6] [A7] [A8] [U40]', () async {
+      final port = RecordingWebViewPort()
+        ..readPageInfoResult = Result.ok(
+          PageInfo.fromTrusted(
+            url: Uri.parse('https://a.test/after'),
+            originalUrl: Uri.parse('https://a.test/before'),
+            title: 'After',
+            progress: 0.5,
+            isLoading: true,
+            hasOnlySecureContent: false,
+          ),
+        );
+      final controller = await live(port);
+
+      final page = (await controller.readPageInfo()).valueOrNull!;
+
+      expect(page.url, Uri.parse('https://a.test/after'));
+      expect(page.originalUrl, Uri.parse('https://a.test/before'));
+      expect(page.url, isNot(equals(page.originalUrl)));
+      expect(page.title, 'After');
+      expect(page.progress, 0.5);
+      expect(page.isLoading, isTrue);
+      expect(page.hasOnlySecureContent, isFalse);
+      await controller.dispose();
+    });
+
+    test('readPageInfo defaults for a page that never loaded [A9]', () async {
+      final port = RecordingWebViewPort();
+      final controller = await live(port);
+
+      final page = (await controller.readPageInfo()).valueOrNull!;
+
+      expect(page.url, isNull);
+      expect(page.title, isNull);
+      expect(page.progress, 0);
+      expect(page.hasOnlySecureContent, isFalse);
+      await controller.dispose();
+    });
+
+    test('all four operations refuse after disposal [A5] [A10] [U41]', () async {
+      final port = RecordingWebViewPort();
+      final controller = await live(port);
+      await controller.dispose();
+
+      for (final result in <Result<Object?, AppFailure>>[
+        await controller.goToHistoryEntry(0),
+        await controller.readWebHistory(),
+        await controller.reloadFromOrigin(),
+        await controller.readPageInfo(),
+      ]) {
+        expect(result.errorOrNull?.code, 'webview.disposed');
+      }
+      expect(port.goToHistoryEntryCalls, 0);
+      expect(port.reloadFromOriginCalls, 0);
+    });
   });
 }

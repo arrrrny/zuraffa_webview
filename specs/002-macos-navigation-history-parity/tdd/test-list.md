@@ -23,16 +23,16 @@ Swift host is validated by `flutter build macos`; it has no Dart-observable unit
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
-| A1 | Going to a valid history index sends exactly one command carrying that index and the reported navigation state reflects the new entry | US1-AC1 | example | PENDING | |
-| A2 | Reading the back-forward list returns every entry in order with index, URL and title, plus the current index | US1-AC2 | example | PENDING | |
-| A3 | Reloading from origin sends exactly one command distinct from a plain reload | US1-AC3 | example | PENDING | |
-| A4 | Going to index 7 or -3 on a three-entry history fails typed with `webview.invalidRequest` and sends nothing | US1-AC4 | example | PENDING | |
-| A5 | Go-to, history read and reload-from-origin all fail typed with `webview.disposed` after disposal | US1-AC5 | example | PENDING | |
-| A6 | A redirected page reports a current URL that differs from its original URL | US2-AC1 | example | PENDING | |
-| A7 | A mixed-content page reports secure content false while an all-HTTPS page reports true | US2-AC2 | example | PENDING | |
-| A8 | A loading page reports progress between 0 and 1 and the loading flag true | US2-AC3 | example | PENDING | |
-| A9 | A page that never loaded reports empty URL and title, zero progress and a false secure flag | US2-AC4 | example | PENDING | |
-| A10 | Reading page metadata after disposal fails typed with `webview.disposed` | US2-AC5 | example | PENDING | |
+| A1 | Going to a valid history index sends exactly one command carrying that index and the reported navigation state reflects the new entry | US1-AC1 | example | DONE | `test/presentation/webview/webview_controller_test.dart` |
+| A2 | Reading the back-forward list returns every entry in order with index, URL and title, plus the current index | US1-AC2 | example | DONE | `test/presentation/webview/webview_controller_test.dart` |
+| A3 | Reloading from origin sends exactly one command distinct from a plain reload | US1-AC3 | example | DONE | `test/presentation/webview/webview_controller_test.dart` |
+| A4 | Going to index 7 or -3 on a three-entry history fails typed with `webview.invalidRequest` and sends nothing | US1-AC4 | example | DONE | `test/presentation/webview/webview_controller_test.dart` |
+| A5 | Go-to, history read and reload-from-origin all fail typed with `webview.disposed` after disposal | US1-AC5 | example | DONE | `test/presentation/webview/webview_controller_test.dart` |
+| A6 | A redirected page reports a current URL that differs from its original URL | US2-AC1 | example | DONE | `test/presentation/webview/webview_controller_test.dart` |
+| A7 | A mixed-content page reports secure content false while an all-HTTPS page reports true | US2-AC2 | example | DONE | `test/presentation/webview/webview_controller_test.dart` |
+| A8 | A loading page reports progress between 0 and 1 and the loading flag true | US2-AC3 | example | DONE | `test/presentation/webview/webview_controller_test.dart` |
+| A9 | A page that never loaded reports empty URL and title, zero progress and a false secure flag | US2-AC4 | example | DONE | `test/presentation/webview/webview_controller_test.dart` |
+| A10 | Reading page metadata after disposal fails typed with `webview.disposed` | US2-AC5 | example | DONE | `test/presentation/webview/webview_controller_test.dart` |
 | A11 | An engine title change reaches the developer as a typed title event carrying that title | US3-AC1 | example | PENDING | |
 | A12 | An engine URL change reaches the developer as a typed URL event carrying the new URL | US3-AC2 | example | PENDING | |
 | A13 | An engine visited-history update reaches the developer as an event with the updated back/forward availability | US3-AC3 | example | PENDING | |
@@ -132,13 +132,13 @@ Swift host is validated by `flutter build macos`; it has no Dart-observable unit
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
-| U35 | `goToHistoryEntry` with a valid index reads the history then sends that index once | FR-001, FR-005 | example | PENDING | |
-| U36 | `goToHistoryEntry` with an out-of-range or negative index fails `webview.invalidRequest` and sends nothing | FR-002 | example | PENDING | |
-| U37 | `goToHistoryEntry` on an empty history fails `webview.invalidRequest` | FR-002 | example | PENDING | |
-| U38 | `readWebHistory` returns the history and caches it for validation | FR-003 | example | PENDING | |
-| U39 | `reloadFromOrigin` dispatches once | FR-004 | example | PENDING | |
-| U40 | `readPageInfo` returns the snapshot | FR-006 | example | PENDING | |
-| U41 | All four operations fail `webview.disposed` after disposal | FR-017 | example | PENDING | |
+| U35 | `goToHistoryEntry` with a valid index reads the history then sends that index once | FR-001, FR-005 | example | DONE | `test/presentation/webview/webview_controller_test.dart` |
+| U36 | `goToHistoryEntry` with an out-of-range or negative index fails `webview.invalidRequest` and sends nothing | FR-002 | example | DONE | `test/presentation/webview/webview_controller_test.dart` |
+| U37 | `goToHistoryEntry` on an empty history fails `webview.invalidRequest` | FR-002 | example | DONE | `test/presentation/webview/webview_controller_test.dart` |
+| U38 | `readWebHistory` returns the history and caches it for validation | FR-003 | example | DONE | `test/presentation/webview/webview_controller_test.dart` |
+| U39 | `reloadFromOrigin` dispatches once | FR-004 | example | DONE | `test/presentation/webview/webview_controller_test.dart` |
+| U40 | `readPageInfo` returns the snapshot | FR-006 | example | DONE | `test/presentation/webview/webview_controller_test.dart` |
+| U41 | All four operations fail `webview.disposed` after disposal | FR-017 | example | DONE | `test/presentation/webview/webview_controller_test.dart` |
 
 ### `lib/src/data/platforms/macos/macos_webview_adapter.dart`
 
