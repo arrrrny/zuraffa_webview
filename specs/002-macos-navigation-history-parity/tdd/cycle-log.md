@@ -119,3 +119,26 @@ existed and failed before the implementation.
 4. Page info snapshot: U25 and A6-A10 green (url != originalUrl, mixed content, progress clamp).
 5. Event ordering and post-disposal silence: A11-A14, U10-U13, U34 green.
 6. macOS example build: `cd example && flutter build macos --debug` -> succeeded.
+
+## Cycle 10: PR #13 review findings
+
+- test: `goToHistoryEntry reports the host navigation state, not a guess [U21a]`,
+  `reloadFromOrigin reports the host navigation state [U24a]` in
+  `test/data/platforms/host_webview_adapter_test.dart`; `HistoryChanged invalidates the
+  cached history [A2] [U41]`, `a successful goToHistoryEntry invalidates the cache [A2] [U42]`
+  in `test/presentation/webview/webview_controller_test.dart`; the `invalidRequest` mapper
+  expectation in `test/data/datasources/webview_failure_mapper_test.dart`; and
+  `test/architecture/public_api_test.dart` for the barrel exports
+- red: idle-state result (`url: null`), stale cached history (read count 1, expected 2),
+  `webview.unknown` for `invalidRequest`, undefined `PageInfo`/`WebHistory`/`WebHistoryEntry`
+  from the barrel
+- green: `_thenRead` reads the engine state back after a command; the history cache is
+  cleared on `HistoryChanged` and after a successful go-to; the mapper recognizes
+  `invalidRequest`; the barrel exports the three value objects; the macOS host emits
+  `historyChanged` from `didCommit` (a real navigation-delegate callback), reports
+  `currentIndex: -1` for an empty back-forward list, and returns no stale snapshot after
+  the asynchronous `go(to:)`/`reloadFromOrigin()`
+- note: the Swift host changes cannot be compiled on this Linux lane (no macOS SDK); the
+  macOS example build is deferred to a macOS runner
+- green slices: `flutter test --concurrency=2 test/data test/presentation/webview` -> 322
+  passed; `test/architecture test/web` -> 5 passed; `flutter analyze` -> no issues

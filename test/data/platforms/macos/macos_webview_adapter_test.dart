@@ -68,6 +68,17 @@ void main() {
       ops.add(op);
       return switch (op) {
         'createView' => {'ok': true, 'value': 'w1'},
+        'readNavigationState' => {
+          'ok': true,
+          'value': {
+            'url': 'https://a.test/',
+            'title': 'A',
+            'isLoading': false,
+            'progress': 1.0,
+            'canGoBack': false,
+            'canGoForward': false,
+          },
+        },
         'readWebHistory' => {
           'ok': true,
           'value': {

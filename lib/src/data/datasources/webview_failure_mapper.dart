@@ -35,6 +35,11 @@ final class WebViewFailureMapper {
         }
       case 'disposed':
         return AppFailure.conflict(message: detail, code: 'webview.disposed');
+      case 'invalidrequest':
+        return AppFailure.unexpected(
+          message: detail,
+          code: 'webview.invalidRequest',
+        );
       case 'capacity':
         return AppFailure.conflict(
           message: detail,

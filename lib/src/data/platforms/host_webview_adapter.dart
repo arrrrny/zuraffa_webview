@@ -257,7 +257,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
         intent.webViewId,
         () => _host
             .loadHtml(intent.webViewId, html, baseUri: baseUri)
-            .then(_thenRead),
+            .then((result) => _thenRead(intent.webViewId, result)),
       );
     }
     if (intent.html != null) {
@@ -314,7 +314,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     return _guard(
       'loadRequest',
       intent.webViewId,
-      () => _host.navigate(intent.webViewId, uri).then(_thenRead),
+      () => _host
+          .navigate(intent.webViewId, uri)
+          .then((result) => _thenRead(intent.webViewId, result)),
     );
   }
 
@@ -326,7 +328,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   }) => _guard(
     'reload',
     intent.webViewId,
-    () => _host.reload(intent.webViewId).then(_thenRead),
+    () => _host
+        .reload(intent.webViewId)
+        .then((result) => _thenRead(intent.webViewId, result)),
   );
 
   @override
@@ -337,7 +341,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   }) => _guard(
     'stopLoading',
     intent.webViewId,
-    () => _host.stop(intent.webViewId).then(_thenRead),
+    () => _host
+        .stop(intent.webViewId)
+        .then((result) => _thenRead(intent.webViewId, result)),
   );
 
   @override
@@ -348,7 +354,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   }) => _guard(
     'goBack',
     intent.webViewId,
-    () => _host.goBack(intent.webViewId).then(_thenRead),
+    () => _host
+        .goBack(intent.webViewId)
+        .then((result) => _thenRead(intent.webViewId, result)),
   );
 
   @override
@@ -359,7 +367,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   }) => _guard(
     'goForward',
     intent.webViewId,
-    () => _host.goForward(intent.webViewId).then(_thenRead),
+    () => _host
+        .goForward(intent.webViewId)
+        .then((result) => _thenRead(intent.webViewId, result)),
   );
 
   @override
@@ -387,7 +397,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     intent.webViewId,
     () => _host
         .goToHistoryEntry(intent.webViewId, intent.index)
-        .then(_thenRead),
+        .then((result) => _thenRead(intent.webViewId, result)),
   );
 
   @override
@@ -409,7 +419,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   }) => _guard(
     'reloadFromOrigin',
     intent.webViewId,
-    () => _host.reloadFromOrigin(intent.webViewId).then(_thenRead),
+    () => _host
+        .reloadFromOrigin(intent.webViewId)
+        .then((result) => _thenRead(intent.webViewId, result)),
   );
 
   @override
@@ -1085,13 +1097,18 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     Future<Result<NavigationState, AppFailure>> Function() operation,
   ) => _run(capability, webViewId, operation);
 
+  /// Reads the engine's navigation state after a host command.
+  ///
+  /// The command reply carries no state, and FR-005 forbids an optimistic
+  /// local guess, so the state is read back from the engine.
   Future<Result<NavigationState, AppFailure>> _thenRead(
+    String webViewId,
     Result<void, AppFailure> result,
-  ) {
+  ) async {
     if (result.isErr) {
-      return Future.value(Result.err(result.errorOrNull!));
+      return Result.err(result.errorOrNull!);
     }
-    return Future.value(Result.ok(_idleState()));
+    return _host.readNavigationState(webViewId);
   }
 
   AppFailure _disposedFailure() => AppFailure.conflict(
@@ -1102,15 +1119,6 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   AppFailure _unsupportedFailure(String operation) => AppFailure.unexpected(
     message: 'The platform does not support $operation',
     code: 'webview.unsupported',
-  );
-
-  NavigationState _idleState() => NavigationState.fromTrusted(
-    url: null,
-    title: null,
-    isLoading: false,
-    progress: 0,
-    canGoBack: false,
-    canGoForward: false,
   );
 }
 

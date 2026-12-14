@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/src/data/platforms/host_webview_adapter.dart';
+import 'package:zuraffa_webview/src/domain/entities/navigation_state/navigation_state.dart';
 import 'package:zuraffa_webview/src/domain/entities/page_info/page_info.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_history/web_history.dart';
 import 'package:zuraffa_webview/src/domain/intents/create_webview_intent.dart';
@@ -43,6 +44,32 @@ void main() {
 
       expect(result.isOk, isTrue);
       expect(host.goToHistoryIndexes, [2]);
+    });
+
+    test('goToHistoryEntry reports the host navigation state, not a guess [U21a]', () async {
+      final host = FakeWebViewContentHost()
+        ..stateResult = Result.ok(
+          NavigationState.fromTrusted(
+            url: Uri.parse('https://b.test/after'),
+            title: 'After',
+            isLoading: false,
+            progress: 1,
+            canGoBack: true,
+            canGoForward: false,
+          ),
+        );
+      final adapter = await liveAdapter(host: host);
+
+      final result = await adapter.goToHistoryEntry(
+        GoToHistoryEntryIntent(webViewId: 'w1', index: 1, requestNonce: 'n'),
+        requestId: 'r',
+        context: context,
+      );
+
+      expect(result.valueOrNull?.url, Uri.parse('https://b.test/after'));
+      expect(result.valueOrNull?.title, 'After');
+      expect(result.valueOrNull?.canGoBack, isTrue);
+      expect(host.calls, contains('read(w1)'));
     });
 
     test('readWebHistory maps order and the current index [U22]', () async {
@@ -98,6 +125,32 @@ void main() {
       );
 
       expect(host.reloadFromOriginCalls, 1);
+    });
+
+    test('reloadFromOrigin reports the host navigation state [U24a]', () async {
+      final host = FakeWebViewContentHost()
+        ..stateResult = Result.ok(
+          NavigationState.fromTrusted(
+            url: Uri.parse('https://a.test/reloaded'),
+            title: 'Reloaded',
+            isLoading: true,
+            progress: 0.2,
+            canGoBack: false,
+            canGoForward: true,
+          ),
+        );
+      final adapter = await liveAdapter(host: host);
+
+      final result = await adapter.reloadFromOrigin(
+        ReloadFromOriginIntent(webViewId: 'w1', requestNonce: 'n'),
+        requestId: 'r',
+        context: context,
+      );
+
+      expect(result.valueOrNull?.url, Uri.parse('https://a.test/reloaded'));
+      expect(result.valueOrNull?.progress, 0.2);
+      expect(result.valueOrNull?.canGoForward, isTrue);
+      expect(host.calls, contains('read(w1)'));
     });
 
     test('readPageInfo maps every field [U25]', () async {

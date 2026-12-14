@@ -357,14 +357,17 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
         return
       }
       webView.go(to: item)
-      result(Self.ok(Self.snapshot(webView)))
+      // The navigation is asynchronous: its state is delivered as events (and
+      // read back by the adapter), so no half-applied snapshot is returned.
+      result(Self.ok(NSNull()))
     case "readWebHistory":
       guard let webView = view(payload, result) else { return }
       result(Self.ok(Self.history(webView)))
     case "reloadFromOrigin":
       guard let webView = view(payload, result) else { return }
       webView.reloadFromOrigin()
-      result(Self.ok(Self.snapshot(webView)))
+      // As above: the reload commits later, so report no stale snapshot.
+      result(Self.ok(NSNull()))
     case "readPageInfo":
       guard let webView = view(payload, result) else { return }
       result(Self.ok(pageInfo(webView)))
@@ -493,12 +496,19 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
         "title": item.title ?? NSNull(), "isCurrent": false,
       ])
     }
-    let currentIndex = entries.count
-    entries.append([
-      "index": currentIndex,
-      "url": list.currentItem?.url.absoluteString ?? NSNull(),
-      "title": list.currentItem?.title ?? NSNull(), "isCurrent": true,
-    ])
+    let currentIndex: Int
+    if let current = list.currentItem {
+      currentIndex = entries.count
+      entries.append([
+        "index": currentIndex,
+        "url": current.url.absoluteString,
+        "title": current.title ?? NSNull(), "isCurrent": true,
+      ])
+    } else {
+      // Before the first load (or after a content-process crash) there is no
+      // current item; an empty history is currentIndex -1, not a fabricated 0.
+      currentIndex = -1
+    }
     for item in list.forwardList {
       entries.append([
         "index": entries.count, "url": item.url.absoluteString,
@@ -550,10 +560,10 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
     emit(id: id, type: "loadStarted", payload: ["url": url.absoluteString])
   }
 
-  func webView(
-    _ webView: WKWebView, didUpdateVisitedHistory url: URL, isReload: Bool
-  ) {
+  func webView(_ webView: WKWebView, didCommit: WKNavigation!) {
     guard let id = id(of: webView) else { return }
+    // A real navigation delegate callback: the back-forward list has just
+    // changed, so this is a live source for the history event.
     emit(
       id: id, type: "historyChanged",
       payload: [

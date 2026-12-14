@@ -907,6 +907,39 @@ void main() {
       await controller.dispose();
     });
 
+    test('HistoryChanged invalidates the cached history [A2] [U41]', () async {
+      final port = RecordingWebViewPort()
+        ..readWebHistoryResult = Result.ok(threeEntries());
+      final controller = await live(port);
+
+      await controller.readWebHistory();
+      port.emit(
+        HistoryChanged.fromTrusted(
+          webViewId: 'w1',
+          canGoBack: true,
+          canGoForward: false,
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+      await controller.goToHistoryEntry(1);
+
+      expect(port.readWebHistoryCalls, 2);
+      await controller.dispose();
+    });
+
+    test('a successful goToHistoryEntry invalidates the cache [A2] [U42]', () async {
+      final port = RecordingWebViewPort()
+        ..readWebHistoryResult = Result.ok(threeEntries());
+      final controller = await live(port);
+
+      await controller.readWebHistory();
+      await controller.goToHistoryEntry(1);
+      await controller.goToHistoryEntry(1);
+
+      expect(port.readWebHistoryCalls, 2);
+      await controller.dispose();
+    });
+
     test('reloadFromOrigin dispatches once [A3] [U39]', () async {
       final port = RecordingWebViewPort();
       final controller = await live(port);

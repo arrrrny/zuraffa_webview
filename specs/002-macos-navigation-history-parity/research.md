@@ -46,7 +46,7 @@ without inventing sentinel values).
 host call; read the back-forward list from `webView.backForwardList`; reload
 from origin with `WKWebView.reloadFromOrigin()`; go to an entry with
 `go(to:)`. Observe title/URL with KVO on `title` and `url`, and history with
-`webView(_:didUpdateVisitedHistory:withURLCurrent:)`.
+the `webView(_:didCommit:)` navigation-delegate callback.
 
 **Rationale**: These are the exact WebKit APIs the reference uses. KVO plus the
 navigation delegate gives event-driven updates with no polling.

@@ -627,14 +627,22 @@ final class WebViewController {
         ),
       );
     }
-    return GoToHistoryEntryUseCase(_runner, _port).call(
-      GoToHistoryEntryIntent(
-        webViewId: handle.id,
-        index: index,
-        requestNonce: 'go-to-${_instanceCounter++}',
-      ),
-      _context,
-    );
+    return GoToHistoryEntryUseCase(_runner, _port)
+        .call(
+          GoToHistoryEntryIntent(
+            webViewId: handle.id,
+            index: index,
+            requestNonce: 'go-to-${_instanceCounter++}',
+          ),
+          _context,
+        )
+        .then((result) {
+          // The back-forward list can change under a navigation (a new
+          // navigation truncates the forward entries), so the cached list is
+          // no longer trustworthy.
+          if (result.isOk) _history = null;
+          return result;
+        });
   }
 
   /// Reloads the current page bypassing the cache.
@@ -725,6 +733,8 @@ final class WebViewController {
       case PageUrlChanged(:final url):
         _navigationState.value = current.copyWith(url: url);
       case HistoryChanged(:final canGoBack, :final canGoForward):
+        // The back-forward list changed, so any cached copy is stale.
+        _history = null;
         _navigationState.value = current.copyWith(
           canGoBack: canGoBack,
           canGoForward: canGoForward,
