@@ -81,7 +81,9 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
            goToHistoryEntryResult ?? Result.ok(sampleNavigationState()),
        readWebHistoryResult =
            readWebHistoryResult ??
-           Result.ok(WebHistory.fromTrusted(currentIndex: -1, entries: const [])),
+           Result.ok(
+             WebHistory.fromTrusted(currentIndex: -1, entries: const []),
+           ),
        reloadFromOriginResult =
            reloadFromOriginResult ?? Result.ok(sampleNavigationState()),
        readPageInfoResult =

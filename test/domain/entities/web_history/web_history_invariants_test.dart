@@ -13,10 +13,7 @@ WebHistoryEntry entry(int index, {bool isCurrent = false}) =>
 void main() {
   group('WebHistory (FR-003)', () {
     test('an empty history reports current index -1 and no entries', () {
-      final empty = WebHistory.fromTrusted(
-        currentIndex: -1,
-        entries: const [],
-      );
+      final empty = WebHistory.fromTrusted(currentIndex: -1, entries: const []);
 
       expect(empty.entries, isEmpty);
       expect(empty.currentIndex, -1);
