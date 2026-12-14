@@ -199,6 +199,38 @@ void main() {
     expect(result.errorOrNull?.code, 'webview.resultTooLarge');
   });
 
+  test('a tagged JSON answer keeps the container shape', () async {
+    messenger.setMockMethodCallHandler(
+      channel,
+      (call) async => {
+        'ok': true,
+        'value': {'__zuraffaJson': '{"a":1,"b":[true,null],"c":"s"}'},
+      },
+    );
+
+    final result = await host().evaluateJavaScript('w1', 'obj');
+
+    expect(result.valueOrNull, {
+      'a': 1,
+      'b': [true, null],
+      'c': 's',
+    });
+  });
+
+  test('a malformed tagged answer falls back to its raw text', () async {
+    messenger.setMockMethodCallHandler(
+      channel,
+      (call) async => {
+        'ok': true,
+        'value': {'__zuraffaJson': 'not json'},
+      },
+    );
+
+    final result = await host().evaluateJavaScript('w1', 'obj');
+
+    expect(result.valueOrNull, 'not json');
+  });
+
   test('a native bridge message is decoded into the event stream', () async {
     final h = host();
     final events = <WebViewEvent>[];
@@ -501,8 +533,8 @@ void main() {
     messenger.setMockMethodCallHandler(channel, (call) async {
       final args = (call.arguments as Map).cast<Object?, Object?>();
       ops.add(args['op'] as String);
-      payloads[args['op'] as String] =
-          (args['payload'] as Map).cast<Object?, Object?>();
+      payloads[args['op'] as String] = (args['payload'] as Map)
+          .cast<Object?, Object?>();
       return {'ok': true, 'value': null};
     });
     final h = host();

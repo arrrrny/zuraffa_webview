@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
@@ -121,8 +122,25 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
   Future<Result<Object?, AppFailure>> evaluateJavaScript(
     String webViewId,
     String script,
-  ) =>
-      _invoke('evaluateJavaScript', {'webViewId': webViewId, 'script': script});
+  ) async {
+    final result = await _invoke('evaluateJavaScript', {
+      'webViewId': webViewId,
+      'script': script,
+    });
+    if (result.isErr) return result;
+    // The Linux host answers with a tagged JSON string so a JavaScript
+    // container keeps its shape across the channel (`__zuraffaJson`).
+    final value = result.valueOrNull;
+    if (value is Map && value['__zuraffaJson'] is String) {
+      final raw = value['__zuraffaJson'] as String;
+      try {
+        return Result.ok(jsonDecode(raw));
+      } on FormatException {
+        return Result.ok(raw);
+      }
+    }
+    return result;
+  }
 
   @override
   Future<Result<void, AppFailure>> applySettings(
