@@ -323,25 +323,18 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     );
     if (created.isErr) return created;
     final id = created.valueOrNull!.id;
-    final acquired = _headless.acquire(id);
-    if (acquired.isErr) {
-      await disposeView(
-        DisposeWebViewIntent(webViewId: id),
-        requestId: requestId,
-        context: context,
-      );
-      return Result.err(acquired.errorOrNull!);
-    }
-    final victim = acquired.valueOrNull;
-    if (victim != null) {
-      await disposeView(
-        DisposeWebViewIntent(webViewId: victim),
-        requestId: requestId,
-        context: context,
-      );
-    }
+    _headless.acquire(id);
     return created;
   }
+
+  /// The live/queued state of headless view [id], or null when it is not one.
+  HeadlessViewState? headlessStateOf(String id) => _headless.stateOf(id);
+
+  /// Ids of headless views promoted from the queue to a live slot (FR-007).
+  ///
+  /// The owner of a queued view listens here to learn that a slot freed
+  /// instead of polling [headlessStateOf].
+  Stream<String> get headlessResumed => _headless.resumed;
 
   @override
   Future<Result<WebViewHandle, AppFailure>> disposeView(
@@ -592,7 +585,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     String requestId,
     PasskeyResult result,
   ) async {
-    if (!_live.contains(webViewId)) return Result.err(_disposedFailure());
+    final problem = _unavailableFailure(webViewId);
+    if (problem != null) return Result.err(problem);
     if (!capabilities.supportedOperations.contains('respondToPasskey')) {
       return Result.err(_unsupportedFailure('respondToPasskey'));
     }
@@ -635,7 +629,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     String requestId,
     NotificationPermission permission,
   ) async {
-    if (!_live.contains(webViewId)) return Result.err(_disposedFailure());
+    final problem = _unavailableFailure(webViewId);
+    if (problem != null) return Result.err(problem);
     if (!capabilities.supportedOperations.contains(
       'respondToNotificationPermission',
     )) {
@@ -668,9 +663,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     String webViewId,
     WebNotification notification,
   ) {
-    if (!_live.contains(webViewId)) {
-      return Future.value(Result.err(_disposedFailure()));
-    }
+    final problem = _unavailableFailure(webViewId);
+    if (problem != null) return Future.value(Result.err(problem));
     if (!capabilities.supportedOperations.contains('showNotification')) {
       return Future.value(Result.err(_unsupportedFailure('showNotification')));
     }
@@ -906,9 +900,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     if (!_supports('clearCookies')) {
       return Result.err(_unsupportedFailure('clearCookies'));
     }
-    if (!_live.contains(webViewId)) {
-      return Result.err(_disposedFailure());
-    }
+    final problem = _unavailableFailure(webViewId);
+    if (problem != null) return Result.err(problem);
     return _host.clearCookies(webViewId);
   }
 
@@ -940,9 +933,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     if (!_supports('deleteCookie')) {
       return Result.err(_unsupportedFailure('deleteCookie'));
     }
-    if (!_live.contains(intent.webViewId)) {
-      return Result.err(_disposedFailure());
-    }
+    final problem = _unavailableFailure(intent.webViewId);
+    if (problem != null) return Result.err(problem);
     if (intent.name.isEmpty) {
       return Result.err(_invalidRequest('Cookie name must not be empty'));
     }
@@ -1072,7 +1064,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     if (!_supports('listStorageOrigins')) {
       return Result.err(_unsupportedFailure('listStorageOrigins'));
     }
-    if (!_live.contains(webViewId)) return Result.err(_disposedFailure());
+    final problem = _unavailableFailure(webViewId);
+    if (problem != null) return Result.err(problem);
     if (area != null && !_storageAreas.contains(area)) {
       return Result.err(_invalidRequest('Unknown storage area $area'));
     }
@@ -1098,7 +1091,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     if (!_supports('readOriginStorage')) {
       return Result.err(_unsupportedFailure('readOriginStorage'));
     }
-    if (!_live.contains(webViewId)) return Result.err(_disposedFailure());
+    final problem = _unavailableFailure(webViewId);
+    if (problem != null) return Result.err(problem);
     if (!_storageAreas.contains(area)) {
       return Result.err(_invalidRequest('Unknown storage area $area'));
     }
@@ -1134,7 +1128,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     if (!_supports('deleteOriginStorage')) {
       return Result.err(_unsupportedFailure('deleteOriginStorage'));
     }
-    if (!_live.contains(webViewId)) return Result.err(_disposedFailure());
+    final problem = _unavailableFailure(webViewId);
+    if (problem != null) return Result.err(problem);
     if (area != null && !_storageAreas.contains(area)) {
       return Result.err(_invalidRequest('Unknown storage area $area'));
     }
@@ -1150,7 +1145,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     if (!_supports('deleteAllStorage')) {
       return Result.err(_unsupportedFailure('deleteAllStorage'));
     }
-    if (!_live.contains(webViewId)) return Result.err(_disposedFailure());
+    final problem = _unavailableFailure(webViewId);
+    if (problem != null) return Result.err(problem);
     return _host.deleteAllStorage(webViewId);
   }
 
@@ -1228,9 +1224,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     if (!_supports('startCapture')) {
       return Result.err(_unsupportedFailure('startCapture'));
     }
-    if (!_live.contains(webViewId)) {
-      return Result.err(_disposedFailure());
-    }
+    final problem = _unavailableFailure(webViewId);
+    if (problem != null) return Result.err(problem);
     final session = _captureSessions.putIfAbsent(
       webViewId,
       () => CaptureSession(
@@ -1297,9 +1292,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     if (!_supports('setInterceptionRules')) {
       return Result.err(_unsupportedFailure('setInterceptionRules'));
     }
-    if (!_live.contains(webViewId)) {
-      return Result.err(_disposedFailure());
-    }
+    final problem = _unavailableFailure(webViewId);
+    if (problem != null) return Result.err(problem);
     final ids = <String>{};
     for (final rule in rules) {
       if (!ids.add(rule.id)) {
@@ -1373,9 +1367,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     if (!_supports('addUserScript')) {
       return Result.err(_unsupportedFailure('addUserScript'));
     }
-    if (!_live.contains(webViewId)) {
-      return Result.err(_disposedFailure());
-    }
+    final problem = _unavailableFailure(webViewId);
+    if (problem != null) return Result.err(problem);
     if (script.source.trim().isEmpty) {
       return Result.err(_invalidRequest('a user script needs a source'));
     }
@@ -1400,9 +1393,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     if (!_supports('removeUserScript')) {
       return Result.err(_unsupportedFailure('removeUserScript'));
     }
-    if (!_live.contains(webViewId)) {
-      return Result.err(_disposedFailure());
-    }
+    final problem = _unavailableFailure(webViewId);
+    if (problem != null) return Result.err(problem);
     _userScripts[webViewId]?.remove(scriptId);
     return _host.removeUserScript(webViewId, scriptId);
   }
@@ -1414,9 +1406,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     if (!_supports('userScripts')) {
       return Result.err(_unsupportedFailure('userScripts'));
     }
-    if (!_live.contains(webViewId)) {
-      return Result.err(_disposedFailure());
-    }
+    final problem = _unavailableFailure(webViewId);
+    if (problem != null) return Result.err(problem);
     return Result.ok(
       List<UserScript>.unmodifiable(
         (_userScripts[webViewId] ?? const <String, UserScript>{}).values,
@@ -1467,9 +1458,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     if (!_supports('sendBridgeMessage')) {
       return Result.err(_unsupportedFailure('sendBridgeMessage'));
     }
-    if (!_live.contains(webViewId)) {
-      return Result.err(_disposedFailure());
-    }
+    final problem = _unavailableFailure(webViewId);
+    if (problem != null) return Result.err(problem);
     return _host.sendBridgeMessage(webViewId, handler, payloadJson);
   }
 
@@ -1504,9 +1494,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     ScriptInjectionTime injectionTime, {
     required bool style,
   }) async {
-    if (!_live.contains(webViewId)) {
-      return Result.err(_disposedFailure());
-    }
+    final problem = _unavailableFailure(webViewId);
+    if (problem != null) return Result.err(problem);
     final resolved = await _injection.resolve(content);
     if (resolved.isErr) return Result.err(resolved.errorOrNull!);
     return addUserScript(
@@ -1534,9 +1523,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
         Result.err(_unsupportedFailure('addUserScriptGroup')),
       );
     }
-    if (!_live.contains(webViewId)) {
-      return Result.err(_disposedFailure());
-    }
+    final problem = _unavailableFailure(webViewId);
+    if (problem != null) return Result.err(problem);
     final groups = _scriptGroups[webViewId] ??= <String, List<String>>{};
     if (groups.containsKey(group.id)) {
       return Result.err(
@@ -1616,9 +1604,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
         Result.err(_unsupportedFailure('removeUserScriptGroup')),
       );
     }
-    if (!_live.contains(webViewId)) {
-      return Result.err(_disposedFailure());
-    }
+    final problem = _unavailableFailure(webViewId);
+    if (problem != null) return Result.err(problem);
     final groups = _scriptGroups[webViewId];
     final ids = groups?[groupId];
     if (ids == null) {
@@ -1654,9 +1641,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     if (!_supports('createWebMessageChannel')) {
       return Result.err(_unsupportedFailure('createWebMessageChannel'));
     }
-    if (!_live.contains(webViewId)) {
-      return Result.err(_disposedFailure());
-    }
+    final problem = _unavailableFailure(webViewId);
+    if (problem != null) return Result.err(problem);
     final created = await _host.createMessageChannel(webViewId);
     if (created.isErr) return Result.err(created.errorOrNull!);
     final id = created.valueOrNull!;
@@ -1675,9 +1661,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     if (!_supports('postWebMessage')) {
       return Future.value(Result.err(_unsupportedFailure('postWebMessage')));
     }
-    if (!_live.contains(webViewId)) {
-      return Result.err(_disposedFailure());
-    }
+    final problem = _unavailableFailure(webViewId);
+    if (problem != null) return Result.err(problem);
     if (!(_messageChannels[webViewId]?.contains(channelId) ?? false)) {
       return Result.err(_channelClosed());
     }
@@ -1697,9 +1682,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
         Result.err(_unsupportedFailure('closeWebMessageChannel')),
       );
     }
-    if (!_live.contains(webViewId)) {
-      return Result.err(_disposedFailure());
-    }
+    final problem = _unavailableFailure(webViewId);
+    if (problem != null) return Result.err(problem);
     if (!(_messageChannels[webViewId]?.remove(channelId) ?? false)) {
       return Result.err(_channelClosed());
     }
@@ -1787,9 +1771,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     if (!_supports(capability)) {
       return Future.value(Result.err(_unsupportedFailure(capability)));
     }
-    if (!_live.contains(webViewId)) {
-      return Future.value(Result.err(_disposedFailure()));
-    }
+    final problem = _unavailableFailure(webViewId);
+    if (problem != null) return Future.value(Result.err(problem));
     final completer = Completer<Result<T, AppFailure>>();
     final pending = _PendingOperation((failure) {
       if (!completer.isCompleted) completer.complete(Result.err(failure));
@@ -2331,6 +2314,24 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     message: 'The WebView has been disposed',
     code: 'webview.disposed',
   );
+
+  AppFailure _queuedFailure() => AppFailure.conflict(
+    message: 'The headless WebView is queued until a live slot frees',
+    code: 'webview.queued',
+  );
+
+  /// Why [webViewId] cannot run an operation now, or null when it can.
+  ///
+  /// The one gate every view-scoped port method goes through: a disposed id is
+  /// `webview.disposed`, and a headless id waiting for a live slot is
+  /// `webview.queued`.
+  AppFailure? _unavailableFailure(String webViewId) {
+    if (!_live.contains(webViewId)) return _disposedFailure();
+    if (_headless.stateOf(webViewId) == HeadlessViewState.queued) {
+      return _queuedFailure();
+    }
+    return null;
+  }
 
   bool _supports(String operation) =>
       capabilities.supportedOperations.contains(operation);
