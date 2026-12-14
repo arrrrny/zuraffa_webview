@@ -299,17 +299,32 @@ void main() {
         blockList: const [],
       ),
     );
-    await h.removeUserScript('w1', 's1');
-
     final addPayload = (sent.first['payload'] as Map).cast<Object?, Object?>();
     final script = (addPayload['script'] as Map).cast<Object?, Object?>();
     expect(addPayload['webViewId'], 'w1');
     expect(script['id'], 's1');
     expect(script['source'], 'window.x = 1;');
     expect(script['injectionTime'], 'documentStart');
+    expect(script['forMainFrameOnly'], true);
     final endScript = ((sent[1]['payload'] as Map)['script'] as Map)
         .cast<Object?, Object?>();
     expect(endScript['injectionTime'], 'documentEnd');
+    expect(endScript['forMainFrameOnly'], true);
+    await h.addUserScript(
+      'w1',
+      UserScript.fromTrusted(
+        id: 's3',
+        source: 'window.z = 3;',
+        injectionTime: const DocumentStart(),
+        allowList: const [],
+        blockList: const [],
+        forMainFrameOnly: false,
+      ),
+    );
+    final frameScript = ((sent[2]['payload'] as Map)['script'] as Map)
+        .cast<Object?, Object?>();
+    expect(frameScript['forMainFrameOnly'], false);
+    await h.removeUserScript('w1', 's1');
     final removePayload = (sent.last['payload'] as Map)
         .cast<Object?, Object?>();
     expect(removePayload['scriptId'], 's1');
@@ -359,6 +374,22 @@ void main() {
     await send('loadStopped', {'url': 'https://a.test/', 'title': 'A'});
     await send('loadFailed', {'code': 'x', 'message': 'm'});
     await send('bridgeMessage', {'handler': 'h'});
+    await send('webMessage', {
+      'channelId': 'c1',
+      'dataJson': '{"a":1}',
+      'sourceOrigin': 'https://a.test',
+      'sourceFrameId': 'main',
+    });
+    await send('webMessage', {});
+    // Non-string fields are defaulted, never thrown on: the decoder is total.
+    await send('webMessage', {
+      'channelId': 'c1',
+      'dataJson': 42,
+      'sourceOrigin': <String, Object?>{},
+      'sourceFrameId': 7,
+    });
+    await send('loadStopped', {'url': 'https://a.test/', 'title': 42});
+    await send('loadFailed', {'statusCode': 'nope'});
     await send('unknown');
     await send('disposed');
     await Future<void>.delayed(Duration.zero);
@@ -368,8 +399,18 @@ void main() {
       'LoadStarted',
       'LoadStopped',
       'LoadFailed',
+      'WebMessageReceived',
+      'WebMessageReceived',
+      'LoadStopped',
+      'LoadFailed',
       'Disposed',
     ]);
+    final malformed = events[5] as WebMessageReceived;
+    expect(malformed.dataJson, 'null');
+    expect(malformed.sourceOrigin, '');
+    expect(malformed.sourceFrameId, 'main');
+    expect((events[6] as LoadStopped).title, isNull);
+    expect((events[7] as LoadFailed).statusCode, isNull);
   });
 
   test(
@@ -518,6 +559,52 @@ void main() {
     ]);
     expect(payloads['goToHistoryEntry'], {'webViewId': 'w1', 'index': 3});
     expect(payloads['readWebHistory'], {'webViewId': 'w1'});
+  });
+
+  test('message channel operations send their envelopes', () async {
+    final ops = <String>[];
+    final payloads = <String, Map<Object?, Object?>>{};
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      final args = (call.arguments as Map).cast<Object?, Object?>();
+      final op = args['op'] as String;
+      ops.add(op);
+      payloads[op] = (args['payload'] as Map).cast<Object?, Object?>();
+      return op == 'createMessageChannel'
+          ? {'ok': true, 'value': 'channel-1'}
+          : {'ok': true, 'value': null};
+    });
+    final h = host();
+
+    final created = await h.createMessageChannel('w1');
+    expect(created.valueOrNull, 'channel-1');
+    await h.postWebMessage('w1', 'channel-1', '{"a":1}');
+    await h.closeMessageChannel('w1', 'channel-1');
+
+    expect(ops, [
+      'createMessageChannel',
+      'postWebMessage',
+      'closeMessageChannel',
+    ]);
+    expect(payloads['postWebMessage'], {
+      'webViewId': 'w1',
+      'channelId': 'channel-1',
+      'dataJson': '{"a":1}',
+    });
+    expect(payloads['closeMessageChannel'], {
+      'webViewId': 'w1',
+      'channelId': 'channel-1',
+    });
+  });
+
+  test('a message channel without an id is a typed failure', () async {
+    messenger.setMockMethodCallHandler(
+      channel,
+      (call) async => {'ok': true, 'value': null},
+    );
+
+    final created = await host().createMessageChannel('w1');
+
+    expect(created.isErr, isTrue);
   });
 
   test('the storage manager operations send their payloads', () async {

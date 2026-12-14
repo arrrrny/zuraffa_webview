@@ -398,6 +398,36 @@ final class DomWebViewContentHost implements WebViewContentHost {
   }
 
   @override
+  Future<Result<String, AppFailure>> createMessageChannel(
+    String webViewId,
+  ) async {
+    final view = _views[webViewId];
+    if (view == null) return Result.err(_gone());
+    return Result.err(_unsupported('createMessageChannel'));
+  }
+
+  @override
+  Future<Result<void, AppFailure>> postWebMessage(
+    String webViewId,
+    String channelId,
+    String dataJson,
+  ) async {
+    final view = _views[webViewId];
+    if (view == null) return Result.err(_gone());
+    return Result.err(_unsupported('postWebMessage'));
+  }
+
+  @override
+  Future<Result<void, AppFailure>> closeMessageChannel(
+    String webViewId,
+    String channelId,
+  ) async {
+    final view = _views[webViewId];
+    if (view == null) return Result.err(_gone());
+    return Result.err(_unsupported('closeMessageChannel'));
+  }
+
+  @override
   Future<Result<void, AppFailure>> deleteCookie(
     String webViewId,
     String name,

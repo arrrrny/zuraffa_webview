@@ -61,6 +61,9 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
   private var nextId = 0
   private var userScripts: [String: [String: WKUserScript]] = [:]
   private var bridgeEnabledViews: Set<String> = []
+  private var messageHandlerViews: Set<String> = []
+  private var messageChannels: [String: Set<String>] = [:]
+  private var nextChannelId = 0
   private var dataStores: [String: WKWebsiteDataStore] = [:]
 
   /// The data store of a profile: `default` is the app default, every other
@@ -143,8 +146,10 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
       let time: WKUserScriptInjectionTime =
         (script["injectionTime"] as? String) == "documentStart"
         ? .atDocumentStart : .atDocumentEnd
+      let forMainFrameOnly = script["forMainFrameOnly"] as? Bool ?? true
       let userScript = WKUserScript(
-        source: source, injectionTime: time, forMainFrameOnly: true)
+        source: source, injectionTime: time,
+        forMainFrameOnly: forMainFrameOnly)
       guard let viewId = self.id(of: webView) else {
         result(Self.ok(NSNull()))
         return
@@ -160,11 +165,11 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
       userScripts[viewId]?.removeValue(forKey: scriptId)
       let controller = webView.configuration.userContentController
       controller.removeAllUserScripts()
-      if bridgeEnabledViews.contains(viewId) {
+      if messageHandlerViews.contains(viewId) {
         controller.addUserScript(
           WKUserScript(
             source: Self.bridgeShim, injectionTime: .atDocumentStart,
-            forMainFrameOnly: true))
+            forMainFrameOnly: false))
       }
       for script in (userScripts[viewId] ?? [:]).values {
         controller.addUserScript(script)
@@ -190,22 +195,28 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
       guard let webView = view(payload, result),
         let script = payload["script"] as? String
       else { return }
-      webView.evaluateJavaScript(script) { value, error in
-        if let error = error as NSError? {
-          let line = error.userInfo["WKJavaScriptExceptionLineNumber"] ?? ""
-          let column = error.userInfo["WKJavaScriptExceptionColumnNumber"] ?? ""
-          let source = error.userInfo["WKJavaScriptExceptionSourceURL"] ?? ""
-          let jsMessage = error.userInfo["WKJavaScriptExceptionMessage"] as? String
-          result([
-            "ok": true,
-            "value": [
-              "__zuraffaException": true,
-              "message": jsMessage ?? error.localizedDescription,
-              "stack": "\(source):\(line):\(column)",
-            ],
-          ])
-        } else {
-          result(["ok": true, "value": value ?? NSNull()])
+      // The Dart side composes the script into one async expression that
+      // catches its own errors; callAsyncJavaScript awaits its completion
+      // value (a returned promise included) and supports arguments.
+      let handle: (Result<Any, Error>) -> Void = { outcome in
+        switch outcome {
+        case .success(let value):
+          result(["ok": true, "value": value is NSNull ? NSNull() : value])
+        case .failure(let error):
+          result(Self.javascriptFailure(error))
+        }
+      }
+      if #available(macOS 11.0, iOS 14.0, *) {
+        webView.callAsyncJavaScript(
+          "return await \(script)", arguments: [:], in: nil, in: .page,
+          completionHandler: handle)
+      } else {
+        webView.evaluateJavaScript(script) { value, error in
+          if let error = error {
+            handle(.failure(error))
+          } else {
+            handle(.success(value ?? NSNull()))
+          }
         }
       }
     case "setCookie":
@@ -372,6 +383,54 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
         } else {
           result(["ok": true, "value": NSNull()])
         }
+      }
+    case "createMessageChannel":
+      guard let webView = view(payload, result), let viewId = self.id(of: webView)
+      else { return }
+      ensureMessageHandler(
+        on: webView.configuration.userContentController, viewId: viewId)
+      let channelId = "channel-\(nextChannelId)"
+      nextChannelId += 1
+      messageChannels[viewId, default: []].insert(channelId)
+      result(Self.ok(channelId))
+    case "postWebMessage":
+      guard let webView = view(payload, result), let viewId = self.id(of: webView),
+        let channelId = payload["channelId"] as? String,
+        let dataJson = payload["dataJson"] as? String
+      else { return }
+      guard messageChannels[viewId]?.contains(channelId) == true else {
+        result([
+          "ok": false, "code": "channelClosed",
+          "message": "The message channel is closed",
+        ])
+        return
+      }
+      let script = """
+        window.dispatchEvent(new CustomEvent('zuraffaWebview.channelMessage', \
+        {detail: {channelId: \(Self.literal(channelId)), \
+        dataJson: \(Self.literal(dataJson))}}));
+        """
+      webView.evaluateJavaScript(script) { _, error in
+        if let error = error {
+          result([
+            "ok": false, "code": "bridge",
+            "message": error.localizedDescription,
+          ])
+        } else {
+          result(Self.ok(NSNull()))
+        }
+      }
+    case "closeMessageChannel":
+      guard let webView = view(payload, result), let viewId = self.id(of: webView),
+        let channelId = payload["channelId"] as? String
+      else { return }
+      messageChannels[viewId]?.remove(channelId)
+      let script = """
+        window.dispatchEvent(new CustomEvent('zuraffaWebview.channelClosed', \
+        {detail: {channelId: \(Self.literal(channelId))}}));
+        """
+      webView.evaluateJavaScript(script) { _, _ in
+        result(Self.ok(NSNull()))
       }
     case "deleteCookie":
       guard let store = cookieStore(payload, result),
@@ -641,11 +700,8 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
       (try? JSONSerialization.jsonObject(with: settingsData)) as? [String: Any] ?? [:]
     if settings["bridgeEnabled"] as? Bool == true {
       bridgeEnabledViews.insert(id)
-      configuration.userContentController.add(self, name: "zuraffaWebview")
-      configuration.userContentController.addUserScript(
-        WKUserScript(
-          source: Self.bridgeShim, injectionTime: .atDocumentStart,
-          forMainFrameOnly: true))
+      ensureMessageHandler(
+        on: configuration.userContentController, viewId: id)
     }
     let webView = WKWebView(frame: .zero, configuration: configuration)
     webView.navigationDelegate = self
@@ -694,6 +750,8 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
     pageObservers.removeValue(forKey: id)?.forEach { $0.invalidate() }
     userScripts.removeValue(forKey: id)
     bridgeEnabledViews.remove(id)
+    messageHandlerViews.remove(id)
+    messageChannels.removeValue(forKey: id)
     webView.stopLoading()
     webView.configuration.userContentController.removeScriptMessageHandler(
       forName: "zuraffaWebview")
@@ -735,6 +793,44 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
       .replacingOccurrences(of: "\\", with: "\\\\")
       .replacingOccurrences(of: "'", with: "\\'")
       .replacingOccurrences(of: "\n", with: "\\n")
+  }
+
+  /// A JavaScript string literal for [value], quoted by the JSON encoder.
+  private static func literal(_ value: String) -> String {
+    guard let data = try? JSONSerialization.data(withJSONObject: [value]),
+      let array = String(data: data, encoding: .utf8)
+    else { return "\"\"" }
+    return String(array.dropFirst().dropLast())
+  }
+
+  /// Maps a WebKit JavaScript error to the typed exception envelope.
+  private static func javascriptFailure(_ error: Error) -> [String: Any] {
+    let nsError = error as NSError
+    let line = nsError.userInfo["WKJavaScriptExceptionLineNumber"] ?? ""
+    let column = nsError.userInfo["WKJavaScriptExceptionColumnNumber"] ?? ""
+    let source = nsError.userInfo["WKJavaScriptExceptionSourceURL"] ?? ""
+    let jsMessage = nsError.userInfo["WKJavaScriptExceptionMessage"] as? String
+    return [
+      "ok": true,
+      "value": [
+        "__zuraffaException": true,
+        "message": jsMessage ?? nsError.localizedDescription,
+        "stack": "\(source):\(line):\(column)",
+      ],
+    ]
+  }
+
+  /// Installs the page shim and its message handler once per view.
+  private func ensureMessageHandler(
+    on controller: WKUserContentController, viewId: String
+  ) {
+    guard !messageHandlerViews.contains(viewId) else { return }
+    controller.add(self, name: "zuraffaWebview")
+    controller.addUserScript(
+      WKUserScript(
+        source: Self.bridgeShim, injectionTime: .atDocumentStart,
+        forMainFrameOnly: false))
+    messageHandlerViews.insert(viewId)
   }
 
   /// The session history with absolute indices and exactly one current entry.
@@ -848,15 +944,19 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
   (function () {
     if (window.zuraffaWebview) return;
     var pending = {};
+    var listeners = {};
     function send(message) {
       window.webkit.messageHandlers.zuraffaWebview.postMessage(message);
     }
+    function parse(json, fallback) {
+      try { return JSON.parse(json); } catch (_) { return fallback; }
+    }
     window.zuraffaWebview = {
-      version: 1,
+      version: 2,
       callHandler: function (handler, payload) {
-        return new Promise(function (resolve) {
+        return new Promise(function (resolve, reject) {
           var id = 'p-' + Math.random().toString(36).slice(2) + Date.now();
-          pending[id] = resolve;
+          pending[id] = { resolve: resolve, reject: reject };
           send({
             id: id,
             handler: handler,
@@ -865,20 +965,38 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
           });
         });
       },
-      onMessage: function (listener) {
-        window.addEventListener('zuraffaWebview.message', function (event) {
-          listener(event.detail);
+      onMessage: function (channelId, listener) {
+        (listeners[channelId] || (listeners[channelId] = [])).push(listener);
+      },
+      postMessage: function (channelId, data) {
+        send({
+          kind: 'channel',
+          channelId: channelId,
+          dataJson: JSON.stringify(data === undefined ? null : data)
         });
       }
     };
     window.addEventListener('zuraffaWebview.reply', function (event) {
       var reply = event.detail && event.detail.reply;
       if (!reply) return;
-      var resolve = pending[reply.replyTo];
-      if (resolve) {
-        delete pending[reply.replyTo];
-        resolve(reply.payloadJson || reply.error || null);
+      var entry = pending[reply.replyTo];
+      if (!entry) return;
+      delete pending[reply.replyTo];
+      if (reply.error) {
+        entry.reject(new Error(reply.error.code || 'webview.bridgeError'));
+        return;
       }
+      entry.resolve(parse(reply.payloadJson, reply.payloadJson));
+    });
+    window.addEventListener('zuraffaWebview.channelMessage', function (event) {
+      var detail = event.detail || {};
+      var data = parse(detail.dataJson, detail.dataJson);
+      (listeners[detail.channelId] || []).forEach(function (listener) {
+        try { listener(data); } catch (_) {}
+      });
+    });
+    window.addEventListener('zuraffaWebview.channelClosed', function (event) {
+      delete listeners[(event.detail || {}).channelId];
     });
   })();
   """#
@@ -894,14 +1012,43 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
     else { return }
     let origin = message.frameInfo.securityOrigin
     let port = origin.port
+    let sourceOrigin =
+      "\(origin.protocol)://\(origin.host)\(port > 0 ? ":\\(port)" : "")"
+    if body["kind"] as? String == "channel" {
+      guard let channelId = body["channelId"] as? String,
+        messageChannels[id]?.contains(channelId) == true
+      else { return }
+      emit(
+        id: id, type: "webMessage",
+        payload: [
+          "channelId": channelId,
+          "dataJson": body["dataJson"] as? String ?? "null",
+          "sourceOrigin": sourceOrigin,
+          "sourceFrameId": message.frameInfo.isMainFrame ? "main" : "sub",
+        ])
+      return
+    }
+    // A page callHandler on a bridge-disabled view must reject with the typed
+    // error: no BridgeProtocol is attached there, so without this reply the
+    // caller's promise would stay pending forever.
+    guard bridgeEnabledViews.contains(id) else {
+      let messageId = body["id"] as? String ?? ""
+      let script = """
+        window.dispatchEvent(new CustomEvent('zuraffaWebview.reply', \
+        {detail: {reply: {replyTo: \(Self.literal(messageId)), \
+        error: {code: 'webview.bridgeDisabled', \
+        message: 'The page bridge is disabled'}}}}));
+        """
+      webView.evaluateJavaScript(script, completionHandler: nil)
+      return
+    }
     emit(
       id: id, type: "bridgeMessage",
       payload: [
         "messageId": body["id"] ?? "",
         "handler": body["handler"] ?? "",
         "payloadJson": body["payloadJson"] ?? "{}",
-        "origin":
-          "\(origin.protocol)://\(origin.host)\(port > 0 ? ":\\(port)" : "")",
+        "origin": sourceOrigin,
       ])
   }
 }

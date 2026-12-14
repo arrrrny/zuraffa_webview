@@ -44,6 +44,14 @@ sealed class WebViewEvent
 
   static const String exchangeIdPointer = '/exchangeId';
 
+  static const String channelIdPointer = '/channelId';
+
+  static const String dataJsonPointer = '/dataJson';
+
+  static const String sourceOriginPointer = '/sourceOrigin';
+
+  static const String sourceFrameIdPointer = '/sourceFrameId';
+
   static ZorphyBoundaryResult<WebViewEvent> fromWire(
     Map<String, Object?> raw, {
     ZorphyWireMode mode = ZorphyWireMode.tolerant,
@@ -209,6 +217,19 @@ sealed class WebViewEvent
               violations: error.violations,
             ),
           );
+        case 'web_message_received':
+          return WebMessageReceived.fromWire(
+            raw,
+            mode: mode,
+            depth: depth,
+            maxDepth: maxDepth,
+          ).fold<ZorphyBoundaryResult<WebViewEvent>>(
+            (value) => BoundaryOk<WebViewEvent>(value),
+            (error) => BoundaryErr<WebViewEvent>(
+              targetType: error.targetType,
+              violations: error.violations,
+            ),
+          );
       }
     }
     return BoundaryErr<WebViewEvent>(
@@ -216,7 +237,7 @@ sealed class WebViewEvent
       violations: <FieldViolation>[
         FieldViolation(
           path: '/kind',
-          expected: 'String (one of: created, load_started, progress_changed, load_stopped, load_failed, navigation_state_changed, bridge_message_received, capture_recorded, disposed, page_title_changed, page_url_changed, history_changed)',
+          expected: 'String (one of: created, load_started, progress_changed, load_stopped, load_failed, navigation_state_changed, bridge_message_received, capture_recorded, disposed, page_title_changed, page_url_changed, history_changed, web_message_received)',
           actual: _boundaryDescribe(tag),
         ),
       ],
@@ -257,6 +278,7 @@ sealed class WebViewEvent
           PageTitleChanged _node => _node.webViewId,
           PageUrlChanged _node => _node.webViewId,
           HistoryChanged _node => _node.webViewId,
+          WebMessageReceived _node => _node.webViewId,
         },
         set: (root, value) => switch (root) {
           Created _node => _node.copyWith(webViewId: value as String),
@@ -275,6 +297,9 @@ sealed class WebViewEvent
           PageTitleChanged _node => _node.copyWith(webViewId: value as String),
           PageUrlChanged _node => _node.copyWith(webViewId: value as String),
           HistoryChanged _node => _node.copyWith(webViewId: value as String),
+          WebMessageReceived _node => _node.copyWith(
+            webViewId: value as String,
+          ),
         },
       ),
       urlPointer => ZorphyLens<WebViewEvent, Object?>(
@@ -449,6 +474,56 @@ sealed class WebViewEvent
         },
         set: (root, value) => switch (root) {
           CaptureRecorded _node => _node.copyWith(exchangeId: value as String),
+          _ => root,
+        },
+      ),
+      channelIdPointer => ZorphyLens<WebViewEvent, Object?>(
+        path: channelIdPointer,
+        get: (root) => switch (root) {
+          WebMessageReceived _node => _node.channelId,
+          _ => null,
+        },
+        set: (root, value) => switch (root) {
+          WebMessageReceived _node => _node.copyWith(
+            channelId: value as String,
+          ),
+          _ => root,
+        },
+      ),
+      dataJsonPointer => ZorphyLens<WebViewEvent, Object?>(
+        path: dataJsonPointer,
+        get: (root) => switch (root) {
+          WebMessageReceived _node => _node.dataJson,
+          _ => null,
+        },
+        set: (root, value) => switch (root) {
+          WebMessageReceived _node => _node.copyWith(dataJson: value as String),
+          _ => root,
+        },
+      ),
+      sourceOriginPointer => ZorphyLens<WebViewEvent, Object?>(
+        path: sourceOriginPointer,
+        get: (root) => switch (root) {
+          WebMessageReceived _node => _node.sourceOrigin,
+          _ => null,
+        },
+        set: (root, value) => switch (root) {
+          WebMessageReceived _node => _node.copyWith(
+            sourceOrigin: value as String,
+          ),
+          _ => root,
+        },
+      ),
+      sourceFrameIdPointer => ZorphyLens<WebViewEvent, Object?>(
+        path: sourceFrameIdPointer,
+        get: (root) => switch (root) {
+          WebMessageReceived _node => _node.sourceFrameId,
+          _ => null,
+        },
+        set: (root, value) => switch (root) {
+          WebMessageReceived _node => _node.copyWith(
+            sourceFrameId: value as String,
+          ),
           _ => root,
         },
       ),
@@ -2880,11 +2955,282 @@ final class _HistoryChangedCopyWith implements HistoryChangedCopyWith {
   }
 }
 
+final class WebMessageReceived extends WebViewEvent
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
+  const WebMessageReceived.fromTrusted({
+    required this.webViewId,
+    required this.channelId,
+    required this.dataJson,
+    required this.sourceOrigin,
+    required this.sourceFrameId,
+  });
+
+  final String webViewId;
+
+  final String channelId;
+
+  final String dataJson;
+
+  final String sourceOrigin;
+
+  final String sourceFrameId;
+
+  static const WebMessageReceivedLenses lenses = WebMessageReceivedLenses();
+
+  static const String webViewIdPointer = '/webViewId';
+
+  static const String channelIdPointer = '/channelId';
+
+  static const String dataJsonPointer = '/dataJson';
+
+  static const String sourceOriginPointer = '/sourceOrigin';
+
+  static const String sourceFrameIdPointer = '/sourceFrameId';
+
+  WebMessageReceivedCopyWith get copyWith => _WebMessageReceivedCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is WebMessageReceived &&
+        this.webViewId == other.webViewId &&
+        this.channelId == other.channelId &&
+        this.dataJson == other.dataJson &&
+        this.sourceOrigin == other.sourceOrigin &&
+        this.sourceFrameId == other.sourceFrameId;
+  }
+
+  @override
+  int get hashCode => Object.hashAll([
+    webViewId,
+    channelId,
+    dataJson,
+    sourceOrigin,
+    sourceFrameId,
+  ]);
+
+  @override
+  String toString() =>
+      'WebMessageReceived(webViewId: ${webViewId}, channelId: ${channelId}, dataJson: ${dataJson}, sourceOrigin: ${sourceOrigin}, sourceFrameId: ${sourceFrameId})';
+
+  static ZorphyBoundaryResult<WebMessageReceived> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+    int depth = 0,
+    int maxDepth = 64,
+  }) {
+    final violations = <FieldViolation>[];
+    var rawMap = raw;
+    final persistedVersion = rawMap['schemaVersion'] ?? 1;
+    if (persistedVersion is! int) {
+      violations.add(
+        FieldViolation(
+          path: '/schemaVersion',
+          expected: 'int',
+          actual: _boundaryDescribe(persistedVersion),
+        ),
+      );
+    } else if (persistedVersion > 1) {
+      violations.add(
+        FieldViolation(
+          path: '/schemaVersion',
+          expected: 'int <= 1',
+          actual: _boundaryDescribe(persistedVersion),
+        ),
+      );
+    } else if (persistedVersion < 1) {
+      rawMap = rawMap;
+    }
+    if (rawMap.containsKey('schemaVersion')) {
+      rawMap = Map<String, Object?>.of(rawMap)..remove('schemaVersion');
+    }
+    if (depth > maxDepth) {
+      return BoundaryErr<WebMessageReceived>(
+        targetType: 'WebMessageReceived',
+        violations: <FieldViolation>[
+          FieldViolation(
+            path: '',
+            expected: 'depth <= $maxDepth',
+            actual: 'depth $depth',
+            code: 'max_depth_exceeded',
+          ),
+        ],
+      );
+    }
+    if (mode == ZorphyWireMode.strict) {
+      for (final key in rawMap.keys) {
+        if (!<String>{
+          'webViewId',
+          'channelId',
+          'dataJson',
+          'sourceOrigin',
+          'sourceFrameId',
+          'kind',
+        }.contains(key)) {
+          violations.add(
+            FieldViolation(
+              path: '/${ZorphyPatchWire.pointerToken(key)}',
+              expected: 'a declared field',
+              actual: 'unknown key',
+              code: 'unknown_field',
+            ),
+          );
+        }
+      }
+    }
+    final Object? raw_webViewId = rawMap['webViewId'];
+    final String? _webViewId = _boundaryAs<String>(
+      raw_webViewId,
+      webViewIdPointer,
+      violations,
+    );
+    final Object? raw_channelId = rawMap['channelId'];
+    final String? _channelId = _boundaryAs<String>(
+      raw_channelId,
+      channelIdPointer,
+      violations,
+    );
+    final Object? raw_dataJson = rawMap['dataJson'];
+    final String? _dataJson = _boundaryAs<String>(
+      raw_dataJson,
+      dataJsonPointer,
+      violations,
+    );
+    final Object? raw_sourceOrigin = rawMap['sourceOrigin'];
+    final String? _sourceOrigin = _boundaryAs<String>(
+      raw_sourceOrigin,
+      sourceOriginPointer,
+      violations,
+    );
+    final Object? raw_sourceFrameId = rawMap['sourceFrameId'];
+    final String? _sourceFrameId = _boundaryAs<String>(
+      raw_sourceFrameId,
+      sourceFrameIdPointer,
+      violations,
+    );
+    if (violations.isNotEmpty) {
+      return BoundaryErr<WebMessageReceived>(
+        targetType: 'WebMessageReceived',
+        violations: violations,
+      );
+    }
+    return BoundaryOk<WebMessageReceived>(
+      WebMessageReceived.fromTrusted(
+        webViewId: _webViewId!,
+        channelId: _channelId!,
+        dataJson: _dataJson!,
+        sourceOrigin: _sourceOrigin!,
+        sourceFrameId: _sourceFrameId!,
+      ),
+    );
+  }
+
+  Map<String, Object?> toWire({int depth = 0, int maxDepth = 64}) {
+    if (depth > maxDepth) {
+      throw StateError(
+        'max_depth_exceeded: depth $depth > maxDepth $maxDepth while encoding WebMessageReceived',
+      );
+    }
+    final map = <String, Object?>{'kind': 'web_message_received'};
+    map['webViewId'] = this.webViewId;
+    map['channelId'] = this.channelId;
+    map['dataJson'] = this.dataJson;
+    map['sourceOrigin'] = this.sourceOrigin;
+    map['sourceFrameId'] = this.sourceFrameId;
+    return map;
+  }
+
+  static ZorphyBoundaryResult<WebMessageReceived> fromJson(
+    Map<String, dynamic> json,
+  ) {
+    return WebMessageReceived.fromWire(json);
+  }
+
+  Map<String, dynamic> toJson() {
+    return toWire();
+  }
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [WebMessageReceived].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<WebMessageReceived, Object?>? resolvePath(String pointer) {
+    return switch (pointer) {
+      webViewIdPointer => ZorphyLens<WebMessageReceived, Object?>(
+        path: webViewIdPointer,
+        get: (root) => root.webViewId,
+        set: (root, value) => root.copyWith(webViewId: value as String),
+      ),
+      channelIdPointer => ZorphyLens<WebMessageReceived, Object?>(
+        path: channelIdPointer,
+        get: (root) => root.channelId,
+        set: (root, value) => root.copyWith(channelId: value as String),
+      ),
+      dataJsonPointer => ZorphyLens<WebMessageReceived, Object?>(
+        path: dataJsonPointer,
+        get: (root) => root.dataJson,
+        set: (root, value) => root.copyWith(dataJson: value as String),
+      ),
+      sourceOriginPointer => ZorphyLens<WebMessageReceived, Object?>(
+        path: sourceOriginPointer,
+        get: (root) => root.sourceOrigin,
+        set: (root, value) => root.copyWith(sourceOrigin: value as String),
+      ),
+      sourceFrameIdPointer => ZorphyLens<WebMessageReceived, Object?>(
+        path: sourceFrameIdPointer,
+        get: (root) => root.sourceFrameId,
+        set: (root, value) => root.copyWith(sourceFrameId: value as String),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class WebMessageReceivedCopyWith {
+  WebMessageReceived call({
+    String? webViewId,
+    String? channelId,
+    String? dataJson,
+    String? sourceOrigin,
+    String? sourceFrameId,
+  });
+}
+
+final class _WebMessageReceivedCopyWith implements WebMessageReceivedCopyWith {
+  const _WebMessageReceivedCopyWith(this._value);
+
+  final WebMessageReceived _value;
+
+  @override
+  WebMessageReceived call({
+    Object? webViewId,
+    Object? channelId,
+    Object? dataJson,
+    Object? sourceOrigin,
+    Object? sourceFrameId,
+  }) {
+    _value;
+    return WebMessageReceived.fromTrusted(
+      webViewId: webViewId == null ? _value.webViewId : webViewId as String,
+      channelId: channelId == null ? _value.channelId : channelId as String,
+      dataJson: dataJson == null ? _value.dataJson : dataJson as String,
+      sourceOrigin: sourceOrigin == null
+          ? _value.sourceOrigin
+          : sourceOrigin as String,
+      sourceFrameId: sourceFrameId == null
+          ? _value.sourceFrameId
+          : sourceFrameId as String,
+    );
+  }
+}
+
 class WebViewEventMockData {
   WebViewEventMockData._();
 
   static WebViewEvent single({int seed = 0, int depth = 0}) {
-    return switch (seed % 12) {
+    return switch (seed % 13) {
       0 => CreatedMockData.single(seed: seed, depth: depth),
       1 => LoadStartedMockData.single(seed: seed, depth: depth),
       2 => ProgressChangedMockData.single(seed: seed, depth: depth),
@@ -2897,6 +3243,7 @@ class WebViewEventMockData {
       9 => PageTitleChangedMockData.single(seed: seed, depth: depth),
       10 => PageUrlChangedMockData.single(seed: seed, depth: depth),
       11 => HistoryChangedMockData.single(seed: seed, depth: depth),
+      12 => WebMessageReceivedMockData.single(seed: seed, depth: depth),
       _ => throw StateError('seed outside the rotation'),
     };
   }
@@ -3203,6 +3550,35 @@ class HistoryChangedMockData {
 
   static List<HistoryChanged> list({int count = 10}) {
     return List<HistoryChanged>.generate(count, (index) => single(seed: index));
+  }
+}
+
+class WebMessageReceivedMockData {
+  WebMessageReceivedMockData._();
+
+  static WebMessageReceived single({int seed = 0, int depth = 0}) {
+    return WebMessageReceived.fromTrusted(
+      webViewId: 'webviewid-${seed}',
+      channelId: 'channelid-${seed}',
+      dataJson: 'datajson-${seed}',
+      sourceOrigin: 'sourceorigin-${seed}',
+      sourceFrameId: 'sourceframeid-${seed}',
+    );
+  }
+
+  static WebMessageReceived? maybeSingle({int seed = 0, int depth = 0}) {
+    try {
+      return single(seed: seed, depth: depth);
+    } on UnsupportedError {
+      return null;
+    }
+  }
+
+  static List<WebMessageReceived> list({int count = 10}) {
+    return List<WebMessageReceived>.generate(
+      count,
+      (index) => single(seed: index),
+    );
   }
 }
 
@@ -3753,6 +4129,85 @@ final class HistoryChangedLenses {
 
   static HistoryChanged _setCanGoForward(HistoryChanged root, bool value) =>
       root.copyWith(canGoForward: value);
+}
+
+/// Typed lenses over [WebMessageReceived] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `WebMessageReceived.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class WebMessageReceivedLenses {
+  const WebMessageReceivedLenses();
+
+  ZorphyLens<WebMessageReceived, String> get webViewId =>
+      const ZorphyLens<WebMessageReceived, String>(
+        path: WebMessageReceived.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static String _getWebViewId(WebMessageReceived root) => root.webViewId;
+
+  static WebMessageReceived _setWebViewId(
+    WebMessageReceived root,
+    String value,
+  ) => root.copyWith(webViewId: value);
+
+  ZorphyLens<WebMessageReceived, String> get channelId =>
+      const ZorphyLens<WebMessageReceived, String>(
+        path: WebMessageReceived.channelIdPointer,
+        get: _getChannelId,
+        set: _setChannelId,
+      );
+
+  static String _getChannelId(WebMessageReceived root) => root.channelId;
+
+  static WebMessageReceived _setChannelId(
+    WebMessageReceived root,
+    String value,
+  ) => root.copyWith(channelId: value);
+
+  ZorphyLens<WebMessageReceived, String> get dataJson =>
+      const ZorphyLens<WebMessageReceived, String>(
+        path: WebMessageReceived.dataJsonPointer,
+        get: _getDataJson,
+        set: _setDataJson,
+      );
+
+  static String _getDataJson(WebMessageReceived root) => root.dataJson;
+
+  static WebMessageReceived _setDataJson(
+    WebMessageReceived root,
+    String value,
+  ) => root.copyWith(dataJson: value);
+
+  ZorphyLens<WebMessageReceived, String> get sourceOrigin =>
+      const ZorphyLens<WebMessageReceived, String>(
+        path: WebMessageReceived.sourceOriginPointer,
+        get: _getSourceOrigin,
+        set: _setSourceOrigin,
+      );
+
+  static String _getSourceOrigin(WebMessageReceived root) => root.sourceOrigin;
+
+  static WebMessageReceived _setSourceOrigin(
+    WebMessageReceived root,
+    String value,
+  ) => root.copyWith(sourceOrigin: value);
+
+  ZorphyLens<WebMessageReceived, String> get sourceFrameId =>
+      const ZorphyLens<WebMessageReceived, String>(
+        path: WebMessageReceived.sourceFrameIdPointer,
+        get: _getSourceFrameId,
+        set: _setSourceFrameId,
+      );
+
+  static String _getSourceFrameId(WebMessageReceived root) =>
+      root.sourceFrameId;
+
+  static WebMessageReceived _setSourceFrameId(
+    WebMessageReceived root,
+    String value,
+  ) => root.copyWith(sourceFrameId: value);
 }
 
 /// Typed field descriptors over [Created] — one
@@ -4412,6 +4867,105 @@ abstract final class HistoryChangedFields {
       root.copyWith(canGoForward: value);
 }
 
+/// Typed field descriptors over [WebMessageReceived] — one
+/// `ZorphyField` per payload field, inherited fields
+/// included (issue #247).
+///
+/// Query with the predicate methods, sort with `asc` /
+/// `desc`, resolve wire pointers through
+/// `WebMessageReceivedFields.all`.
+abstract final class WebMessageReceivedFields {
+  static const ZorphyField<WebMessageReceived, String> webViewId =
+      ZorphyField<WebMessageReceived, String>(
+        name: 'webViewId',
+        jsonKey: 'webViewId',
+        pointer: WebMessageReceived.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static const ZorphyField<WebMessageReceived, String> channelId =
+      ZorphyField<WebMessageReceived, String>(
+        name: 'channelId',
+        jsonKey: 'channelId',
+        pointer: WebMessageReceived.channelIdPointer,
+        get: _getChannelId,
+        set: _setChannelId,
+      );
+
+  static const ZorphyField<WebMessageReceived, String> dataJson =
+      ZorphyField<WebMessageReceived, String>(
+        name: 'dataJson',
+        jsonKey: 'dataJson',
+        pointer: WebMessageReceived.dataJsonPointer,
+        get: _getDataJson,
+        set: _setDataJson,
+      );
+
+  static const ZorphyField<WebMessageReceived, String> sourceOrigin =
+      ZorphyField<WebMessageReceived, String>(
+        name: 'sourceOrigin',
+        jsonKey: 'sourceOrigin',
+        pointer: WebMessageReceived.sourceOriginPointer,
+        get: _getSourceOrigin,
+        set: _setSourceOrigin,
+      );
+
+  static const ZorphyField<WebMessageReceived, String> sourceFrameId =
+      ZorphyField<WebMessageReceived, String>(
+        name: 'sourceFrameId',
+        jsonKey: 'sourceFrameId',
+        pointer: WebMessageReceived.sourceFrameIdPointer,
+        get: _getSourceFrameId,
+        set: _setSourceFrameId,
+      );
+
+  static final List<ZorphyField<WebMessageReceived, Object?>> all =
+      List.unmodifiable([
+        webViewId.asObject,
+        channelId.asObject,
+        dataJson.asObject,
+        sourceOrigin.asObject,
+        sourceFrameId.asObject,
+      ]);
+
+  static String _getWebViewId(WebMessageReceived root) => root.webViewId;
+
+  static WebMessageReceived _setWebViewId(
+    WebMessageReceived root,
+    String value,
+  ) => root.copyWith(webViewId: value);
+
+  static String _getChannelId(WebMessageReceived root) => root.channelId;
+
+  static WebMessageReceived _setChannelId(
+    WebMessageReceived root,
+    String value,
+  ) => root.copyWith(channelId: value);
+
+  static String _getDataJson(WebMessageReceived root) => root.dataJson;
+
+  static WebMessageReceived _setDataJson(
+    WebMessageReceived root,
+    String value,
+  ) => root.copyWith(dataJson: value);
+
+  static String _getSourceOrigin(WebMessageReceived root) => root.sourceOrigin;
+
+  static WebMessageReceived _setSourceOrigin(
+    WebMessageReceived root,
+    String value,
+  ) => root.copyWith(sourceOrigin: value);
+
+  static String _getSourceFrameId(WebMessageReceived root) =>
+      root.sourceFrameId;
+
+  static WebMessageReceived _setSourceFrameId(
+    WebMessageReceived root,
+    String value,
+  ) => root.copyWith(sourceFrameId: value);
+}
+
 extension WebViewEventWhenE on WebViewEvent {
   T when<T>({
     required T Function(Created) created,
@@ -4426,6 +4980,7 @@ extension WebViewEventWhenE on WebViewEvent {
     required T Function(PageTitleChanged) pageTitleChanged,
     required T Function(PageUrlChanged) pageUrlChanged,
     required T Function(HistoryChanged) historyChanged,
+    required T Function(WebMessageReceived) webMessageReceived,
   }) {
     return switch (this) {
       Created value => created(value),
@@ -4440,6 +4995,7 @@ extension WebViewEventWhenE on WebViewEvent {
       PageTitleChanged value => pageTitleChanged(value),
       PageUrlChanged value => pageUrlChanged(value),
       HistoryChanged value => historyChanged(value),
+      WebMessageReceived value => webMessageReceived(value),
     };
   }
 
@@ -4456,6 +5012,7 @@ extension WebViewEventWhenE on WebViewEvent {
     T Function(PageTitleChanged)? pageTitleChanged,
     T Function(PageUrlChanged)? pageUrlChanged,
     T Function(HistoryChanged)? historyChanged,
+    T Function(WebMessageReceived)? webMessageReceived,
     required T Function() orElse,
   }) {
     final self = this;
@@ -4505,6 +5062,10 @@ extension WebViewEventWhenE on WebViewEvent {
     }
     if (self is HistoryChanged) {
       final callback = historyChanged;
+      return callback == null ? orElse() : callback(self);
+    }
+    if (self is WebMessageReceived) {
+      final callback = webMessageReceived;
       return callback == null ? orElse() : callback(self);
     }
     return orElse();
@@ -4605,6 +5166,21 @@ extension CreatedMorphing on Created {
       canGoForward: canGoForward,
     );
   }
+
+  WebMessageReceived changeToWebMessageReceived({
+    required String channelId,
+    required String dataJson,
+    required String sourceOrigin,
+    required String sourceFrameId,
+  }) {
+    return WebMessageReceived.fromTrusted(
+      webViewId: webViewId,
+      channelId: channelId,
+      dataJson: dataJson,
+      sourceOrigin: sourceOrigin,
+      sourceFrameId: sourceFrameId,
+    );
+  }
 }
 
 extension LoadStartedMorphing on LoadStarted {
@@ -4701,6 +5277,21 @@ extension LoadStartedMorphing on LoadStarted {
       canGoForward: canGoForward,
     );
   }
+
+  WebMessageReceived changeToWebMessageReceived({
+    required String channelId,
+    required String dataJson,
+    required String sourceOrigin,
+    required String sourceFrameId,
+  }) {
+    return WebMessageReceived.fromTrusted(
+      webViewId: webViewId,
+      channelId: channelId,
+      dataJson: dataJson,
+      sourceOrigin: sourceOrigin,
+      sourceFrameId: sourceFrameId,
+    );
+  }
 }
 
 extension ProgressChangedMorphing on ProgressChanged {
@@ -4791,6 +5382,21 @@ extension ProgressChangedMorphing on ProgressChanged {
       webViewId: webViewId,
       canGoBack: canGoBack,
       canGoForward: canGoForward,
+    );
+  }
+
+  WebMessageReceived changeToWebMessageReceived({
+    required String channelId,
+    required String dataJson,
+    required String sourceOrigin,
+    required String sourceFrameId,
+  }) {
+    return WebMessageReceived.fromTrusted(
+      webViewId: webViewId,
+      channelId: channelId,
+      dataJson: dataJson,
+      sourceOrigin: sourceOrigin,
+      sourceFrameId: sourceFrameId,
     );
   }
 }
@@ -4885,6 +5491,21 @@ extension LoadStoppedMorphing on LoadStopped {
       canGoForward: canGoForward,
     );
   }
+
+  WebMessageReceived changeToWebMessageReceived({
+    required String channelId,
+    required String dataJson,
+    required String sourceOrigin,
+    required String sourceFrameId,
+  }) {
+    return WebMessageReceived.fromTrusted(
+      webViewId: webViewId,
+      channelId: channelId,
+      dataJson: dataJson,
+      sourceOrigin: sourceOrigin,
+      sourceFrameId: sourceFrameId,
+    );
+  }
 }
 
 extension LoadFailedMorphing on LoadFailed {
@@ -4972,6 +5593,21 @@ extension LoadFailedMorphing on LoadFailed {
       canGoForward: canGoForward,
     );
   }
+
+  WebMessageReceived changeToWebMessageReceived({
+    required String channelId,
+    required String dataJson,
+    required String sourceOrigin,
+    required String sourceFrameId,
+  }) {
+    return WebMessageReceived.fromTrusted(
+      webViewId: webViewId,
+      channelId: channelId,
+      dataJson: dataJson,
+      sourceOrigin: sourceOrigin,
+      sourceFrameId: sourceFrameId,
+    );
+  }
 }
 
 extension NavigationStateChangedMorphing on NavigationStateChanged {
@@ -5050,6 +5686,21 @@ extension NavigationStateChangedMorphing on NavigationStateChanged {
       webViewId: webViewId,
       canGoBack: canGoBack,
       canGoForward: canGoForward,
+    );
+  }
+
+  WebMessageReceived changeToWebMessageReceived({
+    required String channelId,
+    required String dataJson,
+    required String sourceOrigin,
+    required String sourceFrameId,
+  }) {
+    return WebMessageReceived.fromTrusted(
+      webViewId: webViewId,
+      channelId: channelId,
+      dataJson: dataJson,
+      sourceOrigin: sourceOrigin,
+      sourceFrameId: sourceFrameId,
     );
   }
 }
@@ -5135,6 +5786,21 @@ extension BridgeMessageReceivedMorphing on BridgeMessageReceived {
       webViewId: webViewId,
       canGoBack: canGoBack,
       canGoForward: canGoForward,
+    );
+  }
+
+  WebMessageReceived changeToWebMessageReceived({
+    required String channelId,
+    required String dataJson,
+    required String sourceOrigin,
+    required String sourceFrameId,
+  }) {
+    return WebMessageReceived.fromTrusted(
+      webViewId: webViewId,
+      channelId: channelId,
+      dataJson: dataJson,
+      sourceOrigin: sourceOrigin,
+      sourceFrameId: sourceFrameId,
     );
   }
 }
@@ -5228,6 +5894,21 @@ extension CaptureRecordedMorphing on CaptureRecorded {
       webViewId: webViewId,
       canGoBack: canGoBack,
       canGoForward: canGoForward,
+    );
+  }
+
+  WebMessageReceived changeToWebMessageReceived({
+    required String channelId,
+    required String dataJson,
+    required String sourceOrigin,
+    required String sourceFrameId,
+  }) {
+    return WebMessageReceived.fromTrusted(
+      webViewId: webViewId,
+      channelId: channelId,
+      dataJson: dataJson,
+      sourceOrigin: sourceOrigin,
+      sourceFrameId: sourceFrameId,
     );
   }
 }
@@ -5326,6 +6007,21 @@ extension DisposedMorphing on Disposed {
       canGoForward: canGoForward,
     );
   }
+
+  WebMessageReceived changeToWebMessageReceived({
+    required String channelId,
+    required String dataJson,
+    required String sourceOrigin,
+    required String sourceFrameId,
+  }) {
+    return WebMessageReceived.fromTrusted(
+      webViewId: webViewId,
+      channelId: channelId,
+      dataJson: dataJson,
+      sourceOrigin: sourceOrigin,
+      sourceFrameId: sourceFrameId,
+    );
+  }
 }
 
 extension PageTitleChangedMorphing on PageTitleChanged {
@@ -5420,6 +6116,21 @@ extension PageTitleChangedMorphing on PageTitleChanged {
       webViewId: webViewId,
       canGoBack: canGoBack,
       canGoForward: canGoForward,
+    );
+  }
+
+  WebMessageReceived changeToWebMessageReceived({
+    required String channelId,
+    required String dataJson,
+    required String sourceOrigin,
+    required String sourceFrameId,
+  }) {
+    return WebMessageReceived.fromTrusted(
+      webViewId: webViewId,
+      channelId: channelId,
+      dataJson: dataJson,
+      sourceOrigin: sourceOrigin,
+      sourceFrameId: sourceFrameId,
     );
   }
 }
@@ -5518,6 +6229,21 @@ extension PageUrlChangedMorphing on PageUrlChanged {
       canGoForward: canGoForward,
     );
   }
+
+  WebMessageReceived changeToWebMessageReceived({
+    required String channelId,
+    required String dataJson,
+    required String sourceOrigin,
+    required String sourceFrameId,
+  }) {
+    return WebMessageReceived.fromTrusted(
+      webViewId: webViewId,
+      channelId: channelId,
+      dataJson: dataJson,
+      sourceOrigin: sourceOrigin,
+      sourceFrameId: sourceFrameId,
+    );
+  }
 }
 
 extension HistoryChangedMorphing on HistoryChanged {
@@ -5604,5 +6330,120 @@ extension HistoryChangedMorphing on HistoryChanged {
 
   PageUrlChanged changeToPageUrlChanged({required Uri url}) {
     return PageUrlChanged.fromTrusted(webViewId: webViewId, url: url);
+  }
+
+  WebMessageReceived changeToWebMessageReceived({
+    required String channelId,
+    required String dataJson,
+    required String sourceOrigin,
+    required String sourceFrameId,
+  }) {
+    return WebMessageReceived.fromTrusted(
+      webViewId: webViewId,
+      channelId: channelId,
+      dataJson: dataJson,
+      sourceOrigin: sourceOrigin,
+      sourceFrameId: sourceFrameId,
+    );
+  }
+}
+
+extension WebMessageReceivedMorphing on WebMessageReceived {
+  Created changeToCreated() {
+    return Created.fromTrusted(webViewId: webViewId);
+  }
+
+  LoadStarted changeToLoadStarted({required Uri url}) {
+    return LoadStarted.fromTrusted(webViewId: webViewId, url: url);
+  }
+
+  ProgressChanged changeToProgressChanged({required double progress}) {
+    return ProgressChanged.fromTrusted(
+      webViewId: webViewId,
+      progress: progress,
+    );
+  }
+
+  LoadStopped changeToLoadStopped({Uri? url, String? title}) {
+    return LoadStopped.fromTrusted(
+      webViewId: webViewId,
+      url: url,
+      title: title,
+    );
+  }
+
+  LoadFailed changeToLoadFailed({
+    required String code,
+    required String message,
+    int? statusCode,
+  }) {
+    return LoadFailed.fromTrusted(
+      webViewId: webViewId,
+      code: code,
+      message: message,
+      statusCode: statusCode,
+    );
+  }
+
+  NavigationStateChanged changeToNavigationStateChanged({
+    Uri? url,
+    String? title,
+    required double progress,
+    required bool canGoBack,
+    required bool canGoForward,
+  }) {
+    return NavigationStateChanged.fromTrusted(
+      webViewId: webViewId,
+      url: url,
+      title: title,
+      progress: progress,
+      canGoBack: canGoBack,
+      canGoForward: canGoForward,
+    );
+  }
+
+  BridgeMessageReceived changeToBridgeMessageReceived({
+    required String messageId,
+    required String handler,
+    required String payloadJson,
+    required String origin,
+  }) {
+    return BridgeMessageReceived.fromTrusted(
+      webViewId: webViewId,
+      messageId: messageId,
+      handler: handler,
+      payloadJson: payloadJson,
+      origin: origin,
+    );
+  }
+
+  CaptureRecorded changeToCaptureRecorded({required String exchangeId}) {
+    return CaptureRecorded.fromTrusted(
+      webViewId: webViewId,
+      exchangeId: exchangeId,
+    );
+  }
+
+  Disposed changeToDisposed() {
+    return Disposed.fromTrusted(webViewId: webViewId);
+  }
+
+  PageTitleChanged changeToPageTitleChanged({required String title}) {
+    return PageTitleChanged.fromTrusted(webViewId: webViewId, title: title);
+  }
+
+  PageUrlChanged changeToPageUrlChanged({required Uri url}) {
+    return PageUrlChanged.fromTrusted(webViewId: webViewId, url: url);
+  }
+
+  HistoryChanged changeToHistoryChanged({
+    required bool canGoBack,
+    required bool canGoForward,
+  }) {
+    return HistoryChanged.fromTrusted(
+      webViewId: webViewId,
+      canGoBack: canGoBack,
+      canGoForward: canGoForward,
+    );
   }
 }

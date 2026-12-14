@@ -40,6 +40,7 @@ final class FakeWebViewContentHost implements WebViewContentHost {
       'readWebHistory',
       'reloadFromOrigin',
       'readPageInfo',
+      'createWebMessageChannel',
     ],
     supportsEmbedded: true,
     supportsHeadless: false,
@@ -53,6 +54,9 @@ final class FakeWebViewContentHost implements WebViewContentHost {
 
   Result<String, AppFailure>? createResult;
   Result<void, AppFailure> voidResult = Result.ok(null);
+
+  /// Overrides [voidResult] for [removeUserScript] only, when set.
+  Result<void, AppFailure>? removeUserScriptResult;
   Result<Object?, AppFailure> javaScriptResult = Result.ok('hello');
   final List<(String, String)> evaluatedScripts = <(String, String)>[];
   final List<(String, Map<String, Object?>)> storedCookies =
@@ -299,6 +303,39 @@ final class FakeWebViewContentHost implements WebViewContentHost {
     return voidResult;
   }
 
+  Result<String, AppFailure> messageChannelResult = Result.ok('channel-1');
+  final List<String> createdChannels = <String>[];
+  final List<(String, String, String)> postedWebMessages =
+      <(String, String, String)>[];
+  final List<(String, String)> closedChannels = <(String, String)>[];
+
+  @override
+  Future<Result<String, AppFailure>> createMessageChannel(
+    String webViewId,
+  ) async {
+    createdChannels.add(webViewId);
+    return messageChannelResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> postWebMessage(
+    String webViewId,
+    String channelId,
+    String dataJson,
+  ) async {
+    postedWebMessages.add((webViewId, channelId, dataJson));
+    return voidResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> closeMessageChannel(
+    String webViewId,
+    String channelId,
+  ) async {
+    closedChannels.add((webViewId, channelId));
+    return voidResult;
+  }
+
   @override
   Future<Result<void, AppFailure>> deleteCookie(
     String webViewId,
@@ -350,7 +387,7 @@ final class FakeWebViewContentHost implements WebViewContentHost {
     String scriptId,
   ) async {
     removedUserScripts.add((webViewId, scriptId));
-    return voidResult;
+    return removeUserScriptResult ?? voidResult;
   }
 
   @override

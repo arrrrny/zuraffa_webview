@@ -85,3 +85,12 @@ abstract class $HistoryChanged implements $WebViewEvent {
   bool get canGoBack;
   bool get canGoForward;
 }
+
+@ZorphyUnion()
+abstract class $WebMessageReceived implements $WebViewEvent {
+  String get webViewId;
+  String get channelId;
+  String get dataJson;
+  String get sourceOrigin;
+  String get sourceFrameId;
+}

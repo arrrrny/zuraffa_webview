@@ -8,14 +8,19 @@ import '../../domain/entities/cookie/cookie.dart';
 import '../../domain/entities/cookie_collection/cookie_collection.dart';
 import '../../domain/entities/interception_action/interception_action.dart';
 import '../../domain/entities/interception_rule/interception_rule.dart';
+import '../../domain/entities/injection_content/injection_content.dart';
 import '../../domain/entities/java_script_result/java_script_result.dart';
 import '../../domain/entities/navigation_state/navigation_state.dart';
 import '../../domain/entities/page_info/page_info.dart';
 import '../../domain/entities/same_site_policy/same_site_policy.dart';
+import '../../domain/entities/script_injection_time/script_injection_time.dart';
+import '../../domain/entities/user_script/user_script.dart';
+import '../../domain/entities/user_script_group/user_script_group.dart';
+import '../../domain/entities/web_message/web_message.dart';
+import '../../domain/entities/web_message_channel/web_message_channel.dart';
 import '../../domain/entities/web_history/web_history.dart';
 import '../../domain/entities/web_history_entry/web_history_entry.dart';
 import '../../domain/entities/storage_snapshot/storage_snapshot.dart';
-import '../../domain/entities/user_script/user_script.dart';
 import '../../domain/entities/platform_capabilities/platform_capabilities.dart';
 import '../../domain/entities/web_view_event/web_view_event.dart';
 import '../../domain/entities/web_view_handle/web_view_handle.dart';
@@ -53,6 +58,8 @@ import '../datasources/capture_instrumentation_script.dart';
 import '../datasources/capture_session.dart';
 import '../datasources/headless_instance_registry.dart';
 import '../datasources/interception_evaluator.dart';
+import '../datasources/injection_content_resolver.dart';
+import '../datasources/javascript_evaluation.dart';
 import '../datasources/navigation_scheme_policy.dart';
 import '../datasources/javascript_result_mapper.dart';
 import '../datasources/web_view_settings_policy.dart';
@@ -70,8 +77,10 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   HostWebViewAdapter(
     this._host, {
     HeadlessInstanceRegistry? headless,
+    InjectionContentResolver? injectionResolver,
     DateTime Function()? clock,
   }) : _headless = headless ?? HeadlessInstanceRegistry(),
+       _injection = injectionResolver ?? InjectionContentResolver(),
        _clock = clock ?? DateTime.now;
 
   /// Ceiling for one script result, in UTF-8 bytes of its JSON form (FR-017).
@@ -79,6 +88,11 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
 
   final WebViewContentHost _host;
   final HeadlessInstanceRegistry _headless;
+  final InjectionContentResolver _injection;
+  int _nextInjectionId = 0;
+  final Map<String, Map<String, List<String>>> _scriptGroups =
+      <String, Map<String, List<String>>>{};
+  final Map<String, Set<String>> _messageChannels = <String, Set<String>>{};
 
   /// The wall clock for cookie expiry decisions (FR-004).
   final DateTime Function() _clock;
@@ -132,6 +146,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     PageTitleChanged(:final webViewId) => webViewId,
     PageUrlChanged(:final webViewId) => webViewId,
     HistoryChanged(:final webViewId) => webViewId,
+    WebMessageReceived(:final webViewId) => webViewId,
     Disposed(:final webViewId) => webViewId,
   };
 
@@ -228,6 +243,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     _settingsById.remove(id);
     _interceptors.remove(id);
     _bridgeProtocols.remove(id);
+    _scriptGroups.remove(id);
+    _messageChannels.remove(id);
     await _bridges.remove(id)?.dispose();
     final result = await _host.disposeView(id);
     await _events.remove(id)?.dispose();
@@ -1161,6 +1178,246 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
       return Result.err(_disposedFailure());
     }
     return _host.sendBridgeMessage(webViewId, handler, payloadJson);
+  }
+
+  @override
+  Future<Result<void, AppFailure>> injectStyle(
+    String webViewId,
+    InjectionContent content, {
+    required ScriptInjectionTime injectionTime,
+  }) => _installInjection(webViewId, content, injectionTime, style: true);
+
+  @override
+  Future<Result<void, AppFailure>> injectJavaScript(
+    String webViewId,
+    InjectionContent content, {
+    required ScriptInjectionTime injectionTime,
+  }) => _installInjection(webViewId, content, injectionTime, style: false);
+
+  /// Resolves [content] and installs it as one user script.
+  Future<Result<void, AppFailure>> _installInjection(
+    String webViewId,
+    InjectionContent content,
+    ScriptInjectionTime injectionTime, {
+    required bool style,
+  }) async {
+    if (!_live.contains(webViewId)) {
+      return Result.err(_disposedFailure());
+    }
+    final resolved = await _injection.resolve(content);
+    if (resolved.isErr) return Result.err(resolved.errorOrNull!);
+    return addUserScript(
+      webViewId,
+      UserScript.fromTrusted(
+        id: '${style ? 'style' : 'script'}-${_nextInjectionId++}',
+        source: style
+            ? composeStyleInjection(resolved.valueOrNull!)
+            : resolved.valueOrNull!,
+        injectionTime: injectionTime,
+        allowList: const <String>[],
+        blockList: const <String>[],
+        forMainFrameOnly: true,
+      ),
+    );
+  }
+
+  @override
+  Future<Result<void, AppFailure>> addUserScriptGroup(
+    String webViewId,
+    UserScriptGroup group,
+  ) async {
+    if (!_live.contains(webViewId)) {
+      return Result.err(_disposedFailure());
+    }
+    final groups = _scriptGroups[webViewId] ??= <String, List<String>>{};
+    if (groups.containsKey(group.id)) {
+      return Result.err(
+        AppFailure.conflict(
+          message: 'A script group with id ${group.id} is already injected',
+          code: 'webview.conflict',
+        ),
+      );
+    }
+    final installed = <String>[];
+    Future<Result<void, AppFailure>> install(
+      InjectionContent content,
+      int index, {
+      required bool style,
+    }) async {
+      final resolved = await _injection.resolve(content);
+      if (resolved.isErr) return Result.err(resolved.errorOrNull!);
+      final id = '${group.id}:${style ? 'css' : 'js'}:$index';
+      final added = await addUserScript(
+        webViewId,
+        UserScript.fromTrusted(
+          id: id,
+          source: style
+              ? composeStyleInjection(resolved.valueOrNull!)
+              : resolved.valueOrNull!,
+          injectionTime: group.injectionTime,
+          allowList: const <String>[],
+          blockList: const <String>[],
+          forMainFrameOnly: group.forMainFrameOnly,
+        ),
+      );
+      if (added.isOk) installed.add(id);
+      return added;
+    }
+
+    for (var index = 0; index < group.scripts.length; index++) {
+      final result = await install(group.scripts[index], index, style: false);
+      if (result.isErr) {
+        final remaining = await _rollbackGroup(webViewId, installed);
+        if (remaining.isNotEmpty) groups[group.id] = remaining;
+        return result;
+      }
+    }
+    for (var index = 0; index < group.styles.length; index++) {
+      final result = await install(group.styles[index], index, style: true);
+      if (result.isErr) {
+        final remaining = await _rollbackGroup(webViewId, installed);
+        if (remaining.isNotEmpty) groups[group.id] = remaining;
+        return result;
+      }
+    }
+    groups[group.id] = installed;
+    return Result.ok(null);
+  }
+
+  /// Removes [installed] and returns the ids that could not be removed, so
+  /// the caller can keep them reachable through their group id.
+  Future<List<String>> _rollbackGroup(
+    String webViewId,
+    List<String> installed,
+  ) async {
+    final remaining = <String>[];
+    for (final id in installed) {
+      final removed = await removeUserScript(webViewId, id);
+      if (removed.isErr) remaining.add(id);
+    }
+    return remaining;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> removeUserScriptGroup(
+    String webViewId,
+    String groupId,
+  ) async {
+    if (!_live.contains(webViewId)) {
+      return Result.err(_disposedFailure());
+    }
+    final groups = _scriptGroups[webViewId];
+    final ids = groups?[groupId];
+    if (ids == null) {
+      return Result.err(
+        AppFailure.notFound(
+          message: 'No script group named $groupId',
+          code: 'webview.notFound',
+        ),
+      );
+    }
+    final remaining = <String>[];
+    AppFailure? failure;
+    for (final id in ids) {
+      final removed = await removeUserScript(webViewId, id);
+      if (removed.isErr) {
+        remaining.add(id);
+        failure ??= removed.errorOrNull;
+      }
+    }
+    if (remaining.isEmpty) {
+      groups?.remove(groupId);
+    } else {
+      // Keep the members that are still injected natively reachable.
+      groups?[groupId] = remaining;
+    }
+    return failure == null ? Result.ok(null) : Result.err(failure);
+  }
+
+  @override
+  Future<Result<WebMessageChannel, AppFailure>> createWebMessageChannel(
+    String webViewId,
+  ) async {
+    if (!_live.contains(webViewId)) {
+      return Result.err(_disposedFailure());
+    }
+    if (!capabilities.supportedOperations.contains('createWebMessageChannel')) {
+      return Result.err(_unsupportedFailure('createWebMessageChannel'));
+    }
+    final created = await _host.createMessageChannel(webViewId);
+    if (created.isErr) return Result.err(created.errorOrNull!);
+    final id = created.valueOrNull!;
+    (_messageChannels[webViewId] ??= <String>{}).add(id);
+    return Result.ok(
+      WebMessageChannel.fromTrusted(id: id, webViewId: webViewId),
+    );
+  }
+
+  @override
+  Future<Result<void, AppFailure>> postWebMessage(
+    String webViewId,
+    String channelId,
+    String dataJson,
+  ) async {
+    if (!_live.contains(webViewId)) {
+      return Result.err(_disposedFailure());
+    }
+    if (!(_messageChannels[webViewId]?.contains(channelId) ?? false)) {
+      return Result.err(_channelClosed());
+    }
+    if (!_isJson(dataJson)) {
+      return Result.err(_invalidRequest('dataJson is not valid JSON'));
+    }
+    return _host.postWebMessage(webViewId, channelId, dataJson);
+  }
+
+  @override
+  Future<Result<void, AppFailure>> closeWebMessageChannel(
+    String webViewId,
+    String channelId,
+  ) async {
+    if (!_live.contains(webViewId)) {
+      return Result.err(_disposedFailure());
+    }
+    if (!(_messageChannels[webViewId]?.remove(channelId) ?? false)) {
+      return Result.err(_channelClosed());
+    }
+    final closed = await _host.closeMessageChannel(webViewId, channelId);
+    if (closed.isErr && _live.contains(webViewId)) {
+      // The port contract removes before closing, but a failed native close
+      // leaves the channel delivering page messages: restore it so posting is
+      // not refused on a channel that is still open.
+      _messageChannels[webViewId]?.add(channelId);
+    }
+    return closed;
+  }
+
+  @override
+  Stream<WebMessage> webMessagesOf(String webViewId) =>
+      eventsOf(webViewId)
+          .where((event) => event is WebMessageReceived)
+          .map((event) => event as WebMessageReceived)
+          .map(
+            (event) => WebMessage.fromTrusted(
+              channelId: event.channelId,
+              dataJson: event.dataJson,
+              sourceOrigin: event.sourceOrigin,
+              sourceFrameId: event.sourceFrameId,
+            ),
+          );
+
+  AppFailure _channelClosed() => AppFailure.conflict(
+    message: 'The message channel is closed',
+    code: 'webview.channelClosed',
+  );
+
+  static bool _isJson(String raw) {
+    try {
+      jsonDecode(raw);
+      return true;
+    } on FormatException {
+      return false;
+    }
   }
 
   @override

@@ -3,6 +3,15 @@ part of 'user_script.dart';
 
 // ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
+final class _ZorphyCopyWithSentinel {
+  const _ZorphyCopyWithSentinel();
+}
+
+const Object _sentinel = _ZorphyCopyWithSentinel();
+bool _zorphyCopyWithIdentical(Object? a, Object? b) {
+  return identical(a, b);
+}
+
 final class UserScript implements ZorphyValueBase, ZorphyBoundedWireEncodable {
   UserScript.fromTrusted({
     required this.id,
@@ -10,6 +19,7 @@ final class UserScript implements ZorphyValueBase, ZorphyBoundedWireEncodable {
     required this.injectionTime,
     required List<String> allowList,
     required List<String> blockList,
+    this.forMainFrameOnly,
   }) : allowList = List<String>.unmodifiable(allowList),
        blockList = List<String>.unmodifiable(blockList);
 
@@ -23,6 +33,8 @@ final class UserScript implements ZorphyValueBase, ZorphyBoundedWireEncodable {
 
   final List<String> blockList;
 
+  final bool? forMainFrameOnly;
+
   static const UserScriptLenses lenses = UserScriptLenses();
 
   static const String idPointer = '/id';
@@ -35,6 +47,8 @@ final class UserScript implements ZorphyValueBase, ZorphyBoundedWireEncodable {
 
   static const String blockListPointer = '/blockList';
 
+  static const String forMainFrameOnlyPointer = '/forMainFrameOnly';
+
   UserScriptCopyWith get copyWith => _UserScriptCopyWith(this);
 
   @override
@@ -45,7 +59,8 @@ final class UserScript implements ZorphyValueBase, ZorphyBoundedWireEncodable {
         this.source == other.source &&
         this.injectionTime == other.injectionTime &&
         ZorphyCollections.equals(this.allowList, other.allowList) &&
-        ZorphyCollections.equals(this.blockList, other.blockList);
+        ZorphyCollections.equals(this.blockList, other.blockList) &&
+        this.forMainFrameOnly == other.forMainFrameOnly;
   }
 
   @override
@@ -55,11 +70,12 @@ final class UserScript implements ZorphyValueBase, ZorphyBoundedWireEncodable {
     injectionTime,
     ZorphyCollections.hash(allowList),
     ZorphyCollections.hash(blockList),
+    forMainFrameOnly,
   ]);
 
   @override
   String toString() =>
-      'UserScript(id: ${id}, source: ${source}, injectionTime: ${injectionTime}, allowList: ${allowList}, blockList: ${blockList})';
+      'UserScript(id: ${id}, source: ${source}, injectionTime: ${injectionTime}, allowList: ${allowList}, blockList: ${blockList}, forMainFrameOnly: ${forMainFrameOnly})';
 
   static ZorphyBoundaryResult<UserScript> fromWire(
     Map<String, Object?> raw, {
@@ -113,6 +129,7 @@ final class UserScript implements ZorphyValueBase, ZorphyBoundedWireEncodable {
           'injectionTime',
           'allowList',
           'blockList',
+          'forMainFrameOnly',
         }.contains(key)) {
           violations.add(
             FieldViolation(
@@ -199,6 +216,15 @@ final class UserScript implements ZorphyValueBase, ZorphyBoundedWireEncodable {
       }
       _blockList = decoded_blockList;
     }
+    final Object? raw_forMainFrameOnly = rawMap['forMainFrameOnly'];
+    bool? _forMainFrameOnly;
+    if (raw_forMainFrameOnly != null) {
+      _forMainFrameOnly = _boundaryAs<bool>(
+        raw_forMainFrameOnly,
+        forMainFrameOnlyPointer,
+        violations,
+      );
+    }
     if (violations.isNotEmpty) {
       return BoundaryErr<UserScript>(
         targetType: 'UserScript',
@@ -212,6 +238,7 @@ final class UserScript implements ZorphyValueBase, ZorphyBoundedWireEncodable {
         injectionTime: _injectionTime!,
         allowList: _allowList!,
         blockList: _blockList!,
+        forMainFrameOnly: _forMainFrameOnly,
       ),
     );
   }
@@ -231,6 +258,10 @@ final class UserScript implements ZorphyValueBase, ZorphyBoundedWireEncodable {
     );
     map['allowList'] = this.allowList;
     map['blockList'] = this.blockList;
+    final _forMainFrameOnly = this.forMainFrameOnly;
+    if (_forMainFrameOnly != null) {
+      map['forMainFrameOnly'] = _forMainFrameOnly;
+    }
     return map;
   }
 
@@ -290,6 +321,11 @@ final class UserScript implements ZorphyValueBase, ZorphyBoundedWireEncodable {
         get: (root) => root.blockList,
         set: (root, value) => root.copyWith(blockList: value as List<String>),
       ),
+      forMainFrameOnlyPointer => ZorphyLens<UserScript, Object?>(
+        path: forMainFrameOnlyPointer,
+        get: (root) => root.forMainFrameOnly,
+        set: (root, value) => root.copyWith(forMainFrameOnly: value as bool?),
+      ),
       _ => null,
     };
   }
@@ -302,6 +338,7 @@ abstract interface class UserScriptCopyWith {
     ScriptInjectionTime? injectionTime,
     List<String>? allowList,
     List<String>? blockList,
+    bool? forMainFrameOnly,
   });
 }
 
@@ -317,6 +354,7 @@ final class _UserScriptCopyWith implements UserScriptCopyWith {
     Object? injectionTime,
     Object? allowList,
     Object? blockList,
+    Object? forMainFrameOnly = _sentinel,
   }) {
     _value;
     return UserScript.fromTrusted(
@@ -331,6 +369,9 @@ final class _UserScriptCopyWith implements UserScriptCopyWith {
       blockList: blockList == null
           ? _value.blockList
           : blockList as List<String>,
+      forMainFrameOnly: _zorphyCopyWithIdentical(forMainFrameOnly, _sentinel)
+          ? _value.forMainFrameOnly
+          : forMainFrameOnly as bool?,
     );
   }
 }
@@ -493,6 +534,18 @@ final class UserScriptLenses {
 
   static UserScript _setBlockList(UserScript root, List<String> value) =>
       root.copyWith(blockList: value);
+
+  ZorphyLens<UserScript, bool?> get forMainFrameOnly =>
+      const ZorphyLens<UserScript, bool?>(
+        path: UserScript.forMainFrameOnlyPointer,
+        get: _getForMainFrameOnly,
+        set: _setForMainFrameOnly,
+      );
+
+  static bool? _getForMainFrameOnly(UserScript root) => root.forMainFrameOnly;
+
+  static UserScript _setForMainFrameOnly(UserScript root, bool? value) =>
+      root.copyWith(forMainFrameOnly: value);
 }
 
 /// Typed field descriptors over [UserScript] — one
@@ -548,12 +601,22 @@ abstract final class UserScriptFields {
         set: _setBlockList,
       );
 
+  static const ZorphyField<UserScript, bool?> forMainFrameOnly =
+      ZorphyField<UserScript, bool?>(
+        name: 'forMainFrameOnly',
+        jsonKey: 'forMainFrameOnly',
+        pointer: UserScript.forMainFrameOnlyPointer,
+        get: _getForMainFrameOnly,
+        set: _setForMainFrameOnly,
+      );
+
   static final List<ZorphyField<UserScript, Object?>> all = List.unmodifiable([
     id.asObject,
     source.asObject,
     injectionTime.asObject,
     allowList.asObject,
     blockList.asObject,
+    forMainFrameOnly.asObject,
   ]);
 
   static String _getId(UserScript root) => root.id;
@@ -583,4 +646,9 @@ abstract final class UserScriptFields {
 
   static UserScript _setBlockList(UserScript root, List<String> value) =>
       root.copyWith(blockList: value);
+
+  static bool? _getForMainFrameOnly(UserScript root) => root.forMainFrameOnly;
+
+  static UserScript _setForMainFrameOnly(UserScript root, bool? value) =>
+      root.copyWith(forMainFrameOnly: value);
 }

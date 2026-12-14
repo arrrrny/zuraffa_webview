@@ -5,7 +5,12 @@ import 'package:zuraffa_webview/src/domain/entities/capture_log/capture_log.dart
 import 'package:zuraffa_webview/src/domain/entities/cookie/cookie.dart';
 import 'package:zuraffa_webview/src/domain/entities/cookie_collection/cookie_collection.dart';
 import 'package:zuraffa_webview/src/domain/entities/interception_rule/interception_rule.dart';
+import 'package:zuraffa_webview/src/domain/entities/injection_content/injection_content.dart';
+import 'package:zuraffa_webview/src/domain/entities/script_injection_time/script_injection_time.dart';
 import 'package:zuraffa_webview/src/domain/entities/user_script/user_script.dart';
+import 'package:zuraffa_webview/src/domain/entities/user_script_group/user_script_group.dart';
+import 'package:zuraffa_webview/src/domain/entities/web_message/web_message.dart';
+import 'package:zuraffa_webview/src/domain/entities/web_message_channel/web_message_channel.dart';
 import 'package:zuraffa_webview/src/domain/entities/java_script_result/java_script_result.dart';
 import 'package:zuraffa_webview/src/domain/entities/navigation_state/navigation_state.dart';
 import 'package:zuraffa_webview/src/domain/entities/page_info/page_info.dart';
@@ -540,6 +545,120 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
     sentBridgeMessage = (webViewId, handler, payloadJson);
     return Result.ok(null);
   }
+
+  int injectStyleCalls = 0;
+  (String, InjectionContent, ScriptInjectionTime)? injectedStyle;
+  Result<void, AppFailure> injectStyleResult = Result.ok(null);
+
+  @override
+  Future<Result<void, AppFailure>> injectStyle(
+    String webViewId,
+    InjectionContent content, {
+    required ScriptInjectionTime injectionTime,
+  }) async {
+    injectStyleCalls++;
+    injectedStyle = (webViewId, content, injectionTime);
+    return injectStyleResult;
+  }
+
+  int injectJavaScriptCalls = 0;
+  (String, InjectionContent, ScriptInjectionTime)? injectedJavaScript;
+  Result<void, AppFailure> injectJavaScriptResult = Result.ok(null);
+
+  @override
+  Future<Result<void, AppFailure>> injectJavaScript(
+    String webViewId,
+    InjectionContent content, {
+    required ScriptInjectionTime injectionTime,
+  }) async {
+    injectJavaScriptCalls++;
+    injectedJavaScript = (webViewId, content, injectionTime);
+    return injectJavaScriptResult;
+  }
+
+  int addUserScriptGroupCalls = 0;
+  UserScriptGroup? addedUserScriptGroup;
+  Result<void, AppFailure> addUserScriptGroupResult = Result.ok(null);
+
+  @override
+  Future<Result<void, AppFailure>> addUserScriptGroup(
+    String webViewId,
+    UserScriptGroup group,
+  ) async {
+    addUserScriptGroupCalls++;
+    addedUserScriptGroup = group;
+    return addUserScriptGroupResult;
+  }
+
+  int removeUserScriptGroupCalls = 0;
+  String? removedUserScriptGroup;
+  Result<void, AppFailure> removeUserScriptGroupResult = Result.ok(null);
+
+  @override
+  Future<Result<void, AppFailure>> removeUserScriptGroup(
+    String webViewId,
+    String groupId,
+  ) async {
+    removeUserScriptGroupCalls++;
+    removedUserScriptGroup = groupId;
+    return removeUserScriptGroupResult;
+  }
+
+  int createWebMessageChannelCalls = 0;
+  Result<WebMessageChannel, AppFailure> createWebMessageChannelResult =
+      Result.ok(
+        WebMessageChannel.fromTrusted(id: 'channel-1', webViewId: 'w1'),
+      );
+
+  @override
+  Future<Result<WebMessageChannel, AppFailure>> createWebMessageChannel(
+    String webViewId,
+  ) async {
+    createWebMessageChannelCalls++;
+    return createWebMessageChannelResult;
+  }
+
+  int postWebMessageCalls = 0;
+  (String, String, String)? postedWebMessage;
+  Result<void, AppFailure> postWebMessageResult = Result.ok(null);
+
+  @override
+  Future<Result<void, AppFailure>> postWebMessage(
+    String webViewId,
+    String channelId,
+    String dataJson,
+  ) async {
+    postWebMessageCalls++;
+    postedWebMessage = (webViewId, channelId, dataJson);
+    return postWebMessageResult;
+  }
+
+  int closeWebMessageChannelCalls = 0;
+  (String, String)? closedWebMessageChannel;
+  Result<void, AppFailure> closeWebMessageChannelResult = Result.ok(null);
+
+  @override
+  Future<Result<void, AppFailure>> closeWebMessageChannel(
+    String webViewId,
+    String channelId,
+  ) async {
+    closeWebMessageChannelCalls++;
+    closedWebMessageChannel = (webViewId, channelId);
+    return closeWebMessageChannelResult;
+  }
+
+  @override
+  Stream<WebMessage> webMessagesOf(String webViewId) => _events.stream
+      .where((event) => event is WebMessageReceived)
+      .map((event) => event as WebMessageReceived)
+      .map(
+        (event) => WebMessage.fromTrusted(
+          channelId: event.channelId,
+          dataJson: event.dataJson,
+          sourceOrigin: event.sourceOrigin,
+          sourceFrameId: event.sourceFrameId,
+        ),
+      );
 
   int clearCookiesCalls = 0;
 

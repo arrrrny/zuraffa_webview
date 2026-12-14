@@ -130,6 +130,22 @@ abstract interface class WebViewContentHost {
     String payloadJson,
   );
 
+  /// Opens a messaging channel and returns its id.
+  Future<Result<String, AppFailure>> createMessageChannel(String webViewId);
+
+  /// Posts [dataJson] to the page side of [channelId].
+  Future<Result<void, AppFailure>> postWebMessage(
+    String webViewId,
+    String channelId,
+    String dataJson,
+  );
+
+  /// Closes [channelId] on both sides.
+  Future<Result<void, AppFailure>> closeMessageChannel(
+    String webViewId,
+    String channelId,
+  );
+
   /// Deletes one cookie from the profile of [webViewId].
   Future<Result<void, AppFailure>> deleteCookie(
     String webViewId,
