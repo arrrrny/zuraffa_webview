@@ -16,13 +16,16 @@ import 'package:zuraffa_webview/src/domain/entities/web_message/web_message.dart
 import 'package:zuraffa_webview/src/domain/entities/web_message_channel/web_message_channel.dart';
 import 'package:zuraffa_webview/src/domain/entities/java_script_result/java_script_result.dart';
 import 'package:zuraffa_webview/src/domain/entities/navigation_state/navigation_state.dart';
+import 'package:zuraffa_webview/src/domain/entities/notification_permission/notification_permission.dart';
 import 'package:zuraffa_webview/src/domain/entities/page_info/page_info.dart';
+import 'package:zuraffa_webview/src/domain/entities/passkey_result/passkey_result.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_history/web_history.dart';
 import 'package:zuraffa_webview/src/domain/entities/platform_capabilities/platform_capabilities.dart';
 import 'package:zuraffa_webview/src/domain/entities/same_site_policy/same_site_policy.dart';
 import 'package:zuraffa_webview/src/domain/entities/storage_snapshot/storage_snapshot.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_handle/web_view_handle.dart';
+import 'package:zuraffa_webview/src/domain/entities/web_notification/web_notification.dart';
 import 'package:zuraffa_webview/src/domain/intents/create_headless_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/close_browser_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/create_webview_intent.dart';
@@ -1075,6 +1078,57 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) => _service(intent, PrintJobList.fromTrusted(jobs: const []));
+
+  int respondToPasskeyCalls = 0;
+  String? passkeyRequestId;
+  PasskeyResult? passkeyResult;
+  Result<void, AppFailure> respondToPasskeyResult = Result.ok(null);
+
+  @override
+  Future<Result<void, AppFailure>> respondToPasskey(
+    String webViewId,
+    String requestId,
+    PasskeyResult result,
+  ) async {
+    respondToPasskeyCalls++;
+    passkeyRequestId = requestId;
+    passkeyResult = result;
+    return respondToPasskeyResult;
+  }
+
+  int respondToNotificationPermissionCalls = 0;
+  String? permissionRequestId;
+  NotificationPermission? permission;
+  Result<void, AppFailure> respondToNotificationPermissionResult = Result.ok(
+    null,
+  );
+
+  @override
+  Future<Result<void, AppFailure>> respondToNotificationPermission(
+    String webViewId,
+    String requestId,
+    NotificationPermission permission,
+  ) async {
+    respondToNotificationPermissionCalls++;
+    permissionRequestId = requestId;
+    this.permission = permission;
+    return respondToNotificationPermissionResult;
+  }
+
+  int showNotificationCalls = 0;
+  WebNotification? shownNotification;
+  Result<void, AppFailure> showNotificationResult = Result.ok(null);
+
+  @override
+  Future<Result<void, AppFailure>> showNotification(
+    String webViewId,
+    WebNotification notification,
+  ) async {
+    showNotificationCalls++;
+    shownNotification = notification;
+    return showNotificationResult;
+  }
+
   @override
   Future<Result<void, AppFailure>> setPullToRefresh(
     String webViewId,

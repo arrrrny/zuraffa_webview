@@ -24,13 +24,16 @@ import '../../domain/entities/interception_rule/interception_rule.dart';
 import '../../domain/entities/injection_content/injection_content.dart';
 import '../../domain/entities/java_script_result/java_script_result.dart';
 import '../../domain/entities/navigation_state/navigation_state.dart';
+import '../../domain/entities/notification_permission/notification_permission.dart';
 import '../../domain/entities/page_info/page_info.dart';
+import '../../domain/entities/passkey_result/passkey_result.dart';
 import '../../domain/entities/same_site_policy/same_site_policy.dart';
 import '../../domain/entities/script_injection_time/script_injection_time.dart';
 import '../../domain/entities/user_script/user_script.dart';
 import '../../domain/entities/user_script_group/user_script_group.dart';
 import '../../domain/entities/web_message/web_message.dart';
 import '../../domain/entities/web_message_channel/web_message_channel.dart';
+import '../../domain/entities/web_notification/web_notification.dart';
 import '../../domain/entities/web_history/web_history.dart';
 import '../../domain/entities/web_history_entry/web_history_entry.dart';
 import '../../domain/entities/storage_snapshot/storage_snapshot.dart';
@@ -141,6 +144,11 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   final Map<String, String> _settingsById = <String, String>{};
   final Map<String, InterceptionEvaluator> _interceptors =
       <String, InterceptionEvaluator>{};
+  final Map<String, String> _notificationPermissions = <String, String>{};
+  final Map<String, Set<String>> _pendingPasskeys = <String, Set<String>>{};
+  final Map<String, Set<String>> _pendingPermissionRequests =
+      <String, Set<String>>{};
+  final Map<String, Set<String>> _deliveredClicks = <String, Set<String>>{};
 
   @override
   String get platform => _host.capabilities.platform;
@@ -155,9 +163,67 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   WebViewEventStream _eventStream(String webViewId) => _events.putIfAbsent(
     webViewId,
     () => WebViewEventStream(
-      _host.eventsOf(webViewId).where((event) => _viewIdOf(event) == webViewId),
+      _host
+          .eventsOf(webViewId)
+          .map((event) => _acceptEvent(webViewId, event))
+          .where((event) => event != null)
+          .cast<WebViewEvent>(),
     ),
   );
+
+  /// Filters one engine event for [webViewId] and records the state it implies.
+  ///
+  /// A passkey request is validated before the app can show anything for it
+  /// (FR-003) and remembered as answerable; a permission request is remembered
+  /// the same way; a notification click is delivered exactly once (SC-004).
+  /// Anything malformed or foreign is dropped.
+  WebViewEvent? _acceptEvent(String webViewId, WebViewEvent event) {
+    if (_viewIdOf(event) != webViewId) return null;
+    switch (event) {
+      case PasskeyRequested(
+        :final requestId,
+        :final requestKind,
+        :final relyingParty,
+        :final challenge,
+        :final optionsJson,
+      ):
+        if (!_isValidPasskeyRequest(
+          requestKind: requestKind,
+          relyingParty: relyingParty,
+          challenge: challenge,
+          optionsJson: optionsJson,
+        )) {
+          return null;
+        }
+        (_pendingPasskeys[webViewId] ??= <String>{}).add(requestId);
+        return event;
+      case NotificationPermissionRequested(:final requestId):
+        (_pendingPermissionRequests[webViewId] ??= <String>{}).add(requestId);
+        return event;
+      case NotificationClicked(:final notificationId):
+        final delivered = _deliveredClicks[webViewId] ??= <String>{};
+        if (!delivered.add(notificationId)) return null;
+        // A notification id is released once it is shown again; the bound
+        // keeps one-shot ids from growing for the life of the view.
+        if (delivered.length > 128) delivered.remove(delivered.first);
+        return event;
+      default:
+        return event;
+    }
+  }
+
+  /// Whether a passkey request is well formed: a known ceremony, a relying
+  /// party and challenge, and JSON options.
+  static bool _isValidPasskeyRequest({
+    required String requestKind,
+    required String relyingParty,
+    required String challenge,
+    required String optionsJson,
+  }) {
+    if (requestKind != 'create' && requestKind != 'get') return false;
+    if (relyingParty.isEmpty || challenge.isEmpty) return false;
+    return _jsonObjectOf(optionsJson) != null;
+  }
 
   /// The view an event belongs to.
   ///
@@ -176,6 +242,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     PageUrlChanged(:final webViewId) => webViewId,
     HistoryChanged(:final webViewId) => webViewId,
     WebMessageReceived(:final webViewId) => webViewId,
+    PasskeyRequested(:final webViewId) => webViewId,
+    NotificationPermissionRequested(:final webViewId) => webViewId,
+    NotificationClicked(:final webViewId) => webViewId,
     Disposed(:final webViewId) => webViewId,
   };
 
@@ -287,6 +356,10 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     _bridgeProtocols.remove(id);
     _scriptGroups.remove(id);
     _messageChannels.remove(id);
+    _notificationPermissions.remove(id);
+    _pendingPasskeys.remove(id);
+    _pendingPermissionRequests.remove(id);
+    _deliveredClicks.remove(id);
     await _bridges.remove(id)?.dispose();
     final result = await _host.disposeView(id);
     await _events.remove(id)?.dispose();
@@ -500,6 +573,128 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     if (result.isErr) return Result.err(result.errorOrNull!);
     return Result.ok(_pageInfoFrom(result.valueOrNull));
   });
+
+  @override
+  Future<Result<void, AppFailure>> respondToPasskey(
+    String webViewId,
+    String requestId,
+    PasskeyResult result,
+  ) async {
+    if (!_live.contains(webViewId)) return Result.err(_disposedFailure());
+    if (!capabilities.supportedOperations.contains('respondToPasskey')) {
+      return Result.err(_unsupportedFailure('respondToPasskey'));
+    }
+    final pending = _pendingPasskeys[webViewId];
+    if (requestId.isEmpty || pending == null || !pending.contains(requestId)) {
+      return Result.err(_invalidRequest('Unknown passkey request'));
+    }
+    final Map<String, Object?> encoded;
+    switch (result) {
+      case PasskeyCredential(:final credentialJson):
+        if (_jsonObjectOf(credentialJson) == null) {
+          return Result.err(
+            _invalidRequest('The passkey credential is not a JSON object'),
+          );
+        }
+        encoded = <String, Object?>{
+          'status': 'credential',
+          'credentialJson': credentialJson,
+        };
+      case PasskeyCancelled():
+        encoded = <String, Object?>{'status': 'cancelled'};
+      case PasskeyFailed(:final code, :final message):
+        if (code.isEmpty) {
+          return Result.err(_invalidRequest('The passkey failure has no code'));
+        }
+        encoded = <String, Object?>{
+          'status': 'failed',
+          'code': code,
+          'message': message,
+        };
+    }
+    final sent = await _host.respondToPasskey(webViewId, requestId, encoded);
+    if (sent.isOk) pending.remove(requestId);
+    return sent;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> respondToNotificationPermission(
+    String webViewId,
+    String requestId,
+    NotificationPermission permission,
+  ) async {
+    if (!_live.contains(webViewId)) return Result.err(_disposedFailure());
+    if (!capabilities.supportedOperations.contains(
+      'respondToNotificationPermission',
+    )) {
+      return Result.err(_unsupportedFailure('respondToNotificationPermission'));
+    }
+    final pending = _pendingPermissionRequests[webViewId];
+    if (requestId.isEmpty || pending == null || !pending.contains(requestId)) {
+      return Result.err(_invalidRequest('Unknown notification request'));
+    }
+    final status = switch (permission) {
+      NotificationGranted() => 'granted',
+      NotificationDenied() => 'denied',
+      NotificationDefault() => 'default',
+    };
+    final sent = await _host.respondToNotificationPermission(
+      webViewId,
+      requestId,
+      status,
+    );
+    if (sent.isErr) return sent;
+    pending.remove(requestId);
+    // The decision persists for the session (SC-003), recorded only once the
+    // host confirmed it.
+    _notificationPermissions[webViewId] = status;
+    return sent;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> showNotification(
+    String webViewId,
+    WebNotification notification,
+  ) {
+    if (!_live.contains(webViewId)) {
+      return Future.value(Result.err(_disposedFailure()));
+    }
+    if (!capabilities.supportedOperations.contains('showNotification')) {
+      return Future.value(Result.err(_unsupportedFailure('showNotification')));
+    }
+    if (notification.title.isEmpty) {
+      return Future.value(
+        Result.err(_invalidRequest('A notification needs a title')),
+      );
+    }
+    final permission = _notificationPermissions[webViewId] ?? 'default';
+    if (permission != 'granted') {
+      return Future.value(
+        Result.err(
+          AppFailure.policyDenied(
+            message: 'Notification permission is $permission',
+            code: 'webview.notificationDenied',
+          ),
+        ),
+      );
+    }
+    return _host.showNotification(webViewId, notification).then((shown) {
+      // Shown again means clickable again: release the click dedupe id.
+      if (shown.isOk) _deliveredClicks[webViewId]?.remove(notification.id);
+      return shown;
+    });
+  }
+
+  /// Parses [raw] as a JSON object, or null when it is anything else.
+  static Map<String, Object?>? _jsonObjectOf(String raw) {
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map) return decoded.cast<String, Object?>();
+    } on FormatException {
+      return null;
+    }
+    return null;
+  }
 
   /// Decodes a raw host history map, degrading to an empty history.
   WebHistory _historyFrom(Object? raw) {
