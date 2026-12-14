@@ -60,17 +60,17 @@ Single Flutter plugin package: `lib/`, `test/`, `macos/`, `specs/003-macos-setti
 
 ### Tests first (must be observed failing)
 
-- [ ] T015 [P] [US1] Write the defaults parity test comparing every field default with the recorded reference default at `test/domain/entities/web_view_settings/settings_defaults_test.dart`
-- [ ] T016 [P] [US1] Write the full-profile serialization round-trip test at `test/domain/entities/web_view_settings/settings_roundtrip_test.dart`
-- [ ] T017 [US1] Write the create-time apply test (JavaScript off, custom user agent, unsupported field reported) at `test/data/platforms/host_webview_adapter_test.dart`
-- [ ] T018 [US1] Write the channel envelope test for the applySettings report shape at `test/data/platforms/channel/method_channel_web_content_host_test.dart`
+- [ ] T015 [P] [US1] [U1] [U4] Write the defaults parity test comparing every field default with the recorded reference default at `test/domain/entities/web_view_settings/settings_defaults_test.dart`
+- [ ] T016 [P] [US1] [U2] [U13] Write the full-profile serialization round-trip test at `test/domain/entities/web_view_settings/settings_roundtrip_test.dart`
+- [ ] T017 [US1] [A1] [A2] [A3] [U21] Write the create-time apply test (JavaScript off, custom user agent, unsupported field reported) at `test/data/platforms/host_webview_adapter_test.dart`
+- [ ] T018 [US1] [U32] [U33] Write the channel envelope test for the applySettings report shape at `test/data/platforms/channel/method_channel_web_content_host_test.dart`
 
 ### Implementation
 
-- [ ] T019 [US1] Encode the macOS classification table (one entry per field, exactly once) at `lib/src/data/platforms/macos/settings_macos_matrix.dart`
+- [ ] T019 [US1] [U14] [U18] Encode the macOS classification table (one entry per field, exactly once) at `lib/src/data/platforms/macos/settings_macos_matrix.dart`
 - [ ] T020 [US1] Map creation-time settings onto `WKWebViewConfiguration` in `macos/zuraffa_webview/Sources/zuraffa_webview/ZuraffaWebviewPlugin.swift`
-- [ ] T021 [US1] Build the typed `SettingsReport` from the native reply at `lib/src/data/platforms/host_webview_adapter.dart`
-- [ ] T022 [US1] Apply the settings profile in the `createView` path at `lib/src/data/platforms/host_webview_adapter.dart`
+- [ ] T021 [US1] [U19] [U20] Build the typed `SettingsReport` from the native reply at `lib/src/data/platforms/host_webview_adapter.dart`
+- [ ] T022 [US1] [U21] Apply the settings profile in the `createView` path at `lib/src/data/platforms/host_webview_adapter.dart`
 
 **Checkpoint**: US1 is independently demonstrable against the fake host.
 
@@ -84,15 +84,15 @@ Single Flutter plugin package: `lib/`, `test/`, `macos/`, `specs/003-macos-setti
 
 ### Tests first
 
-- [ ] T023 [P] [US2] Write the runtime-diff test (only changed fields sent, user agent applied) at `test/domain/usecases/apply_settings_test.dart`
-- [ ] T024 [P] [US2] Write the creation-only-reported-immutable test at `test/data/platforms/host_webview_adapter_test.dart`
-- [ ] T025 [US2] Write the in-flight-load-not-cancelled test at `test/presentation/webview/webview_controller_test.dart`
+- [ ] T023 [P] [US2] [A5] [U22] [U23] Write the runtime-diff test (only changed fields sent, user agent applied) at `test/domain/usecases/apply_settings_test.dart`
+- [ ] T024 [P] [US2] [A6] [U16] [U25] Write the creation-only-reported-immutable test at `test/data/platforms/host_webview_adapter_test.dart`
+- [ ] T025 [US2] [A7] [U26] Write the in-flight-load-not-cancelled test at `test/presentation/webview/webview_controller_test.dart`
 
 ### Implementation
 
-- [ ] T026 [US2] Implement the settings diff (requested vs current) at `lib/src/domain/entities/web_view_settings/settings_diff.dart`
+- [ ] T026 [US2] [U22] [U23] Implement the settings diff (requested vs current) at `lib/src/domain/entities/web_view_settings/settings_diff.dart`
 - [ ] T027 [US2] Add Swift runtime appliers for every mutable field in `macos/zuraffa_webview/Sources/zuraffa_webview/ZuraffaWebviewPlugin.swift`
-- [ ] T028 [US2] Merge applied values into the per-view effective settings at `lib/src/data/platforms/host_webview_adapter.dart`
+- [ ] T028 [US2] [U24] Merge applied values into the per-view effective settings at `lib/src/data/platforms/host_webview_adapter.dart`
 
 **Checkpoint**: US1 and US2 both work independently.
 
@@ -106,15 +106,15 @@ Single Flutter plugin package: `lib/`, `test/`, `macos/`, `specs/003-macos-setti
 
 ### Tests first
 
-- [ ] T029 [P] [US3] Write the read-after-create test at `test/data/platforms/host_webview_adapter_test.dart`
-- [ ] T030 [P] [US3] Write the read-after-update test at `test/data/platforms/host_webview_adapter_test.dart`
-- [ ] T031 [US3] Write the disposed-read typed-failure test at `test/data/platforms/host_webview_adapter_test.dart`
+- [ ] T029 [P] [US3] [U28] Write the read-after-create test at `test/data/platforms/host_webview_adapter_test.dart`
+- [ ] T030 [P] [US3] [U29] Write the read-after-update test at `test/data/platforms/host_webview_adapter_test.dart`
+- [ ] T031 [US3] [U30] Write the disposed-read typed-failure test at `test/data/platforms/host_webview_adapter_test.dart`
 
 ### Implementation
 
-- [ ] T032 [US3] Track effective settings per view handle at `lib/src/data/platforms/host_webview_adapter.dart`
-- [ ] T033 [US3] Implement the native `readEffectiveSettings` reply in `macos/zuraffa_webview/Sources/zuraffa_webview/ZuraffaWebviewPlugin.swift`
-- [ ] T034 [US3] Expose `readEffectiveSettings` on the controller at `lib/src/presentation/webview/webview_controller.dart`
+- [ ] T032 [US3] [U28] [U29] Track effective settings per view handle at `lib/src/data/platforms/host_webview_adapter.dart`
+- [ ] T033 [US3] [U34] Implement the native `readEffectiveSettings` reply in `macos/zuraffa_webview/Sources/zuraffa_webview/ZuraffaWebviewPlugin.swift`
+- [ ] T034 [US3] [A8] [A9] Expose `readEffectiveSettings` on the controller at `lib/src/presentation/webview/webview_controller.dart`
 
 **Checkpoint**: All three surface stories work independently.
 
@@ -128,16 +128,16 @@ Single Flutter plugin package: `lib/`, `test/`, `macos/`, `specs/003-macos-setti
 
 ### Tests first
 
-- [ ] T035 [P] [US4] Write the out-of-range validation test at `test/domain/entities/web_view_settings/settings_validation_test.dart`
-- [ ] T036 [P] [US4] Write the unknown-enum validation test at `test/domain/entities/web_view_settings/settings_validation_test.dart`
-- [ ] T037 [US4] Write the aggregated-error test (both fields named in one failure) at `test/domain/entities/web_view_settings/settings_validation_test.dart`
-- [ ] T038 [US4] Write the omitted-platform-setting default test at `test/domain/entities/web_view_settings/settings_defaults_test.dart`
+- [ ] T035 [P] [US4] [A10] [U7] [U8] Write the out-of-range validation test at `test/domain/entities/web_view_settings/settings_validation_test.dart`
+- [ ] T036 [P] [US4] [A11] [U10] Write the unknown-enum validation test at `test/domain/entities/web_view_settings/settings_validation_test.dart`
+- [ ] T037 [US4] [U11] Write the aggregated-error test (both fields named in one failure) at `test/domain/entities/web_view_settings/settings_validation_test.dart`
+- [ ] T038 [US4] [A4] [U4] Write the omitted-platform-setting default test at `test/domain/entities/web_view_settings/settings_defaults_test.dart`
 
 ### Implementation
 
-- [ ] T039 [US4] Implement the per-field validator registry at `lib/src/domain/entities/web_view_settings/settings_validation.dart`
-- [ ] T040 [US4] Wire validation into the create and apply paths at `lib/src/data/platforms/host_webview_adapter.dart`
-- [ ] T041 [US4] Implement conflict precedence and conflict reporting at `lib/src/domain/entities/web_view_settings/settings_validation.dart`
+- [ ] T039 [US4] [U9] [U7] [U8] [U10] Implement the per-field validator registry at `lib/src/domain/entities/web_view_settings/settings_validation.dart`
+- [ ] T040 [US4] [U11] Wire validation into the create and apply paths at `lib/src/data/platforms/host_webview_adapter.dart`
+- [ ] T041 [US4] [U12] Implement conflict precedence and conflict reporting at `lib/src/domain/entities/web_view_settings/settings_validation.dart`
 
 **Checkpoint**: Every story is independently functional.
 
@@ -203,3 +203,31 @@ Each story ends green and independently demonstrable. The TDD loop (`/skill:spec
 - Never hand-write entities; T005/T006/T007/T008 are generator tasks.
 - Generated companions are excluded from the coverage gate.
 - Commit after each green cycle.
+
+---
+
+## Phase 8: Acceptance verification (outer loop)
+
+One task per acceptance criterion: the outer-loop test must be green before the
+story counts as complete.
+
+- [ ] T049 [A1] Verify A1 through the controller: a custom user agent reaches the page
+- [ ] T050 [A2] Verify A2 through the controller: JavaScript disabled blocks page scripts
+- [ ] T051 [A3] Verify A3 through the controller: an unsupported setting is reported by name
+- [ ] T052 [A4] Verify A4 through the controller: no profile applies the documented defaults
+- [ ] T053 [A5] Verify A5 through the controller: a runtime user-agent change takes effect
+- [ ] T054 [A6] Verify A6 through the controller: a creation-only change reports immutable
+- [ ] T055 [A7] Verify A7 through the controller: a settings change does not cancel a load
+- [ ] T056 [A8] Verify A8 through the controller: effective settings after creation
+- [ ] T057 [A9] Verify A9 through the controller: effective settings after a change
+- [ ] T058 [A10] Verify A10 through the controller: out-of-range rejected typed
+- [ ] T059 [A11] Verify A11 through the controller: unknown enum rejected typed
+- [ ] T060 [A12] Verify A12 through the controller: an omitted setting uses its default
+
+## Phase 9: Remaining inner-loop behaviors
+
+- [ ] T061 [U3] Write the test that the existing 11 fields keep their names, defaults and semantics at `test/domain/entities/web_view_settings/web_view_settings_invariants_test.dart`
+- [ ] T062 [U15] Write the test that a runtime-classified field is applied and reported at `test/data/platforms/macos/settings_macos_matrix_test.dart`
+- [ ] T063 [U17] Write the test that an unsupported field is reported with a reason at `test/data/platforms/macos/settings_macos_matrix_test.dart`
+- [ ] T064 [U31] Write the test that a host failure surfaces typed with its code at `test/data/platforms/host_webview_adapter_test.dart`
+- [ ] T065 [U35] Write the test that a malformed settings reply becomes a typed failure at `test/data/platforms/channel/method_channel_web_content_host_test.dart`
