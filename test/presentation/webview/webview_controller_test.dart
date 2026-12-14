@@ -95,7 +95,7 @@ void main() {
         arguments: <Object?>['x' * (maxEvaluationArgumentBytes + 1)],
       );
 
-      expect(result.errorOrNull?.code, 'webview.resultTooLarge');
+      expect(result.errorOrNull?.code, 'webview.argumentsTooLarge');
       expect(port.evaluateCalls, 0);
       await controller.dispose();
     });

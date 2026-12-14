@@ -443,10 +443,13 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
   }
 
   WebViewEvent? _decodeEvent(String webViewId, Map<Object?, Object?> map) {
-    final payload =
-        (map['payload'] as Map?)?.cast<Object?, Object?>() ??
-        const <Object?, Object?>{};
+    final rawPayload = map['payload'];
+    final payload = rawPayload is Map
+        ? rawPayload.cast<Object?, Object?>()
+        : const <Object?, Object?>{};
     Uri? uriOf(Object? raw) => raw is String ? Uri.tryParse(raw) : null;
+    String? stringOf(Object? raw) => raw is String ? raw : null;
+    int? intOf(Object? raw) => raw is int ? raw : null;
 
     switch (map['type']) {
       case 'created':
@@ -466,14 +469,14 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
         return LoadStopped.fromTrusted(
           webViewId: webViewId,
           url: uriOf(payload['url']),
-          title: payload['title'] as String?,
+          title: stringOf(payload['title']),
         );
       case 'loadFailed':
         return LoadFailed.fromTrusted(
           webViewId: webViewId,
           code: '${payload['code'] ?? 'webview.loadFailed'}',
           message: '${payload['message'] ?? 'Load failed'}',
-          statusCode: payload['statusCode'] as int?,
+          statusCode: intOf(payload['statusCode']),
         );
       case 'bridgeMessage':
         final messageId = payload['messageId'];
@@ -483,15 +486,15 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
           webViewId: webViewId,
           messageId: messageId,
           handler: handler,
-          payloadJson: payload['payloadJson'] as String? ?? '{}',
-          origin: payload['origin'] as String? ?? '',
+          payloadJson: stringOf(payload['payloadJson']) ?? '{}',
+          origin: stringOf(payload['origin']) ?? '',
         );
       case 'disposed':
         return Disposed.fromTrusted(webViewId: webViewId);
       case 'pageTitleChanged':
         return PageTitleChanged.fromTrusted(
           webViewId: webViewId,
-          title: payload['title'] as String? ?? '',
+          title: stringOf(payload['title']) ?? '',
         );
       case 'pageUrlChanged':
         final url = uriOf(payload['url']);
@@ -509,9 +512,9 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
         return WebMessageReceived.fromTrusted(
           webViewId: webViewId,
           channelId: channelId,
-          dataJson: payload['dataJson'] as String? ?? 'null',
-          sourceOrigin: payload['sourceOrigin'] as String? ?? '',
-          sourceFrameId: payload['sourceFrameId'] as String? ?? 'main',
+          dataJson: stringOf(payload['dataJson']) ?? 'null',
+          sourceOrigin: stringOf(payload['sourceOrigin']) ?? '',
+          sourceFrameId: stringOf(payload['sourceFrameId']) ?? 'main',
         );
       default:
         return null;

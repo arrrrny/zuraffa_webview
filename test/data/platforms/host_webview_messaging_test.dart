@@ -274,6 +274,68 @@ void main() {
 
       expect(removed.errorOrNull?.code, 'webview.notFound');
     });
+
+    test('a failed removal surfaces typed and keeps the group', () async {
+      final host = FakeWebViewContentHost();
+      final adapter = await live(host: host);
+      final group = UserScriptGroup.fromTrusted(
+        id: 'g1',
+        injectionTime: const DocumentStart(),
+        forMainFrameOnly: true,
+        scripts: <InjectionContent>[
+          StringInjection.fromTrusted(content: 'window.a = 1;'),
+          StringInjection.fromTrusted(content: 'window.b = 2;'),
+        ],
+        styles: const <InjectionContent>[],
+      );
+      await adapter.addUserScriptGroup('w1', group);
+      host.voidResult = Result.err(
+        AppFailure.unexpected(message: 'gone', code: 'webview.noFrame'),
+      );
+
+      final removed = await adapter.removeUserScriptGroup('w1', 'g1');
+
+      expect(removed.errorOrNull?.code, 'webview.noFrame');
+      // The group still tracks its injected members, so a retry removes them.
+      host.voidResult = Result.ok(null);
+      final retried = await adapter.removeUserScriptGroup('w1', 'g1');
+      expect(retried.isOk, isTrue);
+      expect(host.removedUserScripts.map((entry) => entry.$2), [
+        'g1:js:0',
+        'g1:js:1',
+        'g1:js:0',
+        'g1:js:1',
+      ]);
+    });
+
+    test('a failed rollback keeps the leftover members tracked', () async {
+      final host = FakeWebViewContentHost()
+        ..removeUserScriptResult = Result.err(
+          AppFailure.unexpected(message: 'gone', code: 'webview.noFrame'),
+        );
+      final adapter = await live(host: host);
+      final group = UserScriptGroup.fromTrusted(
+        id: 'g1',
+        injectionTime: const DocumentStart(),
+        forMainFrameOnly: true,
+        scripts: <InjectionContent>[
+          StringInjection.fromTrusted(content: 'window.a = 1;'),
+          AssetInjection.fromTrusted(assetPath: 'assets/missing.js'),
+        ],
+        styles: const <InjectionContent>[],
+      );
+
+      final added = await adapter.addUserScriptGroup('w1', group);
+
+      expect(added.errorOrNull?.code, 'webview.injectionAssetMissing');
+      host.removeUserScriptResult = null;
+      final removed = await adapter.removeUserScriptGroup('w1', 'g1');
+      expect(removed.isOk, isTrue);
+      expect(host.removedUserScripts.map((entry) => entry.$2), [
+        'g1:js:0',
+        'g1:js:0',
+      ]);
+    });
   });
 
   group('HostWebViewAdapter messaging (FR-012..FR-014)', () {
@@ -427,6 +489,12 @@ void main() {
       final closed = await adapter.closeWebMessageChannel('w1', 'channel-1');
 
       expect(closed.errorOrNull?.code, 'webview.noFrame');
+      // The failed native close leaves the channel open: posting still reaches
+      // the host instead of being refused as closed.
+      host.voidResult = Result.ok(null);
+      final posted = await adapter.postWebMessage('w1', 'channel-1', '1');
+      expect(posted.isOk, isTrue);
+      expect(host.postedWebMessages, hasLength(1));
     });
   });
 }

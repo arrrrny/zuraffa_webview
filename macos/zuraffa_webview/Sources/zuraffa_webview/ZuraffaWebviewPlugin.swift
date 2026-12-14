@@ -1028,6 +1028,20 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
         ])
       return
     }
+    // A page callHandler on a bridge-disabled view must reject with the typed
+    // error: no BridgeProtocol is attached there, so without this reply the
+    // caller's promise would stay pending forever.
+    guard bridgeEnabledViews.contains(id) else {
+      let messageId = body["id"] as? String ?? ""
+      let script = """
+        window.dispatchEvent(new CustomEvent('zuraffaWebview.reply', \
+        {detail: {reply: {replyTo: \(Self.literal(messageId)), \
+        error: {code: 'webview.bridgeDisabled', \
+        message: 'The page bridge is disabled'}}}}));
+        """
+      webView.evaluateJavaScript(script, completionHandler: nil)
+      return
+    }
     emit(
       id: id, type: "bridgeMessage",
       payload: [

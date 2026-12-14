@@ -341,7 +341,7 @@ final class WebViewController {
           AppFailure.boundaryViolation(
             message: 'The arguments exceed $maxEvaluationArgumentBytes bytes',
             violations: const [],
-            code: 'webview.resultTooLarge',
+            code: 'webview.argumentsTooLarge',
           ),
         ),
       );

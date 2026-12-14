@@ -54,6 +54,9 @@ final class FakeWebViewContentHost implements WebViewContentHost {
 
   Result<String, AppFailure>? createResult;
   Result<void, AppFailure> voidResult = Result.ok(null);
+
+  /// Overrides [voidResult] for [removeUserScript] only, when set.
+  Result<void, AppFailure>? removeUserScriptResult;
   Result<Object?, AppFailure> javaScriptResult = Result.ok('hello');
   final List<(String, String)> evaluatedScripts = <(String, String)>[];
   final List<(String, Map<String, Object?>)> storedCookies =
@@ -384,7 +387,7 @@ final class FakeWebViewContentHost implements WebViewContentHost {
     String scriptId,
   ) async {
     removedUserScripts.add((webViewId, scriptId));
-    return voidResult;
+    return removeUserScriptResult ?? voidResult;
   }
 
   @override

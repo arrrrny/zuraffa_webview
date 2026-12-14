@@ -381,6 +381,15 @@ void main() {
       'sourceFrameId': 'main',
     });
     await send('webMessage', {});
+    // Non-string fields are defaulted, never thrown on: the decoder is total.
+    await send('webMessage', {
+      'channelId': 'c1',
+      'dataJson': 42,
+      'sourceOrigin': <String, Object?>{},
+      'sourceFrameId': 7,
+    });
+    await send('loadStopped', {'url': 'https://a.test/', 'title': 42});
+    await send('loadFailed', {'statusCode': 'nope'});
     await send('unknown');
     await send('disposed');
     await Future<void>.delayed(Duration.zero);
@@ -391,8 +400,17 @@ void main() {
       'LoadStopped',
       'LoadFailed',
       'WebMessageReceived',
+      'WebMessageReceived',
+      'LoadStopped',
+      'LoadFailed',
       'Disposed',
     ]);
+    final malformed = events[5] as WebMessageReceived;
+    expect(malformed.dataJson, 'null');
+    expect(malformed.sourceOrigin, '');
+    expect(malformed.sourceFrameId, 'main');
+    expect((events[6] as LoadStopped).title, isNull);
+    expect((events[7] as LoadFailed).statusCode, isNull);
   });
 
   test(

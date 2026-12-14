@@ -5,6 +5,9 @@
 /// literal `webview.*` code in `lib/` is missing from [all], or when a port
 /// operation has no documentation.
 abstract final class WebViewErrorCodes {
+  /// The arguments passed to a script exceeded the configured ceiling.
+  static const String argumentsTooLarge = 'webview.argumentsTooLarge';
+
   /// A navigation was refused by an interception rule.
   static const String blocked = 'webview.blocked';
 
@@ -95,6 +98,7 @@ abstract final class WebViewErrorCodes {
 
   /// Every catalogued code.
   static const Set<String> all = <String>{
+    argumentsTooLarge,
     blocked,
     bridgeDisabled,
     bridgeHandlerExists,

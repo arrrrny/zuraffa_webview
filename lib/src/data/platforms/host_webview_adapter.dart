@@ -1267,14 +1267,16 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     for (var index = 0; index < group.scripts.length; index++) {
       final result = await install(group.scripts[index], index, style: false);
       if (result.isErr) {
-        await _rollbackGroup(webViewId, installed);
+        final remaining = await _rollbackGroup(webViewId, installed);
+        if (remaining.isNotEmpty) groups[group.id] = remaining;
         return result;
       }
     }
     for (var index = 0; index < group.styles.length; index++) {
       final result = await install(group.styles[index], index, style: true);
       if (result.isErr) {
-        await _rollbackGroup(webViewId, installed);
+        final remaining = await _rollbackGroup(webViewId, installed);
+        if (remaining.isNotEmpty) groups[group.id] = remaining;
         return result;
       }
     }
@@ -1282,10 +1284,18 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     return Result.ok(null);
   }
 
-  Future<void> _rollbackGroup(String webViewId, List<String> installed) async {
+  /// Removes [installed] and returns the ids that could not be removed, so
+  /// the caller can keep them reachable through their group id.
+  Future<List<String>> _rollbackGroup(
+    String webViewId,
+    List<String> installed,
+  ) async {
+    final remaining = <String>[];
     for (final id in installed) {
-      await removeUserScript(webViewId, id);
+      final removed = await removeUserScript(webViewId, id);
+      if (removed.isErr) remaining.add(id);
     }
+    return remaining;
   }
 
   @override
@@ -1296,7 +1306,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     if (!_live.contains(webViewId)) {
       return Result.err(_disposedFailure());
     }
-    final ids = _scriptGroups[webViewId]?.remove(groupId);
+    final groups = _scriptGroups[webViewId];
+    final ids = groups?[groupId];
     if (ids == null) {
       return Result.err(
         AppFailure.notFound(
@@ -1305,10 +1316,22 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
         ),
       );
     }
+    final remaining = <String>[];
+    AppFailure? failure;
     for (final id in ids) {
-      await removeUserScript(webViewId, id);
+      final removed = await removeUserScript(webViewId, id);
+      if (removed.isErr) {
+        remaining.add(id);
+        failure ??= removed.errorOrNull;
+      }
     }
-    return Result.ok(null);
+    if (remaining.isEmpty) {
+      groups?.remove(groupId);
+    } else {
+      // Keep the members that are still injected natively reachable.
+      groups?[groupId] = remaining;
+    }
+    return failure == null ? Result.ok(null) : Result.err(failure);
   }
 
   @override
@@ -1359,7 +1382,14 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     if (!(_messageChannels[webViewId]?.remove(channelId) ?? false)) {
       return Result.err(_channelClosed());
     }
-    return _host.closeMessageChannel(webViewId, channelId);
+    final closed = await _host.closeMessageChannel(webViewId, channelId);
+    if (closed.isErr && _live.contains(webViewId)) {
+      // The port contract removes before closing, but a failed native close
+      // leaves the channel delivering page messages: restore it so posting is
+      // not refused on a channel that is still open.
+      _messageChannels[webViewId]?.add(channelId);
+    }
+    return closed;
   }
 
   @override
