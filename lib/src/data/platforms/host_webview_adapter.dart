@@ -134,11 +134,16 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) async {
-    final settings = const WebViewSettingsPolicy().resolve(intent.settingsJson);
-    if (settings.isErr) return Result.err(settings.errorOrNull!);
+    const policy = WebViewSettingsPolicy();
+    final plan = policy.plan(
+      intent.settingsJson,
+      platform: _host.capabilities.platform,
+    );
+    if (plan.isErr) return Result.err(plan.errorOrNull!);
+    final settings = plan.valueOrNull!;
     final created = await _host.createView(
       initialUrl: intent.initialUrl ?? 'about:blank',
-      settingsJson: settings.valueOrNull!,
+      settingsJson: jsonEncode(settings.appliedSettings),
       profileId: intent.profileId,
     );
     if (created.isErr) return Result.err(created.errorOrNull!);
@@ -150,9 +155,14 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     // The native host emits `created` while this call is still running, so no
     // caller can have subscribed yet: the adapter owns the event.
     _eventStream(id).inject(Created.fromTrusted(webViewId: id));
-    _settingsById[id] = settings.valueOrNull!;
-    _attachBridge(id, settings.valueOrNull!);
-    return Result.ok(WebViewHandle.fromTrusted(id: id));
+    _settingsById[id] = settings.effectiveJson;
+    _attachBridge(id, settings.effectiveJson);
+    return Result.ok(
+      WebViewHandle.fromTrusted(
+        id: id,
+        settingsReportJson: jsonEncode(settings.toReport().toWire()),
+      ),
+    );
   }
 
   @override
@@ -911,19 +921,28 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   }) async {
     return _run('applySettings', intent.webViewId, () async {
       const policy = WebViewSettingsPolicy();
-      final resolved = policy.resolve(intent.settingsJson);
-      if (resolved.isErr) return Result.err(resolved.errorOrNull!);
       final previous = _settingsById[intent.webViewId] ?? '{}';
-      final changed = policy.diff(previous, resolved.valueOrNull!);
-      if (changed.isNotEmpty) {
+      final plan = policy.plan(
+        intent.settingsJson,
+        platform: _host.capabilities.platform,
+        previousJson: previous,
+      );
+      if (plan.isErr) return Result.err(plan.errorOrNull!);
+      final settings = plan.valueOrNull!;
+      if (settings.appliedSettings.isNotEmpty) {
         final applied = await _host.applySettings(
           intent.webViewId,
-          jsonEncode(changed),
+          jsonEncode(settings.appliedSettings),
         );
         if (applied.isErr) return Result.err(applied.errorOrNull!);
-        _settingsById[intent.webViewId] = resolved.valueOrNull!;
       }
-      return Result.ok(WebViewHandle.fromTrusted(id: intent.webViewId));
+      _settingsById[intent.webViewId] = settings.effectiveJson;
+      return Result.ok(
+        WebViewHandle.fromTrusted(
+          id: intent.webViewId,
+          settingsReportJson: jsonEncode(settings.toReport().toWire()),
+        ),
+      );
     });
   }
 

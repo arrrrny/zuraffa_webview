@@ -112,6 +112,8 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
     switch op {
     case "createView":
       createView(payload: payload, result: result)
+    case "applySettings":
+      applySettings(payload: payload, result: result)
     case "disposeView":
       disposeView(payload: payload, result: result)
     case "loadRequest":
@@ -385,9 +387,8 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
     let configuration = WKWebViewConfiguration()
     configuration.websiteDataStore = dataStore(
       for: payload["profileId"] as? String ?? "default")
-    let settingsData = Data((payload["settingsJson"] as? String ?? "{}").utf8)
-    let settings =
-      (try? JSONSerialization.jsonObject(with: settingsData)) as? [String: Any] ?? [:]
+    let settings = settingsMap(payload)
+    configure(configuration, settings)
     if settings["bridgeEnabled"] as? Bool == true {
       bridgeEnabledViews.insert(id)
       configuration.userContentController.add(self, name: "zuraffaWebview")
@@ -398,6 +399,7 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
     }
     let webView = WKWebView(frame: .zero, configuration: configuration)
     webView.navigationDelegate = self
+    applyLive(webView, settings)
     webViews[id] = webView
     progressObservers[id] = webView.observe(\.estimatedProgress, options: [.new]) {
       [weak self] view, _ in
@@ -448,6 +450,127 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
       forName: "zuraffaWebview")
     webView.navigationDelegate = nil
     emit(id: id, type: "disposed", payload: [:])
+    result(Self.ok(NSNull()))
+  }
+
+  /// The settings map carried by a payload.
+  private func settingsMap(_ payload: [String: Any]) -> [String: Any] {
+    let data = Data((payload["settingsJson"] as? String ?? "{}").utf8)
+    return
+      (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
+  }
+
+  /// Applies the settings `WKWebViewConfiguration` accepts before the view
+  /// exists. The Dart settings plan decides what is honored or reported.
+  private func configure(
+    _ configuration: WKWebViewConfiguration, _ s: [String: Any]
+  ) {
+    if let v = s["javaScriptEnabled"] as? Bool {
+      configuration.defaultWebpagePreferences.allowsContentJavaScript = v
+    }
+    if let v = s["javaScriptCanOpenWindowsAutomatically"] as? Bool {
+      configuration.preferences.javaScriptCanOpenWindowsAutomatically = v
+    }
+    if let v = s["mediaPlaybackRequiresUserGesture"] as? Bool {
+      configuration.mediaTypesRequiringUserActionForPlayback = v ? .all : []
+    }
+    if let v = s["allowsAirPlayForMediaPlayback"] as? Bool {
+      configuration.allowsAirPlayForMediaPlayback = v
+    }
+    if let v = s["suppressesIncrementalRendering"] as? Bool {
+      configuration.suppressesIncrementalRendering = v
+    }
+    if let v = s["minimumFontSize"] as? Int {
+      configuration.preferences.minimumFontSize = CGFloat(v)
+    }
+    if let v = s["applicationNameForUserAgent"] as? String, !v.isEmpty {
+      configuration.applicationNameForUserAgent = v
+    }
+    if let v = s["allowUniversalAccessFromFileURLs"] as? Bool {
+      configuration.setValue(v, forKey: "allowUniversalAccessFromFileURLs")
+    }
+    if let v = s["allowFileAccessFromFileURLs"] as? Bool {
+      configuration.preferences.setValue(v, forKey: "allowFileAccessFromFileURLs")
+    }
+    if let v = s["incognito"] as? Bool, v {
+      configuration.websiteDataStore = .nonPersistent()
+    }
+    if let v = s["selectionGranularity"] as? String {
+      configuration.selectionGranularity = v == "CHARACTER" ? .character : .dynamic
+    }
+    if #available(macOS 11.0, *) {
+      if let v = s["limitsNavigationsToAppBoundDomains"] as? Bool {
+        configuration.limitsNavigationsToAppBoundDomains = v
+      }
+    }
+    if #available(macOS 13.3, *) {
+      if let v = s["isTextInteractionEnabled"] as? Bool {
+        configuration.preferences.isTextInteractionEnabled = v
+      }
+      if let v = s["upgradeKnownHostsToHTTPS"] as? Bool {
+        configuration.upgradeKnownHostsToHTTPS = v
+      }
+    }
+    if #available(macOS 14.0, *) {
+      if let v = s["shouldPrintBackgrounds"] as? Bool {
+        configuration.preferences.shouldPrintBackgrounds = v
+      }
+    }
+  }
+
+  /// Applies the settings a live `WKWebView` accepts.
+  private func applyLive(_ webView: WKWebView, _ s: [String: Any]) {
+    if let v = s["userAgent"] as? String, !v.isEmpty {
+      webView.customUserAgent = v
+    }
+    if let v = s["allowsBackForwardNavigationGestures"] as? Bool {
+      webView.allowsBackForwardNavigationGestures = v
+    }
+    if let v = s["allowsLinkPreview"] as? Bool {
+      webView.allowsLinkPreview = v
+    }
+    if let v = s["transparentBackground"] as? Bool {
+      webView.setValue(!v, forKey: "drawsBackground")
+      webView.layer?.backgroundColor = v ? NSColor.clear.cgColor : nil
+    }
+    if let v = s["underPageBackgroundColor"] as? Int {
+      if #available(macOS 13.3, *) {
+        webView.underPageBackgroundColor = Self.color(argb: v)
+      }
+    }
+    if #available(macOS 11.0, *) {
+      if let v = s["pageZoom"] as? Double {
+        webView.pageZoom = CGFloat(v)
+      }
+      if let v = s["mediaType"] as? String {
+        webView.mediaType = v
+      }
+    }
+    if #available(macOS 14.0, *) {
+      if let v = s["isInspectable"] as? Bool {
+        webView.isInspectable = v
+      }
+      if let v = s["isFindInteractionEnabled"] as? Bool {
+        webView.isFindInteractionEnabled = v
+      }
+    }
+  }
+
+  /// An sRGB color from a 32-bit ARGB value.
+  private static func color(argb: Int) -> NSColor {
+    let a = CGFloat((argb >> 24) & 0xFF) / 255
+    let r = CGFloat((argb >> 16) & 0xFF) / 255
+    let g = CGFloat((argb >> 8) & 0xFF) / 255
+    let b = CGFloat(argb & 0xFF) / 255
+    return NSColor(srgbRed: r, green: g, blue: b, alpha: a)
+  }
+
+  /// Applies a runtime settings change to a live view.
+  private func applySettings(
+    payload: [String: Any], result: @escaping FlutterResult
+  ) {
+    guard let webView = view(payload, result) else { return }
+    applyLive(webView, settingsMap(payload))
     result(Self.ok(NSNull()))
   }
 

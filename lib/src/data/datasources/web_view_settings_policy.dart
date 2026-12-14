@@ -1,18 +1,135 @@
 import 'dart:convert';
 
+import 'package:zorphy_annotation/zorphy_annotation.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 
-/// Resolves and validates the settings payload a view is created with.
+import '../../domain/entities/settings_report/settings_report.dart';
+import '../../domain/entities/web_view_settings_profile/web_view_settings_profile.dart';
+import 'web_view_settings_catalog.dart';
+
+/// The outcome of planning one settings payload against a platform.
+///
+/// [applied] settings reach the platform, [unsupported] ones cannot be honored
+/// there, [ignored] ones are creation-only settings changed on a live view, and
+/// [conflicts] names every request a precedence rule overrode (FR-004,
+/// FR-006, FR-014).
+final class SettingsPlan {
+  const SettingsPlan({
+    required this.platform,
+    required this.applied,
+    required this.unsupported,
+    required this.ignored,
+    required this.conflicts,
+    required this.appliedSettings,
+    required this.effectiveJson,
+    required this.effective,
+  });
+
+  /// The platform the plan was computed for.
+  final String platform;
+
+  /// Requested settings the platform accepts.
+  final List<String> applied;
+
+  /// Requested settings the platform cannot honor.
+  final List<String> unsupported;
+
+  /// Creation-only settings changed on a live view.
+  final List<String> ignored;
+
+  /// One line per precedence conflict, naming the loser and the winner.
+  final List<String> conflicts;
+
+  /// The values to hand the platform, by wire name.
+  final Map<String, Object?> appliedSettings;
+
+  /// The full effective profile after defaults and precedence, as JSON.
+  final String effectiveJson;
+
+  /// The full effective profile after defaults and precedence.
+  final Map<String, Object?> effective;
+
+  /// The typed report exposed on the returned handle (FR-007).
+  SettingsReport toReport() => SettingsReport.fromTrusted(
+    platform: platform,
+    applied: applied,
+    unsupported: unsupported,
+    ignored: ignored,
+    conflicts: conflicts,
+    effectiveJson: effectiveJson,
+  );
+}
+
+/// One precedence rule: when [when] holds on the effective profile, [loser]'s
+/// request is reported and not applied.
+final class _Precedence {
+  const _Precedence(this.winner, this.loser, this.when);
+
+  final String winner;
+  final String loser;
+  final bool Function(Map<String, Object?> values) when;
+}
+
+List<_Precedence> _precedences() => <_Precedence>[
+  _Precedence(
+    'javaScriptEnabled',
+    'bridgeEnabled',
+    (v) => v['javaScriptEnabled'] == false && v['bridgeEnabled'] == true,
+  ),
+  _Precedence(
+    'javaScriptEnabled',
+    'javaScriptCanOpenWindowsAutomatically',
+    (v) =>
+        v['javaScriptEnabled'] == false &&
+        v['javaScriptCanOpenWindowsAutomatically'] == true,
+  ),
+  _Precedence(
+    'mixedContentMode',
+    'allowUniversalAccessFromFileURLs',
+    (v) =>
+        v['mixedContentMode'] == 'neverAllow' &&
+        v['allowUniversalAccessFromFileURLs'] == true,
+  ),
+  _Precedence(
+    'mixedContentMode',
+    'allowFileAccessFromFileURLs',
+    (v) =>
+        v['mixedContentMode'] == 'neverAllow' &&
+        v['allowFileAccessFromFileURLs'] == true,
+  ),
+  _Precedence(
+    'incognito',
+    'persistentStoreIdentifier',
+    (v) => v['incognito'] == true && v['persistentStoreIdentifier'] != null,
+  ),
+  _Precedence(
+    'cacheEnabled',
+    'cacheMode',
+    (v) => v['cacheEnabled'] == false && v['cacheMode'] != 'LOAD_DEFAULT',
+  ),
+  _Precedence(
+    'limitsNavigationsToAppBoundDomains',
+    'allowingReadAccessTo',
+    (v) =>
+        v['limitsNavigationsToAppBoundDomains'] == true &&
+        v['allowingReadAccessTo'] != null,
+  ),
+];
+
+/// Resolves and validates the settings payload a view is created or updated
+/// with.
 ///
 /// The wire payload is a JSON object of setting names to values; this policy
-/// fills the documented defaults for anything omitted and refuses payloads that
-/// are not an object or that enable the bridge without an allowed origin
-/// (FR-011, FR-037). The defaults are the ones the native hosts apply when a key
-/// is absent, made explicit so every host receives the same resolved value.
+/// fills the documented defaults for anything omitted, validates every
+/// supplied value against its descriptor, applies the documented precedence,
+/// and splits the request into what a platform applies, cannot honor, or must
+/// ignore (FR-001..FR-014). The defaults are the ones the native hosts apply
+/// when a key is absent, made explicit so every host receives the same
+/// resolved value.
 final class WebViewSettingsPolicy {
   const WebViewSettingsPolicy();
 
-  /// The documented defaults, exactly.
+  /// The documented defaults of the legacy 11-field model.
   static const Map<String, Object?> defaults = <String, Object?>{
     'javaScriptEnabled': true,
     'domStorageEnabled': true,
@@ -22,33 +139,145 @@ final class WebViewSettingsPolicy {
     'mixedContentMode': 'neverAllow',
   };
 
-  /// Resolves [settingsJson] to the effective settings object, or a typed
+  /// Resolves [settingsJson] for the legacy 11-field surface, or a typed
   /// `webview.invalidRequest` failure.
   Result<String, AppFailure> resolve(String settingsJson) {
-    final Object? decoded;
-    try {
-      decoded = jsonDecode(settingsJson);
-    } on FormatException {
-      return Result.err(_invalid('settingsJson is not JSON'));
-    }
-    if (decoded is! Map) {
-      return Result.err(_invalid('settingsJson is not a JSON object'));
-    }
-    final supplied = decoded.cast<String, Object?>();
+    final decoded = _decode(settingsJson);
+    if (decoded.isErr) return Result.err(decoded.errorOrNull!);
+    final supplied = decoded.valueOrNull!;
     final resolved = <String, Object?>{...defaults, ...supplied};
     final bridgeEnabled = resolved['bridgeEnabled'];
     if (bridgeEnabled is! bool) {
-      return Result.err(_invalid('bridgeEnabled is not a boolean'));
+      return Result.err(_invalid('bridgeEnabled', 'must be a boolean'));
     }
     if (bridgeEnabled) {
       final origins = resolved['bridgeAllowedOrigins'];
       if (origins is! List || origins.isEmpty) {
         return Result.err(
-          _invalid('bridgeEnabled requires at least one allowed origin'),
+          _invalid(
+            'bridgeAllowedOrigins',
+            'bridgeEnabled requires at least one allowed origin',
+          ),
         );
       }
     }
     return Result.ok(jsonEncode(resolved));
+  }
+
+  /// Resolves [settingsJson] into the full typed profile (FR-010).
+  Result<WebViewSettingsProfile, AppFailure> profile(String settingsJson) {
+    final effective = _effective(settingsJson);
+    if (effective.isErr) return Result.err(effective.errorOrNull!);
+    return Result.ok(
+      WebViewSettingsProfile.fromWire(
+        effective.valueOrNull!.values,
+        mode: ZorphyWireMode.tolerant,
+      ).getOrThrow(),
+    );
+  }
+
+  /// Resolves [settingsJson] into the full effective profile as JSON.
+  Result<String, AppFailure> resolveProfile(String settingsJson) {
+    final effective = _effective(settingsJson);
+    if (effective.isErr) return Result.err(effective.errorOrNull!);
+    return Result.ok(jsonEncode(effective.valueOrNull!.values));
+  }
+
+  /// Plans [settingsJson] for [platform].
+  ///
+  /// With [previousJson], only fields that differ from the previous profile
+  /// are requested, and creation-only settings are reported as ignored
+  /// instead of being sent (FR-005, FR-006). Without it, everything explicitly
+  /// supplied is a creation request (FR-003, FR-004).
+  Result<SettingsPlan, AppFailure> plan(
+    String settingsJson, {
+    required String platform,
+    String? previousJson,
+  }) {
+    final previous = previousJson == null ? null : _effective(previousJson);
+    if (previous != null && previous.isErr) {
+      return Result.err(previous.errorOrNull!);
+    }
+    final effective = _effective(
+      settingsJson,
+      base: previous?.valueOrNull?.values,
+    );
+    if (effective.isErr) return Result.err(effective.errorOrNull!);
+    final values = effective.valueOrNull!.values;
+    final before = previous?.valueOrNull?.values ?? const <String, Object?>{};
+
+    final requested = <String>{
+      for (final name in _suppliedNames(settingsJson))
+        if (previousJson == null ||
+            jsonEncode(before[name]) != jsonEncode(values[name]))
+          name,
+    };
+
+    final applied = <String>[];
+    final unsupported = <String>[];
+    final ignored = <String>[];
+    final appliedSettings = <String, Object?>{};
+
+    for (final name in requested) {
+      final descriptor = WebViewSettingsCatalog.byName[name];
+      final value = values[name];
+      if (descriptor == null) {
+        // Unknown to this catalog: reported, but still handed to the host so a
+        // newer host can honor it (FR-012 - never dropped).
+        unsupported.add(name);
+        if (value != null) appliedSettings[name] = value;
+        continue;
+      }
+      if (descriptor.support == SettingSupport.unsupported) {
+        unsupported.add(name);
+        continue;
+      }
+      if (previousJson != null &&
+          descriptor.mutability == SettingMutability.creationOnly) {
+        ignored.add(name);
+        continue;
+      }
+      applied.add(name);
+      if (value != null) appliedSettings[name] = value;
+    }
+
+    // At creation the platform also receives the honored defaults, so the view
+    // is configured identically whichever fields the caller supplied.
+    if (previousJson == null) {
+      for (final descriptor in WebViewSettingsCatalog.fields) {
+        if (descriptor.support != SettingSupport.honored) continue;
+        if (!requested.contains(descriptor.name)) {
+          final value = values[descriptor.name];
+          if (value != null) appliedSettings[descriptor.name] = value;
+        }
+      }
+    }
+
+    final conflicts = effective.valueOrNull!.conflicts;
+    for (final line in conflicts) {
+      final loser = line.split(' ').first;
+      if (!requested.contains(loser)) continue;
+      ignored.add(loser);
+      applied.remove(loser);
+      appliedSettings.remove(loser);
+    }
+
+    applied.sort();
+    unsupported.sort();
+    ignored.sort();
+
+    return Result.ok(
+      SettingsPlan(
+        platform: platform,
+        applied: applied,
+        unsupported: unsupported,
+        ignored: ignored,
+        conflicts: conflicts,
+        appliedSettings: appliedSettings,
+        effectiveJson: jsonEncode(values),
+        effective: values,
+      ),
+    );
   }
 
   /// The settings that actually changed between [previousJson] and
@@ -58,18 +287,118 @@ final class WebViewSettingsPolicy {
   /// an unchanged payload produces an empty diff. An invalid payload produces
   /// an empty diff - the caller validates with [resolve] first (FR-012).
   Map<String, Object?> diff(String previousJson, String nextJson) {
-    final previous = resolve(previousJson);
-    final next = resolve(nextJson);
-    if (previous.isErr || next.isErr) return const <String, Object?>{};
-    final before = jsonDecode(previous.valueOrNull!) as Map<String, Object?>;
-    final after = jsonDecode(next.valueOrNull!) as Map<String, Object?>;
+    final previous = _effectiveLenient(previousJson);
+    final next = _effectiveLenient(nextJson);
+    if (previous == null || next == null) return const <String, Object?>{};
     return <String, Object?>{
-      for (final entry in after.entries)
-        if (jsonEncode(before[entry.key]) != jsonEncode(entry.value))
+      for (final entry in next.entries)
+        if (jsonEncode(previous[entry.key]) != jsonEncode(entry.value))
           entry.key: entry.value,
     };
   }
 
-  AppFailure _invalid(String message) =>
-      AppFailure.unexpected(message: message, code: 'webview.invalidRequest');
+  Map<String, Object?>? _effectiveLenient(String settingsJson) {
+    final effective = _effective(settingsJson);
+    return effective.isOk ? effective.valueOrNull!.values : null;
+  }
+
+  /// The effective profile: documented defaults overlaid with the supplied
+  /// values, validated, then precedence applied.
+  Result<_Effective, AppFailure> _effective(
+    String settingsJson, {
+    Map<String, Object?>? base,
+  }) {
+    final decoded = _decode(settingsJson);
+    if (decoded.isErr) return Result.err(decoded.errorOrNull!);
+    final supplied = decoded.valueOrNull!;
+
+    for (final entry in supplied.entries) {
+      final descriptor = WebViewSettingsCatalog.byName[entry.key];
+      if (descriptor == null) continue;
+      final error = descriptor.validate(entry.value);
+      if (error != null) {
+        return Result.err(_invalid(entry.key, error));
+      }
+    }
+
+    final values = <String, Object?>{
+      for (final descriptor in WebViewSettingsCatalog.fields)
+        if (descriptor.defaultValue != null)
+          descriptor.name: descriptor.defaultValue,
+      ...?base,
+      ...supplied,
+    };
+
+    final maximum = values['maximumZoomScale'];
+    final minimum = values['minimumZoomScale'];
+    if (maximum is num && minimum is num && maximum < minimum) {
+      return Result.err(
+        _invalid(
+          'maximumZoomScale',
+          'must be greater than or equal to minimumZoomScale ($minimum)',
+        ),
+      );
+    }
+
+    final bridge = values['bridgeEnabled'];
+    if (bridge == true) {
+      final origins = values['bridgeAllowedOrigins'];
+      if (origins is! List || origins.isEmpty) {
+        return Result.err(
+          _invalid(
+            'bridgeAllowedOrigins',
+            'bridgeEnabled requires at least one allowed origin',
+          ),
+        );
+      }
+    }
+
+    final conflicts = <String>[
+      for (final rule in _precedences())
+        if (rule.when(values)) '${rule.loser} overridden by ${rule.winner}',
+    ];
+    for (final rule in _precedences()) {
+      if (!rule.when(values)) continue;
+      final descriptor = WebViewSettingsCatalog.byName[rule.loser];
+      if (descriptor == null || descriptor.defaultValue == null) {
+        values.remove(rule.loser);
+      } else {
+        values[rule.loser] = descriptor.defaultValue;
+      }
+    }
+    return Result.ok(_Effective(values, conflicts));
+  }
+
+  Set<String> _suppliedNames(String settingsJson) {
+    final decoded = _decode(settingsJson);
+    return decoded.isOk ? decoded.valueOrNull!.keys.toSet() : <String>{};
+  }
+
+  Result<Map<String, Object?>, AppFailure> _decode(String settingsJson) {
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(settingsJson);
+    } on FormatException {
+      return Result.err(_invalid('settingsJson', 'is not JSON'));
+    }
+    if (decoded is! Map) {
+      return Result.err(_invalid('settingsJson', 'is not a JSON object'));
+    }
+    return Result.ok(decoded.cast<String, Object?>());
+  }
+
+  AppFailure _invalid(String field, String detail) => AppFailure.unexpected(
+    message: field == 'settingsJson'
+        ? 'settingsJson $detail'
+        : 'invalid setting "$field": $detail',
+    code: 'webview.invalidRequest',
+  );
+}
+
+/// The resolved values together with the precedence conflicts they triggered.
+final class _Effective {
+  const _Effective(this.values, this.conflicts);
+
+  final Map<String, Object?> values;
+  final List<String> conflicts;
 }
