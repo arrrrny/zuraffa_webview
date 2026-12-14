@@ -1,0 +1,155 @@
+---
+description: "Task list for macOS navigation and history parity"
+---
+
+# Tasks: macOS Navigation and History Parity
+
+**Input**: Design documents from `/specs/002-macos-navigation-history-parity/`
+
+**Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/
+
+**Tests**: TDD is mandatory in this repository (constitution IV), so every behavior task is preceded by its failing-test task.
+
+**Organization**: Tasks are grouped by user story so each story is independently testable.
+
+## Format: `[ID] [P?] [Story] Description`
+
+- **[P]**: Can run in parallel (different files, no dependencies)
+- **[Story]**: US1–US4 from spec.md
+- Every task names its exact file path
+
+## Phase 1: Setup
+
+**Purpose**: Confirm the baseline before any change.
+
+- [ ] T001 Run `flutter test --concurrency=2` on branch `002-macos-navigation-history-parity` and record the green baseline in `specs/002-macos-navigation-history-parity/tdd/cycle-log.md`
+- [ ] T002 [P] Confirm the pinned `zfa`/`zorphy` toolchain per `TOOLCHAIN.md` (`PATH="$HOME/.pub-cache/bin:$PATH" zfa --version`)
+
+---
+
+## Phase 2: Foundational (Blocking Prerequisites)
+
+**Purpose**: Generated vocabulary shared by every story.
+
+**⚠️ CRITICAL**: No user story work begins until this phase is complete.
+
+- [ ] T003 Generate `WebHistoryEntry` with `zfa entity create` at `lib/src/domain/entities/web_history_entry/web_history_entry.dart`
+- [ ] T004 Generate `WebHistory` with `zfa entity create` at `lib/src/domain/entities/web_history/web_history.dart`
+- [ ] T005 Generate `PageInfo` with `zfa entity create` at `lib/src/domain/entities/page_info/page_info.dart`
+- [ ] T006 Add `PageTitleChanged`, `PageUrlChanged`, `HistoryChanged` union variants at `lib/src/domain/entities/web_view_event/web_view_event.dart`
+- [ ] T007 Generate `GoToHistoryEntryIntent`, `ReadWebHistoryIntent`, `ReloadFromOriginIntent`, `ReadPageInfoIntent` under `lib/src/domain/intents/`
+- [ ] T008 Extend `WebViewPlatformPort` with the four operations at `lib/src/domain/ports/webview_platform_port.dart`
+- [ ] T009 Extend `WebViewContentHost` with the four operations at `lib/src/data/platforms/webview_content_host.dart`
+- [ ] T010 Export the new entities and intents from `lib/zuraffa_webview.dart`
+
+---
+
+## Phase 3: User Story 1 - History Navigation and Introspection (Priority: P1) 🎯 MVP
+
+**Goal**: go to a history entry, read the back-forward list, reload from origin.
+
+**Independent Test**: Against a recording fake port, assert one command per call, a full history round-trip, and a typed refusal for an out-of-range index.
+
+### Tests first
+
+- [ ] T011 [P] [US1] Write failing invariants test for `WebHistoryEntry` at `test/domain/entities/web_history_entry/web_history_entry_invariants_test.dart`
+- [ ] T012 [P] [US1] Write failing invariants test for `WebHistory` (empty ⇒ currentIndex -1; exactly one current entry) at `test/domain/entities/web_history/web_history_invariants_test.dart`
+- [ ] T013 [US1] Write failing use-case test `go_to_history_entry` (dispatch, disposed, port failure) at `test/domain/usecases/go_to_history_entry_test.dart`
+- [ ] T014 [US1] Write failing use-case test `read_web_history` (round-trip, empty, failure) at `test/domain/usecases/read_web_history_test.dart`
+- [ ] T015 [US1] Write failing use-case test `reload_from_origin` (distinct from reload, disposed) at `test/domain/usecases/reload_from_origin_test.dart`
+- [ ] T016 [US1] Write failing controller test for index validation, history read and reload-from-origin at `test/presentation/webview/webview_controller_test.dart`
+
+### Implementation
+
+- [ ] T017 [US1] Generate `GoToHistoryEntry` use case at `lib/src/domain/usecases/go_to_history_entry.dart`
+- [ ] T018 [US1] Generate `ReadWebHistory` use case at `lib/src/domain/usecases/read_web_history.dart`
+- [ ] T019 [US1] Generate `ReloadFromOrigin` use case at `lib/src/domain/usecases/reload_from_origin.dart`
+- [ ] T020 [US1] Implement the three operations in `HostWebViewAdapter` at `lib/src/data/platforms/host_webview_adapter.dart`
+- [ ] T021 [US1] Implement the three channel ops in `MethodChannelWebViewContentHost` at `lib/src/data/platforms/channel/method_channel_webview_content_host.dart`
+- [ ] T022 [US1] Add `goToHistoryEntry`, `readWebHistory`, `reloadFromOrigin` to `WebViewController` at `lib/src/presentation/webview/webview_controller.dart`
+- [ ] T023 [US1] Add failing adapter contract test for the three operations at `test/data/platforms/macos/macos_adapter_contract_test.dart`
+- [ ] T024 [US1] Implement `goToHistoryEntry`, `readWebHistory`, `reloadFromOrigin` in the macOS host at `macos/zuraffa_webview/Sources/zuraffa_webview/ZuraffaWebviewPlugin.swift`
+
+**Checkpoint**: US1 is independently demonstrable against the fake port.
+
+---
+
+## Phase 4: User Story 2 - Page Metadata (Priority: P1)
+
+**Goal**: one atomic snapshot of URL, original URL, title, progress, loading and secure content.
+
+**Independent Test**: A populated snapshot round-trips every field; an empty page yields documented defaults; a port failure stays typed.
+
+- [ ] T025 [P] [US2] Write failing invariants test for `PageInfo` at `test/domain/entities/page_info/page_info_invariants_test.dart`
+- [ ] T026 [US2] Write failing use-case test `read_page_info` (snapshot, defaults, failure) at `test/domain/usecases/read_page_info_test.dart`
+- [ ] T027 [US2] Write failing controller test for `readPageInfo` (snapshot, disposed) at `test/presentation/webview/webview_controller_test.dart`
+- [ ] T028 [US2] Generate `ReadPageInfo` use case at `lib/src/domain/usecases/read_page_info.dart`
+- [ ] T029 [US2] Implement `readPageInfo` in `HostWebViewAdapter` at `lib/src/data/platforms/host_webview_adapter.dart`
+- [ ] T030 [US2] Implement `readPageInfo` in `MethodChannelWebViewContentHost` at `lib/src/data/platforms/channel/method_channel_webview_content_host.dart`
+- [ ] T031 [US2] Add `readPageInfo` to `WebViewController` at `lib/src/presentation/webview/webview_controller.dart`
+- [ ] T032 [US2] Add failing adapter contract test for `readPageInfo` at `test/data/platforms/macos/macos_adapter_contract_test.dart`
+- [ ] T033 [US2] Implement `readPageInfo` in the macOS host at `macos/zuraffa_webview/Sources/zuraffa_webview/ZuraffaWebviewPlugin.swift`
+
+**Checkpoint**: US2 delivers the metadata surface independently.
+
+---
+
+## Phase 5: User Story 3 - Live Page-State Events (Priority: P2)
+
+**Goal**: typed title, URL and history events in engine order, stopping at disposal.
+
+**Independent Test**: Push a scripted event sequence and assert the observed order and values; dispose and assert silence.
+
+- [ ] T034 [US3] Write failing event-mapping tests for the three new variants at `test/domain/entities/web_view_event/web_view_event_exhaustive_test.dart`
+- [ ] T035 [US3] Write failing controller test for event order and post-disposal silence at `test/presentation/webview/webview_controller_events_test.dart`
+- [ ] T036 [US3] Handle the new variants in `WebViewController._onEvent` at `lib/src/presentation/webview/webview_controller.dart`
+- [ ] T037 [US3] Map the new event names in the channel envelope at `lib/src/data/datasources/webview_event_stream.dart`
+- [ ] T038 [US3] Forward KVO `title`/`url` and `didUpdateVisitedHistory` as events in the macOS host at `macos/zuraffa_webview/Sources/zuraffa_webview/ZuraffaWebviewPlugin.swift`
+
+**Checkpoint**: US3 makes the UI live without polling.
+
+---
+
+## Phase 6: User Story 4 - macOS Host Parity and Capability Honesty (Priority: P2)
+
+**Goal**: the macOS adapter declares and passes every operation; every other adapter passes or fails typed.
+
+**Independent Test**: The shared contract suite runs against all adapters; undeclared operations fail `unsupported`.
+
+- [ ] T039 [US4] Extend the shared adapter contract suite with the four operations at `test/helpers/platform_port_contract.dart`
+- [ ] T040 [US4] Write failing capability-descriptor test listing the four operations at `test/data/platforms/macos/macos_webview_adapter_test.dart`
+- [ ] T041 [US4] Declare the four operations in `macosWebViewCapabilities()` at `lib/src/data/platforms/macos/macos_webview_adapter.dart`
+- [ ] T042 [US4] Write failing unsupported-refusal test for adapters that do not declare an operation at `test/data/platforms/platform_adapter_selector_test.dart`
+- [ ] T043 [US4] Implement typed `webview.unsupported` refusal in `HostWebViewAdapter` at `lib/src/data/platforms/host_webview_adapter.dart`
+- [ ] T044 [US4] Write failing native-failure mapping test at `test/data/platforms/native_error_mapping_test.dart`
+- [ ] T045 [US4] Validate the macOS example build with `cd example && flutter build macos --debug`
+
+**Checkpoint**: All four stories are independently complete and the macOS host is honest.
+
+---
+
+## Phase 7: Polish & Cross-Cutting Concerns
+
+- [ ] T046 Run `flutter test --coverage --concurrency=2 && bash tool/check_coverage.sh` and close every uncovered line
+- [ ] T047 Run `flutter analyze` with zero warnings and zero errors
+- [ ] T048 Run `bash tool/check_provenance.sh` and the dependency-rule test
+- [ ] T049 Execute the `quickstart.md` scenarios and record the results
+- [ ] T050 Commit the feature and open the pull request
+
+---
+
+## Dependencies & Execution Order
+
+- Setup (T001–T002) → Foundational (T003–T010) → US1 (T011–T024) → US2 (T025–T033) → US3 (T034–T038) → US4 (T039–T045) → Polish (T046–T050).
+- US2 depends on the port extensions from T008; US3 depends on the event variants from T006; US4 depends on all operations existing.
+- Within each story, every test task precedes its implementation task.
+
+## Parallel Execution Examples
+
+- T011 + T012 run together (different entity test files).
+- T025 runs while T026 is being written (different files).
+- T039 and T042 touch different test files and can run together.
+
+## Implementation Strategy
+
+**MVP first**: deliver US1 (history navigation) end-to-end on macOS, then US2 (metadata), then the event layer (US3) and the host-parity matrix (US4).
