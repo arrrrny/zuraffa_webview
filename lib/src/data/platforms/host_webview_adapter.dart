@@ -8,14 +8,19 @@ import '../../domain/entities/cookie/cookie.dart';
 import '../../domain/entities/cookie_collection/cookie_collection.dart';
 import '../../domain/entities/interception_action/interception_action.dart';
 import '../../domain/entities/interception_rule/interception_rule.dart';
+import '../../domain/entities/injection_content/injection_content.dart';
 import '../../domain/entities/java_script_result/java_script_result.dart';
 import '../../domain/entities/navigation_state/navigation_state.dart';
 import '../../domain/entities/page_info/page_info.dart';
 import '../../domain/entities/same_site_policy/same_site_policy.dart';
+import '../../domain/entities/script_injection_time/script_injection_time.dart';
+import '../../domain/entities/user_script/user_script.dart';
+import '../../domain/entities/user_script_group/user_script_group.dart';
+import '../../domain/entities/web_message/web_message.dart';
+import '../../domain/entities/web_message_channel/web_message_channel.dart';
 import '../../domain/entities/web_history/web_history.dart';
 import '../../domain/entities/web_history_entry/web_history_entry.dart';
 import '../../domain/entities/storage_snapshot/storage_snapshot.dart';
-import '../../domain/entities/user_script/user_script.dart';
 import '../../domain/entities/platform_capabilities/platform_capabilities.dart';
 import '../../domain/entities/web_view_event/web_view_event.dart';
 import '../../domain/entities/web_view_handle/web_view_handle.dart';
@@ -53,6 +58,8 @@ import '../datasources/capture_instrumentation_script.dart';
 import '../datasources/capture_session.dart';
 import '../datasources/headless_instance_registry.dart';
 import '../datasources/interception_evaluator.dart';
+import '../datasources/injection_content_resolver.dart';
+import '../datasources/javascript_evaluation.dart';
 import '../datasources/navigation_scheme_policy.dart';
 import '../datasources/javascript_result_mapper.dart';
 import '../datasources/web_view_settings_policy.dart';
@@ -67,14 +74,28 @@ import 'webview_content_host.dart';
 /// method channel on native platforms). A host that cannot perform an
 /// operation answers with a typed failure instead of pretending.
 final class HostWebViewAdapter implements WebViewPlatformPort {
-  HostWebViewAdapter(this._host, {HeadlessInstanceRegistry? headless})
-    : _headless = headless ?? HeadlessInstanceRegistry();
+  HostWebViewAdapter(
+    this._host, {
+    HeadlessInstanceRegistry? headless,
+    InjectionContentResolver? injectionResolver,
+    DateTime Function()? clock,
+  }) : _headless = headless ?? HeadlessInstanceRegistry(),
+       _injection = injectionResolver ?? InjectionContentResolver(),
+       _clock = clock ?? DateTime.now;
 
   /// Ceiling for one script result, in UTF-8 bytes of its JSON form (FR-017).
   static const int maxJavaScriptResultBytes = 1024 * 1024;
 
   final WebViewContentHost _host;
   final HeadlessInstanceRegistry _headless;
+  final InjectionContentResolver _injection;
+  int _nextInjectionId = 0;
+  final Map<String, Map<String, List<String>>> _scriptGroups =
+      <String, Map<String, List<String>>>{};
+  final Map<String, Set<String>> _messageChannels = <String, Set<String>>{};
+
+  /// The wall clock for cookie expiry decisions (FR-004).
+  final DateTime Function() _clock;
   final Set<String> _live = <String>{};
   final Map<String, WebViewEventStream> _events =
       <String, WebViewEventStream>{};
@@ -125,6 +146,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     PageTitleChanged(:final webViewId) => webViewId,
     PageUrlChanged(:final webViewId) => webViewId,
     HistoryChanged(:final webViewId) => webViewId,
+    WebMessageReceived(:final webViewId) => webViewId,
     Disposed(:final webViewId) => webViewId,
   };
 
@@ -231,6 +253,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     _settingsById.remove(id);
     _interceptors.remove(id);
     _bridgeProtocols.remove(id);
+    _scriptGroups.remove(id);
+    _messageChannels.remove(id);
     await _bridges.remove(id)?.dispose();
     final result = await _host.disposeView(id);
     await _events.remove(id)?.dispose();
@@ -549,6 +573,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) => _run('setCookie', intent.webViewId, () async {
+    final invalid = _validateCookie(intent);
+    if (invalid != null) return Result.err(invalid);
     final result = await _host.setCookie(intent.webViewId, {
       'name': intent.name,
       'value': intent.value,
@@ -582,7 +608,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required ZfaContext context,
   }) async {
     final url = Uri.tryParse(intent.url);
-    if (url == null) {
+    if (url == null || !url.hasScheme || url.host.isEmpty) {
       return Result.err(
         AppFailure.unexpected(
           message: 'url is not a valid URI',
@@ -600,10 +626,40 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
           cookies: [
             for (final entry in entries)
               if (entry is Map) _cookieFromNative(entry),
-          ],
+          ].where((cookie) => !_isExpired(cookie)).toList(),
         ),
       );
     });
+  }
+
+  /// Whether [cookie]'s expiry is at or before the current clock (FR-004).
+  bool _isExpired(Cookie cookie) {
+    final expiresAt = cookie.expiresAt;
+    return expiresAt != null && !expiresAt.isAfter(_clock());
+  }
+
+  /// The typed refusal for an invalid [SetCookieIntent], or null when valid.
+  ///
+  /// Validation happens before the platform is called, so a bad cookie is
+  /// never partially written (FR-014).
+  AppFailure? _validateCookie(SetCookieIntent intent) {
+    if (intent.name.isEmpty) {
+      return _invalidRequest('Cookie name must not be empty');
+    }
+    if (intent.domain.isEmpty) {
+      return _invalidRequest('Cookie domain must not be empty');
+    }
+    if (!intent.path.startsWith('/')) {
+      return _invalidRequest('Cookie path must start with /');
+    }
+    final expiresAt = intent.expiresAt;
+    if (expiresAt != null && DateTime.tryParse(expiresAt) == null) {
+      return _invalidRequest('Cookie expiry is not an ISO-8601 date');
+    }
+    if (intent.sameSite.toLowerCase() == 'none' && !intent.secure) {
+      return _invalidRequest('SameSite=None requires Secure');
+    }
+    return null;
   }
 
   @override
@@ -641,6 +697,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   }) async {
     if (!_live.contains(intent.webViewId)) {
       return Result.err(_disposedFailure());
+    }
+    if (intent.name.isEmpty) {
+      return Result.err(_invalidRequest('Cookie name must not be empty'));
     }
     if (!capabilities.supportedOperations.contains('deleteCookie')) {
       return Result.err(_unsupportedFailure('deleteCookie'));
@@ -761,6 +820,110 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
         ),
       );
     });
+  }
+
+  @override
+  Future<Result<List<String>, AppFailure>> listStorageOrigins(
+    String webViewId, {
+    String? area,
+  }) async {
+    if (!_live.contains(webViewId)) return Result.err(_disposedFailure());
+    if (area != null && !_storageAreas.contains(area)) {
+      return Result.err(_invalidRequest('Unknown storage area $area'));
+    }
+    if (!capabilities.supportedOperations.contains('listStorageOrigins')) {
+      return Result.err(_unsupportedFailure('listStorageOrigins'));
+    }
+    final result = await _host.listStorageOrigins(webViewId, area);
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    final raw = result.valueOrNull;
+    final origins = <String>{};
+    if (raw is List) {
+      for (final entry in raw) {
+        final origin = entry is String ? _normalizedOrigin(entry) : null;
+        if (origin != null) origins.add(origin);
+      }
+    }
+    return Result.ok(origins.toList()..sort());
+  }
+
+  @override
+  Future<Result<StorageSnapshot, AppFailure>> readOriginStorage(
+    String webViewId,
+    String origin,
+    String area,
+  ) async {
+    if (!_live.contains(webViewId)) return Result.err(_disposedFailure());
+    if (!_storageAreas.contains(area)) {
+      return Result.err(_invalidRequest('Unknown storage area $area'));
+    }
+    final normalized = _normalizedOrigin(origin);
+    if (normalized == null) {
+      return Result.err(_invalidRequest('Origin must be scheme://host[:port]'));
+    }
+    if (!capabilities.supportedOperations.contains('readOriginStorage')) {
+      return Result.err(_unsupportedFailure('readOriginStorage'));
+    }
+    final result = await _host.readOriginStorage(webViewId, normalized, area);
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    final raw = result.valueOrNull;
+    try {
+      final decoded = raw is String ? jsonDecode(raw) : raw;
+      final entries = <String, String>{};
+      if (decoded is Map) {
+        for (final entry in decoded.entries) {
+          entries['${entry.key}'] = '${entry.value}';
+        }
+      }
+      return Result.ok(
+        StorageSnapshot.fromTrusted(area: area, entries: entries),
+      );
+    } on FormatException {
+      return Result.err(_invalidStoragePayload());
+    }
+  }
+
+  @override
+  Future<Result<void, AppFailure>> deleteOriginStorage(
+    String webViewId,
+    String origin, {
+    String? area,
+  }) async {
+    if (!_live.contains(webViewId)) return Result.err(_disposedFailure());
+    if (area != null && !_storageAreas.contains(area)) {
+      return Result.err(_invalidRequest('Unknown storage area $area'));
+    }
+    final normalized = _normalizedOrigin(origin);
+    if (normalized == null) {
+      return Result.err(_invalidRequest('Origin must be scheme://host[:port]'));
+    }
+    if (!capabilities.supportedOperations.contains('deleteOriginStorage')) {
+      return Result.err(_unsupportedFailure('deleteOriginStorage'));
+    }
+    return _host.deleteOriginStorage(webViewId, normalized, area);
+  }
+
+  @override
+  Future<Result<void, AppFailure>> deleteAllStorage(String webViewId) async {
+    if (!_live.contains(webViewId)) return Result.err(_disposedFailure());
+    if (!capabilities.supportedOperations.contains('deleteAllStorage')) {
+      return Result.err(_unsupportedFailure('deleteAllStorage'));
+    }
+    return _host.deleteAllStorage(webViewId);
+  }
+
+  static const Set<String> _storageAreas = {'local', 'session'};
+
+  /// The canonical `scheme://host[:port]` form of [origin], or null when
+  /// [origin] is not a bare origin.
+  static String? _normalizedOrigin(String origin) {
+    final uri = Uri.tryParse(origin);
+    if (uri == null || !uri.hasScheme || uri.host.isEmpty) return null;
+    if (uri.hasQuery || uri.hasFragment) return null;
+    if (uri.userInfo.isNotEmpty) return null;
+    if (uri.path.isNotEmpty && uri.path != '/') return null;
+    final port = uri.hasPort ? ':${uri.port}' : '';
+    return '${uri.scheme}://${uri.host}$port';
   }
 
   AppFailure _invalidStoragePayload() => AppFailure.unexpected(
@@ -1034,6 +1197,246 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
       return Result.err(_disposedFailure());
     }
     return _host.sendBridgeMessage(webViewId, handler, payloadJson);
+  }
+
+  @override
+  Future<Result<void, AppFailure>> injectStyle(
+    String webViewId,
+    InjectionContent content, {
+    required ScriptInjectionTime injectionTime,
+  }) => _installInjection(webViewId, content, injectionTime, style: true);
+
+  @override
+  Future<Result<void, AppFailure>> injectJavaScript(
+    String webViewId,
+    InjectionContent content, {
+    required ScriptInjectionTime injectionTime,
+  }) => _installInjection(webViewId, content, injectionTime, style: false);
+
+  /// Resolves [content] and installs it as one user script.
+  Future<Result<void, AppFailure>> _installInjection(
+    String webViewId,
+    InjectionContent content,
+    ScriptInjectionTime injectionTime, {
+    required bool style,
+  }) async {
+    if (!_live.contains(webViewId)) {
+      return Result.err(_disposedFailure());
+    }
+    final resolved = await _injection.resolve(content);
+    if (resolved.isErr) return Result.err(resolved.errorOrNull!);
+    return addUserScript(
+      webViewId,
+      UserScript.fromTrusted(
+        id: '${style ? 'style' : 'script'}-${_nextInjectionId++}',
+        source: style
+            ? composeStyleInjection(resolved.valueOrNull!)
+            : resolved.valueOrNull!,
+        injectionTime: injectionTime,
+        allowList: const <String>[],
+        blockList: const <String>[],
+        forMainFrameOnly: true,
+      ),
+    );
+  }
+
+  @override
+  Future<Result<void, AppFailure>> addUserScriptGroup(
+    String webViewId,
+    UserScriptGroup group,
+  ) async {
+    if (!_live.contains(webViewId)) {
+      return Result.err(_disposedFailure());
+    }
+    final groups = _scriptGroups[webViewId] ??= <String, List<String>>{};
+    if (groups.containsKey(group.id)) {
+      return Result.err(
+        AppFailure.conflict(
+          message: 'A script group with id ${group.id} is already injected',
+          code: 'webview.conflict',
+        ),
+      );
+    }
+    final installed = <String>[];
+    Future<Result<void, AppFailure>> install(
+      InjectionContent content,
+      int index, {
+      required bool style,
+    }) async {
+      final resolved = await _injection.resolve(content);
+      if (resolved.isErr) return Result.err(resolved.errorOrNull!);
+      final id = '${group.id}:${style ? 'css' : 'js'}:$index';
+      final added = await addUserScript(
+        webViewId,
+        UserScript.fromTrusted(
+          id: id,
+          source: style
+              ? composeStyleInjection(resolved.valueOrNull!)
+              : resolved.valueOrNull!,
+          injectionTime: group.injectionTime,
+          allowList: const <String>[],
+          blockList: const <String>[],
+          forMainFrameOnly: group.forMainFrameOnly,
+        ),
+      );
+      if (added.isOk) installed.add(id);
+      return added;
+    }
+
+    for (var index = 0; index < group.scripts.length; index++) {
+      final result = await install(group.scripts[index], index, style: false);
+      if (result.isErr) {
+        final remaining = await _rollbackGroup(webViewId, installed);
+        if (remaining.isNotEmpty) groups[group.id] = remaining;
+        return result;
+      }
+    }
+    for (var index = 0; index < group.styles.length; index++) {
+      final result = await install(group.styles[index], index, style: true);
+      if (result.isErr) {
+        final remaining = await _rollbackGroup(webViewId, installed);
+        if (remaining.isNotEmpty) groups[group.id] = remaining;
+        return result;
+      }
+    }
+    groups[group.id] = installed;
+    return Result.ok(null);
+  }
+
+  /// Removes [installed] and returns the ids that could not be removed, so
+  /// the caller can keep them reachable through their group id.
+  Future<List<String>> _rollbackGroup(
+    String webViewId,
+    List<String> installed,
+  ) async {
+    final remaining = <String>[];
+    for (final id in installed) {
+      final removed = await removeUserScript(webViewId, id);
+      if (removed.isErr) remaining.add(id);
+    }
+    return remaining;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> removeUserScriptGroup(
+    String webViewId,
+    String groupId,
+  ) async {
+    if (!_live.contains(webViewId)) {
+      return Result.err(_disposedFailure());
+    }
+    final groups = _scriptGroups[webViewId];
+    final ids = groups?[groupId];
+    if (ids == null) {
+      return Result.err(
+        AppFailure.notFound(
+          message: 'No script group named $groupId',
+          code: 'webview.notFound',
+        ),
+      );
+    }
+    final remaining = <String>[];
+    AppFailure? failure;
+    for (final id in ids) {
+      final removed = await removeUserScript(webViewId, id);
+      if (removed.isErr) {
+        remaining.add(id);
+        failure ??= removed.errorOrNull;
+      }
+    }
+    if (remaining.isEmpty) {
+      groups?.remove(groupId);
+    } else {
+      // Keep the members that are still injected natively reachable.
+      groups?[groupId] = remaining;
+    }
+    return failure == null ? Result.ok(null) : Result.err(failure);
+  }
+
+  @override
+  Future<Result<WebMessageChannel, AppFailure>> createWebMessageChannel(
+    String webViewId,
+  ) async {
+    if (!_live.contains(webViewId)) {
+      return Result.err(_disposedFailure());
+    }
+    if (!capabilities.supportedOperations.contains('createWebMessageChannel')) {
+      return Result.err(_unsupportedFailure('createWebMessageChannel'));
+    }
+    final created = await _host.createMessageChannel(webViewId);
+    if (created.isErr) return Result.err(created.errorOrNull!);
+    final id = created.valueOrNull!;
+    (_messageChannels[webViewId] ??= <String>{}).add(id);
+    return Result.ok(
+      WebMessageChannel.fromTrusted(id: id, webViewId: webViewId),
+    );
+  }
+
+  @override
+  Future<Result<void, AppFailure>> postWebMessage(
+    String webViewId,
+    String channelId,
+    String dataJson,
+  ) async {
+    if (!_live.contains(webViewId)) {
+      return Result.err(_disposedFailure());
+    }
+    if (!(_messageChannels[webViewId]?.contains(channelId) ?? false)) {
+      return Result.err(_channelClosed());
+    }
+    if (!_isJson(dataJson)) {
+      return Result.err(_invalidRequest('dataJson is not valid JSON'));
+    }
+    return _host.postWebMessage(webViewId, channelId, dataJson);
+  }
+
+  @override
+  Future<Result<void, AppFailure>> closeWebMessageChannel(
+    String webViewId,
+    String channelId,
+  ) async {
+    if (!_live.contains(webViewId)) {
+      return Result.err(_disposedFailure());
+    }
+    if (!(_messageChannels[webViewId]?.remove(channelId) ?? false)) {
+      return Result.err(_channelClosed());
+    }
+    final closed = await _host.closeMessageChannel(webViewId, channelId);
+    if (closed.isErr && _live.contains(webViewId)) {
+      // The port contract removes before closing, but a failed native close
+      // leaves the channel delivering page messages: restore it so posting is
+      // not refused on a channel that is still open.
+      _messageChannels[webViewId]?.add(channelId);
+    }
+    return closed;
+  }
+
+  @override
+  Stream<WebMessage> webMessagesOf(String webViewId) =>
+      eventsOf(webViewId)
+          .where((event) => event is WebMessageReceived)
+          .map((event) => event as WebMessageReceived)
+          .map(
+            (event) => WebMessage.fromTrusted(
+              channelId: event.channelId,
+              dataJson: event.dataJson,
+              sourceOrigin: event.sourceOrigin,
+              sourceFrameId: event.sourceFrameId,
+            ),
+          );
+
+  AppFailure _channelClosed() => AppFailure.conflict(
+    message: 'The message channel is closed',
+    code: 'webview.channelClosed',
+  );
+
+  static bool _isJson(String raw) {
+    try {
+      jsonDecode(raw);
+      return true;
+    } on FormatException {
+      return false;
+    }
   }
 
   @override

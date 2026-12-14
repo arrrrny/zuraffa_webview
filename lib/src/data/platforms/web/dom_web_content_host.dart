@@ -349,6 +349,30 @@ final class DomWebViewContentHost implements WebViewContentHost {
   }
 
   @override
+  Future<Result<Object?, AppFailure>> listStorageOrigins(
+    String webViewId,
+    String? area,
+  ) async => Result.err(_unsupported('listStorageOrigins'));
+
+  @override
+  Future<Result<Object?, AppFailure>> readOriginStorage(
+    String webViewId,
+    String origin,
+    String area,
+  ) async => Result.err(_unsupported('readOriginStorage'));
+
+  @override
+  Future<Result<void, AppFailure>> deleteOriginStorage(
+    String webViewId,
+    String origin,
+    String? area,
+  ) async => Result.err(_unsupported('deleteOriginStorage'));
+
+  @override
+  Future<Result<void, AppFailure>> deleteAllStorage(String webViewId) async =>
+      Result.err(_unsupported('deleteAllStorage'));
+
+  @override
   Future<Result<void, AppFailure>> sendBridgeMessage(
     String webViewId,
     String handler,
@@ -371,6 +395,36 @@ final class DomWebViewContentHost implements WebViewContentHost {
     } on Object {
       return Result.err(_crossOrigin());
     }
+  }
+
+  @override
+  Future<Result<String, AppFailure>> createMessageChannel(
+    String webViewId,
+  ) async {
+    final view = _views[webViewId];
+    if (view == null) return Result.err(_gone());
+    return Result.err(_unsupported('createMessageChannel'));
+  }
+
+  @override
+  Future<Result<void, AppFailure>> postWebMessage(
+    String webViewId,
+    String channelId,
+    String dataJson,
+  ) async {
+    final view = _views[webViewId];
+    if (view == null) return Result.err(_gone());
+    return Result.err(_unsupported('postWebMessage'));
+  }
+
+  @override
+  Future<Result<void, AppFailure>> closeMessageChannel(
+    String webViewId,
+    String channelId,
+  ) async {
+    final view = _views[webViewId];
+    if (view == null) return Result.err(_gone());
+    return Result.err(_unsupported('closeMessageChannel'));
   }
 
   @override

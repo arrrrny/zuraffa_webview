@@ -148,6 +148,7 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
       },
       'allowList': script.allowList,
       'blockList': script.blockList,
+      'forMainFrameOnly': script.forMainFrameOnly ?? true,
     },
   });
 
@@ -211,6 +212,41 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
   }
 
   @override
+  Future<Result<Object?, AppFailure>> listStorageOrigins(
+    String webViewId,
+    String? area,
+  ) => _invoke('listStorageOrigins', {'webViewId': webViewId, 'area': area});
+
+  @override
+  Future<Result<Object?, AppFailure>> readOriginStorage(
+    String webViewId,
+    String origin,
+    String area,
+  ) => _invoke('readOriginStorage', {
+    'webViewId': webViewId,
+    'origin': origin,
+    'area': area,
+  });
+
+  @override
+  Future<Result<void, AppFailure>> deleteOriginStorage(
+    String webViewId,
+    String origin,
+    String? area,
+  ) async {
+    final result = await _invoke('deleteOriginStorage', {
+      'webViewId': webViewId,
+      'origin': origin,
+      'area': area,
+    });
+    return result.isErr ? Result.err(result.errorOrNull!) : Result.ok(null);
+  }
+
+  @override
+  Future<Result<void, AppFailure>> deleteAllStorage(String webViewId) =>
+      _void('deleteAllStorage', {'webViewId': webViewId});
+
+  @override
   Future<Result<void, AppFailure>> sendBridgeMessage(
     String webViewId,
     String handler,
@@ -223,6 +259,46 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
     });
     return result.isErr ? Result.err(result.errorOrNull!) : Result.ok(null);
   }
+
+  @override
+  Future<Result<String, AppFailure>> createMessageChannel(
+    String webViewId,
+  ) async {
+    final result = await _invoke('createMessageChannel', {
+      'webViewId': webViewId,
+    });
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    final id = result.valueOrNull;
+    if (id is! String || id.isEmpty) {
+      return Result.err(
+        _mapper.map(
+          platformCode: 'unknown',
+          message: 'createMessageChannel returned no channel id',
+        ),
+      );
+    }
+    return Result.ok(id);
+  }
+
+  @override
+  Future<Result<void, AppFailure>> postWebMessage(
+    String webViewId,
+    String channelId,
+    String dataJson,
+  ) => _void('postWebMessage', {
+    'webViewId': webViewId,
+    'channelId': channelId,
+    'dataJson': dataJson,
+  });
+
+  @override
+  Future<Result<void, AppFailure>> closeMessageChannel(
+    String webViewId,
+    String channelId,
+  ) => _void('closeMessageChannel', {
+    'webViewId': webViewId,
+    'channelId': channelId,
+  });
 
   @override
   Future<Result<void, AppFailure>> deleteCookie(
@@ -367,10 +443,13 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
   }
 
   WebViewEvent? _decodeEvent(String webViewId, Map<Object?, Object?> map) {
-    final payload =
-        (map['payload'] as Map?)?.cast<Object?, Object?>() ??
-        const <Object?, Object?>{};
+    final rawPayload = map['payload'];
+    final payload = rawPayload is Map
+        ? rawPayload.cast<Object?, Object?>()
+        : const <Object?, Object?>{};
     Uri? uriOf(Object? raw) => raw is String ? Uri.tryParse(raw) : null;
+    String? stringOf(Object? raw) => raw is String ? raw : null;
+    int? intOf(Object? raw) => raw is int ? raw : null;
 
     switch (map['type']) {
       case 'created':
@@ -390,14 +469,14 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
         return LoadStopped.fromTrusted(
           webViewId: webViewId,
           url: uriOf(payload['url']),
-          title: payload['title'] as String?,
+          title: stringOf(payload['title']),
         );
       case 'loadFailed':
         return LoadFailed.fromTrusted(
           webViewId: webViewId,
           code: '${payload['code'] ?? 'webview.loadFailed'}',
           message: '${payload['message'] ?? 'Load failed'}',
-          statusCode: payload['statusCode'] as int?,
+          statusCode: intOf(payload['statusCode']),
         );
       case 'bridgeMessage':
         final messageId = payload['messageId'];
@@ -407,15 +486,15 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
           webViewId: webViewId,
           messageId: messageId,
           handler: handler,
-          payloadJson: payload['payloadJson'] as String? ?? '{}',
-          origin: payload['origin'] as String? ?? '',
+          payloadJson: stringOf(payload['payloadJson']) ?? '{}',
+          origin: stringOf(payload['origin']) ?? '',
         );
       case 'disposed':
         return Disposed.fromTrusted(webViewId: webViewId);
       case 'pageTitleChanged':
         return PageTitleChanged.fromTrusted(
           webViewId: webViewId,
-          title: payload['title'] as String? ?? '',
+          title: stringOf(payload['title']) ?? '',
         );
       case 'pageUrlChanged':
         final url = uriOf(payload['url']);
@@ -426,6 +505,16 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
           webViewId: webViewId,
           canGoBack: payload['canGoBack'] == true,
           canGoForward: payload['canGoForward'] == true,
+        );
+      case 'webMessage':
+        final channelId = payload['channelId'];
+        if (channelId is! String) return null;
+        return WebMessageReceived.fromTrusted(
+          webViewId: webViewId,
+          channelId: channelId,
+          dataJson: stringOf(payload['dataJson']) ?? 'null',
+          sourceOrigin: stringOf(payload['sourceOrigin']) ?? '',
+          sourceFrameId: stringOf(payload['sourceFrameId']) ?? 'main',
         );
       default:
         return null;

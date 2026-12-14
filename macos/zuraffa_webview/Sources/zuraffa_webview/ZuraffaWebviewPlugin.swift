@@ -61,16 +61,23 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
   private var nextId = 0
   private var userScripts: [String: [String: WKUserScript]] = [:]
   private var bridgeEnabledViews: Set<String> = []
+  private var messageHandlerViews: Set<String> = []
+  private var messageChannels: [String: Set<String>] = [:]
+  private var nextChannelId = 0
   private var dataStores: [String: WKWebsiteDataStore] = [:]
 
   /// The data store of a profile: `default` is the app default, every other
   /// profile gets its own persistent store (non-persistent before iOS 17 /
-  /// macOS 14, which have no per-identifier store).
+  /// macOS 14, which have no per-identifier store). A key starting with
+  /// `incognito:` is a per-process ephemeral profile: it shares one
+  /// non-persistent store within the process and nothing survives a restart.
   private func dataStore(for profileId: String) -> WKWebsiteDataStore {
     if profileId == "default" { return .default() }
     if let existing = dataStores[profileId] { return existing }
     let store: WKWebsiteDataStore
-    if #available(macOS 14.0, iOS 17.0, *) {
+    if profileId.hasPrefix("incognito:") {
+      store = .nonPersistent()
+    } else if #available(macOS 14.0, iOS 17.0, *) {
       store = WKWebsiteDataStore(forIdentifier: Self.identifier(for: profileId))
     } else {
       store = .nonPersistent()
@@ -141,8 +148,10 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
       let time: WKUserScriptInjectionTime =
         (script["injectionTime"] as? String) == "documentStart"
         ? .atDocumentStart : .atDocumentEnd
+      let forMainFrameOnly = script["forMainFrameOnly"] as? Bool ?? true
       let userScript = WKUserScript(
-        source: source, injectionTime: time, forMainFrameOnly: true)
+        source: source, injectionTime: time,
+        forMainFrameOnly: forMainFrameOnly)
       guard let viewId = self.id(of: webView) else {
         result(Self.ok(NSNull()))
         return
@@ -158,11 +167,11 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
       userScripts[viewId]?.removeValue(forKey: scriptId)
       let controller = webView.configuration.userContentController
       controller.removeAllUserScripts()
-      if bridgeEnabledViews.contains(viewId) {
+      if messageHandlerViews.contains(viewId) {
         controller.addUserScript(
           WKUserScript(
             source: Self.bridgeShim, injectionTime: .atDocumentStart,
-            forMainFrameOnly: true))
+            forMainFrameOnly: false))
       }
       for script in (userScripts[viewId] ?? [:]).values {
         controller.addUserScript(script)
@@ -188,22 +197,28 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
       guard let webView = view(payload, result),
         let script = payload["script"] as? String
       else { return }
-      webView.evaluateJavaScript(script) { value, error in
-        if let error = error as NSError? {
-          let line = error.userInfo["WKJavaScriptExceptionLineNumber"] ?? ""
-          let column = error.userInfo["WKJavaScriptExceptionColumnNumber"] ?? ""
-          let source = error.userInfo["WKJavaScriptExceptionSourceURL"] ?? ""
-          let jsMessage = error.userInfo["WKJavaScriptExceptionMessage"] as? String
-          result([
-            "ok": true,
-            "value": [
-              "__zuraffaException": true,
-              "message": jsMessage ?? error.localizedDescription,
-              "stack": "\(source):\(line):\(column)",
-            ],
-          ])
-        } else {
-          result(["ok": true, "value": value ?? NSNull()])
+      // The Dart side composes the script into one async expression that
+      // catches its own errors; callAsyncJavaScript awaits its completion
+      // value (a returned promise included) and supports arguments.
+      let handle: (Result<Any, Error>) -> Void = { outcome in
+        switch outcome {
+        case .success(let value):
+          result(["ok": true, "value": value is NSNull ? NSNull() : value])
+        case .failure(let error):
+          result(Self.javascriptFailure(error))
+        }
+      }
+      if #available(macOS 11.0, iOS 14.0, *) {
+        webView.callAsyncJavaScript(
+          "return await \(script)", arguments: [:], in: nil, in: .page,
+          completionHandler: handle)
+      } else {
+        webView.evaluateJavaScript(script) { value, error in
+          if let error = error {
+            handle(.failure(error))
+          } else {
+            handle(.success(value ?? NSNull()))
+          }
         }
       }
     case "setCookie":
@@ -222,6 +237,22 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
         properties[.expires] = date
       }
       if cookieFields["secure"] as? Bool == true { properties[.secure] = "TRUE" }
+      if cookieFields["httpOnly"] as? Bool == true {
+        // NSHTTPCookie has no public property key for HTTP-only.
+        properties[HTTPCookiePropertyKey(rawValue: "HttpOnly")] = "TRUE"
+      }
+      if #available(macOS 10.15, iOS 13.0, *) {
+        switch (cookieFields["sameSite"] as? String)?.lowercased() {
+        case "lax": properties[.sameSitePolicy] = HTTPCookieStringPolicy.sameSiteLax
+        case "strict": properties[.sameSitePolicy] = HTTPCookieStringPolicy.sameSiteStrict
+        // HTTPCookieStringPolicy declares no `sameSiteNone` member on Apple SDKs;
+        // the raw value is how SameSite=None is expressed (WebKit maps any
+        // non-lax/strict policy to SameSite::None).
+        case "none":
+          properties[.sameSitePolicy] = HTTPCookieStringPolicy(rawValue: "None")
+        default: break
+        }
+      }
       guard let cookie = HTTPCookie(properties: properties) else {
         result(["ok": false, "code": "invalidRequest", "message": "Invalid cookie"])
         return
@@ -244,7 +275,9 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
       store.getAllCookies { cookies in
         let host = url.host ?? ""
         let path = url.path.isEmpty ? "/" : url.path
+        let now = Date()
         let matching = cookies.filter { cookie in
+          if let expires = cookie.expiresDate, expires <= now { return false }
           let domainMatch = host == cookie.domain || host.hasSuffix("." + cookie.domain)
           let pathMatch = path == cookie.path || path.hasPrefix(cookie.path)
           return domainMatch && pathMatch
@@ -254,6 +287,17 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
             "domain": cookie.domain, "path": cookie.path,
             "secure": cookie.isSecure, "httpOnly": cookie.isHTTPOnly,
           ]
+          if #available(macOS 10.15, iOS 13.0, *) {
+            switch cookie.sameSitePolicy {
+            case HTTPCookieStringPolicy.sameSiteLax: map["sameSite"] = "lax"
+            case HTTPCookieStringPolicy.sameSiteStrict: map["sameSite"] = "strict"
+            case let policy? where policy.rawValue.lowercased() == "none":
+              map["sameSite"] = "none"
+            default: map["sameSite"] = "unspecified"
+            }
+          } else {
+            map["sameSite"] = "unspecified"
+          }
           if let expires = cookie.expiresDate {
             map["expiresAt"] = ISO8601DateFormatter().string(from: expires)
           }
@@ -304,6 +348,27 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
           result(["ok": true, "value": NSNull()])
         }
       }
+    case "listStorageOrigins":
+      guard let webView = view(payload, result) else { return }
+      listStorageOrigins(
+        webView: webView, area: payload["area"] as? String, result: result)
+    case "readOriginStorage":
+      guard let webView = view(payload, result),
+        let origin = payload["origin"] as? String,
+        let area = payload["area"] as? String
+      else { return }
+      readOriginStorage(
+        webView: webView, origin: origin, area: area, result: result)
+    case "deleteOriginStorage":
+      guard let webView = view(payload, result),
+        let origin = payload["origin"] as? String
+      else { return }
+      deleteOriginStorage(
+        webView: webView, origin: origin, area: payload["area"] as? String,
+        result: result)
+    case "deleteAllStorage":
+      guard let webView = view(payload, result) else { return }
+      deleteAllStorage(webView: webView, result: result)
     case "sendBridgeMessage":
       guard let webView = view(payload, result),
         let handler = payload["handler"] as? String,
@@ -320,6 +385,54 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
         } else {
           result(["ok": true, "value": NSNull()])
         }
+      }
+    case "createMessageChannel":
+      guard let webView = view(payload, result), let viewId = self.id(of: webView)
+      else { return }
+      ensureMessageHandler(
+        on: webView.configuration.userContentController, viewId: viewId)
+      let channelId = "channel-\(nextChannelId)"
+      nextChannelId += 1
+      messageChannels[viewId, default: []].insert(channelId)
+      result(Self.ok(channelId))
+    case "postWebMessage":
+      guard let webView = view(payload, result), let viewId = self.id(of: webView),
+        let channelId = payload["channelId"] as? String,
+        let dataJson = payload["dataJson"] as? String
+      else { return }
+      guard messageChannels[viewId]?.contains(channelId) == true else {
+        result([
+          "ok": false, "code": "channelClosed",
+          "message": "The message channel is closed",
+        ])
+        return
+      }
+      let script = """
+        window.dispatchEvent(new CustomEvent('zuraffaWebview.channelMessage', \
+        {detail: {channelId: \(Self.literal(channelId)), \
+        dataJson: \(Self.literal(dataJson))}}));
+        """
+      webView.evaluateJavaScript(script) { _, error in
+        if let error = error {
+          result([
+            "ok": false, "code": "bridge",
+            "message": error.localizedDescription,
+          ])
+        } else {
+          result(Self.ok(NSNull()))
+        }
+      }
+    case "closeMessageChannel":
+      guard let webView = view(payload, result), let viewId = self.id(of: webView),
+        let channelId = payload["channelId"] as? String
+      else { return }
+      messageChannels[viewId]?.remove(channelId)
+      let script = """
+        window.dispatchEvent(new CustomEvent('zuraffaWebview.channelClosed', \
+        {detail: {channelId: \(Self.literal(channelId))}}));
+        """
+      webView.evaluateJavaScript(script) { _, _ in
+        result(Self.ok(NSNull()))
       }
     case "deleteCookie":
       guard let store = cookieStore(payload, result),
@@ -381,6 +494,203 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
     }
   }
 
+  // MARK: - Storage origins
+
+  /// The `scheme://host[:port]` origin of the view's current page.
+  private func origin(of webView: WKWebView) -> String? {
+    guard let url = webView.url, let scheme = url.scheme, let host = url.host else {
+      return nil
+    }
+    let port = url.port.map { ":\($0)" } ?? ""
+    return "\(scheme)://\(host)\(port)"
+  }
+
+  /// The JS storage object of [area].
+  private static func storageObject(_ area: String) -> String {
+    area == "session" ? "sessionStorage" : "localStorage"
+  }
+
+  /// The `scheme://host` origin WebKit attributes a storage record to.
+  ///
+  /// `WKWebsiteDataRecord.displayName` is the host/domain WebKit groups the
+  /// record under (e.g. `example.com`), not a full origin, so canonicalize it
+  /// to the default-scheme origin the Dart port validates.
+  private static func storageOrigin(_ record: WKWebsiteDataRecord) -> String {
+    let name = record.displayName
+    return name.contains("://") ? name : "https://\(name)"
+  }
+
+  /// Lists the origins holding [area] data in the view's profile.
+  private func listStorageOrigins(
+    webView: WKWebView, area: String?, result: @escaping FlutterResult
+  ) {
+    let store = webView.configuration.websiteDataStore
+    store.fetchDataRecords(ofTypes: [WKWebsiteDataTypeLocalStorage]) { records in
+      var origins = Set<String>()
+      if area == nil || area == "local" {
+        for record in records
+        where record.dataTypes.contains(WKWebsiteDataTypeLocalStorage) {
+          origins.insert(Self.storageOrigin(record))
+        }
+      }
+      if area == nil || area == "session", let current = self.origin(of: webView) {
+        origins.insert(current)
+      }
+      DispatchQueue.main.async {
+        result(["ok": true, "value": Array(origins).sorted()])
+      }
+    }
+  }
+
+  /// Reads [area] of [origin] in the view's profile.
+  private func readOriginStorage(
+    webView: WKWebView, origin: String, area: String,
+    result: @escaping FlutterResult
+  ) {
+    // Session storage is per-page: a temporary page can never see another
+    // origin's session area, so refuse instead of returning an empty snapshot.
+    if area == "session", self.origin(of: webView) != origin {
+      DispatchQueue.main.async {
+        result([
+          "ok": false, "code": "storage",
+          "message": "Session storage is only readable from the view's current origin",
+        ])
+      }
+      return
+    }
+    let script =
+      "JSON.stringify(Object.fromEntries(Object.entries(\(Self.storageObject(area)))))"
+    withStoragePage(webView: webView, origin: origin) { page, error in
+      guard let page = page else {
+        DispatchQueue.main.async {
+          result([
+            "ok": false, "code": "storage",
+            "message": error ?? "Origin unavailable",
+          ])
+        }
+        return
+      }
+      page.evaluateJavaScript(script) { value, error in
+        if let error = error {
+          DispatchQueue.main.async {
+            result([
+              "ok": false, "code": "storage",
+              "message": error.localizedDescription,
+            ])
+          }
+        } else {
+          DispatchQueue.main.async { result(["ok": true, "value": value ?? "{}"]) }
+        }
+      }
+    }
+  }
+
+  /// Runs [body] on a page of [origin]: the view itself when it is already
+  /// there, otherwise a temporary view sharing the profile's data store.
+  private func withStoragePage(
+    webView: WKWebView,
+    origin: String,
+    body: @escaping (WKWebView?, String?) -> Void
+  ) {
+    if self.origin(of: webView) == origin {
+      body(webView, nil)
+      return
+    }
+    guard let url = URL(string: origin) else {
+      body(nil, "Invalid origin")
+      return
+    }
+    let configuration = WKWebViewConfiguration()
+    configuration.websiteDataStore = webView.configuration.websiteDataStore
+    let page = WKWebView(frame: .zero, configuration: configuration)
+    var settled = false
+    let settle: (WKWebView?, String?) -> Void = { page, error in
+      guard !settled else { return }
+      settled = true
+      body(page, error)
+    }
+    var delegate: NavigationOnce?
+    delegate = NavigationOnce { error in
+      // Break the delegate -> closure -> delegate cycle once the load settles.
+      let kept = delegate
+      delegate = nil
+      _ = kept
+      if let error = error {
+        settle(nil, error.localizedDescription)
+        return
+      }
+      settle(page, nil)
+    }
+    page.navigationDelegate = delegate
+    page.load(URLRequest(url: url))
+    // A load that never settles (unreachable host, stalled server) would leak
+    // the page and leave the Dart future hanging: enforce a deadline.
+    DispatchQueue.main.asyncAfter(deadline: .now() + 10) {
+      guard !settled else { return }
+      page.stopLoading()
+      page.navigationDelegate = nil
+      delegate = nil
+      settle(nil, "Timed out loading \(origin)")
+    }
+  }
+
+  /// Deletes [area] of [origin] (every area when null) from the view's profile.
+  private func deleteOriginStorage(
+    webView: WKWebView, origin: String, area: String?,
+    result: @escaping FlutterResult
+  ) {
+    // The live page's session area is per-page: a foreign origin cannot be
+    // cleared from here, so refuse instead of reporting a no-op as success.
+    if area == "session", self.origin(of: webView) != origin {
+      DispatchQueue.main.async {
+        result([
+          "ok": false, "code": "storage",
+          "message": "Session storage is only deletable from the view's current origin",
+        ])
+      }
+      return
+    }
+    let store = webView.configuration.websiteDataStore
+    var types = Set<String>()
+    if area == nil || area == "local" {
+      types.insert(WKWebsiteDataTypeLocalStorage)
+    }
+    if area == nil || area == "session" {
+      types.insert(WKWebsiteDataTypeSessionStorage)
+    }
+    store.fetchDataRecords(ofTypes: types) { records in
+      let matching = records.filter {
+        Self.storageOrigin($0) == origin && !$0.dataTypes.isDisjoint(with: types)
+      }
+      store.removeData(ofTypes: types, for: matching) {
+        // Session storage of a live view is not a data record: clear it there.
+        if (area == nil || area == "session"), self.origin(of: webView) == origin {
+          webView.evaluateJavaScript("sessionStorage.clear()") { _, _ in
+            DispatchQueue.main.async { result(["ok": true, "value": NSNull()]) }
+          }
+        } else {
+          DispatchQueue.main.async { result(["ok": true, "value": NSNull()]) }
+        }
+      }
+    }
+  }
+
+  /// Deletes every storage origin of the view's profile.
+  private func deleteAllStorage(
+    webView: WKWebView, result: @escaping FlutterResult
+  ) {
+    let store = webView.configuration.websiteDataStore
+    let types: Set<String> = [
+      WKWebsiteDataTypeLocalStorage, WKWebsiteDataTypeSessionStorage,
+    ]
+    store.removeData(ofTypes: types, modifiedSince: .distantPast) {
+      webView.evaluateJavaScript("localStorage.clear(); sessionStorage.clear()") {
+        _, _ in
+        DispatchQueue.main.async { result(["ok": true, "value": NSNull()]) }
+      }
+    }
+  }
+
   private func createView(payload: [String: Any], result: @escaping FlutterResult) {
     let id = "macos-\(nextId)"
     nextId += 1
@@ -391,11 +701,8 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
     configure(configuration, settings)
     if settings["bridgeEnabled"] as? Bool == true {
       bridgeEnabledViews.insert(id)
-      configuration.userContentController.add(self, name: "zuraffaWebview")
-      configuration.userContentController.addUserScript(
-        WKUserScript(
-          source: Self.bridgeShim, injectionTime: .atDocumentStart,
-          forMainFrameOnly: true))
+      ensureMessageHandler(
+        on: configuration.userContentController, viewId: id)
     }
     let webView = WKWebView(frame: .zero, configuration: configuration)
     webView.navigationDelegate = self
@@ -445,6 +752,8 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
     pageObservers.removeValue(forKey: id)?.forEach { $0.invalidate() }
     userScripts.removeValue(forKey: id)
     bridgeEnabledViews.remove(id)
+    messageHandlerViews.remove(id)
+    messageChannels.removeValue(forKey: id)
     webView.stopLoading()
     webView.configuration.userContentController.removeScriptMessageHandler(
       forName: "zuraffaWebview")
@@ -625,6 +934,44 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
       .replacingOccurrences(of: "\n", with: "\\n")
   }
 
+  /// A JavaScript string literal for [value], quoted by the JSON encoder.
+  private static func literal(_ value: String) -> String {
+    guard let data = try? JSONSerialization.data(withJSONObject: [value]),
+      let array = String(data: data, encoding: .utf8)
+    else { return "\"\"" }
+    return String(array.dropFirst().dropLast())
+  }
+
+  /// Maps a WebKit JavaScript error to the typed exception envelope.
+  private static func javascriptFailure(_ error: Error) -> [String: Any] {
+    let nsError = error as NSError
+    let line = nsError.userInfo["WKJavaScriptExceptionLineNumber"] ?? ""
+    let column = nsError.userInfo["WKJavaScriptExceptionColumnNumber"] ?? ""
+    let source = nsError.userInfo["WKJavaScriptExceptionSourceURL"] ?? ""
+    let jsMessage = nsError.userInfo["WKJavaScriptExceptionMessage"] as? String
+    return [
+      "ok": true,
+      "value": [
+        "__zuraffaException": true,
+        "message": jsMessage ?? nsError.localizedDescription,
+        "stack": "\(source):\(line):\(column)",
+      ],
+    ]
+  }
+
+  /// Installs the page shim and its message handler once per view.
+  private func ensureMessageHandler(
+    on controller: WKUserContentController, viewId: String
+  ) {
+    guard !messageHandlerViews.contains(viewId) else { return }
+    controller.add(self, name: "zuraffaWebview")
+    controller.addUserScript(
+      WKUserScript(
+        source: Self.bridgeShim, injectionTime: .atDocumentStart,
+        forMainFrameOnly: false))
+    messageHandlerViews.insert(viewId)
+  }
+
   /// The session history with absolute indices and exactly one current entry.
   private static func history(_ webView: WKWebView) -> [String: Any] {
     let list = webView.backForwardList
@@ -736,15 +1083,19 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
   (function () {
     if (window.zuraffaWebview) return;
     var pending = {};
+    var listeners = {};
     function send(message) {
       window.webkit.messageHandlers.zuraffaWebview.postMessage(message);
     }
+    function parse(json, fallback) {
+      try { return JSON.parse(json); } catch (_) { return fallback; }
+    }
     window.zuraffaWebview = {
-      version: 1,
+      version: 2,
       callHandler: function (handler, payload) {
-        return new Promise(function (resolve) {
+        return new Promise(function (resolve, reject) {
           var id = 'p-' + Math.random().toString(36).slice(2) + Date.now();
-          pending[id] = resolve;
+          pending[id] = { resolve: resolve, reject: reject };
           send({
             id: id,
             handler: handler,
@@ -753,20 +1104,38 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
           });
         });
       },
-      onMessage: function (listener) {
-        window.addEventListener('zuraffaWebview.message', function (event) {
-          listener(event.detail);
+      onMessage: function (channelId, listener) {
+        (listeners[channelId] || (listeners[channelId] = [])).push(listener);
+      },
+      postMessage: function (channelId, data) {
+        send({
+          kind: 'channel',
+          channelId: channelId,
+          dataJson: JSON.stringify(data === undefined ? null : data)
         });
       }
     };
     window.addEventListener('zuraffaWebview.reply', function (event) {
       var reply = event.detail && event.detail.reply;
       if (!reply) return;
-      var resolve = pending[reply.replyTo];
-      if (resolve) {
-        delete pending[reply.replyTo];
-        resolve(reply.payloadJson || reply.error || null);
+      var entry = pending[reply.replyTo];
+      if (!entry) return;
+      delete pending[reply.replyTo];
+      if (reply.error) {
+        entry.reject(new Error(reply.error.code || 'webview.bridgeError'));
+        return;
       }
+      entry.resolve(parse(reply.payloadJson, reply.payloadJson));
+    });
+    window.addEventListener('zuraffaWebview.channelMessage', function (event) {
+      var detail = event.detail || {};
+      var data = parse(detail.dataJson, detail.dataJson);
+      (listeners[detail.channelId] || []).forEach(function (listener) {
+        try { listener(data); } catch (_) {}
+      });
+    });
+    window.addEventListener('zuraffaWebview.channelClosed', function (event) {
+      delete listeners[(event.detail || {}).channelId];
     });
   })();
   """#
@@ -782,14 +1151,43 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
     else { return }
     let origin = message.frameInfo.securityOrigin
     let port = origin.port
+    let sourceOrigin =
+      "\(origin.protocol)://\(origin.host)\(port > 0 ? ":\\(port)" : "")"
+    if body["kind"] as? String == "channel" {
+      guard let channelId = body["channelId"] as? String,
+        messageChannels[id]?.contains(channelId) == true
+      else { return }
+      emit(
+        id: id, type: "webMessage",
+        payload: [
+          "channelId": channelId,
+          "dataJson": body["dataJson"] as? String ?? "null",
+          "sourceOrigin": sourceOrigin,
+          "sourceFrameId": message.frameInfo.isMainFrame ? "main" : "sub",
+        ])
+      return
+    }
+    // A page callHandler on a bridge-disabled view must reject with the typed
+    // error: no BridgeProtocol is attached there, so without this reply the
+    // caller's promise would stay pending forever.
+    guard bridgeEnabledViews.contains(id) else {
+      let messageId = body["id"] as? String ?? ""
+      let script = """
+        window.dispatchEvent(new CustomEvent('zuraffaWebview.reply', \
+        {detail: {reply: {replyTo: \(Self.literal(messageId)), \
+        error: {code: 'webview.bridgeDisabled', \
+        message: 'The page bridge is disabled'}}}}));
+        """
+      webView.evaluateJavaScript(script, completionHandler: nil)
+      return
+    }
     emit(
       id: id, type: "bridgeMessage",
       payload: [
         "messageId": body["id"] ?? "",
         "handler": body["handler"] ?? "",
         "payloadJson": body["payloadJson"] ?? "{}",
-        "origin":
-          "\(origin.protocol)://\(origin.host)\(port > 0 ? ":\\(port)" : "")",
+        "origin": sourceOrigin,
       ])
   }
 }
@@ -818,4 +1216,40 @@ final class WebViewFactory: NSObject, FlutterPlatformViewFactory {
     FlutterStandardMessageCodec.sharedInstance()
   }
 
+}
+
+/// Fires one callback when a page finishes or fails its first load.
+///
+/// `WKWebView.navigationDelegate` is weak, so `withStoragePage` keeps this
+/// alive through the closure until the load settles.
+final class NavigationOnce: NSObject, WKNavigationDelegate {
+  init(_ completion: @escaping (Error?) -> Void) {
+    self.completion = completion
+  }
+
+  private let completion: (Error?) -> Void
+  private var fired = false
+
+  func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+    finish(nil)
+  }
+
+  func webView(
+    _ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error
+  ) {
+    finish(error)
+  }
+
+  func webView(
+    _ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!,
+    withError error: Error
+  ) {
+    finish(error)
+  }
+
+  private func finish(_ error: Error?) {
+    if fired { return }
+    fired = true
+    completion(error)
+  }
 }

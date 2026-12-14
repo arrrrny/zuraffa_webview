@@ -10,6 +10,7 @@ import 'package:zuraffa_webview/src/domain/entities/settings_report/settings_rep
 import 'package:zuraffa_webview/src/domain/entities/web_view_handle/web_view_handle.dart';
 import 'package:zuraffa_webview/src/domain/entities/user_script/user_script.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
+import 'package:zuraffa_webview/src/presentation/webview/javascript_evaluation.dart';
 import 'package:zuraffa_webview/src/presentation/webview/webview_controller.dart';
 
 import '../../helpers/recording_webview_port.dart';
@@ -47,7 +48,58 @@ void main() {
 
       expect(result.isOk, isTrue);
       expect(port.evaluateCalls, 1);
-      expect(port.evaluateIntent?.script, '1+1');
+      expect(port.evaluateIntent?.script, contains('1+1'));
+      expect(port.evaluateIntent?.script, contains('await'));
+      await controller.dispose();
+    });
+
+    test('evaluateJavaScript embeds the JSON arguments in the call', () async {
+      final port = RecordingWebViewPort();
+      final controller = (await WebViewController.create(
+        port: port,
+        runner: testTaskRunner(),
+      )).valueOrNull!;
+
+      await controller.evaluateJavaScript(
+        script: 'async (a, b) => a + b',
+        arguments: const <Object?>[1, 'two'],
+      );
+
+      expect(port.evaluateIntent?.script, contains('[1,"two"]'));
+      await controller.dispose();
+    });
+
+    test('evaluateJavaScript refuses non-JSON arguments typed', () async {
+      final port = RecordingWebViewPort();
+      final controller = (await WebViewController.create(
+        port: port,
+        runner: testTaskRunner(),
+      )).valueOrNull!;
+
+      final result = await controller.evaluateJavaScript(
+        script: '1',
+        arguments: <Object?>[Object()],
+      );
+
+      expect(result.errorOrNull?.code, 'webview.invalidRequest');
+      expect(port.evaluateCalls, 0);
+      await controller.dispose();
+    });
+
+    test('evaluateJavaScript refuses oversized arguments typed', () async {
+      final port = RecordingWebViewPort();
+      final controller = (await WebViewController.create(
+        port: port,
+        runner: testTaskRunner(),
+      )).valueOrNull!;
+
+      final result = await controller.evaluateJavaScript(
+        script: '1',
+        arguments: <Object?>['x' * (maxEvaluationArgumentBytes + 1)],
+      );
+
+      expect(result.errorOrNull?.code, 'webview.argumentsTooLarge');
+      expect(port.evaluateCalls, 0);
       await controller.dispose();
     });
 
