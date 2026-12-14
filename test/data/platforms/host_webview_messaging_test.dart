@@ -382,20 +382,20 @@ void main() {
     );
 
     test('a host without the capability refuses channel creation', () async {
-      final host = FakeWebViewContentHost()
-        ..capabilities = PlatformCapabilities.fromTrusted(
-          platform: 'web',
-          supportedOperations: const <String>[],
-          supportsEmbedded: true,
-          supportsHeadless: false,
-          supportsBrowser: true,
-          supportsBridge: false,
-          supportsCapture: false,
-          supportsInterception: false,
-          supportsFileAccess: false,
-          notes: null,
-        );
+      final host = FakeWebViewContentHost();
       final adapter = await live(host: host);
+      host.capabilities = PlatformCapabilities.fromTrusted(
+        platform: 'web',
+        supportedOperations: const <String>[],
+        supportsEmbedded: true,
+        supportsHeadless: false,
+        supportsBrowser: true,
+        supportsBridge: false,
+        supportsCapture: false,
+        supportsInterception: false,
+        supportsFileAccess: false,
+        notes: null,
+      );
 
       final created = await adapter.createWebMessageChannel('w1');
 

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 
 import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/src/data/platforms/webview_content_host.dart';
@@ -11,55 +12,37 @@ import 'package:zuraffa_webview/src/domain/entities/user_script/user_script.dart
 import 'package:zuraffa_webview/src/domain/entities/web_notification/web_notification.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
 
+import 'port_operations.dart';
+
 /// A deterministic [WebViewContentHost] that records calls and lets tests script
 /// results and events.
+///
+/// Its default descriptor declares every port operation: it is a generic
+/// double, and a test that wants a platform's real descriptor passes it in.
 final class FakeWebViewContentHost implements WebViewContentHost {
-  FakeWebViewContentHost({this.viewId = 'w1'});
+  FakeWebViewContentHost({
+    this.viewId = 'w1',
+    PlatformCapabilities? capabilities,
+  }) : capabilities = capabilities ?? _permissiveCapabilities();
+
+  static PlatformCapabilities _permissiveCapabilities() =>
+      PlatformCapabilities.fromTrusted(
+        platform: 'web',
+        supportedOperations: portOperations,
+        supportsEmbedded: true,
+        supportsHeadless: true,
+        supportsBrowser: true,
+        supportsBridge: true,
+        supportsCapture: true,
+        supportsInterception: true,
+        supportsFileAccess: true,
+        notes: null,
+      );
 
   String viewId;
 
   @override
-  PlatformCapabilities capabilities = PlatformCapabilities.fromTrusted(
-    platform: 'web',
-    supportedOperations: const [
-      'readNavigationState',
-      'loadRequest',
-      'reload',
-      'stopLoading',
-      'goBack',
-      'goForward',
-      'evaluateJavaScript',
-      'setCookie',
-      'readCookies',
-      'deleteCookie',
-      'writeStorage',
-      'readStorage',
-      'clearStorage',
-      'listStorageOrigins',
-      'readOriginStorage',
-      'deleteOriginStorage',
-      'deleteAllStorage',
-      'applySettings',
-      'goToHistoryEntry',
-      'readWebHistory',
-      'reloadFromOrigin',
-      'readPageInfo',
-      'createWebMessageChannel',
-      'setPullToRefresh',
-      'takeDroppedFiles',
-      'setContextMenuEntries',
-      'reportViewSize',
-      'insertText',
-    ],
-    supportsEmbedded: true,
-    supportsHeadless: false,
-    supportsBrowser: true,
-    supportsBridge: false,
-    supportsCapture: false,
-    supportsInterception: false,
-    supportsFileAccess: false,
-    notes: null,
-  );
+  PlatformCapabilities capabilities;
 
   Result<String, AppFailure>? createResult;
   Result<void, AppFailure> voidResult = Result.ok(null);
@@ -67,21 +50,21 @@ final class FakeWebViewContentHost implements WebViewContentHost {
   /// Overrides [voidResult] for [removeUserScript] only, when set.
   Result<void, AppFailure>? removeUserScriptResult;
   Result<Object?, AppFailure> javaScriptResult = Result.ok('hello');
-  final List<(String, String)> evaluatedScripts = <(String, String)>[];
-  final List<(String, Map<String, Object?>)> storedCookies =
-      <(String, Map<String, Object?>)>[];
+  late final evaluatedScripts = _Recorded<(String, String)>(_record);
+  late final storedCookies = _Recorded<(String, Map<String, Object?>)>(_record);
   Result<Object?, AppFailure> cookiesResult = Result.ok(const <Object?>[]);
-  final List<(String, Uri)> cookieReads = <(String, Uri)>[];
-  final List<(String, String, Map<String, String>)> storageWrites =
-      <(String, String, Map<String, String>)>[];
+  late final cookieReads = _Recorded<(String, Uri)>(_record);
+  late final storageWrites = _Recorded<(String, String, Map<String, String>)>(
+    _record,
+  );
   Result<Object?, AppFailure> storageReadResult = Result.ok('{"k":"v"}');
-  final List<(String, String)> storageReads = <(String, String)>[];
-  final List<(String, String)> storageClears = <(String, String)>[];
-  final List<(String, String, String?, String?)> deletedCookies =
-      <(String, String, String?, String?)>[];
-  final List<(String, String, String)> bridgeMessages =
-      <(String, String, String)>[];
-  final List<(String, String, Uri?)> htmlLoads = <(String, String, Uri?)>[];
+  late final storageReads = _Recorded<(String, String)>(_record);
+  late final storageClears = _Recorded<(String, String)>(_record);
+  late final deletedCookies = _Recorded<(String, String, String?, String?)>(
+    _record,
+  );
+  late final bridgeMessages = _Recorded<(String, String, String)>(_record);
+  late final htmlLoads = _Recorded<(String, String, Uri?)>(_record);
   Result<NavigationState, AppFailure> stateResult = Result.ok(
     NavigationState.fromTrusted(
       url: Uri.parse('https://a.test/'),
@@ -93,35 +76,39 @@ final class FakeWebViewContentHost implements WebViewContentHost {
     ),
   );
 
-  final List<int> goToHistoryIndexes = <int>[];
+  late final goToHistoryIndexes = _Recorded<int>(_record);
   Result<Object?, AppFailure> historyResult = Result.ok({
     'currentIndex': -1,
     'entries': <Object?>[],
   });
-  int reloadFromOriginCalls = 0;
+  late final List<void> _reloadFromOriginCallsRecords = _Recorded<void>(
+    _record,
+  );
+  int get reloadFromOriginCalls => _reloadFromOriginCallsRecords.length;
   Result<Object?, AppFailure> pageInfoResult = Result.ok(<String, Object?>{});
 
-  final List<String> calls = <String>[];
+  late final calls = _Recorded<String>(_record);
+
+  late final List<void> _readWebHistoryCallsRecords = _Recorded<void>(_record);
+  int get readWebHistoryCalls => _readWebHistoryCallsRecords.length;
+  late final List<void> _readPageInfoCallsRecords = _Recorded<void>(_record);
+  int get readPageInfoCalls => _readPageInfoCallsRecords.length;
+
+  /// The number of calls that reached this host, across every recorded effect.
+  ///
+  /// Every recording below goes through [_Recorded], which increments this
+  /// counter, so a newly recorded effect cannot silently escape the count.
+  int get platformCalls => _platformCalls;
+
+  int _platformCalls = 0;
+
+  void _record() => _platformCalls++;
 
   /// The standard capabilities with [operations] removed.
   static PlatformCapabilities capabilitiesWithout(List<String> operations) {
-    const all = [
-      'createView',
-      'disposeView',
-      'readNavigationState',
-      'loadRequest',
-      'reload',
-      'stopLoading',
-      'goBack',
-      'goForward',
-      'readWebHistory',
-      'goToHistoryEntry',
-      'reloadFromOrigin',
-      'readPageInfo',
-    ];
     return PlatformCapabilities.fromTrusted(
       platform: 'web',
-      supportedOperations: all
+      supportedOperations: portOperations
           .where((operation) => !operations.contains(operation))
           .toList(),
       supportsEmbedded: true,
@@ -259,13 +246,16 @@ final class FakeWebViewContentHost implements WebViewContentHost {
   }
 
   Result<Object?, AppFailure> storageOriginsResult = Result.ok(<Object?>[]);
-  final List<(String, String?)> storageOriginLists = <(String, String?)>[];
+  late final storageOriginLists = _Recorded<(String, String?)>(_record);
   Result<Object?, AppFailure> originStorageReadResult = Result.ok('{"k":"v"}');
-  final List<(String, String, String)> originStorageReads =
-      <(String, String, String)>[];
-  final List<(String, String, String?)> originStorageDeletes =
-      <(String, String, String?)>[];
-  int deleteAllStorageCalls = 0;
+  late final originStorageReads = _Recorded<(String, String, String)>(_record);
+  late final originStorageDeletes = _Recorded<(String, String, String?)>(
+    _record,
+  );
+  late final List<void> _deleteAllStorageCallsRecords = _Recorded<void>(
+    _record,
+  );
+  int get deleteAllStorageCalls => _deleteAllStorageCallsRecords.length;
 
   @override
   Future<Result<Object?, AppFailure>> listStorageOrigins(
@@ -298,7 +288,7 @@ final class FakeWebViewContentHost implements WebViewContentHost {
 
   @override
   Future<Result<void, AppFailure>> deleteAllStorage(String webViewId) async {
-    deleteAllStorageCalls++;
+    _deleteAllStorageCallsRecords.add(null);
     return voidResult;
   }
 
@@ -313,10 +303,9 @@ final class FakeWebViewContentHost implements WebViewContentHost {
   }
 
   Result<String, AppFailure> messageChannelResult = Result.ok('channel-1');
-  final List<String> createdChannels = <String>[];
-  final List<(String, String, String)> postedWebMessages =
-      <(String, String, String)>[];
-  final List<(String, String)> closedChannels = <(String, String)>[];
+  late final createdChannels = _Recorded<String>(_record);
+  late final postedWebMessages = _Recorded<(String, String, String)>(_record);
+  late final closedChannels = _Recorded<(String, String)>(_record);
 
   @override
   Future<Result<String, AppFailure>> createMessageChannel(
@@ -366,8 +355,9 @@ final class FakeWebViewContentHost implements WebViewContentHost {
     return voidResult;
   }
 
-  int clearCookiesCalls = 0;
-  final List<(String, String)> appliedSettings = <(String, String)>[];
+  late final List<void> _clearCookiesCallsRecords = _Recorded<void>(_record);
+  int get clearCookiesCalls => _clearCookiesCallsRecords.length;
+  late final appliedSettings = _Recorded<(String, String)>(_record);
 
   @override
   Future<Result<void, AppFailure>> applySettings(
@@ -378,8 +368,8 @@ final class FakeWebViewContentHost implements WebViewContentHost {
     return voidResult;
   }
 
-  final List<UserScript> addedUserScripts = <UserScript>[];
-  final List<(String, String)> removedUserScripts = <(String, String)>[];
+  late final addedUserScripts = _Recorded<UserScript>(_record);
+  late final removedUserScripts = _Recorded<(String, String)>(_record);
 
   @override
   Future<Result<void, AppFailure>> addUserScript(
@@ -401,7 +391,7 @@ final class FakeWebViewContentHost implements WebViewContentHost {
 
   @override
   Future<Result<void, AppFailure>> clearCookies(String webViewId) async {
-    clearCookiesCalls++;
+    _clearCookiesCallsRecords.add(null);
     return voidResult;
   }
 
@@ -415,18 +405,22 @@ final class FakeWebViewContentHost implements WebViewContentHost {
   }
 
   @override
-  Future<Result<Object?, AppFailure>> readWebHistory(String webViewId) async =>
-      historyResult;
+  Future<Result<Object?, AppFailure>> readWebHistory(String webViewId) async {
+    _readWebHistoryCallsRecords.add(null);
+    return historyResult;
+  }
 
   @override
   Future<Result<void, AppFailure>> reloadFromOrigin(String webViewId) async {
-    reloadFromOriginCalls++;
+    _reloadFromOriginCallsRecords.add(null);
     return voidResult;
   }
 
   @override
-  Future<Result<Object?, AppFailure>> readPageInfo(String webViewId) async =>
-      pageInfoResult;
+  Future<Result<Object?, AppFailure>> readPageInfo(String webViewId) async {
+    _readPageInfoCallsRecords.add(null);
+    return pageInfoResult;
+  }
 
   final List<(String, String, Map<String, Object?>)> passkeyResponses =
       <(String, String, Map<String, Object?>)>[];
@@ -488,19 +482,22 @@ final class FakeWebViewContentHost implements WebViewContentHost {
   }
 
   Result<void, AppFailure> setPullToRefreshResult = Result.ok(null);
-  final List<(String, bool)> pullToRefreshCalls = <(String, bool)>[];
+  late final pullToRefreshCalls = _Recorded<(String, bool)>(_record);
   Result<List<DroppedFile>, AppFailure> takeDroppedFilesResult = Result.ok(
     const <DroppedFile>[],
   );
-  int takeDroppedFilesCalls = 0;
+  late final List<void> _takeDroppedFilesCallsRecords = _Recorded<void>(
+    _record,
+  );
+  int get takeDroppedFilesCalls => _takeDroppedFilesCallsRecords.length;
   Result<void, AppFailure> setContextMenuEntriesResult = Result.ok(null);
-  final List<(String, List<ContextMenuEntry>)> contextMenuCalls =
-      <(String, List<ContextMenuEntry>)>[];
+  late final contextMenuCalls = _Recorded<(String, List<ContextMenuEntry>)>(
+    _record,
+  );
   Result<void, AppFailure> reportViewSizeResult = Result.ok(null);
-  final List<(String, EmbeddedViewSize)> reportedViewSizes =
-      <(String, EmbeddedViewSize)>[];
+  late final reportedViewSizes = _Recorded<(String, EmbeddedViewSize)>(_record);
   Result<void, AppFailure> insertTextResult = Result.ok(null);
-  final List<(String, String)> insertedTexts = <(String, String)>[];
+  late final insertedTexts = _Recorded<(String, String)>(_record);
 
   @override
   Future<Result<void, AppFailure>> setPullToRefresh(
@@ -515,7 +512,7 @@ final class FakeWebViewContentHost implements WebViewContentHost {
   Future<Result<List<DroppedFile>, AppFailure>> takeDroppedFiles(
     String webViewId,
   ) async {
-    takeDroppedFilesCalls++;
+    _takeDroppedFilesCallsRecords.add(null);
     return takeDroppedFilesResult;
   }
 
@@ -564,4 +561,34 @@ final class FakeWebViewContentHost implements WebViewContentHost {
 
   /// Closes the host event stream.
   Future<void> close() => _events.close();
+}
+
+/// A list that reports every recorded effect to the host's single call
+/// counter.
+///
+/// Recording and counting are fused: an effect added to the fake host cannot
+/// be left out of [FakeWebViewContentHost.platformCalls] by forgetting a term.
+final class _Recorded<E> extends ListBase<E> {
+  _Recorded(this._onRecord);
+
+  final void Function() _onRecord;
+  final List<E> _items = <E>[];
+
+  @override
+  int get length => _items.length;
+
+  @override
+  set length(int value) => _items.length = value;
+
+  @override
+  E operator [](int index) => _items[index];
+
+  @override
+  void operator []=(int index, E value) => _items[index] = value;
+
+  @override
+  void add(E element) {
+    _onRecord();
+    _items.add(element);
+  }
 }

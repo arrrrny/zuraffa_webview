@@ -255,7 +255,12 @@ void main() {
       'the manager operations refuse typed when the host lacks them',
       () async {
         final host = FakeWebViewContentHost()
-          ..capabilities = FakeWebViewContentHost.capabilitiesWithout(const []);
+          ..capabilities = FakeWebViewContentHost.capabilitiesWithout(const [
+            'listStorageOrigins',
+            'readOriginStorage',
+            'deleteOriginStorage',
+            'deleteAllStorage',
+          ]);
         final adapter = await liveAdapter(host);
 
         expect(

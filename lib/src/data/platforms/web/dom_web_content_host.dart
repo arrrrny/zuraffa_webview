@@ -14,6 +14,7 @@ import '../../../domain/entities/user_script/user_script.dart';
 import '../../../domain/entities/web_notification/web_notification.dart';
 import '../../../domain/entities/web_view_event/web_view_event.dart';
 import '../webview_content_host.dart';
+import 'web_webview_capabilities.dart';
 
 /// The real iframe-backed [WebViewContentHost] for Flutter Web.
 ///
@@ -31,25 +32,7 @@ final class DomWebViewContentHost implements WebViewContentHost {
   int _nextId = 0;
 
   @override
-  PlatformCapabilities capabilities = PlatformCapabilities.fromTrusted(
-    platform: 'web',
-    supportedOperations: const [
-      'readNavigationState',
-      'loadRequest',
-      'reload',
-      'stopLoading',
-      'goBack',
-      'goForward',
-    ],
-    supportsEmbedded: true,
-    supportsHeadless: false,
-    supportsBrowser: true,
-    supportsBridge: false,
-    supportsCapture: false,
-    supportsInterception: false,
-    supportsFileAccess: false,
-    notes: 'The Web adapter is an iframe: cross-origin pages are opaque.',
-  );
+  PlatformCapabilities capabilities = webWebViewCapabilities();
 
   @override
   Future<Result<String, AppFailure>> createView({

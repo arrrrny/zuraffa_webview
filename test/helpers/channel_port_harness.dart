@@ -27,8 +27,13 @@ final class ChannelPortHarness implements PortHarness {
   final MethodChannel _channel;
   late final TestDefaultBinaryMessenger _messenger;
   late final WebViewPlatformPort _port;
+  int _platformCalls = 0;
+
+  @override
+  int? get platformCalls => _platformCalls;
 
   Future<Object?> _answer(MethodCall call) async {
+    _platformCalls++;
     final args = (call.arguments as Map).cast<String, Object?>();
     return switch (args['op']) {
       'createView' => {'ok': true, 'value': viewId},
