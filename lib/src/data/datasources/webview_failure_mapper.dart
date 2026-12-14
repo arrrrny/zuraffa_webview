@@ -72,6 +72,11 @@ final class WebViewFailureMapper {
           message: detail,
           code: 'webview.unsupported',
         );
+      case 'unsupportedfiletype':
+        return AppFailure.unexpected(
+          message: detail,
+          code: 'webview.unsupportedFileType',
+        );
       case 'notfound':
         return AppFailure.notFound(
           message: detail,

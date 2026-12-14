@@ -2,7 +2,9 @@ import Cocoa
 import CryptoKit
 import FlutterMacOS
 import UserNotifications
+import ObjectiveC
 import WebKit
+import UniformTypeIdentifiers
 
 /// Registers the `dev.zuraffa.webview/macos` channel.
 ///
@@ -78,6 +80,10 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
   private var notificationPermissions: [String: String] = [:]
   /// Displayed notifications by identifier, for the click payload.
   private var notificationPayloads: [String: [String: String]] = [:]
+  /// Files dropped on each view, drained by `takeDroppedFiles`.
+  private var droppedFiles: [String: [URL]] = [:]
+  /// Views whose JS pull-to-refresh shim is enabled.
+  private var pullToRefreshViews: Set<String> = []
 
   /// The data store of a profile: `default` is the app default, every other
   /// profile gets its own persistent store (non-persistent before iOS 17 /
@@ -133,6 +139,8 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     switch op {
     case "createView":
       createView(payload: payload, result: result)
+    case "applySettings":
+      applySettings(payload: payload, result: result)
     case "disposeView":
       disposeView(payload: payload, result: result)
     case "loadRequest":
@@ -331,7 +339,7 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
       let store = area == "session" ? "sessionStorage" : "localStorage"
       var script = ""
       for (key, value) in entries {
-        script += "\(store).setItem('\(Self.escape(key))', '\(Self.escape(value))');"
+        script += "\(store).setItem(\(Self.literal(key)), \(Self.literal(value)));"
       }
       webView.evaluateJavaScript(script) { _, error in
         if let error = error {
@@ -393,7 +401,7 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
         let payloadJson = payload["payloadJson"] as? String
       else { return }
       let script =
-        "window.dispatchEvent(new CustomEvent('zuraffaWebview.reply', {detail: {handler: '\(Self.escape(handler))', reply: \(payloadJson)}}));"
+        "window.dispatchEvent(new CustomEvent('zuraffaWebview.reply', {detail: {handler: \(Self.literal(handler)), reply: \(payloadJson)}}));"
       webView.evaluateJavaScript(script) { _, error in
         if let error = error {
           result([
@@ -474,6 +482,77 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
         group.notify(queue: .main) {
           result(["ok": true, "value": NSNull()])
         }
+      }
+    case "insertText":
+      guard let webView = view(payload, result) else { return }
+      guard let text = payload["text"] as? String else {
+        result([
+          "ok": false, "code": "invalidRequest", "message": "Missing text",
+        ])
+        return
+      }
+      let script =
+        "document.execCommand('insertText', false, \(Self.literal(text)));"
+      webView.evaluateJavaScript(script) { _, error in
+        if let error = error {
+          result([
+            "ok": false, "code": "javascriptException",
+            "message": error.localizedDescription,
+          ])
+        } else {
+          result(Self.ok(NSNull()))
+        }
+      }
+    case "reportViewSize":
+      guard let webView = view(payload, result) else { return }
+      let width = (payload["width"] as? NSNumber)?.intValue ?? 0
+      let height = (payload["height"] as? NSNumber)?.intValue ?? 0
+      let ratio = (payload["devicePixelRatio"] as? NSNumber)?.doubleValue ?? 1
+      // The page reads the embedded size from the global (or the resize
+      // event's detail), so apply the values before nudging the layout.
+      let script = """
+        window.__zuraffaViewSize = {width: \(width), height: \(height), \
+        devicePixelRatio: \(ratio)};
+        window.dispatchEvent(new Event('resize'));
+        """
+      webView.evaluateJavaScript(script) { _, _ in
+        result(Self.ok(NSNull()))
+      }
+    case "takeDroppedFiles":
+      guard let id = payload["webViewId"] as? String else {
+        result([
+          "ok": false, "code": "invalidRequest", "message": "Missing webViewId",
+        ])
+        return
+      }
+      let urls = droppedFiles.removeValue(forKey: id) ?? []
+      result(
+        Self.ok(
+          urls.map { url -> [String: Any] in
+            let type =
+              (try? url.resourceValues(forKeys: [.contentTypeKey]).contentType)
+              ?? UTType(filenameExtension: url.pathExtension)
+            return [
+              "path": url.path, "mimeType": type?.preferredMIMEType ?? "",
+            ]
+          }))
+    case "setPullToRefresh":
+      guard let id = payload["webViewId"] as? String,
+        webViews[id] != nil
+      else {
+        result([
+          "ok": false, "code": "disposed", "message": "Unknown WebView",
+        ])
+        return
+      }
+      let enabled = payload["enabled"] as? Bool ?? false
+      if enabled { pullToRefreshViews.insert(id) } else {
+        pullToRefreshViews.remove(id)
+      }
+      webViews[id]?.evaluateJavaScript(
+        "window.__zuraffaPullToRefresh && window.__zuraffaPullToRefresh.set(\(enabled));"
+      ) { _, _ in
+        result(Self.ok(NSNull()))
       }
     case "readNavigationState":
       guard let webView = view(payload, result) else { return }
@@ -811,9 +890,8 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     let configuration = WKWebViewConfiguration()
     configuration.websiteDataStore = dataStore(
       for: payload["profileId"] as? String ?? "default")
-    let settingsData = Data((payload["settingsJson"] as? String ?? "{}").utf8)
-    let settings =
-      (try? JSONSerialization.jsonObject(with: settingsData)) as? [String: Any] ?? [:]
+    let settings = settingsMap(payload)
+    configure(configuration, settings)
     if settings["bridgeEnabled"] as? Bool == true {
       bridgeEnabledViews.insert(id)
       ensureMessageHandler(
@@ -821,8 +899,18 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     }
     installPasskeyShim(
       on: configuration.userContentController, viewId: id)
-    let webView = WKWebView(frame: .zero, configuration: configuration)
+    // Injected per document, so the shim survives every navigation instead of
+    // living only in the first document.
+    configuration.userContentController.addUserScript(
+      WKUserScript(
+        source: Self.pullToRefreshShim, injectionTime: .atDocumentStart,
+        forMainFrameOnly: false))
+    let webView = DropWebView(frame: .zero, configuration: configuration)
     webView.navigationDelegate = self
+    webView.onFilesDropped = { [weak self] urls in
+      self?.droppedFiles[id, default: []].append(contentsOf: urls)
+    }
+    applyLive(webView, settings)
     webViews[id] = webView
     progressObservers[id] = webView.observe(\.estimatedProgress, options: [.new]) {
       [weak self] view, _ in
@@ -877,6 +965,8 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     for key in notificationPayloads.filter({ $0.value["webViewId"] == id }).keys {
       notificationPayloads.removeValue(forKey: key)
     }
+    droppedFiles.removeValue(forKey: id)
+    pullToRefreshViews.remove(id)
     webView.stopLoading()
     webView.configuration.userContentController.removeScriptMessageHandler(
       forName: "zuraffaWebview")
@@ -886,6 +976,143 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
       forName: "zuraffaNotifications")
     webView.navigationDelegate = nil
     emit(id: id, type: "disposed", payload: [:])
+    result(Self.ok(NSNull()))
+  }
+
+  /// The settings map carried by a payload.
+  private func settingsMap(_ payload: [String: Any]) -> [String: Any] {
+    let data = Data((payload["settingsJson"] as? String ?? "{}").utf8)
+    return
+      (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
+  }
+
+  /// Applies the settings `WKWebViewConfiguration` accepts before the view
+  /// exists. The Dart settings plan decides what is honored or reported.
+  private func configure(
+    _ configuration: WKWebViewConfiguration, _ s: [String: Any]
+  ) {
+    if let v = s["javaScriptEnabled"] as? Bool {
+      configuration.defaultWebpagePreferences.allowsContentJavaScript = v
+    }
+    if let v = s["javaScriptCanOpenWindowsAutomatically"] as? Bool {
+      configuration.preferences.javaScriptCanOpenWindowsAutomatically = v
+    }
+    if let v = s["mediaPlaybackRequiresUserGesture"] as? Bool {
+      configuration.mediaTypesRequiringUserActionForPlayback = v ? .all : []
+    }
+    if let v = s["allowsAirPlayForMediaPlayback"] as? Bool {
+      configuration.allowsAirPlayForMediaPlayback = v
+    }
+    if let v = s["suppressesIncrementalRendering"] as? Bool {
+      configuration.suppressesIncrementalRendering = v
+    }
+    if let v = s["minimumFontSize"] as? Int {
+      configuration.preferences.minimumFontSize = CGFloat(v)
+    }
+    if let v = s["applicationNameForUserAgent"] as? String, !v.isEmpty {
+      configuration.applicationNameForUserAgent = v
+    }
+    if let v = s["allowUniversalAccessFromFileURLs"] as? Bool {
+      Self.setIfAvailable(
+        configuration, v, forKey: "allowUniversalAccessFromFileURLs")
+    }
+    if let v = s["allowFileAccessFromFileURLs"] as? Bool {
+      Self.setIfAvailable(
+        configuration.preferences, v, forKey: "allowFileAccessFromFileURLs")
+    }
+    if let v = s["incognito"] as? Bool, v {
+      configuration.websiteDataStore = .nonPersistent()
+    }
+    if #available(macOS 11.0, *) {
+      if let v = s["limitsNavigationsToAppBoundDomains"] as? Bool {
+        configuration.limitsNavigationsToAppBoundDomains = v
+      }
+    }
+    if #available(macOS 13.3, *) {
+      if let v = s["isTextInteractionEnabled"] as? Bool {
+        configuration.preferences.isTextInteractionEnabled = v
+      }
+      if let v = s["upgradeKnownHostsToHTTPS"] as? Bool {
+        configuration.upgradeKnownHostsToHTTPS = v
+      }
+    }
+    if #available(macOS 14.0, *) {
+      if let v = s["shouldPrintBackgrounds"] as? Bool {
+        configuration.preferences.shouldPrintBackgrounds = v
+      }
+    }
+  }
+
+  /// Applies the settings a live `WKWebView` accepts.
+  private func applyLive(_ webView: WKWebView, _ s: [String: Any]) {
+    if let v = s["userAgent"] as? String, !v.isEmpty {
+      webView.customUserAgent = v
+    }
+    if let v = s["allowsBackForwardNavigationGestures"] as? Bool {
+      webView.allowsBackForwardNavigationGestures = v
+    }
+    if let v = s["allowsLinkPreview"] as? Bool {
+      webView.allowsLinkPreview = v
+    }
+    if let v = s["transparentBackground"] as? Bool {
+      Self.setIfAvailable(webView, !v, forKey: "drawsBackground")
+      webView.layer?.backgroundColor = v ? NSColor.clear.cgColor : nil
+    }
+    if let v = s["underPageBackgroundColor"] as? Int {
+      if #available(macOS 13.3, *) {
+        webView.underPageBackgroundColor = Self.color(argb: v)
+      }
+    }
+    if #available(macOS 11.0, *) {
+      if let v = s["pageZoom"] as? Double {
+        webView.pageZoom = CGFloat(v)
+      }
+      if let v = s["mediaType"] as? String {
+        webView.mediaType = v
+      }
+    }
+    if #available(macOS 14.0, *) {
+      if let v = s["isInspectable"] as? Bool {
+        webView.isInspectable = v
+      }
+    }
+  }
+
+  /// Sets a KVC value only when the receiver can store it.
+  ///
+  /// These keys (`allowUniversalAccessFromFileURLs`,
+  /// `allowFileAccessFromFileURLs`, `drawsBackground`) are private WebKit API
+  /// with no public route on `WKWebViewConfiguration`, `WKPreferences` or
+  /// `WKWebView`. They are set through KVC on purpose, which carries the App
+  /// Store-review risk noted in the PR; the runtime risk is that the ivar or
+  /// setter disappears in an OS update, and `setValue(_:forKey:)` raises an
+  /// `NSUnknownKeyException` that Swift cannot catch. Check both the setter
+  /// and the backing ivar before writing.
+  private static func setIfAvailable(
+    _ object: NSObject, _ value: Any, forKey key: String
+  ) {
+    let setter = NSSelectorFromString(
+      "set\(key.prefix(1).uppercased())\(key.dropFirst()):")
+    let ivar = class_getInstanceVariable(type(of: object), "_\(key)")
+    guard object.responds(to: setter) || ivar != nil else { return }
+    object.setValue(value, forKey: key)
+  }
+
+  /// An sRGB color from a 32-bit ARGB value.
+  private static func color(argb: Int) -> NSColor {
+    let a = CGFloat((argb >> 24) & 0xFF) / 255
+    let r = CGFloat((argb >> 16) & 0xFF) / 255
+    let g = CGFloat((argb >> 8) & 0xFF) / 255
+    let b = CGFloat(argb & 0xFF) / 255
+    return NSColor(srgbRed: r, green: g, blue: b, alpha: a)
+  }
+
+  /// Applies a runtime settings change to a live view.
+  private func applySettings(
+    payload: [String: Any], result: @escaping FlutterResult
+  ) {
+    guard let webView = view(payload, result) else { return }
+    applyLive(webView, settingsMap(payload))
     result(Self.ok(NSNull()))
   }
 
@@ -915,13 +1142,6 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
 
   private static func ok(_ value: Any) -> [String: Any] {
     ["ok": true, "value": value]
-  }
-
-  private static func escape(_ value: String) -> String {
-    value
-      .replacingOccurrences(of: "\\", with: "\\\\")
-      .replacingOccurrences(of: "'", with: "\\'")
-      .replacingOccurrences(of: "\n", with: "\\n")
   }
 
   /// A JavaScript string literal for [value], quoted by the JSON encoder.
@@ -1049,6 +1269,12 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
 
   func webView(_ webView: WKWebView, didFinish: WKNavigation!) {
     guard let id = id(of: webView) else { return }
+    if pullToRefreshViews.contains(id) {
+      // A new document starts with the shim disabled; restore the state.
+      webView.evaluateJavaScript(
+        "window.__zuraffaPullToRefresh && window.__zuraffaPullToRefresh.set(true);",
+        completionHandler: nil)
+    }
     emit(
       id: id, type: "loadStopped",
       payload: [
@@ -1583,6 +1809,26 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     }
   }
 
+  /// A page-side pull-to-refresh: a downward wheel at the top reloads once.
+  static let pullToRefreshShim = #"""
+  (function () {
+    if (window.__zuraffaPullToRefresh) return;
+    var enabled = false;
+    var pulled = 0;
+    window.__zuraffaPullToRefresh = {
+      set: function (value) { enabled = value; pulled = 0; }
+    };
+    window.addEventListener('wheel', function (event) {
+      if (!enabled || window.scrollY > 0) { pulled = 0; return; }
+      if (event.deltaY > 0) { pulled = 0; return; }
+      pulled += -event.deltaY;
+      if (pulled < 80) return;
+      pulled = 0;
+      location.reload();
+    }, { passive: true });
+  })();
+  """#
+
   func userContentController(
     _ userContentController: WKUserContentController,
     didReceive message: WKScriptMessage
@@ -1643,6 +1889,39 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
   }
 }
 
+
+/// A [WKWebView] that accepts file drops and reports them to its owner.
+final class DropWebView: WKWebView {
+  var onFilesDropped: (([URL]) -> Void)?
+
+  override init(frame: CGRect, configuration: WKWebViewConfiguration) {
+    super.init(frame: frame, configuration: configuration)
+    registerForDraggedTypes([.fileURL])
+  }
+
+  required init?(coder: NSCoder) {
+    super.init(coder: coder)
+    registerForDraggedTypes([.fileURL])
+  }
+
+  private func fileURLs(_ info: NSDraggingInfo) -> [URL] {
+    let objects = info.draggingPasteboard.readObjects(
+      forClasses: [NSURL.self],
+      options: [.urlReadingFileURLsOnly: true])
+    return objects as? [URL] ?? []
+  }
+
+  override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+    fileURLs(sender).isEmpty ? [] : .copy
+  }
+
+  override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+    let urls = fileURLs(sender)
+    guard !urls.isEmpty else { return false }
+    onFilesDropped?(urls)
+    return true
+  }
+}
 
 /// Embeds an existing [WKWebView] in the Flutter widget tree.
 ///

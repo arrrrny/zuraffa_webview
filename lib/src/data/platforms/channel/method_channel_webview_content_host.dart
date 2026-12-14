@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 
+import '../../../domain/entities/context_menu_entry/context_menu_entry.dart';
+import '../../../domain/entities/dropped_file/dropped_file.dart';
+import '../../../domain/entities/embedded_view_size/embedded_view_size.dart';
 import '../../../domain/entities/navigation_state/navigation_state.dart';
 import '../../../domain/entities/platform_capabilities/platform_capabilities.dart';
 import '../../../domain/entities/script_injection_time/script_injection_time.dart';
@@ -370,6 +373,64 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
       'dataJson': notification.dataJson,
     },
   });
+
+  @override
+  Future<Result<void, AppFailure>> setPullToRefresh(
+    String webViewId,
+    bool enabled,
+  ) => _void('setPullToRefresh', {'webViewId': webViewId, 'enabled': enabled});
+
+  @override
+  Future<Result<List<DroppedFile>, AppFailure>> takeDroppedFiles(
+    String webViewId,
+  ) async {
+    final result = await _invoke('takeDroppedFiles', {'webViewId': webViewId});
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    final raw = result.valueOrNull;
+    final files = <DroppedFile>[];
+    if (raw is List) {
+      for (final entry in raw) {
+        if (entry is! Map) continue;
+        final map = entry.cast<Object?, Object?>();
+        final path = map['path'];
+        if (path is! String || path.isEmpty) continue;
+        final mime = map['mimeType'];
+        files.add(
+          DroppedFile.fromTrusted(
+            path: path,
+            mimeType: mime is String ? mime : '',
+          ),
+        );
+      }
+    }
+    return Result.ok(files);
+  }
+
+  @override
+  Future<Result<void, AppFailure>> setContextMenuEntries(
+    String webViewId,
+    List<ContextMenuEntry> entries,
+  ) => _void('setContextMenuEntries', {
+    'webViewId': webViewId,
+    'entries': [
+      for (final entry in entries) {'id': entry.id, 'label': entry.label},
+    ],
+  });
+
+  @override
+  Future<Result<void, AppFailure>> reportViewSize(
+    String webViewId,
+    EmbeddedViewSize size,
+  ) => _void('reportViewSize', {
+    'webViewId': webViewId,
+    'width': size.width,
+    'height': size.height,
+    'devicePixelRatio': size.devicePixelRatio,
+  });
+
+  @override
+  Future<Result<void, AppFailure>> insertText(String webViewId, String text) =>
+      _void('insertText', {'webViewId': webViewId, 'text': text});
 
   @override
   Future<Result<NavigationState, AppFailure>> readNavigationState(

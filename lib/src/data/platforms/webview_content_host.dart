@@ -1,5 +1,8 @@
 import 'package:zuraffa_core/zuraffa_core.dart';
 
+import '../../domain/entities/context_menu_entry/context_menu_entry.dart';
+import '../../domain/entities/dropped_file/dropped_file.dart';
+import '../../domain/entities/embedded_view_size/embedded_view_size.dart';
 import '../../domain/entities/navigation_state/navigation_state.dart';
 import '../../domain/entities/platform_capabilities/platform_capabilities.dart';
 import '../../domain/entities/user_script/user_script.dart';
@@ -198,6 +201,32 @@ abstract interface class WebViewContentHost {
     String webViewId,
     WebNotification notification,
   );
+
+  /// Enables or disables pull-to-refresh for [webViewId].
+  Future<Result<void, AppFailure>> setPullToRefresh(
+    String webViewId,
+    bool enabled,
+  );
+
+  /// Takes the files dropped on [webViewId] since the previous call.
+  Future<Result<List<DroppedFile>, AppFailure>> takeDroppedFiles(
+    String webViewId,
+  );
+
+  /// Sets the app-defined context-menu [entries] of [webViewId].
+  Future<Result<void, AppFailure>> setContextMenuEntries(
+    String webViewId,
+    List<ContextMenuEntry> entries,
+  );
+
+  /// Reports the embedded view's logical [size] to [webViewId].
+  Future<Result<void, AppFailure>> reportViewSize(
+    String webViewId,
+    EmbeddedViewSize size,
+  );
+
+  /// Inserts [text] into the focused element of [webViewId]'s page.
+  Future<Result<void, AppFailure>> insertText(String webViewId, String text);
 
   /// The events of one browsing context, in engine order.
   Stream<WebViewEvent> eventsOf(String webViewId);

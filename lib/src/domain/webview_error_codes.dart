@@ -99,6 +99,9 @@ abstract final class WebViewErrorCodes {
   /// The platform does not support the operation.
   static const String unsupported = 'webview.unsupported';
 
+  /// A dropped file's type is not accepted.
+  static const String unsupportedFileType = 'webview.unsupportedFileType';
+
   /// Every catalogued code.
   static const Set<String> all = <String>{
     argumentsTooLarge,
@@ -132,5 +135,6 @@ abstract final class WebViewErrorCodes {
     timeout,
     unknown,
     unsupported,
+    unsupportedFileType,
   };
 }

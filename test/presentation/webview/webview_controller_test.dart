@@ -1,9 +1,12 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/src/domain/entities/script_injection_time/script_injection_time.dart';
 import 'package:zuraffa_webview/src/domain/entities/page_info/page_info.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_history/web_history.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_history_entry/web_history_entry.dart';
+import 'package:zuraffa_webview/src/domain/entities/settings_report/settings_report.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_handle/web_view_handle.dart';
 import 'package:zuraffa_webview/src/domain/entities/user_script/user_script.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
@@ -590,6 +593,67 @@ void main() {
       expect(port.sendBridgeMessageCalls, 1);
       expect(port.sentBridgeMessage, ('w1', 'session.changed', '{"a":1}'));
       await controller.dispose();
+    });
+
+    test('settingsReport decodes the handle report', () async {
+      final port = RecordingWebViewPort();
+      final report = SettingsReport.fromTrusted(
+        platform: 'macos',
+        applied: const ['userAgent'],
+        unsupported: const ['builtInZoomControls'],
+        ignored: const [],
+        conflicts: const [],
+        effectiveJson: '{}',
+      );
+      final controller = WebViewController(
+        handle: WebViewHandle.fromTrusted(
+          id: 'w1',
+          settingsReportJson: jsonEncode(report.toWire()),
+        ),
+        port: port,
+        runner: testTaskRunner(),
+        context: ZfaContext.root(traceId: 'report'),
+      );
+
+      expect(controller.settingsReport, report);
+
+      final bare = WebViewController(
+        handle: WebViewHandle.fromTrusted(id: 'w2'),
+        port: port,
+        runner: testTaskRunner(),
+        context: ZfaContext.root(traceId: 'report'),
+      );
+      expect(bare.settingsReport, isNull);
+
+      final malformed = WebViewController(
+        handle: WebViewHandle.fromTrusted(id: 'w3', settingsReportJson: '[]'),
+        port: port,
+        runner: testTaskRunner(),
+        context: ZfaContext.root(traceId: 'report'),
+      );
+      expect(malformed.settingsReport, isNull);
+
+      final notJson = WebViewController(
+        handle: WebViewHandle.fromTrusted(
+          id: 'w4',
+          settingsReportJson: 'not json',
+        ),
+        port: port,
+        runner: testTaskRunner(),
+        context: ZfaContext.root(traceId: 'report'),
+      );
+      expect(notJson.settingsReport, isNull);
+
+      final rejectedMap = WebViewController(
+        handle: WebViewHandle.fromTrusted(
+          id: 'w5',
+          settingsReportJson: '{"platform":"macos"}',
+        ),
+        port: port,
+        runner: testTaskRunner(),
+        context: ZfaContext.root(traceId: 'report'),
+      );
+      expect(rejectedMap.settingsReport, isNull);
     });
 
     test('applySettings reaches the port once', () async {
