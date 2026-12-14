@@ -179,6 +179,13 @@ void main() {
     }
   });
 
+  test('the descriptor lists the auth challenge operation (spec 007)', () {
+    expect(
+      createMacosWebViewAdapter().capabilities.supportedOperations,
+      contains('respondToAuthChallenge'),
+    );
+  });
+
   test('the descriptor lists the passkey and notification operations'
       ' (spec 011)', () {
     final capabilities = createMacosWebViewAdapter().capabilities;

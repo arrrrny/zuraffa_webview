@@ -26,6 +26,7 @@ import '../../domain/entities/java_script_result/java_script_result.dart';
 import '../../domain/entities/navigation_state/navigation_state.dart';
 import '../../domain/entities/notification_permission/notification_permission.dart';
 import '../../domain/entities/page_info/page_info.dart';
+import '../../domain/entities/auth_challenge_response/auth_challenge_response.dart';
 import '../../domain/entities/passkey_request/passkey_request.dart';
 import '../../domain/entities/passkey_result/passkey_result.dart';
 import '../../domain/entities/web_history/web_history.dart';
@@ -238,6 +239,28 @@ final class WebViewController {
   /// Notification permission requests from the page (FR-004).
   Stream<NotificationPermissionRequested> get notificationPermissionRequests =>
       events.where((event) => event is NotificationPermissionRequested).cast();
+
+  /// HTTP authentication challenges, with host, realm, scheme and the
+  /// previous-failure flag (FR-001).
+  Stream<HttpAuthRequested> get httpAuthRequests =>
+      events.where((event) => event is HttpAuthRequested).cast();
+
+  /// Client-certificate challenges (FR-004).
+  Stream<ClientCertRequested> get clientCertRequests =>
+      events.where((event) => event is ClientCertRequested).cast();
+
+  /// Server-trust challenges carrying the certificate details (FR-005,
+  /// FR-009).
+  Stream<ServerTrustRequested> get serverTrustRequests =>
+      events.where((event) => event is ServerTrustRequested).cast();
+
+  /// SSL errors the app may proceed past or cancel (FR-006).
+  Stream<SslErrorOccurred> get sslErrors =>
+      events.where((event) => event is SslErrorOccurred).cast();
+
+  /// Safe-browsing hits the app may allow or block (FR-007).
+  Stream<SafeBrowsingHitOccurred> get safeBrowsingHits =>
+      events.where((event) => event is SafeBrowsingHitOccurred).cast();
 
   /// Notification clicks delivered with their payload (FR-006).
   Stream<WebNotification> get notificationClicks => events
@@ -828,6 +851,20 @@ final class WebViewController {
     return _port.respondToPasskey(handle.id, requestId, result);
   }
 
+  /// Answers the authentication challenge [challengeId] with [response].
+  ///
+  /// A challenge that is stale or already answered is refused with
+  /// `webview.staleChallenge` (FR-010); a disposed view with
+  /// `webview.disposed` (FR-012).
+  Future<Result<void, AppFailure>> respondToAuthChallenge({
+    required String challengeId,
+    required AuthChallengeResponse response,
+  }) {
+    final refusal = _refuseIfDisposed<void>();
+    if (refusal != null) return Future.value(refusal);
+    return _port.respondToAuthChallenge(handle.id, challengeId, response);
+  }
+
   /// Answers the notification permission request [requestId] (FR-004).
   ///
   /// The decision is remembered for the session (SC-003).
@@ -1378,7 +1415,12 @@ final class WebViewController {
           CaptureRecorded() ||
           PasskeyRequested() ||
           NotificationPermissionRequested() ||
-          NotificationClicked():
+          NotificationClicked() ||
+          HttpAuthRequested() ||
+          ClientCertRequested() ||
+          ServerTrustRequested() ||
+          SslErrorOccurred() ||
+          SafeBrowsingHitOccurred():
         break;
     }
   }

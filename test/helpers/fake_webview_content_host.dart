@@ -496,6 +496,19 @@ final class FakeWebViewContentHost implements WebViewContentHost {
     return voidResult;
   }
 
+  final List<(String, String, Map<String, Object?>)> authResponses =
+      <(String, String, Map<String, Object?>)>[];
+
+  @override
+  Future<Result<void, AppFailure>> respondToAuthChallenge(
+    String webViewId,
+    String challengeId,
+    Map<String, Object?> response,
+  ) async {
+    authResponses.add((webViewId, challengeId, response));
+    return voidResult;
+  }
+
   Result<void, AppFailure> setPullToRefreshResult = Result.ok(null);
   late final pullToRefreshCalls = _Recorded<(String, bool)>(_record);
   Result<List<DroppedFile>, AppFailure> takeDroppedFilesResult = Result.ok(

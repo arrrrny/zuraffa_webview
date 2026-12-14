@@ -96,6 +96,32 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
   private var droppedFiles: [String: [URL]] = [:]
   /// Views whose JS pull-to-refresh shim is enabled.
   private var pullToRefreshViews: Set<String> = []
+  /// Authentication challenges held for the app's answer, by challenge id.
+  private var pendingAuthChallenges: [String: PendingAuthChallenge] = [:]
+  /// SSL errors the app may proceed past, by challenge id.
+  private var pendingSslErrors: [String: PendingSslError] = [:]
+  /// The hosts each view the app chose to trust once after an SSL error,
+  /// keyed by view: a proceed in one view never weakens trust evaluation for
+  /// another, and the grant is dropped once its navigation settles.
+  private var trustedHostsOnce: [String: Set<String>] = [:]
+  /// The latest main-frame request of each view, re-issued after an SSL error.
+  private var lastRequests: [String: URLRequest] = [:]
+  private var authChallengeCounter = 0
+
+  /// One authentication challenge held for the app's answer.
+  private struct PendingAuthChallenge {
+    let viewId: String
+    let kind: String
+    let challenge: URLAuthenticationChallenge
+    let completion: (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
+  }
+
+  /// One SSL error held for the app's proceed/cancel answer.
+  private struct PendingSslError {
+    let viewId: String
+    let webView: WKWebView
+    let request: URLRequest
+  }
 
   /// The data store of a profile: `default` is the app default, every other
   /// profile gets its own persistent store (non-persistent before iOS 17 /
@@ -684,6 +710,8 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
           }
         }
       }
+    // Merge repair: master carried crossed code here (the success lines lived
+    // in the web-auth closure); arrrrny/zuraffa_webview#39.
     case "captureScreenshot":
       guard let webView = view(payload, result) else { return }
       let configuration = WKSnapshotConfiguration()
@@ -713,6 +741,15 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
             "ok": false, "code": "unknown",
             "message": "The snapshot produced no image",
           ])
+          return
+        }
+        result(
+          Self.ok([
+            "bytes": png.base64EncodedString(),
+            "width": Int(image.size.width),
+            "height": Int(image.size.height),
+          ]))
+      }
     case "setProxy":
       guard let host = payload["host"] as? String, let port = payload["port"] as? Int else {
         proxySettings = [:]
@@ -864,11 +901,14 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
         }
         result(
           Self.ok([
-            "bytes": png.base64EncodedString(),
-            "width": Int(image.size.width),
-            "height": Int(image.size.height),
+            "cancelled": false,
+            "callbackUrl": callbackURL?.absoluteString as Any? ?? NSNull(),
           ]))
       }
+      session.presentationContextProvider = self
+      session.prefersEphemeralWebBrowserSession = true
+      webAuthSession = session
+      session.start()
     case "saveWebArchive":
       guard let webView = view(payload, result) else { return }
       webView.createWebArchiveData { archiveResult in
@@ -880,13 +920,12 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
               "mimeType": "application/x-webarchive",
             ]))
         case .failure(let error):
-            "cancelled": false, "callbackUrl": callbackURL?.absoluteString ?? NSNull(),
-          ]))
+          result([
+            "ok": false, "code": "unknown",
+            "message": error.localizedDescription,
+          ])
+        }
       }
-      session.presentationContextProvider = self
-      session.prefersEphemeralWebBrowserSession = true
-      webAuthSession = session
-      session.start()
     case "listPrintJobs":
       // lpstat blocks until it exits: run it off the main thread and answer
       // on the main thread.
@@ -941,6 +980,9 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
             "ok": false, "code": "unknown",
             "message": error.localizedDescription,
           ])
+        } else {
+          self.pendingPasskeys.removeValue(forKey: requestId)
+          result(Self.ok(NSNull()))
         }
       }
     case "openWebArchive":
@@ -982,6 +1024,8 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     case "clearFind":
       guard let webView = view(payload, result) else { return }
       runFind(webView, action: "clear", result: result)
+    // Merge repair: respondToPasskey's success branch was crossed into this
+    // case; arrrrny/zuraffa_webview#39.
     case "stopMediaCapture":
       guard let webView = view(payload, result) else { return }
       webView.evaluateJavaScript(Self.stopMediaScript) { value, error in
@@ -993,10 +1037,6 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
           return
         }
         result(Self.ok(value ?? ["camera": false, "microphone": false]))
-        } else {
-          self.pendingPasskeys.removeValue(forKey: requestId)
-          result(Self.ok(NSNull()))
-        }
       }
     case "respondToNotificationPermission":
       guard let webView = view(payload, result),
@@ -1055,12 +1095,119 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
           result(Self.ok(NSNull()))
         }
       }
+    case "respondToAuthChallenge":
+      guard let viewId = payload["webViewId"] as? String,
+        let challengeId = payload["challengeId"] as? String,
+        let response = payload["response"] as? [String: Any]
+      else {
+        result(Self.invalid("A view, challenge and response are required"))
+        return
+      }
+      guard webViews[viewId] != nil else {
+        result([
+          "ok": false, "code": "disposed", "message": "Unknown WebView",
+        ])
+        return
+      }
+      let status = response["status"] as? String ?? ""
+      if let pending = pendingAuthChallenges[challengeId] {
+        guard pending.viewId == viewId else {
+          result(Self.invalid("The challenge belongs to another WebView"))
+          return
+        }
+        let answered = answer(pending, status: status, response: response)
+        pendingAuthChallenges.removeValue(forKey: challengeId)
+        result(
+          answered
+            ? Self.ok(NSNull())
+            : Self.invalid("The response did not answer the \(pending.kind) challenge"))
+        return
+      }
+      if let pending = pendingSslErrors[challengeId] {
+        guard pending.viewId == viewId else {
+          result(Self.invalid("The challenge belongs to another WebView"))
+          return
+        }
+        switch status {
+        case "proceeded":
+          pendingSslErrors.removeValue(forKey: challengeId)
+          trustedHostsOnce[pending.viewId, default: []].insert(
+            pending.request.url?.host ?? "")
+          pending.webView.load(pending.request)
+        case "cancelled":
+          pendingSslErrors.removeValue(forKey: challengeId)
+          emit(
+            id: viewId, type: "loadFailed",
+            payload: [
+              "code": "webview.cancelled",
+              "message": "The SSL error was not overridden",
+            ])
+        default:
+          result(Self.invalid("The response did not answer the sslError challenge"))
+          return
+        }
+        result(Self.ok(NSNull()))
+        return
+      }
+      result([
+        "ok": false, "code": "staleChallenge",
+        "message": "The challenge is stale or already answered",
+      ])
     default:
       result([
         "ok": false, "code": "unsupported",
         "message": "The macOS host does not support \(op)",
       ])
     }
+  }
+
+  /// Answers one held authentication challenge, securely when the app's
+  /// response is not usable. Returns whether the response was applied; the
+  /// challenge is answered either way, never left held.
+  private func answer(
+    _ pending: PendingAuthChallenge, status: String, response: [String: Any]
+  ) -> Bool {
+    switch pending.kind {
+    case "httpAuth":
+      if status == "provided", let username = response["username"] as? String,
+        let password = response["password"] as? String
+      {
+        pending.completion(
+          .useCredential,
+          URLCredential(user: username, password: password, persistence: .none))
+        return true
+      }
+      if status == "cancelled" {
+        pending.completion(.cancelAuthenticationChallenge, nil)
+        return true
+      }
+    case "serverTrust":
+      if status == "accepted",
+        let trust = pending.challenge.protectionSpace.serverTrust
+      {
+        pending.completion(.useCredential, URLCredential(trust: trust))
+        return true
+      }
+      if status == "rejected" {
+        pending.completion(.cancelAuthenticationChallenge, nil)
+        return true
+      }
+    case "clientCert":
+      if status == "provided", let identity = Self.clientIdentity(response) {
+        pending.completion(
+          .useCredential,
+          URLCredential(identity: identity, certificates: nil, persistence: .none))
+        return true
+      }
+      if status == "cancelled" {
+        pending.completion(.cancelAuthenticationChallenge, nil)
+        return true
+      }
+    default:
+      break
+    }
+    pending.completion(.cancelAuthenticationChallenge, nil)
+    return false
   }
 
   // MARK: - Storage origins
@@ -1345,6 +1492,16 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     }
     droppedFiles.removeValue(forKey: id)
     pullToRefreshViews.remove(id)
+    let staleChallengeIds = pendingAuthChallenges
+      .filter { $0.value.viewId == id }.map(\.key)
+    for challengeId in staleChallengeIds {
+      // The secure default applies when the view goes away unanswered.
+      pendingAuthChallenges.removeValue(forKey: challengeId)?
+        .completion(.cancelAuthenticationChallenge, nil)
+    }
+    pendingSslErrors = pendingSslErrors.filter { $0.value.viewId != id }
+    trustedHostsOnce.removeValue(forKey: id)
+    lastRequests.removeValue(forKey: id)
     webView.stopLoading()
     webView.configuration.userContentController.removeScriptMessageHandler(
       forName: "zuraffaWebview")
@@ -1997,15 +2154,41 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
       ])
   }
 
+  func webView(
+    _ webView: WKWebView,
+    decidePolicyFor navigationAction: WKNavigationAction,
+    decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
+  ) {
+    // The SSL-error proceed path re-issues the request verbatim (method,
+    // body and headers), so the latest main-frame request is kept per view.
+    if navigationAction.targetFrame?.isMainFrame == true,
+      let id = id(of: webView)
+    {
+      lastRequests[id] = navigationAction.request
+    }
+    decisionHandler(.allow)
+  }
+
   func webView(_ webView: WKWebView, didStartProvisionalNavigation: WKNavigation!)
   {
     guard let id = id(of: webView), let url = webView.url else { return }
+    // A new navigation makes the previous page's challenges stale: they are
+    // answered with the secure default and a later response is refused.
+    let staleChallengeIds = pendingAuthChallenges
+      .filter { $0.value.viewId == id }.map(\.key)
+    for challengeId in staleChallengeIds {
+      pendingAuthChallenges.removeValue(forKey: challengeId)?
+        .completion(.cancelAuthenticationChallenge, nil)
+    }
+    pendingSslErrors = pendingSslErrors.filter { $0.value.viewId != id }
     originalUrls[id] = url
     emit(id: id, type: "loadStarted", payload: ["url": url.absoluteString])
   }
 
   func webView(_ webView: WKWebView, didCommit: WKNavigation!) {
     guard let id = id(of: webView) else { return }
+    // The navigation settled: any trust grant it did not consume is dropped.
+    trustedHostsOnce.removeValue(forKey: id)
     // A real navigation delegate callback: the back-forward list has just
     // changed, so this is a live source for the history event.
     emit(
@@ -2065,7 +2248,253 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     _ webView: WKWebView, didFailProvisionalNavigation: WKNavigation!,
     withError error: Error
   ) {
+    let nsError = error as NSError
+    let viewId = id(of: webView)
+    if let viewId = viewId {
+      // A failed navigation drops the one-shot trust grant it never used.
+      trustedHostsOnce.removeValue(forKey: viewId)
+    }
+    // Certificate failures are recoverable through the app's answer; every
+    // other failure keeps the plain loadFailed report.
+    if Self.certificateErrorCodes.contains(nsError.code),
+      let viewId = viewId,
+      let url = Self.failingUrl(error) ?? webView.url
+    {
+      let challengeId = nextAuthChallengeId()
+      pendingSslErrors[challengeId] = PendingSslError(
+        viewId: viewId, webView: webView,
+        request: lastRequests[viewId] ?? URLRequest(url: url))
+      emit(
+        id: viewId, type: "sslErrorOccurred",
+        payload: [
+          "challengeId": challengeId,
+          "url": url.absoluteString,
+          "certificateJson": Self.certificateJson(error),
+        ])
+      return
+    }
     fail(webView, error)
+  }
+
+  /// The URL certificates in this code range are reported for.
+  private static let certificateErrorCodes: Set<Int> = [
+    NSURLErrorSecureConnectionFailed,
+    NSURLErrorServerCertificateHasBadDate,
+    NSURLErrorServerCertificateUntrusted,
+    NSURLErrorServerCertificateHasUnknownRoot,
+    NSURLErrorServerCertificateNotYetValid,
+    NSURLErrorClientCertificateRejected,
+    NSURLErrorClientCertificateRequired,
+  ]
+
+  /// The navigation URL a failed load reports, when it carries one.
+  private static func failingUrl(_ error: Error) -> URL? {
+    let userInfo = (error as NSError).userInfo
+    if let url = userInfo[NSURLErrorFailingURLErrorKey] as? URL { return url }
+    if let raw = userInfo[NSURLErrorFailingURLStringErrorKey] as? String {
+      return URL(string: raw)
+    }
+    return nil
+  }
+
+  /// Delivers authentication challenges to the app instead of letting the
+  /// system answer them.
+  ///
+  /// A valid server trust is left to the system (the secure default). A
+  /// failed trust, an HTTP auth demand and a client-certificate request are
+  /// held for the app's answer; a view that goes away unanswered is cancelled
+  /// (FR-008).
+  func webView(
+    _ webView: WKWebView,
+    didReceive challenge: URLAuthenticationChallenge,
+    completionHandler: @escaping (
+      URLSession.AuthChallengeDisposition, URLCredential?
+    ) -> Void
+  ) {
+    guard let viewId = id(of: webView) else {
+      completionHandler(.performDefaultHandling, nil)
+      return
+    }
+    let space = challenge.protectionSpace
+    switch space.authenticationMethod {
+    case NSURLAuthenticationMethodHTTPBasic,
+      NSURLAuthenticationMethodHTTPDigest,
+      NSURLAuthenticationMethodNTLM,
+      NSURLAuthenticationMethodNegotiate:
+      let challengeId = nextAuthChallengeId()
+      pendingAuthChallenges[challengeId] = PendingAuthChallenge(
+        viewId: viewId, kind: "httpAuth", challenge: challenge,
+        completion: completionHandler)
+      emit(
+        id: viewId, type: "httpAuthRequested",
+        payload: [
+          "challengeId": challengeId,
+          "host": space.host,
+          "realm": space.realm ?? "",
+          "scheme": Self.schemeName(space.authenticationMethod),
+          "previousFailure": challenge.previousFailureCount > 0,
+        ])
+    case NSURLAuthenticationMethodServerTrust:
+      guard let trust = space.serverTrust else {
+        completionHandler(.performDefaultHandling, nil)
+        return
+      }
+      if trustedHostsOnce[viewId]?.remove(space.host) != nil {
+        completionHandler(.useCredential, URLCredential(trust: trust))
+        return
+      }
+      var trustError: CFError?
+      if SecTrustEvaluateWithError(trust, &trustError) {
+        completionHandler(.performDefaultHandling, nil)
+        return
+      }
+      let challengeId = nextAuthChallengeId()
+      pendingAuthChallenges[challengeId] = PendingAuthChallenge(
+        viewId: viewId, kind: "serverTrust", challenge: challenge,
+        completion: completionHandler)
+      emit(
+        id: viewId, type: "serverTrustRequested",
+        payload: [
+          "challengeId": challengeId,
+          "protectedSpace": Self.protectedSpace(of: space),
+          "certificateJson": Self.certificateJson(trust),
+        ])
+    case NSURLAuthenticationMethodClientCertificate:
+      let challengeId = nextAuthChallengeId()
+      pendingAuthChallenges[challengeId] = PendingAuthChallenge(
+        viewId: viewId, kind: "clientCert", challenge: challenge,
+        completion: completionHandler)
+      emit(
+        id: viewId, type: "clientCertRequested",
+        payload: [
+          "challengeId": challengeId,
+          "protectedSpace": Self.protectedSpace(of: space),
+          "certificateAuthoritiesJson": Self.authoritiesJson(
+            space.distinguishedNames),
+        ])
+    default:
+      completionHandler(.performDefaultHandling, nil)
+    }
+  }
+
+  private func nextAuthChallengeId() -> String {
+    authChallengeCounter += 1
+    return "auth-\(authChallengeCounter)"
+  }
+
+  private static func protectedSpace(of space: URLProtectionSpace) -> String {
+    let scheme = space.protocol ?? "https"
+    return "\(scheme)://\(space.host):\(space.port)"
+  }
+
+  private static func schemeName(_ method: String) -> String {
+    switch method {
+    case NSURLAuthenticationMethodHTTPBasic: return "basic"
+    case NSURLAuthenticationMethodHTTPDigest: return "digest"
+    case NSURLAuthenticationMethodNTLM: return "ntlm"
+    case NSURLAuthenticationMethodNegotiate: return "negotiate"
+    default: return method
+    }
+  }
+
+  /// The redacted certificate details of a trust: the chain summaries and the
+  /// trust error, never any credential.
+  private static func certificateJson(_ trust: SecTrust) -> String {
+    let certificates = SecTrustCopyCertificateChain(trust) as? [SecCertificate]
+      ?? []
+    var result: [String: Any] = [
+      "chain": certificates.map { certificateJson($0) },
+    ]
+    var trustError: CFError?
+    if !SecTrustEvaluateWithError(trust, &trustError), let trustError = trustError {
+      result["trustError"] = CFErrorCopyDescription(trustError) as String? ?? ""
+    }
+    return jsonString(result)
+  }
+
+  private static func certificateJson(_ certificate: SecCertificate) -> [String: Any] {
+    [
+      "subject": SecCertificateCopySubjectSummary(certificate) as String? ?? "",
+      "sha256": fingerprint(certificate),
+    ]
+  }
+
+  /// The certificate details an SSL error carries, when it carries a trust.
+  private static func certificateJson(_ error: Error) -> String {
+    let nsError = error as NSError
+    if let raw = nsError.userInfo[NSURLErrorFailingURLPeerTrustErrorKey],
+      CFGetTypeID(raw as CFTypeRef) == SecTrustGetTypeID()
+    {
+      return certificateJson(raw as! SecTrust)
+    }
+    return jsonString([
+      "code": nsError.code,
+      "message": nsError.localizedDescription,
+    ])
+  }
+
+  private static func fingerprint(_ certificate: SecCertificate) -> String {
+    let der = SecCertificateCopyData(certificate) as Data
+    return SHA256.hash(data: der).map { String(format: "%02x", $0) }.joined()
+  }
+
+  private static func authoritiesJson(_ names: [Data]?) -> String {
+    jsonString((names ?? []).map { $0.base64EncodedString() })
+  }
+
+  private static func jsonString(_ object: Any) -> String {
+    guard let data = try? JSONSerialization.data(withJSONObject: object),
+      let text = String(data: data, encoding: .utf8)
+    else { return "{}" }
+    return text
+  }
+
+  /// The identity a client-certificate response names.
+  ///
+  /// `certificateChainJson` is a JSON array of PEM certificates and
+  /// `keyJson` an object with the PEM private key (`pem`) and an optional
+  /// `password` used when the key material is encrypted.
+  private static func clientIdentity(_ response: [String: Any]) -> SecIdentity? {
+    guard let chainJson = response["certificateChainJson"] as? String,
+      let chain = try? JSONSerialization.jsonObject(with: Data(chainJson.utf8))
+        as? [String]
+    else { return nil }
+    var pem = chain.joined(separator: "\n")
+    var keyPassword: String?
+    if let keyJson = response["keyJson"] as? String,
+      let key = try? JSONSerialization.jsonObject(with: Data(keyJson.utf8))
+        as? [String: Any],
+      let keyPem = key["pem"] as? String
+    {
+      pem += "\n" + keyPem
+      keyPassword = key["password"] as? String
+    }
+    let data = Data(pem.utf8) as CFData
+    var items: CFArray?
+    var format = SecExternalFormat.formatUnknown
+    var type = SecExternalItemType.itemTypeUnknown
+    var keyParams = SecItemImportExportKeyParameters(
+      version: UInt32(SEC_KEY_IMPORT_EXPORT_PARAMS_VERSION),
+      flags: [],
+      passphrase: nil,
+      alertTitle: nil,
+      alertPrompt: nil,
+      accessRef: nil,
+      keyUsage: nil,
+      keyAttributes: nil)
+    if let password = keyPassword, !password.isEmpty {
+      keyParams.passphrase = Unmanaged.passUnretained(password as CFString)
+    }
+    let status = SecItemImport(
+      data, nil, &format, &type, [], &keyParams, nil, &items)
+    guard status == errSecSuccess, let imported = items as? [Any] else {
+      return nil
+    }
+    for item in imported
+    where CFGetTypeID(item as CFTypeRef) == SecIdentityGetTypeID() {
+      return (item as! SecIdentity)
+    }
+    return nil
   }
   static let bridgeShim = #"""
   (function () {

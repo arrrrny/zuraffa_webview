@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:zuraffa_core/zuraffa_core.dart';
+import 'package:zuraffa_webview/src/domain/entities/auth_challenge_response/auth_challenge_response.dart';
 import 'package:zuraffa_webview/src/domain/entities/capture_log/capture_log.dart';
 import 'package:zuraffa_webview/src/domain/entities/cookie/cookie.dart';
 import 'package:zuraffa_webview/src/domain/entities/cookie_collection/cookie_collection.dart';
@@ -1111,6 +1112,23 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
     passkeyRequestId = requestId;
     passkeyResult = result;
     return respondToPasskeyResult;
+  }
+
+  int respondToAuthChallengeCalls = 0;
+  String? authChallengeId;
+  AuthChallengeResponse? authChallengeResponse;
+  Result<void, AppFailure> respondToAuthChallengeResult = Result.ok(null);
+
+  @override
+  Future<Result<void, AppFailure>> respondToAuthChallenge(
+    String webViewId,
+    String challengeId,
+    AuthChallengeResponse response,
+  ) async {
+    respondToAuthChallengeCalls++;
+    authChallengeId = challengeId;
+    authChallengeResponse = response;
+    return respondToAuthChallengeResult;
   }
 
   int respondToNotificationPermissionCalls = 0;

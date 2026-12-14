@@ -203,6 +203,17 @@ abstract interface class WebViewContentHost {
     WebNotification notification,
   );
 
+  /// Answers authentication challenge [challengeId] of [webViewId] with the
+  /// encoded [response].
+  ///
+  /// [response] carries `kind` (`httpAuth`, `clientCert`, `serverTrust`,
+  /// `sslError`, `safeBrowsing`), `status` and the status-specific fields.
+  Future<Result<void, AppFailure>> respondToAuthChallenge(
+    String webViewId,
+    String challengeId,
+    Map<String, Object?> response,
+  );
+
   /// Enables or disables pull-to-refresh for [webViewId].
   Future<Result<void, AppFailure>> setPullToRefresh(
     String webViewId,

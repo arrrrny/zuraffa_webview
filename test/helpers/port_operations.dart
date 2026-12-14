@@ -55,6 +55,7 @@ const List<String> portOperations = [
   'setContextMenuEntries',
   'reportViewSize',
   'insertText',
+  'respondToAuthChallenge',
   'printPage',
   'createPdf',
   'captureScreenshot',

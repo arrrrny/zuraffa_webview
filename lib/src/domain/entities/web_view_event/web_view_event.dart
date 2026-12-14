@@ -135,3 +135,45 @@ abstract class $NotificationClicked implements $WebViewEvent {
   String get body;
   String get dataJson;
 }
+
+@ZorphyUnion()
+abstract class $HttpAuthRequested implements $WebViewEvent {
+  String get webViewId;
+  String get challengeId;
+  String get host;
+  String get realm;
+  String get scheme;
+  bool get previousFailure;
+}
+
+@ZorphyUnion()
+abstract class $ClientCertRequested implements $WebViewEvent {
+  String get webViewId;
+  String get challengeId;
+  String get protectedSpace;
+  String get certificateAuthoritiesJson;
+}
+
+@ZorphyUnion()
+abstract class $ServerTrustRequested implements $WebViewEvent {
+  String get webViewId;
+  String get challengeId;
+  String get protectedSpace;
+  String get certificateJson;
+}
+
+@ZorphyUnion()
+abstract class $SslErrorOccurred implements $WebViewEvent {
+  String get webViewId;
+  String get challengeId;
+  String get url;
+  String get certificateJson;
+}
+
+@ZorphyUnion()
+abstract class $SafeBrowsingHitOccurred implements $WebViewEvent {
+  String get webViewId;
+  String get challengeId;
+  String get threatenedUrl;
+  String get threatType;
+}

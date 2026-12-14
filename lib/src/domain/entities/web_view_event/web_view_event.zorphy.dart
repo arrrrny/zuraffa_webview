@@ -72,6 +72,27 @@ sealed class WebViewEvent
 
   static const String bodyPointer = '/body';
 
+  static const String challengeIdPointer = '/challengeId';
+
+  static const String hostPointer = '/host';
+
+  static const String realmPointer = '/realm';
+
+  static const String schemePointer = '/scheme';
+
+  static const String previousFailurePointer = '/previousFailure';
+
+  static const String protectedSpacePointer = '/protectedSpace';
+
+  static const String certificateAuthoritiesJsonPointer =
+      '/certificateAuthoritiesJson';
+
+  static const String certificateJsonPointer = '/certificateJson';
+
+  static const String threatenedUrlPointer = '/threatenedUrl';
+
+  static const String threatTypePointer = '/threatType';
+
   static ZorphyBoundaryResult<WebViewEvent> fromWire(
     Map<String, Object?> raw, {
     ZorphyWireMode mode = ZorphyWireMode.tolerant,
@@ -315,6 +336,71 @@ sealed class WebViewEvent
               violations: error.violations,
             ),
           );
+        case 'http_auth_requested':
+          return HttpAuthRequested.fromWire(
+            raw,
+            mode: mode,
+            depth: depth,
+            maxDepth: maxDepth,
+          ).fold<ZorphyBoundaryResult<WebViewEvent>>(
+            (value) => BoundaryOk<WebViewEvent>(value),
+            (error) => BoundaryErr<WebViewEvent>(
+              targetType: error.targetType,
+              violations: error.violations,
+            ),
+          );
+        case 'client_cert_requested':
+          return ClientCertRequested.fromWire(
+            raw,
+            mode: mode,
+            depth: depth,
+            maxDepth: maxDepth,
+          ).fold<ZorphyBoundaryResult<WebViewEvent>>(
+            (value) => BoundaryOk<WebViewEvent>(value),
+            (error) => BoundaryErr<WebViewEvent>(
+              targetType: error.targetType,
+              violations: error.violations,
+            ),
+          );
+        case 'server_trust_requested':
+          return ServerTrustRequested.fromWire(
+            raw,
+            mode: mode,
+            depth: depth,
+            maxDepth: maxDepth,
+          ).fold<ZorphyBoundaryResult<WebViewEvent>>(
+            (value) => BoundaryOk<WebViewEvent>(value),
+            (error) => BoundaryErr<WebViewEvent>(
+              targetType: error.targetType,
+              violations: error.violations,
+            ),
+          );
+        case 'ssl_error_occurred':
+          return SslErrorOccurred.fromWire(
+            raw,
+            mode: mode,
+            depth: depth,
+            maxDepth: maxDepth,
+          ).fold<ZorphyBoundaryResult<WebViewEvent>>(
+            (value) => BoundaryOk<WebViewEvent>(value),
+            (error) => BoundaryErr<WebViewEvent>(
+              targetType: error.targetType,
+              violations: error.violations,
+            ),
+          );
+        case 'safe_browsing_hit_occurred':
+          return SafeBrowsingHitOccurred.fromWire(
+            raw,
+            mode: mode,
+            depth: depth,
+            maxDepth: maxDepth,
+          ).fold<ZorphyBoundaryResult<WebViewEvent>>(
+            (value) => BoundaryOk<WebViewEvent>(value),
+            (error) => BoundaryErr<WebViewEvent>(
+              targetType: error.targetType,
+              violations: error.violations,
+            ),
+          );
       }
     }
     return BoundaryErr<WebViewEvent>(
@@ -322,7 +408,7 @@ sealed class WebViewEvent
       violations: <FieldViolation>[
         FieldViolation(
           path: '/kind',
-          expected: 'String (one of: created, load_started, progress_changed, load_stopped, load_failed, navigation_state_changed, bridge_message_received, capture_recorded, disposed, page_title_changed, page_url_changed, history_changed, web_message_received, print_job_state_changed, media_capture_state_changed, passkey_requested, notification_permission_requested, notification_clicked)',
+          expected: 'String (one of: created, load_started, progress_changed, load_stopped, load_failed, navigation_state_changed, bridge_message_received, capture_recorded, disposed, page_title_changed, page_url_changed, history_changed, web_message_received, print_job_state_changed, media_capture_state_changed, passkey_requested, notification_permission_requested, notification_clicked, http_auth_requested, client_cert_requested, server_trust_requested, ssl_error_occurred, safe_browsing_hit_occurred)',
           actual: _boundaryDescribe(tag),
         ),
       ],
@@ -369,6 +455,11 @@ sealed class WebViewEvent
           PasskeyRequested _node => _node.webViewId,
           NotificationPermissionRequested _node => _node.webViewId,
           NotificationClicked _node => _node.webViewId,
+          HttpAuthRequested _node => _node.webViewId,
+          ClientCertRequested _node => _node.webViewId,
+          ServerTrustRequested _node => _node.webViewId,
+          SslErrorOccurred _node => _node.webViewId,
+          SafeBrowsingHitOccurred _node => _node.webViewId,
         },
         set: (root, value) => switch (root) {
           Created _node => _node.copyWith(webViewId: value as String),
@@ -403,6 +494,17 @@ sealed class WebViewEvent
           NotificationClicked _node => _node.copyWith(
             webViewId: value as String,
           ),
+          HttpAuthRequested _node => _node.copyWith(webViewId: value as String),
+          ClientCertRequested _node => _node.copyWith(
+            webViewId: value as String,
+          ),
+          ServerTrustRequested _node => _node.copyWith(
+            webViewId: value as String,
+          ),
+          SslErrorOccurred _node => _node.copyWith(webViewId: value as String),
+          SafeBrowsingHitOccurred _node => _node.copyWith(
+            webViewId: value as String,
+          ),
         },
       ),
       urlPointer => ZorphyLens<WebViewEvent, Object?>(
@@ -412,6 +514,7 @@ sealed class WebViewEvent
           LoadStopped _node => _node.url,
           NavigationStateChanged _node => _node.url,
           PageUrlChanged _node => _node.url,
+          SslErrorOccurred _node => _node.url,
           _ => null,
         },
         set: (root, value) => switch (root) {
@@ -419,6 +522,7 @@ sealed class WebViewEvent
           LoadStopped _node => _node.copyWith(url: value as Uri?),
           NavigationStateChanged _node => _node.copyWith(url: value as Uri?),
           PageUrlChanged _node => _node.copyWith(url: value as Uri),
+          SslErrorOccurred _node => _node.copyWith(url: value as String),
           _ => root,
         },
       ),
@@ -761,6 +865,154 @@ sealed class WebViewEvent
         },
         set: (root, value) => switch (root) {
           NotificationClicked _node => _node.copyWith(body: value as String),
+          _ => root,
+        },
+      ),
+      challengeIdPointer => ZorphyLens<WebViewEvent, Object?>(
+        path: challengeIdPointer,
+        get: (root) => switch (root) {
+          HttpAuthRequested _node => _node.challengeId,
+          ClientCertRequested _node => _node.challengeId,
+          ServerTrustRequested _node => _node.challengeId,
+          SslErrorOccurred _node => _node.challengeId,
+          SafeBrowsingHitOccurred _node => _node.challengeId,
+          _ => null,
+        },
+        set: (root, value) => switch (root) {
+          HttpAuthRequested _node => _node.copyWith(
+            challengeId: value as String,
+          ),
+          ClientCertRequested _node => _node.copyWith(
+            challengeId: value as String,
+          ),
+          ServerTrustRequested _node => _node.copyWith(
+            challengeId: value as String,
+          ),
+          SslErrorOccurred _node => _node.copyWith(
+            challengeId: value as String,
+          ),
+          SafeBrowsingHitOccurred _node => _node.copyWith(
+            challengeId: value as String,
+          ),
+          _ => root,
+        },
+      ),
+      hostPointer => ZorphyLens<WebViewEvent, Object?>(
+        path: hostPointer,
+        get: (root) => switch (root) {
+          HttpAuthRequested _node => _node.host,
+          _ => null,
+        },
+        set: (root, value) => switch (root) {
+          HttpAuthRequested _node => _node.copyWith(host: value as String),
+          _ => root,
+        },
+      ),
+      realmPointer => ZorphyLens<WebViewEvent, Object?>(
+        path: realmPointer,
+        get: (root) => switch (root) {
+          HttpAuthRequested _node => _node.realm,
+          _ => null,
+        },
+        set: (root, value) => switch (root) {
+          HttpAuthRequested _node => _node.copyWith(realm: value as String),
+          _ => root,
+        },
+      ),
+      schemePointer => ZorphyLens<WebViewEvent, Object?>(
+        path: schemePointer,
+        get: (root) => switch (root) {
+          HttpAuthRequested _node => _node.scheme,
+          _ => null,
+        },
+        set: (root, value) => switch (root) {
+          HttpAuthRequested _node => _node.copyWith(scheme: value as String),
+          _ => root,
+        },
+      ),
+      previousFailurePointer => ZorphyLens<WebViewEvent, Object?>(
+        path: previousFailurePointer,
+        get: (root) => switch (root) {
+          HttpAuthRequested _node => _node.previousFailure,
+          _ => null,
+        },
+        set: (root, value) => switch (root) {
+          HttpAuthRequested _node => _node.copyWith(
+            previousFailure: value as bool,
+          ),
+          _ => root,
+        },
+      ),
+      protectedSpacePointer => ZorphyLens<WebViewEvent, Object?>(
+        path: protectedSpacePointer,
+        get: (root) => switch (root) {
+          ClientCertRequested _node => _node.protectedSpace,
+          ServerTrustRequested _node => _node.protectedSpace,
+          _ => null,
+        },
+        set: (root, value) => switch (root) {
+          ClientCertRequested _node => _node.copyWith(
+            protectedSpace: value as String,
+          ),
+          ServerTrustRequested _node => _node.copyWith(
+            protectedSpace: value as String,
+          ),
+          _ => root,
+        },
+      ),
+      certificateAuthoritiesJsonPointer => ZorphyLens<WebViewEvent, Object?>(
+        path: certificateAuthoritiesJsonPointer,
+        get: (root) => switch (root) {
+          ClientCertRequested _node => _node.certificateAuthoritiesJson,
+          _ => null,
+        },
+        set: (root, value) => switch (root) {
+          ClientCertRequested _node => _node.copyWith(
+            certificateAuthoritiesJson: value as String,
+          ),
+          _ => root,
+        },
+      ),
+      certificateJsonPointer => ZorphyLens<WebViewEvent, Object?>(
+        path: certificateJsonPointer,
+        get: (root) => switch (root) {
+          ServerTrustRequested _node => _node.certificateJson,
+          SslErrorOccurred _node => _node.certificateJson,
+          _ => null,
+        },
+        set: (root, value) => switch (root) {
+          ServerTrustRequested _node => _node.copyWith(
+            certificateJson: value as String,
+          ),
+          SslErrorOccurred _node => _node.copyWith(
+            certificateJson: value as String,
+          ),
+          _ => root,
+        },
+      ),
+      threatenedUrlPointer => ZorphyLens<WebViewEvent, Object?>(
+        path: threatenedUrlPointer,
+        get: (root) => switch (root) {
+          SafeBrowsingHitOccurred _node => _node.threatenedUrl,
+          _ => null,
+        },
+        set: (root, value) => switch (root) {
+          SafeBrowsingHitOccurred _node => _node.copyWith(
+            threatenedUrl: value as String,
+          ),
+          _ => root,
+        },
+      ),
+      threatTypePointer => ZorphyLens<WebViewEvent, Object?>(
+        path: threatTypePointer,
+        get: (root) => switch (root) {
+          SafeBrowsingHitOccurred _node => _node.threatType,
+          _ => null,
+        },
+        set: (root, value) => switch (root) {
+          SafeBrowsingHitOccurred _node => _node.copyWith(
+            threatType: value as String,
+          ),
           _ => root,
         },
       ),
@@ -4691,11 +4943,1297 @@ final class _NotificationClickedCopyWith
   }
 }
 
+final class HttpAuthRequested extends WebViewEvent
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
+  const HttpAuthRequested.fromTrusted({
+    required this.webViewId,
+    required this.challengeId,
+    required this.host,
+    required this.realm,
+    required this.scheme,
+    required this.previousFailure,
+  });
+
+  final String webViewId;
+
+  final String challengeId;
+
+  final String host;
+
+  final String realm;
+
+  final String scheme;
+
+  final bool previousFailure;
+
+  static const HttpAuthRequestedLenses lenses = HttpAuthRequestedLenses();
+
+  static const String webViewIdPointer = '/webViewId';
+
+  static const String challengeIdPointer = '/challengeId';
+
+  static const String hostPointer = '/host';
+
+  static const String realmPointer = '/realm';
+
+  static const String schemePointer = '/scheme';
+
+  static const String previousFailurePointer = '/previousFailure';
+
+  HttpAuthRequestedCopyWith get copyWith => _HttpAuthRequestedCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is HttpAuthRequested &&
+        this.webViewId == other.webViewId &&
+        this.challengeId == other.challengeId &&
+        this.host == other.host &&
+        this.realm == other.realm &&
+        this.scheme == other.scheme &&
+        this.previousFailure == other.previousFailure;
+  }
+
+  @override
+  int get hashCode => Object.hashAll([
+    webViewId,
+    challengeId,
+    host,
+    realm,
+    scheme,
+    previousFailure,
+  ]);
+
+  @override
+  String toString() =>
+      'HttpAuthRequested(webViewId: ${webViewId}, challengeId: ${challengeId}, host: ${host}, realm: ${realm}, scheme: ${scheme}, previousFailure: ${previousFailure})';
+
+  static ZorphyBoundaryResult<HttpAuthRequested> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+    int depth = 0,
+    int maxDepth = 64,
+  }) {
+    final violations = <FieldViolation>[];
+    var rawMap = raw;
+    final persistedVersion = rawMap['schemaVersion'] ?? 1;
+    if (persistedVersion is! int) {
+      violations.add(
+        FieldViolation(
+          path: '/schemaVersion',
+          expected: 'int',
+          actual: _boundaryDescribe(persistedVersion),
+        ),
+      );
+    } else if (persistedVersion > 1) {
+      violations.add(
+        FieldViolation(
+          path: '/schemaVersion',
+          expected: 'int <= 1',
+          actual: _boundaryDescribe(persistedVersion),
+        ),
+      );
+    } else if (persistedVersion < 1) {
+      rawMap = rawMap;
+    }
+    if (rawMap.containsKey('schemaVersion')) {
+      rawMap = Map<String, Object?>.of(rawMap)..remove('schemaVersion');
+    }
+    if (depth > maxDepth) {
+      return BoundaryErr<HttpAuthRequested>(
+        targetType: 'HttpAuthRequested',
+        violations: <FieldViolation>[
+          FieldViolation(
+            path: '',
+            expected: 'depth <= $maxDepth',
+            actual: 'depth $depth',
+            code: 'max_depth_exceeded',
+          ),
+        ],
+      );
+    }
+    if (mode == ZorphyWireMode.strict) {
+      for (final key in rawMap.keys) {
+        if (!<String>{
+          'webViewId',
+          'challengeId',
+          'host',
+          'realm',
+          'scheme',
+          'previousFailure',
+          'kind',
+        }.contains(key)) {
+          violations.add(
+            FieldViolation(
+              path: '/${ZorphyPatchWire.pointerToken(key)}',
+              expected: 'a declared field',
+              actual: 'unknown key',
+              code: 'unknown_field',
+            ),
+          );
+        }
+      }
+    }
+    final Object? raw_webViewId = rawMap['webViewId'];
+    final String? _webViewId = _boundaryAs<String>(
+      raw_webViewId,
+      webViewIdPointer,
+      violations,
+    );
+    final Object? raw_challengeId = rawMap['challengeId'];
+    final String? _challengeId = _boundaryAs<String>(
+      raw_challengeId,
+      challengeIdPointer,
+      violations,
+    );
+    final Object? raw_host = rawMap['host'];
+    final String? _host = _boundaryAs<String>(
+      raw_host,
+      hostPointer,
+      violations,
+    );
+    final Object? raw_realm = rawMap['realm'];
+    final String? _realm = _boundaryAs<String>(
+      raw_realm,
+      realmPointer,
+      violations,
+    );
+    final Object? raw_scheme = rawMap['scheme'];
+    final String? _scheme = _boundaryAs<String>(
+      raw_scheme,
+      schemePointer,
+      violations,
+    );
+    final Object? raw_previousFailure = rawMap['previousFailure'];
+    final bool? _previousFailure = _boundaryAs<bool>(
+      raw_previousFailure,
+      previousFailurePointer,
+      violations,
+    );
+    if (violations.isNotEmpty) {
+      return BoundaryErr<HttpAuthRequested>(
+        targetType: 'HttpAuthRequested',
+        violations: violations,
+      );
+    }
+    return BoundaryOk<HttpAuthRequested>(
+      HttpAuthRequested.fromTrusted(
+        webViewId: _webViewId!,
+        challengeId: _challengeId!,
+        host: _host!,
+        realm: _realm!,
+        scheme: _scheme!,
+        previousFailure: _previousFailure!,
+      ),
+    );
+  }
+
+  Map<String, Object?> toWire({int depth = 0, int maxDepth = 64}) {
+    if (depth > maxDepth) {
+      throw StateError(
+        'max_depth_exceeded: depth $depth > maxDepth $maxDepth while encoding HttpAuthRequested',
+      );
+    }
+    final map = <String, Object?>{'kind': 'http_auth_requested'};
+    map['webViewId'] = this.webViewId;
+    map['challengeId'] = this.challengeId;
+    map['host'] = this.host;
+    map['realm'] = this.realm;
+    map['scheme'] = this.scheme;
+    map['previousFailure'] = this.previousFailure;
+    return map;
+  }
+
+  static ZorphyBoundaryResult<HttpAuthRequested> fromJson(
+    Map<String, dynamic> json,
+  ) {
+    return HttpAuthRequested.fromWire(json);
+  }
+
+  Map<String, dynamic> toJson() {
+    return toWire();
+  }
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [HttpAuthRequested].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<HttpAuthRequested, Object?>? resolvePath(String pointer) {
+    return switch (pointer) {
+      webViewIdPointer => ZorphyLens<HttpAuthRequested, Object?>(
+        path: webViewIdPointer,
+        get: (root) => root.webViewId,
+        set: (root, value) => root.copyWith(webViewId: value as String),
+      ),
+      challengeIdPointer => ZorphyLens<HttpAuthRequested, Object?>(
+        path: challengeIdPointer,
+        get: (root) => root.challengeId,
+        set: (root, value) => root.copyWith(challengeId: value as String),
+      ),
+      hostPointer => ZorphyLens<HttpAuthRequested, Object?>(
+        path: hostPointer,
+        get: (root) => root.host,
+        set: (root, value) => root.copyWith(host: value as String),
+      ),
+      realmPointer => ZorphyLens<HttpAuthRequested, Object?>(
+        path: realmPointer,
+        get: (root) => root.realm,
+        set: (root, value) => root.copyWith(realm: value as String),
+      ),
+      schemePointer => ZorphyLens<HttpAuthRequested, Object?>(
+        path: schemePointer,
+        get: (root) => root.scheme,
+        set: (root, value) => root.copyWith(scheme: value as String),
+      ),
+      previousFailurePointer => ZorphyLens<HttpAuthRequested, Object?>(
+        path: previousFailurePointer,
+        get: (root) => root.previousFailure,
+        set: (root, value) => root.copyWith(previousFailure: value as bool),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class HttpAuthRequestedCopyWith {
+  HttpAuthRequested call({
+    String? webViewId,
+    String? challengeId,
+    String? host,
+    String? realm,
+    String? scheme,
+    bool? previousFailure,
+  });
+}
+
+final class _HttpAuthRequestedCopyWith implements HttpAuthRequestedCopyWith {
+  const _HttpAuthRequestedCopyWith(this._value);
+
+  final HttpAuthRequested _value;
+
+  @override
+  HttpAuthRequested call({
+    Object? webViewId,
+    Object? challengeId,
+    Object? host,
+    Object? realm,
+    Object? scheme,
+    Object? previousFailure,
+  }) {
+    _value;
+    return HttpAuthRequested.fromTrusted(
+      webViewId: webViewId == null ? _value.webViewId : webViewId as String,
+      challengeId: challengeId == null
+          ? _value.challengeId
+          : challengeId as String,
+      host: host == null ? _value.host : host as String,
+      realm: realm == null ? _value.realm : realm as String,
+      scheme: scheme == null ? _value.scheme : scheme as String,
+      previousFailure: previousFailure == null
+          ? _value.previousFailure
+          : previousFailure as bool,
+    );
+  }
+}
+
+final class ClientCertRequested extends WebViewEvent
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
+  const ClientCertRequested.fromTrusted({
+    required this.webViewId,
+    required this.challengeId,
+    required this.protectedSpace,
+    required this.certificateAuthoritiesJson,
+  });
+
+  final String webViewId;
+
+  final String challengeId;
+
+  final String protectedSpace;
+
+  final String certificateAuthoritiesJson;
+
+  static const ClientCertRequestedLenses lenses = ClientCertRequestedLenses();
+
+  static const String webViewIdPointer = '/webViewId';
+
+  static const String challengeIdPointer = '/challengeId';
+
+  static const String protectedSpacePointer = '/protectedSpace';
+
+  static const String certificateAuthoritiesJsonPointer =
+      '/certificateAuthoritiesJson';
+
+  ClientCertRequestedCopyWith get copyWith =>
+      _ClientCertRequestedCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is ClientCertRequested &&
+        this.webViewId == other.webViewId &&
+        this.challengeId == other.challengeId &&
+        this.protectedSpace == other.protectedSpace &&
+        this.certificateAuthoritiesJson == other.certificateAuthoritiesJson;
+  }
+
+  @override
+  int get hashCode => Object.hashAll([
+    webViewId,
+    challengeId,
+    protectedSpace,
+    certificateAuthoritiesJson,
+  ]);
+
+  @override
+  String toString() =>
+      'ClientCertRequested(webViewId: ${webViewId}, challengeId: ${challengeId}, protectedSpace: ${protectedSpace}, certificateAuthoritiesJson: ${certificateAuthoritiesJson})';
+
+  static ZorphyBoundaryResult<ClientCertRequested> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+    int depth = 0,
+    int maxDepth = 64,
+  }) {
+    final violations = <FieldViolation>[];
+    var rawMap = raw;
+    final persistedVersion = rawMap['schemaVersion'] ?? 1;
+    if (persistedVersion is! int) {
+      violations.add(
+        FieldViolation(
+          path: '/schemaVersion',
+          expected: 'int',
+          actual: _boundaryDescribe(persistedVersion),
+        ),
+      );
+    } else if (persistedVersion > 1) {
+      violations.add(
+        FieldViolation(
+          path: '/schemaVersion',
+          expected: 'int <= 1',
+          actual: _boundaryDescribe(persistedVersion),
+        ),
+      );
+    } else if (persistedVersion < 1) {
+      rawMap = rawMap;
+    }
+    if (rawMap.containsKey('schemaVersion')) {
+      rawMap = Map<String, Object?>.of(rawMap)..remove('schemaVersion');
+    }
+    if (depth > maxDepth) {
+      return BoundaryErr<ClientCertRequested>(
+        targetType: 'ClientCertRequested',
+        violations: <FieldViolation>[
+          FieldViolation(
+            path: '',
+            expected: 'depth <= $maxDepth',
+            actual: 'depth $depth',
+            code: 'max_depth_exceeded',
+          ),
+        ],
+      );
+    }
+    if (mode == ZorphyWireMode.strict) {
+      for (final key in rawMap.keys) {
+        if (!<String>{
+          'webViewId',
+          'challengeId',
+          'protectedSpace',
+          'certificateAuthoritiesJson',
+          'kind',
+        }.contains(key)) {
+          violations.add(
+            FieldViolation(
+              path: '/${ZorphyPatchWire.pointerToken(key)}',
+              expected: 'a declared field',
+              actual: 'unknown key',
+              code: 'unknown_field',
+            ),
+          );
+        }
+      }
+    }
+    final Object? raw_webViewId = rawMap['webViewId'];
+    final String? _webViewId = _boundaryAs<String>(
+      raw_webViewId,
+      webViewIdPointer,
+      violations,
+    );
+    final Object? raw_challengeId = rawMap['challengeId'];
+    final String? _challengeId = _boundaryAs<String>(
+      raw_challengeId,
+      challengeIdPointer,
+      violations,
+    );
+    final Object? raw_protectedSpace = rawMap['protectedSpace'];
+    final String? _protectedSpace = _boundaryAs<String>(
+      raw_protectedSpace,
+      protectedSpacePointer,
+      violations,
+    );
+    final Object? raw_certificateAuthoritiesJson =
+        rawMap['certificateAuthoritiesJson'];
+    final String? _certificateAuthoritiesJson = _boundaryAs<String>(
+      raw_certificateAuthoritiesJson,
+      certificateAuthoritiesJsonPointer,
+      violations,
+    );
+    if (violations.isNotEmpty) {
+      return BoundaryErr<ClientCertRequested>(
+        targetType: 'ClientCertRequested',
+        violations: violations,
+      );
+    }
+    return BoundaryOk<ClientCertRequested>(
+      ClientCertRequested.fromTrusted(
+        webViewId: _webViewId!,
+        challengeId: _challengeId!,
+        protectedSpace: _protectedSpace!,
+        certificateAuthoritiesJson: _certificateAuthoritiesJson!,
+      ),
+    );
+  }
+
+  Map<String, Object?> toWire({int depth = 0, int maxDepth = 64}) {
+    if (depth > maxDepth) {
+      throw StateError(
+        'max_depth_exceeded: depth $depth > maxDepth $maxDepth while encoding ClientCertRequested',
+      );
+    }
+    final map = <String, Object?>{'kind': 'client_cert_requested'};
+    map['webViewId'] = this.webViewId;
+    map['challengeId'] = this.challengeId;
+    map['protectedSpace'] = this.protectedSpace;
+    map['certificateAuthoritiesJson'] = this.certificateAuthoritiesJson;
+    return map;
+  }
+
+  static ZorphyBoundaryResult<ClientCertRequested> fromJson(
+    Map<String, dynamic> json,
+  ) {
+    return ClientCertRequested.fromWire(json);
+  }
+
+  Map<String, dynamic> toJson() {
+    return toWire();
+  }
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [ClientCertRequested].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<ClientCertRequested, Object?>? resolvePath(String pointer) {
+    return switch (pointer) {
+      webViewIdPointer => ZorphyLens<ClientCertRequested, Object?>(
+        path: webViewIdPointer,
+        get: (root) => root.webViewId,
+        set: (root, value) => root.copyWith(webViewId: value as String),
+      ),
+      challengeIdPointer => ZorphyLens<ClientCertRequested, Object?>(
+        path: challengeIdPointer,
+        get: (root) => root.challengeId,
+        set: (root, value) => root.copyWith(challengeId: value as String),
+      ),
+      protectedSpacePointer => ZorphyLens<ClientCertRequested, Object?>(
+        path: protectedSpacePointer,
+        get: (root) => root.protectedSpace,
+        set: (root, value) => root.copyWith(protectedSpace: value as String),
+      ),
+      certificateAuthoritiesJsonPointer =>
+        ZorphyLens<ClientCertRequested, Object?>(
+          path: certificateAuthoritiesJsonPointer,
+          get: (root) => root.certificateAuthoritiesJson,
+          set: (root, value) =>
+              root.copyWith(certificateAuthoritiesJson: value as String),
+        ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class ClientCertRequestedCopyWith {
+  ClientCertRequested call({
+    String? webViewId,
+    String? challengeId,
+    String? protectedSpace,
+    String? certificateAuthoritiesJson,
+  });
+}
+
+final class _ClientCertRequestedCopyWith
+    implements ClientCertRequestedCopyWith {
+  const _ClientCertRequestedCopyWith(this._value);
+
+  final ClientCertRequested _value;
+
+  @override
+  ClientCertRequested call({
+    Object? webViewId,
+    Object? challengeId,
+    Object? protectedSpace,
+    Object? certificateAuthoritiesJson,
+  }) {
+    _value;
+    return ClientCertRequested.fromTrusted(
+      webViewId: webViewId == null ? _value.webViewId : webViewId as String,
+      challengeId: challengeId == null
+          ? _value.challengeId
+          : challengeId as String,
+      protectedSpace: protectedSpace == null
+          ? _value.protectedSpace
+          : protectedSpace as String,
+      certificateAuthoritiesJson: certificateAuthoritiesJson == null
+          ? _value.certificateAuthoritiesJson
+          : certificateAuthoritiesJson as String,
+    );
+  }
+}
+
+final class ServerTrustRequested extends WebViewEvent
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
+  const ServerTrustRequested.fromTrusted({
+    required this.webViewId,
+    required this.challengeId,
+    required this.protectedSpace,
+    required this.certificateJson,
+  });
+
+  final String webViewId;
+
+  final String challengeId;
+
+  final String protectedSpace;
+
+  final String certificateJson;
+
+  static const ServerTrustRequestedLenses lenses = ServerTrustRequestedLenses();
+
+  static const String webViewIdPointer = '/webViewId';
+
+  static const String challengeIdPointer = '/challengeId';
+
+  static const String protectedSpacePointer = '/protectedSpace';
+
+  static const String certificateJsonPointer = '/certificateJson';
+
+  ServerTrustRequestedCopyWith get copyWith =>
+      _ServerTrustRequestedCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is ServerTrustRequested &&
+        this.webViewId == other.webViewId &&
+        this.challengeId == other.challengeId &&
+        this.protectedSpace == other.protectedSpace &&
+        this.certificateJson == other.certificateJson;
+  }
+
+  @override
+  int get hashCode =>
+      Object.hashAll([webViewId, challengeId, protectedSpace, certificateJson]);
+
+  @override
+  String toString() =>
+      'ServerTrustRequested(webViewId: ${webViewId}, challengeId: ${challengeId}, protectedSpace: ${protectedSpace}, certificateJson: ${certificateJson})';
+
+  static ZorphyBoundaryResult<ServerTrustRequested> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+    int depth = 0,
+    int maxDepth = 64,
+  }) {
+    final violations = <FieldViolation>[];
+    var rawMap = raw;
+    final persistedVersion = rawMap['schemaVersion'] ?? 1;
+    if (persistedVersion is! int) {
+      violations.add(
+        FieldViolation(
+          path: '/schemaVersion',
+          expected: 'int',
+          actual: _boundaryDescribe(persistedVersion),
+        ),
+      );
+    } else if (persistedVersion > 1) {
+      violations.add(
+        FieldViolation(
+          path: '/schemaVersion',
+          expected: 'int <= 1',
+          actual: _boundaryDescribe(persistedVersion),
+        ),
+      );
+    } else if (persistedVersion < 1) {
+      rawMap = rawMap;
+    }
+    if (rawMap.containsKey('schemaVersion')) {
+      rawMap = Map<String, Object?>.of(rawMap)..remove('schemaVersion');
+    }
+    if (depth > maxDepth) {
+      return BoundaryErr<ServerTrustRequested>(
+        targetType: 'ServerTrustRequested',
+        violations: <FieldViolation>[
+          FieldViolation(
+            path: '',
+            expected: 'depth <= $maxDepth',
+            actual: 'depth $depth',
+            code: 'max_depth_exceeded',
+          ),
+        ],
+      );
+    }
+    if (mode == ZorphyWireMode.strict) {
+      for (final key in rawMap.keys) {
+        if (!<String>{
+          'webViewId',
+          'challengeId',
+          'protectedSpace',
+          'certificateJson',
+          'kind',
+        }.contains(key)) {
+          violations.add(
+            FieldViolation(
+              path: '/${ZorphyPatchWire.pointerToken(key)}',
+              expected: 'a declared field',
+              actual: 'unknown key',
+              code: 'unknown_field',
+            ),
+          );
+        }
+      }
+    }
+    final Object? raw_webViewId = rawMap['webViewId'];
+    final String? _webViewId = _boundaryAs<String>(
+      raw_webViewId,
+      webViewIdPointer,
+      violations,
+    );
+    final Object? raw_challengeId = rawMap['challengeId'];
+    final String? _challengeId = _boundaryAs<String>(
+      raw_challengeId,
+      challengeIdPointer,
+      violations,
+    );
+    final Object? raw_protectedSpace = rawMap['protectedSpace'];
+    final String? _protectedSpace = _boundaryAs<String>(
+      raw_protectedSpace,
+      protectedSpacePointer,
+      violations,
+    );
+    final Object? raw_certificateJson = rawMap['certificateJson'];
+    final String? _certificateJson = _boundaryAs<String>(
+      raw_certificateJson,
+      certificateJsonPointer,
+      violations,
+    );
+    if (violations.isNotEmpty) {
+      return BoundaryErr<ServerTrustRequested>(
+        targetType: 'ServerTrustRequested',
+        violations: violations,
+      );
+    }
+    return BoundaryOk<ServerTrustRequested>(
+      ServerTrustRequested.fromTrusted(
+        webViewId: _webViewId!,
+        challengeId: _challengeId!,
+        protectedSpace: _protectedSpace!,
+        certificateJson: _certificateJson!,
+      ),
+    );
+  }
+
+  Map<String, Object?> toWire({int depth = 0, int maxDepth = 64}) {
+    if (depth > maxDepth) {
+      throw StateError(
+        'max_depth_exceeded: depth $depth > maxDepth $maxDepth while encoding ServerTrustRequested',
+      );
+    }
+    final map = <String, Object?>{'kind': 'server_trust_requested'};
+    map['webViewId'] = this.webViewId;
+    map['challengeId'] = this.challengeId;
+    map['protectedSpace'] = this.protectedSpace;
+    map['certificateJson'] = this.certificateJson;
+    return map;
+  }
+
+  static ZorphyBoundaryResult<ServerTrustRequested> fromJson(
+    Map<String, dynamic> json,
+  ) {
+    return ServerTrustRequested.fromWire(json);
+  }
+
+  Map<String, dynamic> toJson() {
+    return toWire();
+  }
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [ServerTrustRequested].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<ServerTrustRequested, Object?>? resolvePath(
+    String pointer,
+  ) {
+    return switch (pointer) {
+      webViewIdPointer => ZorphyLens<ServerTrustRequested, Object?>(
+        path: webViewIdPointer,
+        get: (root) => root.webViewId,
+        set: (root, value) => root.copyWith(webViewId: value as String),
+      ),
+      challengeIdPointer => ZorphyLens<ServerTrustRequested, Object?>(
+        path: challengeIdPointer,
+        get: (root) => root.challengeId,
+        set: (root, value) => root.copyWith(challengeId: value as String),
+      ),
+      protectedSpacePointer => ZorphyLens<ServerTrustRequested, Object?>(
+        path: protectedSpacePointer,
+        get: (root) => root.protectedSpace,
+        set: (root, value) => root.copyWith(protectedSpace: value as String),
+      ),
+      certificateJsonPointer => ZorphyLens<ServerTrustRequested, Object?>(
+        path: certificateJsonPointer,
+        get: (root) => root.certificateJson,
+        set: (root, value) => root.copyWith(certificateJson: value as String),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class ServerTrustRequestedCopyWith {
+  ServerTrustRequested call({
+    String? webViewId,
+    String? challengeId,
+    String? protectedSpace,
+    String? certificateJson,
+  });
+}
+
+final class _ServerTrustRequestedCopyWith
+    implements ServerTrustRequestedCopyWith {
+  const _ServerTrustRequestedCopyWith(this._value);
+
+  final ServerTrustRequested _value;
+
+  @override
+  ServerTrustRequested call({
+    Object? webViewId,
+    Object? challengeId,
+    Object? protectedSpace,
+    Object? certificateJson,
+  }) {
+    _value;
+    return ServerTrustRequested.fromTrusted(
+      webViewId: webViewId == null ? _value.webViewId : webViewId as String,
+      challengeId: challengeId == null
+          ? _value.challengeId
+          : challengeId as String,
+      protectedSpace: protectedSpace == null
+          ? _value.protectedSpace
+          : protectedSpace as String,
+      certificateJson: certificateJson == null
+          ? _value.certificateJson
+          : certificateJson as String,
+    );
+  }
+}
+
+final class SslErrorOccurred extends WebViewEvent
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
+  const SslErrorOccurred.fromTrusted({
+    required this.webViewId,
+    required this.challengeId,
+    required this.url,
+    required this.certificateJson,
+  });
+
+  final String webViewId;
+
+  final String challengeId;
+
+  final String url;
+
+  final String certificateJson;
+
+  static const SslErrorOccurredLenses lenses = SslErrorOccurredLenses();
+
+  static const String webViewIdPointer = '/webViewId';
+
+  static const String challengeIdPointer = '/challengeId';
+
+  static const String urlPointer = '/url';
+
+  static const String certificateJsonPointer = '/certificateJson';
+
+  SslErrorOccurredCopyWith get copyWith => _SslErrorOccurredCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is SslErrorOccurred &&
+        this.webViewId == other.webViewId &&
+        this.challengeId == other.challengeId &&
+        this.url == other.url &&
+        this.certificateJson == other.certificateJson;
+  }
+
+  @override
+  int get hashCode =>
+      Object.hashAll([webViewId, challengeId, url, certificateJson]);
+
+  @override
+  String toString() =>
+      'SslErrorOccurred(webViewId: ${webViewId}, challengeId: ${challengeId}, url: ${url}, certificateJson: ${certificateJson})';
+
+  static ZorphyBoundaryResult<SslErrorOccurred> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+    int depth = 0,
+    int maxDepth = 64,
+  }) {
+    final violations = <FieldViolation>[];
+    var rawMap = raw;
+    final persistedVersion = rawMap['schemaVersion'] ?? 1;
+    if (persistedVersion is! int) {
+      violations.add(
+        FieldViolation(
+          path: '/schemaVersion',
+          expected: 'int',
+          actual: _boundaryDescribe(persistedVersion),
+        ),
+      );
+    } else if (persistedVersion > 1) {
+      violations.add(
+        FieldViolation(
+          path: '/schemaVersion',
+          expected: 'int <= 1',
+          actual: _boundaryDescribe(persistedVersion),
+        ),
+      );
+    } else if (persistedVersion < 1) {
+      rawMap = rawMap;
+    }
+    if (rawMap.containsKey('schemaVersion')) {
+      rawMap = Map<String, Object?>.of(rawMap)..remove('schemaVersion');
+    }
+    if (depth > maxDepth) {
+      return BoundaryErr<SslErrorOccurred>(
+        targetType: 'SslErrorOccurred',
+        violations: <FieldViolation>[
+          FieldViolation(
+            path: '',
+            expected: 'depth <= $maxDepth',
+            actual: 'depth $depth',
+            code: 'max_depth_exceeded',
+          ),
+        ],
+      );
+    }
+    if (mode == ZorphyWireMode.strict) {
+      for (final key in rawMap.keys) {
+        if (!<String>{
+          'webViewId',
+          'challengeId',
+          'url',
+          'certificateJson',
+          'kind',
+        }.contains(key)) {
+          violations.add(
+            FieldViolation(
+              path: '/${ZorphyPatchWire.pointerToken(key)}',
+              expected: 'a declared field',
+              actual: 'unknown key',
+              code: 'unknown_field',
+            ),
+          );
+        }
+      }
+    }
+    final Object? raw_webViewId = rawMap['webViewId'];
+    final String? _webViewId = _boundaryAs<String>(
+      raw_webViewId,
+      webViewIdPointer,
+      violations,
+    );
+    final Object? raw_challengeId = rawMap['challengeId'];
+    final String? _challengeId = _boundaryAs<String>(
+      raw_challengeId,
+      challengeIdPointer,
+      violations,
+    );
+    final Object? raw_url = rawMap['url'];
+    final String? _url = _boundaryAs<String>(raw_url, urlPointer, violations);
+    final Object? raw_certificateJson = rawMap['certificateJson'];
+    final String? _certificateJson = _boundaryAs<String>(
+      raw_certificateJson,
+      certificateJsonPointer,
+      violations,
+    );
+    if (violations.isNotEmpty) {
+      return BoundaryErr<SslErrorOccurred>(
+        targetType: 'SslErrorOccurred',
+        violations: violations,
+      );
+    }
+    return BoundaryOk<SslErrorOccurred>(
+      SslErrorOccurred.fromTrusted(
+        webViewId: _webViewId!,
+        challengeId: _challengeId!,
+        url: _url!,
+        certificateJson: _certificateJson!,
+      ),
+    );
+  }
+
+  Map<String, Object?> toWire({int depth = 0, int maxDepth = 64}) {
+    if (depth > maxDepth) {
+      throw StateError(
+        'max_depth_exceeded: depth $depth > maxDepth $maxDepth while encoding SslErrorOccurred',
+      );
+    }
+    final map = <String, Object?>{'kind': 'ssl_error_occurred'};
+    map['webViewId'] = this.webViewId;
+    map['challengeId'] = this.challengeId;
+    map['url'] = this.url;
+    map['certificateJson'] = this.certificateJson;
+    return map;
+  }
+
+  static ZorphyBoundaryResult<SslErrorOccurred> fromJson(
+    Map<String, dynamic> json,
+  ) {
+    return SslErrorOccurred.fromWire(json);
+  }
+
+  Map<String, dynamic> toJson() {
+    return toWire();
+  }
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [SslErrorOccurred].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<SslErrorOccurred, Object?>? resolvePath(String pointer) {
+    return switch (pointer) {
+      webViewIdPointer => ZorphyLens<SslErrorOccurred, Object?>(
+        path: webViewIdPointer,
+        get: (root) => root.webViewId,
+        set: (root, value) => root.copyWith(webViewId: value as String),
+      ),
+      challengeIdPointer => ZorphyLens<SslErrorOccurred, Object?>(
+        path: challengeIdPointer,
+        get: (root) => root.challengeId,
+        set: (root, value) => root.copyWith(challengeId: value as String),
+      ),
+      urlPointer => ZorphyLens<SslErrorOccurred, Object?>(
+        path: urlPointer,
+        get: (root) => root.url,
+        set: (root, value) => root.copyWith(url: value as String),
+      ),
+      certificateJsonPointer => ZorphyLens<SslErrorOccurred, Object?>(
+        path: certificateJsonPointer,
+        get: (root) => root.certificateJson,
+        set: (root, value) => root.copyWith(certificateJson: value as String),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class SslErrorOccurredCopyWith {
+  SslErrorOccurred call({
+    String? webViewId,
+    String? challengeId,
+    String? url,
+    String? certificateJson,
+  });
+}
+
+final class _SslErrorOccurredCopyWith implements SslErrorOccurredCopyWith {
+  const _SslErrorOccurredCopyWith(this._value);
+
+  final SslErrorOccurred _value;
+
+  @override
+  SslErrorOccurred call({
+    Object? webViewId,
+    Object? challengeId,
+    Object? url,
+    Object? certificateJson,
+  }) {
+    _value;
+    return SslErrorOccurred.fromTrusted(
+      webViewId: webViewId == null ? _value.webViewId : webViewId as String,
+      challengeId: challengeId == null
+          ? _value.challengeId
+          : challengeId as String,
+      url: url == null ? _value.url : url as String,
+      certificateJson: certificateJson == null
+          ? _value.certificateJson
+          : certificateJson as String,
+    );
+  }
+}
+
+final class SafeBrowsingHitOccurred extends WebViewEvent
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
+  const SafeBrowsingHitOccurred.fromTrusted({
+    required this.webViewId,
+    required this.challengeId,
+    required this.threatenedUrl,
+    required this.threatType,
+  });
+
+  final String webViewId;
+
+  final String challengeId;
+
+  final String threatenedUrl;
+
+  final String threatType;
+
+  static const SafeBrowsingHitOccurredLenses lenses =
+      SafeBrowsingHitOccurredLenses();
+
+  static const String webViewIdPointer = '/webViewId';
+
+  static const String challengeIdPointer = '/challengeId';
+
+  static const String threatenedUrlPointer = '/threatenedUrl';
+
+  static const String threatTypePointer = '/threatType';
+
+  SafeBrowsingHitOccurredCopyWith get copyWith =>
+      _SafeBrowsingHitOccurredCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is SafeBrowsingHitOccurred &&
+        this.webViewId == other.webViewId &&
+        this.challengeId == other.challengeId &&
+        this.threatenedUrl == other.threatenedUrl &&
+        this.threatType == other.threatType;
+  }
+
+  @override
+  int get hashCode =>
+      Object.hashAll([webViewId, challengeId, threatenedUrl, threatType]);
+
+  @override
+  String toString() =>
+      'SafeBrowsingHitOccurred(webViewId: ${webViewId}, challengeId: ${challengeId}, threatenedUrl: ${threatenedUrl}, threatType: ${threatType})';
+
+  static ZorphyBoundaryResult<SafeBrowsingHitOccurred> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+    int depth = 0,
+    int maxDepth = 64,
+  }) {
+    final violations = <FieldViolation>[];
+    var rawMap = raw;
+    final persistedVersion = rawMap['schemaVersion'] ?? 1;
+    if (persistedVersion is! int) {
+      violations.add(
+        FieldViolation(
+          path: '/schemaVersion',
+          expected: 'int',
+          actual: _boundaryDescribe(persistedVersion),
+        ),
+      );
+    } else if (persistedVersion > 1) {
+      violations.add(
+        FieldViolation(
+          path: '/schemaVersion',
+          expected: 'int <= 1',
+          actual: _boundaryDescribe(persistedVersion),
+        ),
+      );
+    } else if (persistedVersion < 1) {
+      rawMap = rawMap;
+    }
+    if (rawMap.containsKey('schemaVersion')) {
+      rawMap = Map<String, Object?>.of(rawMap)..remove('schemaVersion');
+    }
+    if (depth > maxDepth) {
+      return BoundaryErr<SafeBrowsingHitOccurred>(
+        targetType: 'SafeBrowsingHitOccurred',
+        violations: <FieldViolation>[
+          FieldViolation(
+            path: '',
+            expected: 'depth <= $maxDepth',
+            actual: 'depth $depth',
+            code: 'max_depth_exceeded',
+          ),
+        ],
+      );
+    }
+    if (mode == ZorphyWireMode.strict) {
+      for (final key in rawMap.keys) {
+        if (!<String>{
+          'webViewId',
+          'challengeId',
+          'threatenedUrl',
+          'threatType',
+          'kind',
+        }.contains(key)) {
+          violations.add(
+            FieldViolation(
+              path: '/${ZorphyPatchWire.pointerToken(key)}',
+              expected: 'a declared field',
+              actual: 'unknown key',
+              code: 'unknown_field',
+            ),
+          );
+        }
+      }
+    }
+    final Object? raw_webViewId = rawMap['webViewId'];
+    final String? _webViewId = _boundaryAs<String>(
+      raw_webViewId,
+      webViewIdPointer,
+      violations,
+    );
+    final Object? raw_challengeId = rawMap['challengeId'];
+    final String? _challengeId = _boundaryAs<String>(
+      raw_challengeId,
+      challengeIdPointer,
+      violations,
+    );
+    final Object? raw_threatenedUrl = rawMap['threatenedUrl'];
+    final String? _threatenedUrl = _boundaryAs<String>(
+      raw_threatenedUrl,
+      threatenedUrlPointer,
+      violations,
+    );
+    final Object? raw_threatType = rawMap['threatType'];
+    final String? _threatType = _boundaryAs<String>(
+      raw_threatType,
+      threatTypePointer,
+      violations,
+    );
+    if (violations.isNotEmpty) {
+      return BoundaryErr<SafeBrowsingHitOccurred>(
+        targetType: 'SafeBrowsingHitOccurred',
+        violations: violations,
+      );
+    }
+    return BoundaryOk<SafeBrowsingHitOccurred>(
+      SafeBrowsingHitOccurred.fromTrusted(
+        webViewId: _webViewId!,
+        challengeId: _challengeId!,
+        threatenedUrl: _threatenedUrl!,
+        threatType: _threatType!,
+      ),
+    );
+  }
+
+  Map<String, Object?> toWire({int depth = 0, int maxDepth = 64}) {
+    if (depth > maxDepth) {
+      throw StateError(
+        'max_depth_exceeded: depth $depth > maxDepth $maxDepth while encoding SafeBrowsingHitOccurred',
+      );
+    }
+    final map = <String, Object?>{'kind': 'safe_browsing_hit_occurred'};
+    map['webViewId'] = this.webViewId;
+    map['challengeId'] = this.challengeId;
+    map['threatenedUrl'] = this.threatenedUrl;
+    map['threatType'] = this.threatType;
+    return map;
+  }
+
+  static ZorphyBoundaryResult<SafeBrowsingHitOccurred> fromJson(
+    Map<String, dynamic> json,
+  ) {
+    return SafeBrowsingHitOccurred.fromWire(json);
+  }
+
+  Map<String, dynamic> toJson() {
+    return toWire();
+  }
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [SafeBrowsingHitOccurred].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<SafeBrowsingHitOccurred, Object?>? resolvePath(
+    String pointer,
+  ) {
+    return switch (pointer) {
+      webViewIdPointer => ZorphyLens<SafeBrowsingHitOccurred, Object?>(
+        path: webViewIdPointer,
+        get: (root) => root.webViewId,
+        set: (root, value) => root.copyWith(webViewId: value as String),
+      ),
+      challengeIdPointer => ZorphyLens<SafeBrowsingHitOccurred, Object?>(
+        path: challengeIdPointer,
+        get: (root) => root.challengeId,
+        set: (root, value) => root.copyWith(challengeId: value as String),
+      ),
+      threatenedUrlPointer => ZorphyLens<SafeBrowsingHitOccurred, Object?>(
+        path: threatenedUrlPointer,
+        get: (root) => root.threatenedUrl,
+        set: (root, value) => root.copyWith(threatenedUrl: value as String),
+      ),
+      threatTypePointer => ZorphyLens<SafeBrowsingHitOccurred, Object?>(
+        path: threatTypePointer,
+        get: (root) => root.threatType,
+        set: (root, value) => root.copyWith(threatType: value as String),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class SafeBrowsingHitOccurredCopyWith {
+  SafeBrowsingHitOccurred call({
+    String? webViewId,
+    String? challengeId,
+    String? threatenedUrl,
+    String? threatType,
+  });
+}
+
+final class _SafeBrowsingHitOccurredCopyWith
+    implements SafeBrowsingHitOccurredCopyWith {
+  const _SafeBrowsingHitOccurredCopyWith(this._value);
+
+  final SafeBrowsingHitOccurred _value;
+
+  @override
+  SafeBrowsingHitOccurred call({
+    Object? webViewId,
+    Object? challengeId,
+    Object? threatenedUrl,
+    Object? threatType,
+  }) {
+    _value;
+    return SafeBrowsingHitOccurred.fromTrusted(
+      webViewId: webViewId == null ? _value.webViewId : webViewId as String,
+      challengeId: challengeId == null
+          ? _value.challengeId
+          : challengeId as String,
+      threatenedUrl: threatenedUrl == null
+          ? _value.threatenedUrl
+          : threatenedUrl as String,
+      threatType: threatType == null ? _value.threatType : threatType as String,
+    );
+  }
+}
+
 class WebViewEventMockData {
   WebViewEventMockData._();
 
   static WebViewEvent single({int seed = 0, int depth = 0}) {
-    return switch (seed % 18) {
+    return switch (seed % 23) {
       0 => CreatedMockData.single(seed: seed, depth: depth),
       1 => LoadStartedMockData.single(seed: seed, depth: depth),
       2 => ProgressChangedMockData.single(seed: seed, depth: depth),
@@ -4717,6 +6255,11 @@ class WebViewEventMockData {
         depth: depth,
       ),
       17 => NotificationClickedMockData.single(seed: seed, depth: depth),
+      18 => HttpAuthRequestedMockData.single(seed: seed, depth: depth),
+      19 => ClientCertRequestedMockData.single(seed: seed, depth: depth),
+      20 => ServerTrustRequestedMockData.single(seed: seed, depth: depth),
+      21 => SslErrorOccurredMockData.single(seed: seed, depth: depth),
+      22 => SafeBrowsingHitOccurredMockData.single(seed: seed, depth: depth),
       _ => throw StateError('seed outside the rotation'),
     };
   }
@@ -5188,6 +6731,148 @@ class NotificationClickedMockData {
 
   static List<NotificationClicked> list({int count = 10}) {
     return List<NotificationClicked>.generate(
+      count,
+      (index) => single(seed: index),
+    );
+  }
+}
+
+class HttpAuthRequestedMockData {
+  HttpAuthRequestedMockData._();
+
+  static HttpAuthRequested single({int seed = 0, int depth = 0}) {
+    return HttpAuthRequested.fromTrusted(
+      webViewId: 'webviewid-${seed}',
+      challengeId: 'challengeid-${seed}',
+      host: 'host-${seed}',
+      realm: 'realm-${seed}',
+      scheme: 'scheme-${seed}',
+      previousFailure: (seed + 715) % 2 == 0,
+    );
+  }
+
+  static HttpAuthRequested? maybeSingle({int seed = 0, int depth = 0}) {
+    try {
+      return single(seed: seed, depth: depth);
+    } on UnsupportedError {
+      return null;
+    }
+  }
+
+  static List<HttpAuthRequested> list({int count = 10}) {
+    return List<HttpAuthRequested>.generate(
+      count,
+      (index) => single(seed: index),
+    );
+  }
+}
+
+class ClientCertRequestedMockData {
+  ClientCertRequestedMockData._();
+
+  static ClientCertRequested single({int seed = 0, int depth = 0}) {
+    return ClientCertRequested.fromTrusted(
+      webViewId: 'webviewid-${seed}',
+      challengeId: 'challengeid-${seed}',
+      protectedSpace: 'protectedspace-${seed}',
+      certificateAuthoritiesJson: 'certificateauthoritiesjson-${seed}',
+    );
+  }
+
+  static ClientCertRequested? maybeSingle({int seed = 0, int depth = 0}) {
+    try {
+      return single(seed: seed, depth: depth);
+    } on UnsupportedError {
+      return null;
+    }
+  }
+
+  static List<ClientCertRequested> list({int count = 10}) {
+    return List<ClientCertRequested>.generate(
+      count,
+      (index) => single(seed: index),
+    );
+  }
+}
+
+class ServerTrustRequestedMockData {
+  ServerTrustRequestedMockData._();
+
+  static ServerTrustRequested single({int seed = 0, int depth = 0}) {
+    return ServerTrustRequested.fromTrusted(
+      webViewId: 'webviewid-${seed}',
+      challengeId: 'challengeid-${seed}',
+      protectedSpace: 'protectedspace-${seed}',
+      certificateJson: 'certificatejson-${seed}',
+    );
+  }
+
+  static ServerTrustRequested? maybeSingle({int seed = 0, int depth = 0}) {
+    try {
+      return single(seed: seed, depth: depth);
+    } on UnsupportedError {
+      return null;
+    }
+  }
+
+  static List<ServerTrustRequested> list({int count = 10}) {
+    return List<ServerTrustRequested>.generate(
+      count,
+      (index) => single(seed: index),
+    );
+  }
+}
+
+class SslErrorOccurredMockData {
+  SslErrorOccurredMockData._();
+
+  static SslErrorOccurred single({int seed = 0, int depth = 0}) {
+    return SslErrorOccurred.fromTrusted(
+      webViewId: 'webviewid-${seed}',
+      challengeId: 'challengeid-${seed}',
+      url: 'url-${seed}',
+      certificateJson: 'certificatejson-${seed}',
+    );
+  }
+
+  static SslErrorOccurred? maybeSingle({int seed = 0, int depth = 0}) {
+    try {
+      return single(seed: seed, depth: depth);
+    } on UnsupportedError {
+      return null;
+    }
+  }
+
+  static List<SslErrorOccurred> list({int count = 10}) {
+    return List<SslErrorOccurred>.generate(
+      count,
+      (index) => single(seed: index),
+    );
+  }
+}
+
+class SafeBrowsingHitOccurredMockData {
+  SafeBrowsingHitOccurredMockData._();
+
+  static SafeBrowsingHitOccurred single({int seed = 0, int depth = 0}) {
+    return SafeBrowsingHitOccurred.fromTrusted(
+      webViewId: 'webviewid-${seed}',
+      challengeId: 'challengeid-${seed}',
+      threatenedUrl: 'threatenedurl-${seed}',
+      threatType: 'threattype-${seed}',
+    );
+  }
+
+  static SafeBrowsingHitOccurred? maybeSingle({int seed = 0, int depth = 0}) {
+    try {
+      return single(seed: seed, depth: depth);
+    } on UnsupportedError {
+      return null;
+    }
+  }
+
+  static List<SafeBrowsingHitOccurred> list({int count = 10}) {
+    return List<SafeBrowsingHitOccurred>.generate(
       count,
       (index) => single(seed: index),
     );
@@ -6152,6 +7837,352 @@ final class NotificationClickedLenses {
     NotificationClicked root,
     String value,
   ) => root.copyWith(dataJson: value);
+}
+
+/// Typed lenses over [HttpAuthRequested] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `HttpAuthRequested.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class HttpAuthRequestedLenses {
+  const HttpAuthRequestedLenses();
+
+  ZorphyLens<HttpAuthRequested, String> get webViewId =>
+      const ZorphyLens<HttpAuthRequested, String>(
+        path: HttpAuthRequested.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static String _getWebViewId(HttpAuthRequested root) => root.webViewId;
+
+  static HttpAuthRequested _setWebViewId(
+    HttpAuthRequested root,
+    String value,
+  ) => root.copyWith(webViewId: value);
+
+  ZorphyLens<HttpAuthRequested, String> get challengeId =>
+      const ZorphyLens<HttpAuthRequested, String>(
+        path: HttpAuthRequested.challengeIdPointer,
+        get: _getChallengeId,
+        set: _setChallengeId,
+      );
+
+  static String _getChallengeId(HttpAuthRequested root) => root.challengeId;
+
+  static HttpAuthRequested _setChallengeId(
+    HttpAuthRequested root,
+    String value,
+  ) => root.copyWith(challengeId: value);
+
+  ZorphyLens<HttpAuthRequested, String> get host =>
+      const ZorphyLens<HttpAuthRequested, String>(
+        path: HttpAuthRequested.hostPointer,
+        get: _getHost,
+        set: _setHost,
+      );
+
+  static String _getHost(HttpAuthRequested root) => root.host;
+
+  static HttpAuthRequested _setHost(HttpAuthRequested root, String value) =>
+      root.copyWith(host: value);
+
+  ZorphyLens<HttpAuthRequested, String> get realm =>
+      const ZorphyLens<HttpAuthRequested, String>(
+        path: HttpAuthRequested.realmPointer,
+        get: _getRealm,
+        set: _setRealm,
+      );
+
+  static String _getRealm(HttpAuthRequested root) => root.realm;
+
+  static HttpAuthRequested _setRealm(HttpAuthRequested root, String value) =>
+      root.copyWith(realm: value);
+
+  ZorphyLens<HttpAuthRequested, String> get scheme =>
+      const ZorphyLens<HttpAuthRequested, String>(
+        path: HttpAuthRequested.schemePointer,
+        get: _getScheme,
+        set: _setScheme,
+      );
+
+  static String _getScheme(HttpAuthRequested root) => root.scheme;
+
+  static HttpAuthRequested _setScheme(HttpAuthRequested root, String value) =>
+      root.copyWith(scheme: value);
+
+  ZorphyLens<HttpAuthRequested, bool> get previousFailure =>
+      const ZorphyLens<HttpAuthRequested, bool>(
+        path: HttpAuthRequested.previousFailurePointer,
+        get: _getPreviousFailure,
+        set: _setPreviousFailure,
+      );
+
+  static bool _getPreviousFailure(HttpAuthRequested root) =>
+      root.previousFailure;
+
+  static HttpAuthRequested _setPreviousFailure(
+    HttpAuthRequested root,
+    bool value,
+  ) => root.copyWith(previousFailure: value);
+}
+
+/// Typed lenses over [ClientCertRequested] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `ClientCertRequested.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class ClientCertRequestedLenses {
+  const ClientCertRequestedLenses();
+
+  ZorphyLens<ClientCertRequested, String> get webViewId =>
+      const ZorphyLens<ClientCertRequested, String>(
+        path: ClientCertRequested.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static String _getWebViewId(ClientCertRequested root) => root.webViewId;
+
+  static ClientCertRequested _setWebViewId(
+    ClientCertRequested root,
+    String value,
+  ) => root.copyWith(webViewId: value);
+
+  ZorphyLens<ClientCertRequested, String> get challengeId =>
+      const ZorphyLens<ClientCertRequested, String>(
+        path: ClientCertRequested.challengeIdPointer,
+        get: _getChallengeId,
+        set: _setChallengeId,
+      );
+
+  static String _getChallengeId(ClientCertRequested root) => root.challengeId;
+
+  static ClientCertRequested _setChallengeId(
+    ClientCertRequested root,
+    String value,
+  ) => root.copyWith(challengeId: value);
+
+  ZorphyLens<ClientCertRequested, String> get protectedSpace =>
+      const ZorphyLens<ClientCertRequested, String>(
+        path: ClientCertRequested.protectedSpacePointer,
+        get: _getProtectedSpace,
+        set: _setProtectedSpace,
+      );
+
+  static String _getProtectedSpace(ClientCertRequested root) =>
+      root.protectedSpace;
+
+  static ClientCertRequested _setProtectedSpace(
+    ClientCertRequested root,
+    String value,
+  ) => root.copyWith(protectedSpace: value);
+
+  ZorphyLens<ClientCertRequested, String> get certificateAuthoritiesJson =>
+      const ZorphyLens<ClientCertRequested, String>(
+        path: ClientCertRequested.certificateAuthoritiesJsonPointer,
+        get: _getCertificateAuthoritiesJson,
+        set: _setCertificateAuthoritiesJson,
+      );
+
+  static String _getCertificateAuthoritiesJson(ClientCertRequested root) =>
+      root.certificateAuthoritiesJson;
+
+  static ClientCertRequested _setCertificateAuthoritiesJson(
+    ClientCertRequested root,
+    String value,
+  ) => root.copyWith(certificateAuthoritiesJson: value);
+}
+
+/// Typed lenses over [ServerTrustRequested] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `ServerTrustRequested.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class ServerTrustRequestedLenses {
+  const ServerTrustRequestedLenses();
+
+  ZorphyLens<ServerTrustRequested, String> get webViewId =>
+      const ZorphyLens<ServerTrustRequested, String>(
+        path: ServerTrustRequested.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static String _getWebViewId(ServerTrustRequested root) => root.webViewId;
+
+  static ServerTrustRequested _setWebViewId(
+    ServerTrustRequested root,
+    String value,
+  ) => root.copyWith(webViewId: value);
+
+  ZorphyLens<ServerTrustRequested, String> get challengeId =>
+      const ZorphyLens<ServerTrustRequested, String>(
+        path: ServerTrustRequested.challengeIdPointer,
+        get: _getChallengeId,
+        set: _setChallengeId,
+      );
+
+  static String _getChallengeId(ServerTrustRequested root) => root.challengeId;
+
+  static ServerTrustRequested _setChallengeId(
+    ServerTrustRequested root,
+    String value,
+  ) => root.copyWith(challengeId: value);
+
+  ZorphyLens<ServerTrustRequested, String> get protectedSpace =>
+      const ZorphyLens<ServerTrustRequested, String>(
+        path: ServerTrustRequested.protectedSpacePointer,
+        get: _getProtectedSpace,
+        set: _setProtectedSpace,
+      );
+
+  static String _getProtectedSpace(ServerTrustRequested root) =>
+      root.protectedSpace;
+
+  static ServerTrustRequested _setProtectedSpace(
+    ServerTrustRequested root,
+    String value,
+  ) => root.copyWith(protectedSpace: value);
+
+  ZorphyLens<ServerTrustRequested, String> get certificateJson =>
+      const ZorphyLens<ServerTrustRequested, String>(
+        path: ServerTrustRequested.certificateJsonPointer,
+        get: _getCertificateJson,
+        set: _setCertificateJson,
+      );
+
+  static String _getCertificateJson(ServerTrustRequested root) =>
+      root.certificateJson;
+
+  static ServerTrustRequested _setCertificateJson(
+    ServerTrustRequested root,
+    String value,
+  ) => root.copyWith(certificateJson: value);
+}
+
+/// Typed lenses over [SslErrorOccurred] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `SslErrorOccurred.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class SslErrorOccurredLenses {
+  const SslErrorOccurredLenses();
+
+  ZorphyLens<SslErrorOccurred, String> get webViewId =>
+      const ZorphyLens<SslErrorOccurred, String>(
+        path: SslErrorOccurred.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static String _getWebViewId(SslErrorOccurred root) => root.webViewId;
+
+  static SslErrorOccurred _setWebViewId(SslErrorOccurred root, String value) =>
+      root.copyWith(webViewId: value);
+
+  ZorphyLens<SslErrorOccurred, String> get challengeId =>
+      const ZorphyLens<SslErrorOccurred, String>(
+        path: SslErrorOccurred.challengeIdPointer,
+        get: _getChallengeId,
+        set: _setChallengeId,
+      );
+
+  static String _getChallengeId(SslErrorOccurred root) => root.challengeId;
+
+  static SslErrorOccurred _setChallengeId(
+    SslErrorOccurred root,
+    String value,
+  ) => root.copyWith(challengeId: value);
+
+  ZorphyLens<SslErrorOccurred, String> get url =>
+      const ZorphyLens<SslErrorOccurred, String>(
+        path: SslErrorOccurred.urlPointer,
+        get: _getUrl,
+        set: _setUrl,
+      );
+
+  static String _getUrl(SslErrorOccurred root) => root.url;
+
+  static SslErrorOccurred _setUrl(SslErrorOccurred root, String value) =>
+      root.copyWith(url: value);
+
+  ZorphyLens<SslErrorOccurred, String> get certificateJson =>
+      const ZorphyLens<SslErrorOccurred, String>(
+        path: SslErrorOccurred.certificateJsonPointer,
+        get: _getCertificateJson,
+        set: _setCertificateJson,
+      );
+
+  static String _getCertificateJson(SslErrorOccurred root) =>
+      root.certificateJson;
+
+  static SslErrorOccurred _setCertificateJson(
+    SslErrorOccurred root,
+    String value,
+  ) => root.copyWith(certificateJson: value);
+}
+
+/// Typed lenses over [SafeBrowsingHitOccurred] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `SafeBrowsingHitOccurred.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class SafeBrowsingHitOccurredLenses {
+  const SafeBrowsingHitOccurredLenses();
+
+  ZorphyLens<SafeBrowsingHitOccurred, String> get webViewId =>
+      const ZorphyLens<SafeBrowsingHitOccurred, String>(
+        path: SafeBrowsingHitOccurred.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static String _getWebViewId(SafeBrowsingHitOccurred root) => root.webViewId;
+
+  static SafeBrowsingHitOccurred _setWebViewId(
+    SafeBrowsingHitOccurred root,
+    String value,
+  ) => root.copyWith(webViewId: value);
+
+  ZorphyLens<SafeBrowsingHitOccurred, String> get challengeId =>
+      const ZorphyLens<SafeBrowsingHitOccurred, String>(
+        path: SafeBrowsingHitOccurred.challengeIdPointer,
+        get: _getChallengeId,
+        set: _setChallengeId,
+      );
+
+  static String _getChallengeId(SafeBrowsingHitOccurred root) =>
+      root.challengeId;
+
+  static SafeBrowsingHitOccurred _setChallengeId(
+    SafeBrowsingHitOccurred root,
+    String value,
+  ) => root.copyWith(challengeId: value);
+
+  ZorphyLens<SafeBrowsingHitOccurred, String> get threatenedUrl =>
+      const ZorphyLens<SafeBrowsingHitOccurred, String>(
+        path: SafeBrowsingHitOccurred.threatenedUrlPointer,
+        get: _getThreatenedUrl,
+        set: _setThreatenedUrl,
+      );
+
+  static String _getThreatenedUrl(SafeBrowsingHitOccurred root) =>
+      root.threatenedUrl;
+
+  static SafeBrowsingHitOccurred _setThreatenedUrl(
+    SafeBrowsingHitOccurred root,
+    String value,
+  ) => root.copyWith(threatenedUrl: value);
+
+  ZorphyLens<SafeBrowsingHitOccurred, String> get threatType =>
+      const ZorphyLens<SafeBrowsingHitOccurred, String>(
+        path: SafeBrowsingHitOccurred.threatTypePointer,
+        get: _getThreatType,
+        set: _setThreatType,
+      );
+
+  static String _getThreatType(SafeBrowsingHitOccurred root) => root.threatType;
+
+  static SafeBrowsingHitOccurred _setThreatType(
+    SafeBrowsingHitOccurred root,
+    String value,
+  ) => root.copyWith(threatType: value);
 }
 
 /// Typed field descriptors over [Created] — one
@@ -7282,6 +9313,443 @@ abstract final class NotificationClickedFields {
   ) => root.copyWith(dataJson: value);
 }
 
+/// Typed field descriptors over [HttpAuthRequested] — one
+/// `ZorphyField` per payload field, inherited fields
+/// included (issue #247).
+///
+/// Query with the predicate methods, sort with `asc` /
+/// `desc`, resolve wire pointers through
+/// `HttpAuthRequestedFields.all`.
+abstract final class HttpAuthRequestedFields {
+  static const ZorphyField<HttpAuthRequested, String> webViewId =
+      ZorphyField<HttpAuthRequested, String>(
+        name: 'webViewId',
+        jsonKey: 'webViewId',
+        pointer: HttpAuthRequested.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static const ZorphyField<HttpAuthRequested, String> challengeId =
+      ZorphyField<HttpAuthRequested, String>(
+        name: 'challengeId',
+        jsonKey: 'challengeId',
+        pointer: HttpAuthRequested.challengeIdPointer,
+        get: _getChallengeId,
+        set: _setChallengeId,
+      );
+
+  static const ZorphyField<HttpAuthRequested, String> host =
+      ZorphyField<HttpAuthRequested, String>(
+        name: 'host',
+        jsonKey: 'host',
+        pointer: HttpAuthRequested.hostPointer,
+        get: _getHost,
+        set: _setHost,
+      );
+
+  static const ZorphyField<HttpAuthRequested, String> realm =
+      ZorphyField<HttpAuthRequested, String>(
+        name: 'realm',
+        jsonKey: 'realm',
+        pointer: HttpAuthRequested.realmPointer,
+        get: _getRealm,
+        set: _setRealm,
+      );
+
+  static const ZorphyField<HttpAuthRequested, String> scheme =
+      ZorphyField<HttpAuthRequested, String>(
+        name: 'scheme',
+        jsonKey: 'scheme',
+        pointer: HttpAuthRequested.schemePointer,
+        get: _getScheme,
+        set: _setScheme,
+      );
+
+  static const ZorphyField<HttpAuthRequested, bool> previousFailure =
+      ZorphyField<HttpAuthRequested, bool>(
+        name: 'previousFailure',
+        jsonKey: 'previousFailure',
+        pointer: HttpAuthRequested.previousFailurePointer,
+        get: _getPreviousFailure,
+        set: _setPreviousFailure,
+      );
+
+  static final List<ZorphyField<HttpAuthRequested, Object?>> all =
+      List.unmodifiable([
+        webViewId.asObject,
+        challengeId.asObject,
+        host.asObject,
+        realm.asObject,
+        scheme.asObject,
+        previousFailure.asObject,
+      ]);
+
+  static String _getWebViewId(HttpAuthRequested root) => root.webViewId;
+
+  static HttpAuthRequested _setWebViewId(
+    HttpAuthRequested root,
+    String value,
+  ) => root.copyWith(webViewId: value);
+
+  static String _getChallengeId(HttpAuthRequested root) => root.challengeId;
+
+  static HttpAuthRequested _setChallengeId(
+    HttpAuthRequested root,
+    String value,
+  ) => root.copyWith(challengeId: value);
+
+  static String _getHost(HttpAuthRequested root) => root.host;
+
+  static HttpAuthRequested _setHost(HttpAuthRequested root, String value) =>
+      root.copyWith(host: value);
+
+  static String _getRealm(HttpAuthRequested root) => root.realm;
+
+  static HttpAuthRequested _setRealm(HttpAuthRequested root, String value) =>
+      root.copyWith(realm: value);
+
+  static String _getScheme(HttpAuthRequested root) => root.scheme;
+
+  static HttpAuthRequested _setScheme(HttpAuthRequested root, String value) =>
+      root.copyWith(scheme: value);
+
+  static bool _getPreviousFailure(HttpAuthRequested root) =>
+      root.previousFailure;
+
+  static HttpAuthRequested _setPreviousFailure(
+    HttpAuthRequested root,
+    bool value,
+  ) => root.copyWith(previousFailure: value);
+}
+
+/// Typed field descriptors over [ClientCertRequested] — one
+/// `ZorphyField` per payload field, inherited fields
+/// included (issue #247).
+///
+/// Query with the predicate methods, sort with `asc` /
+/// `desc`, resolve wire pointers through
+/// `ClientCertRequestedFields.all`.
+abstract final class ClientCertRequestedFields {
+  static const ZorphyField<ClientCertRequested, String> webViewId =
+      ZorphyField<ClientCertRequested, String>(
+        name: 'webViewId',
+        jsonKey: 'webViewId',
+        pointer: ClientCertRequested.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static const ZorphyField<ClientCertRequested, String> challengeId =
+      ZorphyField<ClientCertRequested, String>(
+        name: 'challengeId',
+        jsonKey: 'challengeId',
+        pointer: ClientCertRequested.challengeIdPointer,
+        get: _getChallengeId,
+        set: _setChallengeId,
+      );
+
+  static const ZorphyField<ClientCertRequested, String> protectedSpace =
+      ZorphyField<ClientCertRequested, String>(
+        name: 'protectedSpace',
+        jsonKey: 'protectedSpace',
+        pointer: ClientCertRequested.protectedSpacePointer,
+        get: _getProtectedSpace,
+        set: _setProtectedSpace,
+      );
+
+  static const ZorphyField<ClientCertRequested, String>
+  certificateAuthoritiesJson = ZorphyField<ClientCertRequested, String>(
+    name: 'certificateAuthoritiesJson',
+    jsonKey: 'certificateAuthoritiesJson',
+    pointer: ClientCertRequested.certificateAuthoritiesJsonPointer,
+    get: _getCertificateAuthoritiesJson,
+    set: _setCertificateAuthoritiesJson,
+  );
+
+  static final List<ZorphyField<ClientCertRequested, Object?>> all =
+      List.unmodifiable([
+        webViewId.asObject,
+        challengeId.asObject,
+        protectedSpace.asObject,
+        certificateAuthoritiesJson.asObject,
+      ]);
+
+  static String _getWebViewId(ClientCertRequested root) => root.webViewId;
+
+  static ClientCertRequested _setWebViewId(
+    ClientCertRequested root,
+    String value,
+  ) => root.copyWith(webViewId: value);
+
+  static String _getChallengeId(ClientCertRequested root) => root.challengeId;
+
+  static ClientCertRequested _setChallengeId(
+    ClientCertRequested root,
+    String value,
+  ) => root.copyWith(challengeId: value);
+
+  static String _getProtectedSpace(ClientCertRequested root) =>
+      root.protectedSpace;
+
+  static ClientCertRequested _setProtectedSpace(
+    ClientCertRequested root,
+    String value,
+  ) => root.copyWith(protectedSpace: value);
+
+  static String _getCertificateAuthoritiesJson(ClientCertRequested root) =>
+      root.certificateAuthoritiesJson;
+
+  static ClientCertRequested _setCertificateAuthoritiesJson(
+    ClientCertRequested root,
+    String value,
+  ) => root.copyWith(certificateAuthoritiesJson: value);
+}
+
+/// Typed field descriptors over [ServerTrustRequested] — one
+/// `ZorphyField` per payload field, inherited fields
+/// included (issue #247).
+///
+/// Query with the predicate methods, sort with `asc` /
+/// `desc`, resolve wire pointers through
+/// `ServerTrustRequestedFields.all`.
+abstract final class ServerTrustRequestedFields {
+  static const ZorphyField<ServerTrustRequested, String> webViewId =
+      ZorphyField<ServerTrustRequested, String>(
+        name: 'webViewId',
+        jsonKey: 'webViewId',
+        pointer: ServerTrustRequested.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static const ZorphyField<ServerTrustRequested, String> challengeId =
+      ZorphyField<ServerTrustRequested, String>(
+        name: 'challengeId',
+        jsonKey: 'challengeId',
+        pointer: ServerTrustRequested.challengeIdPointer,
+        get: _getChallengeId,
+        set: _setChallengeId,
+      );
+
+  static const ZorphyField<ServerTrustRequested, String> protectedSpace =
+      ZorphyField<ServerTrustRequested, String>(
+        name: 'protectedSpace',
+        jsonKey: 'protectedSpace',
+        pointer: ServerTrustRequested.protectedSpacePointer,
+        get: _getProtectedSpace,
+        set: _setProtectedSpace,
+      );
+
+  static const ZorphyField<ServerTrustRequested, String> certificateJson =
+      ZorphyField<ServerTrustRequested, String>(
+        name: 'certificateJson',
+        jsonKey: 'certificateJson',
+        pointer: ServerTrustRequested.certificateJsonPointer,
+        get: _getCertificateJson,
+        set: _setCertificateJson,
+      );
+
+  static final List<ZorphyField<ServerTrustRequested, Object?>> all =
+      List.unmodifiable([
+        webViewId.asObject,
+        challengeId.asObject,
+        protectedSpace.asObject,
+        certificateJson.asObject,
+      ]);
+
+  static String _getWebViewId(ServerTrustRequested root) => root.webViewId;
+
+  static ServerTrustRequested _setWebViewId(
+    ServerTrustRequested root,
+    String value,
+  ) => root.copyWith(webViewId: value);
+
+  static String _getChallengeId(ServerTrustRequested root) => root.challengeId;
+
+  static ServerTrustRequested _setChallengeId(
+    ServerTrustRequested root,
+    String value,
+  ) => root.copyWith(challengeId: value);
+
+  static String _getProtectedSpace(ServerTrustRequested root) =>
+      root.protectedSpace;
+
+  static ServerTrustRequested _setProtectedSpace(
+    ServerTrustRequested root,
+    String value,
+  ) => root.copyWith(protectedSpace: value);
+
+  static String _getCertificateJson(ServerTrustRequested root) =>
+      root.certificateJson;
+
+  static ServerTrustRequested _setCertificateJson(
+    ServerTrustRequested root,
+    String value,
+  ) => root.copyWith(certificateJson: value);
+}
+
+/// Typed field descriptors over [SslErrorOccurred] — one
+/// `ZorphyField` per payload field, inherited fields
+/// included (issue #247).
+///
+/// Query with the predicate methods, sort with `asc` /
+/// `desc`, resolve wire pointers through
+/// `SslErrorOccurredFields.all`.
+abstract final class SslErrorOccurredFields {
+  static const ZorphyField<SslErrorOccurred, String> webViewId =
+      ZorphyField<SslErrorOccurred, String>(
+        name: 'webViewId',
+        jsonKey: 'webViewId',
+        pointer: SslErrorOccurred.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static const ZorphyField<SslErrorOccurred, String> challengeId =
+      ZorphyField<SslErrorOccurred, String>(
+        name: 'challengeId',
+        jsonKey: 'challengeId',
+        pointer: SslErrorOccurred.challengeIdPointer,
+        get: _getChallengeId,
+        set: _setChallengeId,
+      );
+
+  static const ZorphyField<SslErrorOccurred, String> url =
+      ZorphyField<SslErrorOccurred, String>(
+        name: 'url',
+        jsonKey: 'url',
+        pointer: SslErrorOccurred.urlPointer,
+        get: _getUrl,
+        set: _setUrl,
+      );
+
+  static const ZorphyField<SslErrorOccurred, String> certificateJson =
+      ZorphyField<SslErrorOccurred, String>(
+        name: 'certificateJson',
+        jsonKey: 'certificateJson',
+        pointer: SslErrorOccurred.certificateJsonPointer,
+        get: _getCertificateJson,
+        set: _setCertificateJson,
+      );
+
+  static final List<ZorphyField<SslErrorOccurred, Object?>> all =
+      List.unmodifiable([
+        webViewId.asObject,
+        challengeId.asObject,
+        url.asObject,
+        certificateJson.asObject,
+      ]);
+
+  static String _getWebViewId(SslErrorOccurred root) => root.webViewId;
+
+  static SslErrorOccurred _setWebViewId(SslErrorOccurred root, String value) =>
+      root.copyWith(webViewId: value);
+
+  static String _getChallengeId(SslErrorOccurred root) => root.challengeId;
+
+  static SslErrorOccurred _setChallengeId(
+    SslErrorOccurred root,
+    String value,
+  ) => root.copyWith(challengeId: value);
+
+  static String _getUrl(SslErrorOccurred root) => root.url;
+
+  static SslErrorOccurred _setUrl(SslErrorOccurred root, String value) =>
+      root.copyWith(url: value);
+
+  static String _getCertificateJson(SslErrorOccurred root) =>
+      root.certificateJson;
+
+  static SslErrorOccurred _setCertificateJson(
+    SslErrorOccurred root,
+    String value,
+  ) => root.copyWith(certificateJson: value);
+}
+
+/// Typed field descriptors over [SafeBrowsingHitOccurred] — one
+/// `ZorphyField` per payload field, inherited fields
+/// included (issue #247).
+///
+/// Query with the predicate methods, sort with `asc` /
+/// `desc`, resolve wire pointers through
+/// `SafeBrowsingHitOccurredFields.all`.
+abstract final class SafeBrowsingHitOccurredFields {
+  static const ZorphyField<SafeBrowsingHitOccurred, String> webViewId =
+      ZorphyField<SafeBrowsingHitOccurred, String>(
+        name: 'webViewId',
+        jsonKey: 'webViewId',
+        pointer: SafeBrowsingHitOccurred.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static const ZorphyField<SafeBrowsingHitOccurred, String> challengeId =
+      ZorphyField<SafeBrowsingHitOccurred, String>(
+        name: 'challengeId',
+        jsonKey: 'challengeId',
+        pointer: SafeBrowsingHitOccurred.challengeIdPointer,
+        get: _getChallengeId,
+        set: _setChallengeId,
+      );
+
+  static const ZorphyField<SafeBrowsingHitOccurred, String> threatenedUrl =
+      ZorphyField<SafeBrowsingHitOccurred, String>(
+        name: 'threatenedUrl',
+        jsonKey: 'threatenedUrl',
+        pointer: SafeBrowsingHitOccurred.threatenedUrlPointer,
+        get: _getThreatenedUrl,
+        set: _setThreatenedUrl,
+      );
+
+  static const ZorphyField<SafeBrowsingHitOccurred, String> threatType =
+      ZorphyField<SafeBrowsingHitOccurred, String>(
+        name: 'threatType',
+        jsonKey: 'threatType',
+        pointer: SafeBrowsingHitOccurred.threatTypePointer,
+        get: _getThreatType,
+        set: _setThreatType,
+      );
+
+  static final List<ZorphyField<SafeBrowsingHitOccurred, Object?>> all =
+      List.unmodifiable([
+        webViewId.asObject,
+        challengeId.asObject,
+        threatenedUrl.asObject,
+        threatType.asObject,
+      ]);
+
+  static String _getWebViewId(SafeBrowsingHitOccurred root) => root.webViewId;
+
+  static SafeBrowsingHitOccurred _setWebViewId(
+    SafeBrowsingHitOccurred root,
+    String value,
+  ) => root.copyWith(webViewId: value);
+
+  static String _getChallengeId(SafeBrowsingHitOccurred root) =>
+      root.challengeId;
+
+  static SafeBrowsingHitOccurred _setChallengeId(
+    SafeBrowsingHitOccurred root,
+    String value,
+  ) => root.copyWith(challengeId: value);
+
+  static String _getThreatenedUrl(SafeBrowsingHitOccurred root) =>
+      root.threatenedUrl;
+
+  static SafeBrowsingHitOccurred _setThreatenedUrl(
+    SafeBrowsingHitOccurred root,
+    String value,
+  ) => root.copyWith(threatenedUrl: value);
+
+  static String _getThreatType(SafeBrowsingHitOccurred root) => root.threatType;
+
+  static SafeBrowsingHitOccurred _setThreatType(
+    SafeBrowsingHitOccurred root,
+    String value,
+  ) => root.copyWith(threatType: value);
+}
+
 extension WebViewEventWhenE on WebViewEvent {
   T when<T>({
     required T Function(Created) created,
@@ -7303,6 +9771,11 @@ extension WebViewEventWhenE on WebViewEvent {
     required T Function(NotificationPermissionRequested)
     notificationPermissionRequested,
     required T Function(NotificationClicked) notificationClicked,
+    required T Function(HttpAuthRequested) httpAuthRequested,
+    required T Function(ClientCertRequested) clientCertRequested,
+    required T Function(ServerTrustRequested) serverTrustRequested,
+    required T Function(SslErrorOccurred) sslErrorOccurred,
+    required T Function(SafeBrowsingHitOccurred) safeBrowsingHitOccurred,
   }) {
     return switch (this) {
       Created value => created(value),
@@ -7325,6 +9798,11 @@ extension WebViewEventWhenE on WebViewEvent {
         value,
       ),
       NotificationClicked value => notificationClicked(value),
+      HttpAuthRequested value => httpAuthRequested(value),
+      ClientCertRequested value => clientCertRequested(value),
+      ServerTrustRequested value => serverTrustRequested(value),
+      SslErrorOccurred value => sslErrorOccurred(value),
+      SafeBrowsingHitOccurred value => safeBrowsingHitOccurred(value),
     };
   }
 
@@ -7348,6 +9826,11 @@ extension WebViewEventWhenE on WebViewEvent {
     T Function(NotificationPermissionRequested)?
     notificationPermissionRequested,
     T Function(NotificationClicked)? notificationClicked,
+    T Function(HttpAuthRequested)? httpAuthRequested,
+    T Function(ClientCertRequested)? clientCertRequested,
+    T Function(ServerTrustRequested)? serverTrustRequested,
+    T Function(SslErrorOccurred)? sslErrorOccurred,
+    T Function(SafeBrowsingHitOccurred)? safeBrowsingHitOccurred,
     required T Function() orElse,
   }) {
     final self = this;
@@ -7421,6 +9904,26 @@ extension WebViewEventWhenE on WebViewEvent {
     }
     if (self is NotificationClicked) {
       final callback = notificationClicked;
+      return callback == null ? orElse() : callback(self);
+    }
+    if (self is HttpAuthRequested) {
+      final callback = httpAuthRequested;
+      return callback == null ? orElse() : callback(self);
+    }
+    if (self is ClientCertRequested) {
+      final callback = clientCertRequested;
+      return callback == null ? orElse() : callback(self);
+    }
+    if (self is ServerTrustRequested) {
+      final callback = serverTrustRequested;
+      return callback == null ? orElse() : callback(self);
+    }
+    if (self is SslErrorOccurred) {
+      final callback = sslErrorOccurred;
+      return callback == null ? orElse() : callback(self);
+    }
+    if (self is SafeBrowsingHitOccurred) {
+      final callback = safeBrowsingHitOccurred;
       return callback == null ? orElse() : callback(self);
     }
     return orElse();
@@ -7599,6 +10102,75 @@ extension CreatedMorphing on Created {
       dataJson: dataJson,
     );
   }
+
+  HttpAuthRequested changeToHttpAuthRequested({
+    required String challengeId,
+    required String host,
+    required String realm,
+    required String scheme,
+    required bool previousFailure,
+  }) {
+    return HttpAuthRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      host: host,
+      realm: realm,
+      scheme: scheme,
+      previousFailure: previousFailure,
+    );
+  }
+
+  ClientCertRequested changeToClientCertRequested({
+    required String challengeId,
+    required String protectedSpace,
+    required String certificateAuthoritiesJson,
+  }) {
+    return ClientCertRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      protectedSpace: protectedSpace,
+      certificateAuthoritiesJson: certificateAuthoritiesJson,
+    );
+  }
+
+  ServerTrustRequested changeToServerTrustRequested({
+    required String challengeId,
+    required String protectedSpace,
+    required String certificateJson,
+  }) {
+    return ServerTrustRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      protectedSpace: protectedSpace,
+      certificateJson: certificateJson,
+    );
+  }
+
+  SslErrorOccurred changeToSslErrorOccurred({
+    required String challengeId,
+    required String url,
+    required String certificateJson,
+  }) {
+    return SslErrorOccurred.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      url: url,
+      certificateJson: certificateJson,
+    );
+  }
+
+  SafeBrowsingHitOccurred changeToSafeBrowsingHitOccurred({
+    required String challengeId,
+    required String threatenedUrl,
+    required String threatType,
+  }) {
+    return SafeBrowsingHitOccurred.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      threatenedUrl: threatenedUrl,
+      threatType: threatType,
+    );
+  }
 }
 
 extension LoadStartedMorphing on LoadStarted {
@@ -7773,6 +10345,75 @@ extension LoadStartedMorphing on LoadStarted {
       dataJson: dataJson,
     );
   }
+
+  HttpAuthRequested changeToHttpAuthRequested({
+    required String challengeId,
+    required String host,
+    required String realm,
+    required String scheme,
+    required bool previousFailure,
+  }) {
+    return HttpAuthRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      host: host,
+      realm: realm,
+      scheme: scheme,
+      previousFailure: previousFailure,
+    );
+  }
+
+  ClientCertRequested changeToClientCertRequested({
+    required String challengeId,
+    required String protectedSpace,
+    required String certificateAuthoritiesJson,
+  }) {
+    return ClientCertRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      protectedSpace: protectedSpace,
+      certificateAuthoritiesJson: certificateAuthoritiesJson,
+    );
+  }
+
+  ServerTrustRequested changeToServerTrustRequested({
+    required String challengeId,
+    required String protectedSpace,
+    required String certificateJson,
+  }) {
+    return ServerTrustRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      protectedSpace: protectedSpace,
+      certificateJson: certificateJson,
+    );
+  }
+
+  SslErrorOccurred changeToSslErrorOccurred({
+    required String challengeId,
+    required String url,
+    required String certificateJson,
+  }) {
+    return SslErrorOccurred.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      url: url,
+      certificateJson: certificateJson,
+    );
+  }
+
+  SafeBrowsingHitOccurred changeToSafeBrowsingHitOccurred({
+    required String challengeId,
+    required String threatenedUrl,
+    required String threatType,
+  }) {
+    return SafeBrowsingHitOccurred.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      threatenedUrl: threatenedUrl,
+      threatType: threatType,
+    );
+  }
 }
 
 extension ProgressChangedMorphing on ProgressChanged {
@@ -7941,6 +10582,75 @@ extension ProgressChangedMorphing on ProgressChanged {
       title: title,
       body: body,
       dataJson: dataJson,
+    );
+  }
+
+  HttpAuthRequested changeToHttpAuthRequested({
+    required String challengeId,
+    required String host,
+    required String realm,
+    required String scheme,
+    required bool previousFailure,
+  }) {
+    return HttpAuthRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      host: host,
+      realm: realm,
+      scheme: scheme,
+      previousFailure: previousFailure,
+    );
+  }
+
+  ClientCertRequested changeToClientCertRequested({
+    required String challengeId,
+    required String protectedSpace,
+    required String certificateAuthoritiesJson,
+  }) {
+    return ClientCertRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      protectedSpace: protectedSpace,
+      certificateAuthoritiesJson: certificateAuthoritiesJson,
+    );
+  }
+
+  ServerTrustRequested changeToServerTrustRequested({
+    required String challengeId,
+    required String protectedSpace,
+    required String certificateJson,
+  }) {
+    return ServerTrustRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      protectedSpace: protectedSpace,
+      certificateJson: certificateJson,
+    );
+  }
+
+  SslErrorOccurred changeToSslErrorOccurred({
+    required String challengeId,
+    required String url,
+    required String certificateJson,
+  }) {
+    return SslErrorOccurred.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      url: url,
+      certificateJson: certificateJson,
+    );
+  }
+
+  SafeBrowsingHitOccurred changeToSafeBrowsingHitOccurred({
+    required String challengeId,
+    required String threatenedUrl,
+    required String threatType,
+  }) {
+    return SafeBrowsingHitOccurred.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      threatenedUrl: threatenedUrl,
+      threatType: threatType,
     );
   }
 }
@@ -8113,6 +10823,75 @@ extension LoadStoppedMorphing on LoadStopped {
       dataJson: dataJson,
     );
   }
+
+  HttpAuthRequested changeToHttpAuthRequested({
+    required String challengeId,
+    required String host,
+    required String realm,
+    required String scheme,
+    required bool previousFailure,
+  }) {
+    return HttpAuthRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      host: host,
+      realm: realm,
+      scheme: scheme,
+      previousFailure: previousFailure,
+    );
+  }
+
+  ClientCertRequested changeToClientCertRequested({
+    required String challengeId,
+    required String protectedSpace,
+    required String certificateAuthoritiesJson,
+  }) {
+    return ClientCertRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      protectedSpace: protectedSpace,
+      certificateAuthoritiesJson: certificateAuthoritiesJson,
+    );
+  }
+
+  ServerTrustRequested changeToServerTrustRequested({
+    required String challengeId,
+    required String protectedSpace,
+    required String certificateJson,
+  }) {
+    return ServerTrustRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      protectedSpace: protectedSpace,
+      certificateJson: certificateJson,
+    );
+  }
+
+  SslErrorOccurred changeToSslErrorOccurred({
+    required String challengeId,
+    required String url,
+    required String certificateJson,
+  }) {
+    return SslErrorOccurred.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      url: url,
+      certificateJson: certificateJson,
+    );
+  }
+
+  SafeBrowsingHitOccurred changeToSafeBrowsingHitOccurred({
+    required String challengeId,
+    required String threatenedUrl,
+    required String threatType,
+  }) {
+    return SafeBrowsingHitOccurred.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      threatenedUrl: threatenedUrl,
+      threatType: threatType,
+    );
+  }
 }
 
 extension LoadFailedMorphing on LoadFailed {
@@ -8278,6 +11057,75 @@ extension LoadFailedMorphing on LoadFailed {
       dataJson: dataJson,
     );
   }
+
+  HttpAuthRequested changeToHttpAuthRequested({
+    required String challengeId,
+    required String host,
+    required String realm,
+    required String scheme,
+    required bool previousFailure,
+  }) {
+    return HttpAuthRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      host: host,
+      realm: realm,
+      scheme: scheme,
+      previousFailure: previousFailure,
+    );
+  }
+
+  ClientCertRequested changeToClientCertRequested({
+    required String challengeId,
+    required String protectedSpace,
+    required String certificateAuthoritiesJson,
+  }) {
+    return ClientCertRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      protectedSpace: protectedSpace,
+      certificateAuthoritiesJson: certificateAuthoritiesJson,
+    );
+  }
+
+  ServerTrustRequested changeToServerTrustRequested({
+    required String challengeId,
+    required String protectedSpace,
+    required String certificateJson,
+  }) {
+    return ServerTrustRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      protectedSpace: protectedSpace,
+      certificateJson: certificateJson,
+    );
+  }
+
+  SslErrorOccurred changeToSslErrorOccurred({
+    required String challengeId,
+    required String url,
+    required String certificateJson,
+  }) {
+    return SslErrorOccurred.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      url: url,
+      certificateJson: certificateJson,
+    );
+  }
+
+  SafeBrowsingHitOccurred changeToSafeBrowsingHitOccurred({
+    required String challengeId,
+    required String threatenedUrl,
+    required String threatType,
+  }) {
+    return SafeBrowsingHitOccurred.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      threatenedUrl: threatenedUrl,
+      threatType: threatType,
+    );
+  }
 }
 
 extension NavigationStateChangedMorphing on NavigationStateChanged {
@@ -8434,6 +11282,75 @@ extension NavigationStateChangedMorphing on NavigationStateChanged {
       title: title,
       body: body,
       dataJson: dataJson,
+    );
+  }
+
+  HttpAuthRequested changeToHttpAuthRequested({
+    required String challengeId,
+    required String host,
+    required String realm,
+    required String scheme,
+    required bool previousFailure,
+  }) {
+    return HttpAuthRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      host: host,
+      realm: realm,
+      scheme: scheme,
+      previousFailure: previousFailure,
+    );
+  }
+
+  ClientCertRequested changeToClientCertRequested({
+    required String challengeId,
+    required String protectedSpace,
+    required String certificateAuthoritiesJson,
+  }) {
+    return ClientCertRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      protectedSpace: protectedSpace,
+      certificateAuthoritiesJson: certificateAuthoritiesJson,
+    );
+  }
+
+  ServerTrustRequested changeToServerTrustRequested({
+    required String challengeId,
+    required String protectedSpace,
+    required String certificateJson,
+  }) {
+    return ServerTrustRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      protectedSpace: protectedSpace,
+      certificateJson: certificateJson,
+    );
+  }
+
+  SslErrorOccurred changeToSslErrorOccurred({
+    required String challengeId,
+    required String url,
+    required String certificateJson,
+  }) {
+    return SslErrorOccurred.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      url: url,
+      certificateJson: certificateJson,
+    );
+  }
+
+  SafeBrowsingHitOccurred changeToSafeBrowsingHitOccurred({
+    required String challengeId,
+    required String threatenedUrl,
+    required String threatType,
+  }) {
+    return SafeBrowsingHitOccurred.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      threatenedUrl: threatenedUrl,
+      threatType: threatType,
     );
   }
 }
@@ -8597,6 +11514,75 @@ extension BridgeMessageReceivedMorphing on BridgeMessageReceived {
       title: title,
       body: body,
       dataJson: dataJson,
+    );
+  }
+
+  HttpAuthRequested changeToHttpAuthRequested({
+    required String challengeId,
+    required String host,
+    required String realm,
+    required String scheme,
+    required bool previousFailure,
+  }) {
+    return HttpAuthRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      host: host,
+      realm: realm,
+      scheme: scheme,
+      previousFailure: previousFailure,
+    );
+  }
+
+  ClientCertRequested changeToClientCertRequested({
+    required String challengeId,
+    required String protectedSpace,
+    required String certificateAuthoritiesJson,
+  }) {
+    return ClientCertRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      protectedSpace: protectedSpace,
+      certificateAuthoritiesJson: certificateAuthoritiesJson,
+    );
+  }
+
+  ServerTrustRequested changeToServerTrustRequested({
+    required String challengeId,
+    required String protectedSpace,
+    required String certificateJson,
+  }) {
+    return ServerTrustRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      protectedSpace: protectedSpace,
+      certificateJson: certificateJson,
+    );
+  }
+
+  SslErrorOccurred changeToSslErrorOccurred({
+    required String challengeId,
+    required String url,
+    required String certificateJson,
+  }) {
+    return SslErrorOccurred.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      url: url,
+      certificateJson: certificateJson,
+    );
+  }
+
+  SafeBrowsingHitOccurred changeToSafeBrowsingHitOccurred({
+    required String challengeId,
+    required String threatenedUrl,
+    required String threatType,
+  }) {
+    return SafeBrowsingHitOccurred.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      threatenedUrl: threatenedUrl,
+      threatType: threatType,
     );
   }
 }
@@ -8768,6 +11754,75 @@ extension CaptureRecordedMorphing on CaptureRecorded {
       title: title,
       body: body,
       dataJson: dataJson,
+    );
+  }
+
+  HttpAuthRequested changeToHttpAuthRequested({
+    required String challengeId,
+    required String host,
+    required String realm,
+    required String scheme,
+    required bool previousFailure,
+  }) {
+    return HttpAuthRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      host: host,
+      realm: realm,
+      scheme: scheme,
+      previousFailure: previousFailure,
+    );
+  }
+
+  ClientCertRequested changeToClientCertRequested({
+    required String challengeId,
+    required String protectedSpace,
+    required String certificateAuthoritiesJson,
+  }) {
+    return ClientCertRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      protectedSpace: protectedSpace,
+      certificateAuthoritiesJson: certificateAuthoritiesJson,
+    );
+  }
+
+  ServerTrustRequested changeToServerTrustRequested({
+    required String challengeId,
+    required String protectedSpace,
+    required String certificateJson,
+  }) {
+    return ServerTrustRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      protectedSpace: protectedSpace,
+      certificateJson: certificateJson,
+    );
+  }
+
+  SslErrorOccurred changeToSslErrorOccurred({
+    required String challengeId,
+    required String url,
+    required String certificateJson,
+  }) {
+    return SslErrorOccurred.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      url: url,
+      certificateJson: certificateJson,
+    );
+  }
+
+  SafeBrowsingHitOccurred changeToSafeBrowsingHitOccurred({
+    required String challengeId,
+    required String threatenedUrl,
+    required String threatType,
+  }) {
+    return SafeBrowsingHitOccurred.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      threatenedUrl: threatenedUrl,
+      threatType: threatType,
     );
   }
 }
@@ -8944,6 +11999,75 @@ extension DisposedMorphing on Disposed {
       dataJson: dataJson,
     );
   }
+
+  HttpAuthRequested changeToHttpAuthRequested({
+    required String challengeId,
+    required String host,
+    required String realm,
+    required String scheme,
+    required bool previousFailure,
+  }) {
+    return HttpAuthRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      host: host,
+      realm: realm,
+      scheme: scheme,
+      previousFailure: previousFailure,
+    );
+  }
+
+  ClientCertRequested changeToClientCertRequested({
+    required String challengeId,
+    required String protectedSpace,
+    required String certificateAuthoritiesJson,
+  }) {
+    return ClientCertRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      protectedSpace: protectedSpace,
+      certificateAuthoritiesJson: certificateAuthoritiesJson,
+    );
+  }
+
+  ServerTrustRequested changeToServerTrustRequested({
+    required String challengeId,
+    required String protectedSpace,
+    required String certificateJson,
+  }) {
+    return ServerTrustRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      protectedSpace: protectedSpace,
+      certificateJson: certificateJson,
+    );
+  }
+
+  SslErrorOccurred changeToSslErrorOccurred({
+    required String challengeId,
+    required String url,
+    required String certificateJson,
+  }) {
+    return SslErrorOccurred.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      url: url,
+      certificateJson: certificateJson,
+    );
+  }
+
+  SafeBrowsingHitOccurred changeToSafeBrowsingHitOccurred({
+    required String challengeId,
+    required String threatenedUrl,
+    required String threatType,
+  }) {
+    return SafeBrowsingHitOccurred.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      threatenedUrl: threatenedUrl,
+      threatType: threatType,
+    );
+  }
 }
 
 extension PageTitleChangedMorphing on PageTitleChanged {
@@ -9115,6 +12239,75 @@ extension PageTitleChangedMorphing on PageTitleChanged {
       title: title,
       body: body,
       dataJson: dataJson,
+    );
+  }
+
+  HttpAuthRequested changeToHttpAuthRequested({
+    required String challengeId,
+    required String host,
+    required String realm,
+    required String scheme,
+    required bool previousFailure,
+  }) {
+    return HttpAuthRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      host: host,
+      realm: realm,
+      scheme: scheme,
+      previousFailure: previousFailure,
+    );
+  }
+
+  ClientCertRequested changeToClientCertRequested({
+    required String challengeId,
+    required String protectedSpace,
+    required String certificateAuthoritiesJson,
+  }) {
+    return ClientCertRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      protectedSpace: protectedSpace,
+      certificateAuthoritiesJson: certificateAuthoritiesJson,
+    );
+  }
+
+  ServerTrustRequested changeToServerTrustRequested({
+    required String challengeId,
+    required String protectedSpace,
+    required String certificateJson,
+  }) {
+    return ServerTrustRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      protectedSpace: protectedSpace,
+      certificateJson: certificateJson,
+    );
+  }
+
+  SslErrorOccurred changeToSslErrorOccurred({
+    required String challengeId,
+    required String url,
+    required String certificateJson,
+  }) {
+    return SslErrorOccurred.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      url: url,
+      certificateJson: certificateJson,
+    );
+  }
+
+  SafeBrowsingHitOccurred changeToSafeBrowsingHitOccurred({
+    required String challengeId,
+    required String threatenedUrl,
+    required String threatType,
+  }) {
+    return SafeBrowsingHitOccurred.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      threatenedUrl: threatenedUrl,
+      threatType: threatType,
     );
   }
 }
@@ -9291,6 +12484,75 @@ extension PageUrlChangedMorphing on PageUrlChanged {
       dataJson: dataJson,
     );
   }
+
+  HttpAuthRequested changeToHttpAuthRequested({
+    required String challengeId,
+    required String host,
+    required String realm,
+    required String scheme,
+    required bool previousFailure,
+  }) {
+    return HttpAuthRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      host: host,
+      realm: realm,
+      scheme: scheme,
+      previousFailure: previousFailure,
+    );
+  }
+
+  ClientCertRequested changeToClientCertRequested({
+    required String challengeId,
+    required String protectedSpace,
+    required String certificateAuthoritiesJson,
+  }) {
+    return ClientCertRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      protectedSpace: protectedSpace,
+      certificateAuthoritiesJson: certificateAuthoritiesJson,
+    );
+  }
+
+  ServerTrustRequested changeToServerTrustRequested({
+    required String challengeId,
+    required String protectedSpace,
+    required String certificateJson,
+  }) {
+    return ServerTrustRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      protectedSpace: protectedSpace,
+      certificateJson: certificateJson,
+    );
+  }
+
+  SslErrorOccurred changeToSslErrorOccurred({
+    required String challengeId,
+    required String url,
+    required String certificateJson,
+  }) {
+    return SslErrorOccurred.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      url: url,
+      certificateJson: certificateJson,
+    );
+  }
+
+  SafeBrowsingHitOccurred changeToSafeBrowsingHitOccurred({
+    required String challengeId,
+    required String threatenedUrl,
+    required String threatType,
+  }) {
+    return SafeBrowsingHitOccurred.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      threatenedUrl: threatenedUrl,
+      threatType: threatType,
+    );
+  }
 }
 
 extension HistoryChangedMorphing on HistoryChanged {
@@ -9456,6 +12718,75 @@ extension HistoryChangedMorphing on HistoryChanged {
       dataJson: dataJson,
     );
   }
+
+  HttpAuthRequested changeToHttpAuthRequested({
+    required String challengeId,
+    required String host,
+    required String realm,
+    required String scheme,
+    required bool previousFailure,
+  }) {
+    return HttpAuthRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      host: host,
+      realm: realm,
+      scheme: scheme,
+      previousFailure: previousFailure,
+    );
+  }
+
+  ClientCertRequested changeToClientCertRequested({
+    required String challengeId,
+    required String protectedSpace,
+    required String certificateAuthoritiesJson,
+  }) {
+    return ClientCertRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      protectedSpace: protectedSpace,
+      certificateAuthoritiesJson: certificateAuthoritiesJson,
+    );
+  }
+
+  ServerTrustRequested changeToServerTrustRequested({
+    required String challengeId,
+    required String protectedSpace,
+    required String certificateJson,
+  }) {
+    return ServerTrustRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      protectedSpace: protectedSpace,
+      certificateJson: certificateJson,
+    );
+  }
+
+  SslErrorOccurred changeToSslErrorOccurred({
+    required String challengeId,
+    required String url,
+    required String certificateJson,
+  }) {
+    return SslErrorOccurred.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      url: url,
+      certificateJson: certificateJson,
+    );
+  }
+
+  SafeBrowsingHitOccurred changeToSafeBrowsingHitOccurred({
+    required String challengeId,
+    required String threatenedUrl,
+    required String threatType,
+  }) {
+    return SafeBrowsingHitOccurred.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      threatenedUrl: threatenedUrl,
+      threatType: threatType,
+    );
+  }
 }
 
 extension WebMessageReceivedMorphing on WebMessageReceived {
@@ -9616,6 +12947,75 @@ extension WebMessageReceivedMorphing on WebMessageReceived {
       title: title,
       body: body,
       dataJson: dataJson,
+    );
+  }
+
+  HttpAuthRequested changeToHttpAuthRequested({
+    required String challengeId,
+    required String host,
+    required String realm,
+    required String scheme,
+    required bool previousFailure,
+  }) {
+    return HttpAuthRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      host: host,
+      realm: realm,
+      scheme: scheme,
+      previousFailure: previousFailure,
+    );
+  }
+
+  ClientCertRequested changeToClientCertRequested({
+    required String challengeId,
+    required String protectedSpace,
+    required String certificateAuthoritiesJson,
+  }) {
+    return ClientCertRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      protectedSpace: protectedSpace,
+      certificateAuthoritiesJson: certificateAuthoritiesJson,
+    );
+  }
+
+  ServerTrustRequested changeToServerTrustRequested({
+    required String challengeId,
+    required String protectedSpace,
+    required String certificateJson,
+  }) {
+    return ServerTrustRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      protectedSpace: protectedSpace,
+      certificateJson: certificateJson,
+    );
+  }
+
+  SslErrorOccurred changeToSslErrorOccurred({
+    required String challengeId,
+    required String url,
+    required String certificateJson,
+  }) {
+    return SslErrorOccurred.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      url: url,
+      certificateJson: certificateJson,
+    );
+  }
+
+  SafeBrowsingHitOccurred changeToSafeBrowsingHitOccurred({
+    required String challengeId,
+    required String threatenedUrl,
+    required String threatType,
+  }) {
+    return SafeBrowsingHitOccurred.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      threatenedUrl: threatenedUrl,
+      threatType: threatType,
     );
   }
 }
@@ -9783,6 +13183,75 @@ extension PrintJobStateChangedMorphing on PrintJobStateChanged {
       title: title,
       body: body,
       dataJson: dataJson,
+    );
+  }
+
+  HttpAuthRequested changeToHttpAuthRequested({
+    required String challengeId,
+    required String host,
+    required String realm,
+    required String scheme,
+    required bool previousFailure,
+  }) {
+    return HttpAuthRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      host: host,
+      realm: realm,
+      scheme: scheme,
+      previousFailure: previousFailure,
+    );
+  }
+
+  ClientCertRequested changeToClientCertRequested({
+    required String challengeId,
+    required String protectedSpace,
+    required String certificateAuthoritiesJson,
+  }) {
+    return ClientCertRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      protectedSpace: protectedSpace,
+      certificateAuthoritiesJson: certificateAuthoritiesJson,
+    );
+  }
+
+  ServerTrustRequested changeToServerTrustRequested({
+    required String challengeId,
+    required String protectedSpace,
+    required String certificateJson,
+  }) {
+    return ServerTrustRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      protectedSpace: protectedSpace,
+      certificateJson: certificateJson,
+    );
+  }
+
+  SslErrorOccurred changeToSslErrorOccurred({
+    required String challengeId,
+    required String url,
+    required String certificateJson,
+  }) {
+    return SslErrorOccurred.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      url: url,
+      certificateJson: certificateJson,
+    );
+  }
+
+  SafeBrowsingHitOccurred changeToSafeBrowsingHitOccurred({
+    required String challengeId,
+    required String threatenedUrl,
+    required String threatType,
+  }) {
+    return SafeBrowsingHitOccurred.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      threatenedUrl: threatenedUrl,
+      threatType: threatType,
     );
   }
 }
@@ -9954,6 +13423,75 @@ extension MediaCaptureStateChangedMorphing on MediaCaptureStateChanged {
       dataJson: dataJson,
     );
   }
+
+  HttpAuthRequested changeToHttpAuthRequested({
+    required String challengeId,
+    required String host,
+    required String realm,
+    required String scheme,
+    required bool previousFailure,
+  }) {
+    return HttpAuthRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      host: host,
+      realm: realm,
+      scheme: scheme,
+      previousFailure: previousFailure,
+    );
+  }
+
+  ClientCertRequested changeToClientCertRequested({
+    required String challengeId,
+    required String protectedSpace,
+    required String certificateAuthoritiesJson,
+  }) {
+    return ClientCertRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      protectedSpace: protectedSpace,
+      certificateAuthoritiesJson: certificateAuthoritiesJson,
+    );
+  }
+
+  ServerTrustRequested changeToServerTrustRequested({
+    required String challengeId,
+    required String protectedSpace,
+    required String certificateJson,
+  }) {
+    return ServerTrustRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      protectedSpace: protectedSpace,
+      certificateJson: certificateJson,
+    );
+  }
+
+  SslErrorOccurred changeToSslErrorOccurred({
+    required String challengeId,
+    required String url,
+    required String certificateJson,
+  }) {
+    return SslErrorOccurred.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      url: url,
+      certificateJson: certificateJson,
+    );
+  }
+
+  SafeBrowsingHitOccurred changeToSafeBrowsingHitOccurred({
+    required String challengeId,
+    required String threatenedUrl,
+    required String threatType,
+  }) {
+    return SafeBrowsingHitOccurred.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      threatenedUrl: threatenedUrl,
+      threatType: threatType,
+    );
+  }
 }
 
 extension PasskeyRequestedMorphing on PasskeyRequested {
@@ -10109,6 +13647,75 @@ extension PasskeyRequestedMorphing on PasskeyRequested {
       title: title,
       body: body,
       dataJson: dataJson,
+    );
+  }
+
+  HttpAuthRequested changeToHttpAuthRequested({
+    required String challengeId,
+    required String host,
+    required String realm,
+    required String scheme,
+    required bool previousFailure,
+  }) {
+    return HttpAuthRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      host: host,
+      realm: realm,
+      scheme: scheme,
+      previousFailure: previousFailure,
+    );
+  }
+
+  ClientCertRequested changeToClientCertRequested({
+    required String challengeId,
+    required String protectedSpace,
+    required String certificateAuthoritiesJson,
+  }) {
+    return ClientCertRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      protectedSpace: protectedSpace,
+      certificateAuthoritiesJson: certificateAuthoritiesJson,
+    );
+  }
+
+  ServerTrustRequested changeToServerTrustRequested({
+    required String challengeId,
+    required String protectedSpace,
+    required String certificateJson,
+  }) {
+    return ServerTrustRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      protectedSpace: protectedSpace,
+      certificateJson: certificateJson,
+    );
+  }
+
+  SslErrorOccurred changeToSslErrorOccurred({
+    required String challengeId,
+    required String url,
+    required String certificateJson,
+  }) {
+    return SslErrorOccurred.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      url: url,
+      certificateJson: certificateJson,
+    );
+  }
+
+  SafeBrowsingHitOccurred changeToSafeBrowsingHitOccurred({
+    required String challengeId,
+    required String threatenedUrl,
+    required String threatType,
+  }) {
+    return SafeBrowsingHitOccurred.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      threatenedUrl: threatenedUrl,
+      threatType: threatType,
     );
   }
 }
@@ -10280,6 +13887,75 @@ extension NotificationPermissionRequestedMorphing
       dataJson: dataJson,
     );
   }
+
+  HttpAuthRequested changeToHttpAuthRequested({
+    required String challengeId,
+    required String host,
+    required String realm,
+    required String scheme,
+    required bool previousFailure,
+  }) {
+    return HttpAuthRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      host: host,
+      realm: realm,
+      scheme: scheme,
+      previousFailure: previousFailure,
+    );
+  }
+
+  ClientCertRequested changeToClientCertRequested({
+    required String challengeId,
+    required String protectedSpace,
+    required String certificateAuthoritiesJson,
+  }) {
+    return ClientCertRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      protectedSpace: protectedSpace,
+      certificateAuthoritiesJson: certificateAuthoritiesJson,
+    );
+  }
+
+  ServerTrustRequested changeToServerTrustRequested({
+    required String challengeId,
+    required String protectedSpace,
+    required String certificateJson,
+  }) {
+    return ServerTrustRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      protectedSpace: protectedSpace,
+      certificateJson: certificateJson,
+    );
+  }
+
+  SslErrorOccurred changeToSslErrorOccurred({
+    required String challengeId,
+    required String url,
+    required String certificateJson,
+  }) {
+    return SslErrorOccurred.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      url: url,
+      certificateJson: certificateJson,
+    );
+  }
+
+  SafeBrowsingHitOccurred changeToSafeBrowsingHitOccurred({
+    required String challengeId,
+    required String threatenedUrl,
+    required String threatType,
+  }) {
+    return SafeBrowsingHitOccurred.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      threatenedUrl: threatenedUrl,
+      threatType: threatType,
+    );
+  }
 }
 
 extension NotificationClickedMorphing on NotificationClicked {
@@ -10440,6 +14116,1215 @@ extension NotificationClickedMorphing on NotificationClicked {
     return NotificationPermissionRequested.fromTrusted(
       webViewId: webViewId,
       requestId: requestId,
+    );
+  }
+
+  HttpAuthRequested changeToHttpAuthRequested({
+    required String challengeId,
+    required String host,
+    required String realm,
+    required String scheme,
+    required bool previousFailure,
+  }) {
+    return HttpAuthRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      host: host,
+      realm: realm,
+      scheme: scheme,
+      previousFailure: previousFailure,
+    );
+  }
+
+  ClientCertRequested changeToClientCertRequested({
+    required String challengeId,
+    required String protectedSpace,
+    required String certificateAuthoritiesJson,
+  }) {
+    return ClientCertRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      protectedSpace: protectedSpace,
+      certificateAuthoritiesJson: certificateAuthoritiesJson,
+    );
+  }
+
+  ServerTrustRequested changeToServerTrustRequested({
+    required String challengeId,
+    required String protectedSpace,
+    required String certificateJson,
+  }) {
+    return ServerTrustRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      protectedSpace: protectedSpace,
+      certificateJson: certificateJson,
+    );
+  }
+
+  SslErrorOccurred changeToSslErrorOccurred({
+    required String challengeId,
+    required String url,
+    required String certificateJson,
+  }) {
+    return SslErrorOccurred.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      url: url,
+      certificateJson: certificateJson,
+    );
+  }
+
+  SafeBrowsingHitOccurred changeToSafeBrowsingHitOccurred({
+    required String challengeId,
+    required String threatenedUrl,
+    required String threatType,
+  }) {
+    return SafeBrowsingHitOccurred.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      threatenedUrl: threatenedUrl,
+      threatType: threatType,
+    );
+  }
+}
+
+extension HttpAuthRequestedMorphing on HttpAuthRequested {
+  Created changeToCreated() {
+    return Created.fromTrusted(webViewId: webViewId);
+  }
+
+  LoadStarted changeToLoadStarted({required Uri url}) {
+    return LoadStarted.fromTrusted(webViewId: webViewId, url: url);
+  }
+
+  ProgressChanged changeToProgressChanged({required double progress}) {
+    return ProgressChanged.fromTrusted(
+      webViewId: webViewId,
+      progress: progress,
+    );
+  }
+
+  LoadStopped changeToLoadStopped({Uri? url, String? title}) {
+    return LoadStopped.fromTrusted(
+      webViewId: webViewId,
+      url: url,
+      title: title,
+    );
+  }
+
+  LoadFailed changeToLoadFailed({
+    required String code,
+    required String message,
+    int? statusCode,
+  }) {
+    return LoadFailed.fromTrusted(
+      webViewId: webViewId,
+      code: code,
+      message: message,
+      statusCode: statusCode,
+    );
+  }
+
+  NavigationStateChanged changeToNavigationStateChanged({
+    Uri? url,
+    String? title,
+    required double progress,
+    required bool canGoBack,
+    required bool canGoForward,
+  }) {
+    return NavigationStateChanged.fromTrusted(
+      webViewId: webViewId,
+      url: url,
+      title: title,
+      progress: progress,
+      canGoBack: canGoBack,
+      canGoForward: canGoForward,
+    );
+  }
+
+  BridgeMessageReceived changeToBridgeMessageReceived({
+    required String messageId,
+    required String handler,
+    required String payloadJson,
+    required String origin,
+  }) {
+    return BridgeMessageReceived.fromTrusted(
+      webViewId: webViewId,
+      messageId: messageId,
+      handler: handler,
+      payloadJson: payloadJson,
+      origin: origin,
+    );
+  }
+
+  CaptureRecorded changeToCaptureRecorded({required String exchangeId}) {
+    return CaptureRecorded.fromTrusted(
+      webViewId: webViewId,
+      exchangeId: exchangeId,
+    );
+  }
+
+  Disposed changeToDisposed() {
+    return Disposed.fromTrusted(webViewId: webViewId);
+  }
+
+  PageTitleChanged changeToPageTitleChanged({required String title}) {
+    return PageTitleChanged.fromTrusted(webViewId: webViewId, title: title);
+  }
+
+  PageUrlChanged changeToPageUrlChanged({required Uri url}) {
+    return PageUrlChanged.fromTrusted(webViewId: webViewId, url: url);
+  }
+
+  HistoryChanged changeToHistoryChanged({
+    required bool canGoBack,
+    required bool canGoForward,
+  }) {
+    return HistoryChanged.fromTrusted(
+      webViewId: webViewId,
+      canGoBack: canGoBack,
+      canGoForward: canGoForward,
+    );
+  }
+
+  WebMessageReceived changeToWebMessageReceived({
+    required String channelId,
+    required String dataJson,
+    required String sourceOrigin,
+    required String sourceFrameId,
+  }) {
+    return WebMessageReceived.fromTrusted(
+      webViewId: webViewId,
+      channelId: channelId,
+      dataJson: dataJson,
+      sourceOrigin: sourceOrigin,
+      sourceFrameId: sourceFrameId,
+    );
+  }
+
+  PrintJobStateChanged changeToPrintJobStateChanged({
+    required String jobId,
+    required PrintJobState state,
+  }) {
+    return PrintJobStateChanged.fromTrusted(
+      webViewId: webViewId,
+      jobId: jobId,
+      state: state,
+    );
+  }
+
+  MediaCaptureStateChanged changeToMediaCaptureStateChanged({
+    required MediaCaptureState state,
+  }) {
+    return MediaCaptureStateChanged.fromTrusted(
+      webViewId: webViewId,
+      state: state,
+    );
+  }
+
+  PasskeyRequested changeToPasskeyRequested({
+    required String requestId,
+    required String requestKind,
+    required String relyingParty,
+    required String challenge,
+    String? userJson,
+    required String optionsJson,
+  }) {
+    return PasskeyRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      requestKind: requestKind,
+      relyingParty: relyingParty,
+      challenge: challenge,
+      userJson: userJson,
+      optionsJson: optionsJson,
+    );
+  }
+
+  NotificationPermissionRequested changeToNotificationPermissionRequested({
+    required String requestId,
+  }) {
+    return NotificationPermissionRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+    );
+  }
+
+  NotificationClicked changeToNotificationClicked({
+    required String notificationId,
+    required String title,
+    required String body,
+    required String dataJson,
+  }) {
+    return NotificationClicked.fromTrusted(
+      webViewId: webViewId,
+      notificationId: notificationId,
+      title: title,
+      body: body,
+      dataJson: dataJson,
+    );
+  }
+
+  ClientCertRequested changeToClientCertRequested({
+    required String protectedSpace,
+    required String certificateAuthoritiesJson,
+  }) {
+    return ClientCertRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      protectedSpace: protectedSpace,
+      certificateAuthoritiesJson: certificateAuthoritiesJson,
+    );
+  }
+
+  ServerTrustRequested changeToServerTrustRequested({
+    required String protectedSpace,
+    required String certificateJson,
+  }) {
+    return ServerTrustRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      protectedSpace: protectedSpace,
+      certificateJson: certificateJson,
+    );
+  }
+
+  SslErrorOccurred changeToSslErrorOccurred({
+    required String url,
+    required String certificateJson,
+  }) {
+    return SslErrorOccurred.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      url: url,
+      certificateJson: certificateJson,
+    );
+  }
+
+  SafeBrowsingHitOccurred changeToSafeBrowsingHitOccurred({
+    required String threatenedUrl,
+    required String threatType,
+  }) {
+    return SafeBrowsingHitOccurred.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      threatenedUrl: threatenedUrl,
+      threatType: threatType,
+    );
+  }
+}
+
+extension ClientCertRequestedMorphing on ClientCertRequested {
+  Created changeToCreated() {
+    return Created.fromTrusted(webViewId: webViewId);
+  }
+
+  LoadStarted changeToLoadStarted({required Uri url}) {
+    return LoadStarted.fromTrusted(webViewId: webViewId, url: url);
+  }
+
+  ProgressChanged changeToProgressChanged({required double progress}) {
+    return ProgressChanged.fromTrusted(
+      webViewId: webViewId,
+      progress: progress,
+    );
+  }
+
+  LoadStopped changeToLoadStopped({Uri? url, String? title}) {
+    return LoadStopped.fromTrusted(
+      webViewId: webViewId,
+      url: url,
+      title: title,
+    );
+  }
+
+  LoadFailed changeToLoadFailed({
+    required String code,
+    required String message,
+    int? statusCode,
+  }) {
+    return LoadFailed.fromTrusted(
+      webViewId: webViewId,
+      code: code,
+      message: message,
+      statusCode: statusCode,
+    );
+  }
+
+  NavigationStateChanged changeToNavigationStateChanged({
+    Uri? url,
+    String? title,
+    required double progress,
+    required bool canGoBack,
+    required bool canGoForward,
+  }) {
+    return NavigationStateChanged.fromTrusted(
+      webViewId: webViewId,
+      url: url,
+      title: title,
+      progress: progress,
+      canGoBack: canGoBack,
+      canGoForward: canGoForward,
+    );
+  }
+
+  BridgeMessageReceived changeToBridgeMessageReceived({
+    required String messageId,
+    required String handler,
+    required String payloadJson,
+    required String origin,
+  }) {
+    return BridgeMessageReceived.fromTrusted(
+      webViewId: webViewId,
+      messageId: messageId,
+      handler: handler,
+      payloadJson: payloadJson,
+      origin: origin,
+    );
+  }
+
+  CaptureRecorded changeToCaptureRecorded({required String exchangeId}) {
+    return CaptureRecorded.fromTrusted(
+      webViewId: webViewId,
+      exchangeId: exchangeId,
+    );
+  }
+
+  Disposed changeToDisposed() {
+    return Disposed.fromTrusted(webViewId: webViewId);
+  }
+
+  PageTitleChanged changeToPageTitleChanged({required String title}) {
+    return PageTitleChanged.fromTrusted(webViewId: webViewId, title: title);
+  }
+
+  PageUrlChanged changeToPageUrlChanged({required Uri url}) {
+    return PageUrlChanged.fromTrusted(webViewId: webViewId, url: url);
+  }
+
+  HistoryChanged changeToHistoryChanged({
+    required bool canGoBack,
+    required bool canGoForward,
+  }) {
+    return HistoryChanged.fromTrusted(
+      webViewId: webViewId,
+      canGoBack: canGoBack,
+      canGoForward: canGoForward,
+    );
+  }
+
+  WebMessageReceived changeToWebMessageReceived({
+    required String channelId,
+    required String dataJson,
+    required String sourceOrigin,
+    required String sourceFrameId,
+  }) {
+    return WebMessageReceived.fromTrusted(
+      webViewId: webViewId,
+      channelId: channelId,
+      dataJson: dataJson,
+      sourceOrigin: sourceOrigin,
+      sourceFrameId: sourceFrameId,
+    );
+  }
+
+  PrintJobStateChanged changeToPrintJobStateChanged({
+    required String jobId,
+    required PrintJobState state,
+  }) {
+    return PrintJobStateChanged.fromTrusted(
+      webViewId: webViewId,
+      jobId: jobId,
+      state: state,
+    );
+  }
+
+  MediaCaptureStateChanged changeToMediaCaptureStateChanged({
+    required MediaCaptureState state,
+  }) {
+    return MediaCaptureStateChanged.fromTrusted(
+      webViewId: webViewId,
+      state: state,
+    );
+  }
+
+  PasskeyRequested changeToPasskeyRequested({
+    required String requestId,
+    required String requestKind,
+    required String relyingParty,
+    required String challenge,
+    String? userJson,
+    required String optionsJson,
+  }) {
+    return PasskeyRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      requestKind: requestKind,
+      relyingParty: relyingParty,
+      challenge: challenge,
+      userJson: userJson,
+      optionsJson: optionsJson,
+    );
+  }
+
+  NotificationPermissionRequested changeToNotificationPermissionRequested({
+    required String requestId,
+  }) {
+    return NotificationPermissionRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+    );
+  }
+
+  NotificationClicked changeToNotificationClicked({
+    required String notificationId,
+    required String title,
+    required String body,
+    required String dataJson,
+  }) {
+    return NotificationClicked.fromTrusted(
+      webViewId: webViewId,
+      notificationId: notificationId,
+      title: title,
+      body: body,
+      dataJson: dataJson,
+    );
+  }
+
+  HttpAuthRequested changeToHttpAuthRequested({
+    required String host,
+    required String realm,
+    required String scheme,
+    required bool previousFailure,
+  }) {
+    return HttpAuthRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      host: host,
+      realm: realm,
+      scheme: scheme,
+      previousFailure: previousFailure,
+    );
+  }
+
+  ServerTrustRequested changeToServerTrustRequested({
+    required String certificateJson,
+  }) {
+    return ServerTrustRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      protectedSpace: protectedSpace,
+      certificateJson: certificateJson,
+    );
+  }
+
+  SslErrorOccurred changeToSslErrorOccurred({
+    required String url,
+    required String certificateJson,
+  }) {
+    return SslErrorOccurred.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      url: url,
+      certificateJson: certificateJson,
+    );
+  }
+
+  SafeBrowsingHitOccurred changeToSafeBrowsingHitOccurred({
+    required String threatenedUrl,
+    required String threatType,
+  }) {
+    return SafeBrowsingHitOccurred.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      threatenedUrl: threatenedUrl,
+      threatType: threatType,
+    );
+  }
+}
+
+extension ServerTrustRequestedMorphing on ServerTrustRequested {
+  Created changeToCreated() {
+    return Created.fromTrusted(webViewId: webViewId);
+  }
+
+  LoadStarted changeToLoadStarted({required Uri url}) {
+    return LoadStarted.fromTrusted(webViewId: webViewId, url: url);
+  }
+
+  ProgressChanged changeToProgressChanged({required double progress}) {
+    return ProgressChanged.fromTrusted(
+      webViewId: webViewId,
+      progress: progress,
+    );
+  }
+
+  LoadStopped changeToLoadStopped({Uri? url, String? title}) {
+    return LoadStopped.fromTrusted(
+      webViewId: webViewId,
+      url: url,
+      title: title,
+    );
+  }
+
+  LoadFailed changeToLoadFailed({
+    required String code,
+    required String message,
+    int? statusCode,
+  }) {
+    return LoadFailed.fromTrusted(
+      webViewId: webViewId,
+      code: code,
+      message: message,
+      statusCode: statusCode,
+    );
+  }
+
+  NavigationStateChanged changeToNavigationStateChanged({
+    Uri? url,
+    String? title,
+    required double progress,
+    required bool canGoBack,
+    required bool canGoForward,
+  }) {
+    return NavigationStateChanged.fromTrusted(
+      webViewId: webViewId,
+      url: url,
+      title: title,
+      progress: progress,
+      canGoBack: canGoBack,
+      canGoForward: canGoForward,
+    );
+  }
+
+  BridgeMessageReceived changeToBridgeMessageReceived({
+    required String messageId,
+    required String handler,
+    required String payloadJson,
+    required String origin,
+  }) {
+    return BridgeMessageReceived.fromTrusted(
+      webViewId: webViewId,
+      messageId: messageId,
+      handler: handler,
+      payloadJson: payloadJson,
+      origin: origin,
+    );
+  }
+
+  CaptureRecorded changeToCaptureRecorded({required String exchangeId}) {
+    return CaptureRecorded.fromTrusted(
+      webViewId: webViewId,
+      exchangeId: exchangeId,
+    );
+  }
+
+  Disposed changeToDisposed() {
+    return Disposed.fromTrusted(webViewId: webViewId);
+  }
+
+  PageTitleChanged changeToPageTitleChanged({required String title}) {
+    return PageTitleChanged.fromTrusted(webViewId: webViewId, title: title);
+  }
+
+  PageUrlChanged changeToPageUrlChanged({required Uri url}) {
+    return PageUrlChanged.fromTrusted(webViewId: webViewId, url: url);
+  }
+
+  HistoryChanged changeToHistoryChanged({
+    required bool canGoBack,
+    required bool canGoForward,
+  }) {
+    return HistoryChanged.fromTrusted(
+      webViewId: webViewId,
+      canGoBack: canGoBack,
+      canGoForward: canGoForward,
+    );
+  }
+
+  WebMessageReceived changeToWebMessageReceived({
+    required String channelId,
+    required String dataJson,
+    required String sourceOrigin,
+    required String sourceFrameId,
+  }) {
+    return WebMessageReceived.fromTrusted(
+      webViewId: webViewId,
+      channelId: channelId,
+      dataJson: dataJson,
+      sourceOrigin: sourceOrigin,
+      sourceFrameId: sourceFrameId,
+    );
+  }
+
+  PrintJobStateChanged changeToPrintJobStateChanged({
+    required String jobId,
+    required PrintJobState state,
+  }) {
+    return PrintJobStateChanged.fromTrusted(
+      webViewId: webViewId,
+      jobId: jobId,
+      state: state,
+    );
+  }
+
+  MediaCaptureStateChanged changeToMediaCaptureStateChanged({
+    required MediaCaptureState state,
+  }) {
+    return MediaCaptureStateChanged.fromTrusted(
+      webViewId: webViewId,
+      state: state,
+    );
+  }
+
+  PasskeyRequested changeToPasskeyRequested({
+    required String requestId,
+    required String requestKind,
+    required String relyingParty,
+    required String challenge,
+    String? userJson,
+    required String optionsJson,
+  }) {
+    return PasskeyRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      requestKind: requestKind,
+      relyingParty: relyingParty,
+      challenge: challenge,
+      userJson: userJson,
+      optionsJson: optionsJson,
+    );
+  }
+
+  NotificationPermissionRequested changeToNotificationPermissionRequested({
+    required String requestId,
+  }) {
+    return NotificationPermissionRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+    );
+  }
+
+  NotificationClicked changeToNotificationClicked({
+    required String notificationId,
+    required String title,
+    required String body,
+    required String dataJson,
+  }) {
+    return NotificationClicked.fromTrusted(
+      webViewId: webViewId,
+      notificationId: notificationId,
+      title: title,
+      body: body,
+      dataJson: dataJson,
+    );
+  }
+
+  HttpAuthRequested changeToHttpAuthRequested({
+    required String host,
+    required String realm,
+    required String scheme,
+    required bool previousFailure,
+  }) {
+    return HttpAuthRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      host: host,
+      realm: realm,
+      scheme: scheme,
+      previousFailure: previousFailure,
+    );
+  }
+
+  ClientCertRequested changeToClientCertRequested({
+    required String certificateAuthoritiesJson,
+  }) {
+    return ClientCertRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      protectedSpace: protectedSpace,
+      certificateAuthoritiesJson: certificateAuthoritiesJson,
+    );
+  }
+
+  SslErrorOccurred changeToSslErrorOccurred({required String url}) {
+    return SslErrorOccurred.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      url: url,
+      certificateJson: certificateJson,
+    );
+  }
+
+  SafeBrowsingHitOccurred changeToSafeBrowsingHitOccurred({
+    required String threatenedUrl,
+    required String threatType,
+  }) {
+    return SafeBrowsingHitOccurred.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      threatenedUrl: threatenedUrl,
+      threatType: threatType,
+    );
+  }
+}
+
+extension SslErrorOccurredMorphing on SslErrorOccurred {
+  Created changeToCreated() {
+    return Created.fromTrusted(webViewId: webViewId);
+  }
+
+  LoadStarted changeToLoadStarted({required Uri url}) {
+    return LoadStarted.fromTrusted(webViewId: webViewId, url: url);
+  }
+
+  ProgressChanged changeToProgressChanged({required double progress}) {
+    return ProgressChanged.fromTrusted(
+      webViewId: webViewId,
+      progress: progress,
+    );
+  }
+
+  LoadStopped changeToLoadStopped({Uri? url, String? title}) {
+    return LoadStopped.fromTrusted(
+      webViewId: webViewId,
+      url: url,
+      title: title,
+    );
+  }
+
+  LoadFailed changeToLoadFailed({
+    required String code,
+    required String message,
+    int? statusCode,
+  }) {
+    return LoadFailed.fromTrusted(
+      webViewId: webViewId,
+      code: code,
+      message: message,
+      statusCode: statusCode,
+    );
+  }
+
+  NavigationStateChanged changeToNavigationStateChanged({
+    Uri? url,
+    String? title,
+    required double progress,
+    required bool canGoBack,
+    required bool canGoForward,
+  }) {
+    return NavigationStateChanged.fromTrusted(
+      webViewId: webViewId,
+      url: url,
+      title: title,
+      progress: progress,
+      canGoBack: canGoBack,
+      canGoForward: canGoForward,
+    );
+  }
+
+  BridgeMessageReceived changeToBridgeMessageReceived({
+    required String messageId,
+    required String handler,
+    required String payloadJson,
+    required String origin,
+  }) {
+    return BridgeMessageReceived.fromTrusted(
+      webViewId: webViewId,
+      messageId: messageId,
+      handler: handler,
+      payloadJson: payloadJson,
+      origin: origin,
+    );
+  }
+
+  CaptureRecorded changeToCaptureRecorded({required String exchangeId}) {
+    return CaptureRecorded.fromTrusted(
+      webViewId: webViewId,
+      exchangeId: exchangeId,
+    );
+  }
+
+  Disposed changeToDisposed() {
+    return Disposed.fromTrusted(webViewId: webViewId);
+  }
+
+  PageTitleChanged changeToPageTitleChanged({required String title}) {
+    return PageTitleChanged.fromTrusted(webViewId: webViewId, title: title);
+  }
+
+  PageUrlChanged changeToPageUrlChanged({required Uri url}) {
+    return PageUrlChanged.fromTrusted(webViewId: webViewId, url: url);
+  }
+
+  HistoryChanged changeToHistoryChanged({
+    required bool canGoBack,
+    required bool canGoForward,
+  }) {
+    return HistoryChanged.fromTrusted(
+      webViewId: webViewId,
+      canGoBack: canGoBack,
+      canGoForward: canGoForward,
+    );
+  }
+
+  WebMessageReceived changeToWebMessageReceived({
+    required String channelId,
+    required String dataJson,
+    required String sourceOrigin,
+    required String sourceFrameId,
+  }) {
+    return WebMessageReceived.fromTrusted(
+      webViewId: webViewId,
+      channelId: channelId,
+      dataJson: dataJson,
+      sourceOrigin: sourceOrigin,
+      sourceFrameId: sourceFrameId,
+    );
+  }
+
+  PrintJobStateChanged changeToPrintJobStateChanged({
+    required String jobId,
+    required PrintJobState state,
+  }) {
+    return PrintJobStateChanged.fromTrusted(
+      webViewId: webViewId,
+      jobId: jobId,
+      state: state,
+    );
+  }
+
+  MediaCaptureStateChanged changeToMediaCaptureStateChanged({
+    required MediaCaptureState state,
+  }) {
+    return MediaCaptureStateChanged.fromTrusted(
+      webViewId: webViewId,
+      state: state,
+    );
+  }
+
+  PasskeyRequested changeToPasskeyRequested({
+    required String requestId,
+    required String requestKind,
+    required String relyingParty,
+    required String challenge,
+    String? userJson,
+    required String optionsJson,
+  }) {
+    return PasskeyRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      requestKind: requestKind,
+      relyingParty: relyingParty,
+      challenge: challenge,
+      userJson: userJson,
+      optionsJson: optionsJson,
+    );
+  }
+
+  NotificationPermissionRequested changeToNotificationPermissionRequested({
+    required String requestId,
+  }) {
+    return NotificationPermissionRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+    );
+  }
+
+  NotificationClicked changeToNotificationClicked({
+    required String notificationId,
+    required String title,
+    required String body,
+    required String dataJson,
+  }) {
+    return NotificationClicked.fromTrusted(
+      webViewId: webViewId,
+      notificationId: notificationId,
+      title: title,
+      body: body,
+      dataJson: dataJson,
+    );
+  }
+
+  HttpAuthRequested changeToHttpAuthRequested({
+    required String host,
+    required String realm,
+    required String scheme,
+    required bool previousFailure,
+  }) {
+    return HttpAuthRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      host: host,
+      realm: realm,
+      scheme: scheme,
+      previousFailure: previousFailure,
+    );
+  }
+
+  ClientCertRequested changeToClientCertRequested({
+    required String protectedSpace,
+    required String certificateAuthoritiesJson,
+  }) {
+    return ClientCertRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      protectedSpace: protectedSpace,
+      certificateAuthoritiesJson: certificateAuthoritiesJson,
+    );
+  }
+
+  ServerTrustRequested changeToServerTrustRequested({
+    required String protectedSpace,
+  }) {
+    return ServerTrustRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      protectedSpace: protectedSpace,
+      certificateJson: certificateJson,
+    );
+  }
+
+  SafeBrowsingHitOccurred changeToSafeBrowsingHitOccurred({
+    required String threatenedUrl,
+    required String threatType,
+  }) {
+    return SafeBrowsingHitOccurred.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      threatenedUrl: threatenedUrl,
+      threatType: threatType,
+    );
+  }
+}
+
+extension SafeBrowsingHitOccurredMorphing on SafeBrowsingHitOccurred {
+  Created changeToCreated() {
+    return Created.fromTrusted(webViewId: webViewId);
+  }
+
+  LoadStarted changeToLoadStarted({required Uri url}) {
+    return LoadStarted.fromTrusted(webViewId: webViewId, url: url);
+  }
+
+  ProgressChanged changeToProgressChanged({required double progress}) {
+    return ProgressChanged.fromTrusted(
+      webViewId: webViewId,
+      progress: progress,
+    );
+  }
+
+  LoadStopped changeToLoadStopped({Uri? url, String? title}) {
+    return LoadStopped.fromTrusted(
+      webViewId: webViewId,
+      url: url,
+      title: title,
+    );
+  }
+
+  LoadFailed changeToLoadFailed({
+    required String code,
+    required String message,
+    int? statusCode,
+  }) {
+    return LoadFailed.fromTrusted(
+      webViewId: webViewId,
+      code: code,
+      message: message,
+      statusCode: statusCode,
+    );
+  }
+
+  NavigationStateChanged changeToNavigationStateChanged({
+    Uri? url,
+    String? title,
+    required double progress,
+    required bool canGoBack,
+    required bool canGoForward,
+  }) {
+    return NavigationStateChanged.fromTrusted(
+      webViewId: webViewId,
+      url: url,
+      title: title,
+      progress: progress,
+      canGoBack: canGoBack,
+      canGoForward: canGoForward,
+    );
+  }
+
+  BridgeMessageReceived changeToBridgeMessageReceived({
+    required String messageId,
+    required String handler,
+    required String payloadJson,
+    required String origin,
+  }) {
+    return BridgeMessageReceived.fromTrusted(
+      webViewId: webViewId,
+      messageId: messageId,
+      handler: handler,
+      payloadJson: payloadJson,
+      origin: origin,
+    );
+  }
+
+  CaptureRecorded changeToCaptureRecorded({required String exchangeId}) {
+    return CaptureRecorded.fromTrusted(
+      webViewId: webViewId,
+      exchangeId: exchangeId,
+    );
+  }
+
+  Disposed changeToDisposed() {
+    return Disposed.fromTrusted(webViewId: webViewId);
+  }
+
+  PageTitleChanged changeToPageTitleChanged({required String title}) {
+    return PageTitleChanged.fromTrusted(webViewId: webViewId, title: title);
+  }
+
+  PageUrlChanged changeToPageUrlChanged({required Uri url}) {
+    return PageUrlChanged.fromTrusted(webViewId: webViewId, url: url);
+  }
+
+  HistoryChanged changeToHistoryChanged({
+    required bool canGoBack,
+    required bool canGoForward,
+  }) {
+    return HistoryChanged.fromTrusted(
+      webViewId: webViewId,
+      canGoBack: canGoBack,
+      canGoForward: canGoForward,
+    );
+  }
+
+  WebMessageReceived changeToWebMessageReceived({
+    required String channelId,
+    required String dataJson,
+    required String sourceOrigin,
+    required String sourceFrameId,
+  }) {
+    return WebMessageReceived.fromTrusted(
+      webViewId: webViewId,
+      channelId: channelId,
+      dataJson: dataJson,
+      sourceOrigin: sourceOrigin,
+      sourceFrameId: sourceFrameId,
+    );
+  }
+
+  PrintJobStateChanged changeToPrintJobStateChanged({
+    required String jobId,
+    required PrintJobState state,
+  }) {
+    return PrintJobStateChanged.fromTrusted(
+      webViewId: webViewId,
+      jobId: jobId,
+      state: state,
+    );
+  }
+
+  MediaCaptureStateChanged changeToMediaCaptureStateChanged({
+    required MediaCaptureState state,
+  }) {
+    return MediaCaptureStateChanged.fromTrusted(
+      webViewId: webViewId,
+      state: state,
+    );
+  }
+
+  PasskeyRequested changeToPasskeyRequested({
+    required String requestId,
+    required String requestKind,
+    required String relyingParty,
+    required String challenge,
+    String? userJson,
+    required String optionsJson,
+  }) {
+    return PasskeyRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      requestKind: requestKind,
+      relyingParty: relyingParty,
+      challenge: challenge,
+      userJson: userJson,
+      optionsJson: optionsJson,
+    );
+  }
+
+  NotificationPermissionRequested changeToNotificationPermissionRequested({
+    required String requestId,
+  }) {
+    return NotificationPermissionRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+    );
+  }
+
+  NotificationClicked changeToNotificationClicked({
+    required String notificationId,
+    required String title,
+    required String body,
+    required String dataJson,
+  }) {
+    return NotificationClicked.fromTrusted(
+      webViewId: webViewId,
+      notificationId: notificationId,
+      title: title,
+      body: body,
+      dataJson: dataJson,
+    );
+  }
+
+  HttpAuthRequested changeToHttpAuthRequested({
+    required String host,
+    required String realm,
+    required String scheme,
+    required bool previousFailure,
+  }) {
+    return HttpAuthRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      host: host,
+      realm: realm,
+      scheme: scheme,
+      previousFailure: previousFailure,
+    );
+  }
+
+  ClientCertRequested changeToClientCertRequested({
+    required String protectedSpace,
+    required String certificateAuthoritiesJson,
+  }) {
+    return ClientCertRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      protectedSpace: protectedSpace,
+      certificateAuthoritiesJson: certificateAuthoritiesJson,
+    );
+  }
+
+  ServerTrustRequested changeToServerTrustRequested({
+    required String protectedSpace,
+    required String certificateJson,
+  }) {
+    return ServerTrustRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      protectedSpace: protectedSpace,
+      certificateJson: certificateJson,
+    );
+  }
+
+  SslErrorOccurred changeToSslErrorOccurred({
+    required String url,
+    required String certificateJson,
+  }) {
+    return SslErrorOccurred.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      url: url,
+      certificateJson: certificateJson,
     );
   }
 }

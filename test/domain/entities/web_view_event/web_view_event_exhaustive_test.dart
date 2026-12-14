@@ -23,6 +23,11 @@ String describe(WebViewEvent event) => switch (event) {
   PasskeyRequested() => 'passkeyRequested',
   NotificationPermissionRequested() => 'notificationPermissionRequested',
   NotificationClicked() => 'notificationClicked',
+  HttpAuthRequested() => 'httpAuthRequested',
+  ClientCertRequested() => 'clientCertRequested',
+  ServerTrustRequested() => 'serverTrustRequested',
+  SslErrorOccurred() => 'sslErrorOccurred',
+  SafeBrowsingHitOccurred() => 'safeBrowsingHitOccurred',
 };
 
 void main() {
