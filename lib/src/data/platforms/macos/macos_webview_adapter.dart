@@ -37,6 +37,7 @@ PlatformCapabilities macosWebViewCapabilities() =>
         'readWebHistory',
         'reloadFromOrigin',
         'readPageInfo',
+        'applySettings',
         'createWebMessageChannel',
         'postWebMessage',
         'closeWebMessageChannel',

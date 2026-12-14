@@ -156,11 +156,16 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) async {
-    final settings = const WebViewSettingsPolicy().resolve(intent.settingsJson);
-    if (settings.isErr) return Result.err(settings.errorOrNull!);
+    const policy = WebViewSettingsPolicy();
+    final plan = policy.plan(
+      intent.settingsJson,
+      platform: _host.capabilities.platform,
+    );
+    if (plan.isErr) return Result.err(plan.errorOrNull!);
+    final settings = plan.valueOrNull!;
     final created = await _host.createView(
       initialUrl: intent.initialUrl ?? 'about:blank',
-      settingsJson: settings.valueOrNull!,
+      settingsJson: jsonEncode(settings.appliedSettings),
       profileId: intent.profileId,
     );
     if (created.isErr) return Result.err(created.errorOrNull!);
@@ -172,9 +177,17 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     // The native host emits `created` while this call is still running, so no
     // caller can have subscribed yet: the adapter owns the event.
     _eventStream(id).inject(Created.fromTrusted(webViewId: id));
-    _settingsById[id] = settings.valueOrNull!;
-    _attachBridge(id, settings.valueOrNull!);
-    return Result.ok(WebViewHandle.fromTrusted(id: id));
+    // Track only what the host actually received, like the runtime path
+    // below: the full effective profile would record ignored/unsupported
+    // values, so a repeat of one would compare equal and never be reported.
+    _settingsById[id] = jsonEncode(settings.appliedSettings);
+    _attachBridge(id, settings.effectiveJson);
+    return Result.ok(
+      WebViewHandle.fromTrusted(
+        id: id,
+        settingsReportJson: jsonEncode(settings.toReport().toWire()),
+      ),
+    );
   }
 
   @override
@@ -1074,19 +1087,36 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   }) async {
     return _run('applySettings', intent.webViewId, () async {
       const policy = WebViewSettingsPolicy();
-      final resolved = policy.resolve(intent.settingsJson);
-      if (resolved.isErr) return Result.err(resolved.errorOrNull!);
       final previous = _settingsById[intent.webViewId] ?? '{}';
-      final changed = policy.diff(previous, resolved.valueOrNull!);
-      if (changed.isNotEmpty) {
+      final plan = policy.plan(
+        intent.settingsJson,
+        platform: _host.capabilities.platform,
+        previousJson: previous,
+      );
+      if (plan.isErr) return Result.err(plan.errorOrNull!);
+      final settings = plan.valueOrNull!;
+      if (settings.appliedSettings.isNotEmpty) {
         final applied = await _host.applySettings(
           intent.webViewId,
-          jsonEncode(changed),
+          jsonEncode(settings.appliedSettings),
         );
         if (applied.isErr) return Result.err(applied.errorOrNull!);
-        _settingsById[intent.webViewId] = resolved.valueOrNull!;
       }
-      return Result.ok(WebViewHandle.fromTrusted(id: intent.webViewId));
+      // Track only what the host actually received: merge the applied values
+      // onto the previous profile. Storing the full effective profile would
+      // record ignored/unsupported changes the host never applied, so a repeat
+      // of one would look unchanged and stop being reported as ignored.
+      final tracked = <String, Object?>{
+        ...(jsonDecode(previous) as Map).cast<String, Object?>(),
+        ...settings.appliedSettings,
+      };
+      _settingsById[intent.webViewId] = jsonEncode(tracked);
+      return Result.ok(
+        WebViewHandle.fromTrusted(
+          id: intent.webViewId,
+          settingsReportJson: jsonEncode(settings.toReport().toWire()),
+        ),
+      );
     });
   }
 
