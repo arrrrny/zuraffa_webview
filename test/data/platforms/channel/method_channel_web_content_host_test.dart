@@ -464,4 +464,34 @@ void main() {
 
     expect(created.isErr, isTrue);
   });
+
+  test('page-state native events are decoded into the stream', () async {
+    final h = host();
+    final events = <WebViewEvent>[];
+    h.eventsOf('w1').listen(events.add);
+    Future<void> emit(String type, Map<String, Object?> payload) =>
+        messenger.handlePlatformMessage(
+          channelName,
+          const StandardMethodCodec().encodeMethodCall(
+            MethodCall('event', {
+              'webViewId': 'w1',
+              'type': type,
+              'payload': payload,
+            }),
+          ),
+          (_) {},
+        );
+
+    await emit('pageTitleChanged', {'title': 'T'});
+    await emit('pageUrlChanged', {'url': 'https://a.test/'});
+    await emit('historyChanged', {'canGoBack': true, 'canGoForward': false});
+    await Future<void>.delayed(Duration.zero);
+
+    expect(events[0], isA<PageTitleChanged>());
+    expect((events[0] as PageTitleChanged).title, 'T');
+    expect(events[1], isA<PageUrlChanged>());
+    expect((events[1] as PageUrlChanged).url, Uri.parse('https://a.test/'));
+    expect(events[2], isA<HistoryChanged>());
+    expect((events[2] as HistoryChanged).canGoBack, isTrue);
+  });
 }

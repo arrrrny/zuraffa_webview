@@ -720,6 +720,15 @@ final class WebViewController {
         );
       case Disposed():
         _navigationState.value = current.copyWith(isLoading: false);
+      case PageTitleChanged(:final title):
+        _navigationState.value = current.copyWith(title: title);
+      case PageUrlChanged(:final url):
+        _navigationState.value = current.copyWith(url: url);
+      case HistoryChanged(:final canGoBack, :final canGoForward):
+        _navigationState.value = current.copyWith(
+          canGoBack: canGoBack,
+          canGoForward: canGoForward,
+        );
       case Created() || BridgeMessageReceived() || CaptureRecorded():
         break;
     }

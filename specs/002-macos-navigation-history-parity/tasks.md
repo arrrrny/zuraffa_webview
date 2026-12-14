@@ -36,7 +36,7 @@ description: "Task list for macOS navigation and history parity"
 - [X] T003 Generate `WebHistoryEntry` [U1] [U2] [U3] with `zfa entity create` at `lib/src/domain/entities/web_history_entry/web_history_entry.dart`
 - [X] T004 Generate `WebHistory` [U4] [U5] [U6] with `zfa entity create` at `lib/src/domain/entities/web_history/web_history.dart`
 - [X] T005 Generate `PageInfo` [U7] [U8] [U9] at `lib/src/domain/entities/page_info/page_info.dart`
-- [ ] T006 Add `PageTitleChanged`, `PageUrlChanged`, `HistoryChanged` union variants at `lib/src/domain/entities/web_view_event/web_view_event.dart`
+- [X] T006 Add `PageTitleChanged`, `PageUrlChanged`, `HistoryChanged` union variants at `lib/src/domain/entities/web_view_event/web_view_event.dart`
 - [X] T007 Generate `GoToHistoryEntryIntent` [U14] [U17] [U18] [U19], `ReadWebHistoryIntent`, `ReloadFromOriginIntent`, `ReadPageInfoIntent` under `lib/src/domain/intents/`
 - [ ] T008 Extend `WebViewPlatformPort` with the four operations at `lib/src/domain/ports/webview_platform_port.dart`
 - [ ] T009 Extend `WebViewContentHost` with the four operations at `lib/src/data/platforms/webview_content_host.dart`
@@ -100,10 +100,10 @@ description: "Task list for macOS navigation and history parity"
 
 **Independent Test**: Push a scripted event sequence and assert the observed order and values; dispose and assert silence.
 
-- [ ] T034 [US3] Write failing event-mapping tests for the three new variants [U10] [U11] [U12] [U13] at `test/domain/entities/web_view_event/web_view_event_exhaustive_test.dart`
-- [ ] T035 [US3] Write failing controller tests for event order and post-disposal silence [A11] [A12] [A13] [A14] at `test/presentation/webview/webview_controller_events_test.dart`
-- [ ] T036 [US3] Handle the new variants in `WebViewController._onEvent` [U10] [U11] [U12] [U13] at `lib/src/presentation/webview/webview_controller.dart`
-- [ ] T037 [US3] Map the new event names in the channel envelope [U34] at `lib/src/data/datasources/webview_event_stream.dart`
+- [X] T034 [US3] Write failing event-mapping tests for the three new variants [U10] [U11] [U12] [U13] at `test/domain/entities/web_view_event/web_view_event_exhaustive_test.dart`
+- [X] T035 [US3] Write failing controller tests for event order and post-disposal silence [A11] [A12] [A13] [A14] at `test/presentation/webview/webview_controller_events_test.dart`
+- [X] T036 [US3] Handle the new variants in `WebViewController._onEvent` [U10] [U11] [U12] [U13] at `lib/src/presentation/webview/webview_controller.dart`
+- [X] T037 [US3] Map the new event names in the channel envelope [U34] at `lib/src/data/datasources/webview_event_stream.dart`
 - [ ] T038 [US3] Forward KVO `title`/`url` and `didUpdateVisitedHistory` as events in the macOS host at `macos/zuraffa_webview/Sources/zuraffa_webview/ZuraffaWebviewPlugin.swift`
 
 **Checkpoint**: US3 makes the UI live without polling.

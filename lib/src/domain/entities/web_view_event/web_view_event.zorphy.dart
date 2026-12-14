@@ -170,6 +170,45 @@ sealed class WebViewEvent
               violations: error.violations,
             ),
           );
+        case 'page_title_changed':
+          return PageTitleChanged.fromWire(
+            raw,
+            mode: mode,
+            depth: depth,
+            maxDepth: maxDepth,
+          ).fold<ZorphyBoundaryResult<WebViewEvent>>(
+            (value) => BoundaryOk<WebViewEvent>(value),
+            (error) => BoundaryErr<WebViewEvent>(
+              targetType: error.targetType,
+              violations: error.violations,
+            ),
+          );
+        case 'page_url_changed':
+          return PageUrlChanged.fromWire(
+            raw,
+            mode: mode,
+            depth: depth,
+            maxDepth: maxDepth,
+          ).fold<ZorphyBoundaryResult<WebViewEvent>>(
+            (value) => BoundaryOk<WebViewEvent>(value),
+            (error) => BoundaryErr<WebViewEvent>(
+              targetType: error.targetType,
+              violations: error.violations,
+            ),
+          );
+        case 'history_changed':
+          return HistoryChanged.fromWire(
+            raw,
+            mode: mode,
+            depth: depth,
+            maxDepth: maxDepth,
+          ).fold<ZorphyBoundaryResult<WebViewEvent>>(
+            (value) => BoundaryOk<WebViewEvent>(value),
+            (error) => BoundaryErr<WebViewEvent>(
+              targetType: error.targetType,
+              violations: error.violations,
+            ),
+          );
       }
     }
     return BoundaryErr<WebViewEvent>(
@@ -177,7 +216,7 @@ sealed class WebViewEvent
       violations: <FieldViolation>[
         FieldViolation(
           path: '/kind',
-          expected: 'String (one of: created, load_started, progress_changed, load_stopped, load_failed, navigation_state_changed, bridge_message_received, capture_recorded, disposed)',
+          expected: 'String (one of: created, load_started, progress_changed, load_stopped, load_failed, navigation_state_changed, bridge_message_received, capture_recorded, disposed, page_title_changed, page_url_changed, history_changed)',
           actual: _boundaryDescribe(tag),
         ),
       ],
@@ -215,6 +254,9 @@ sealed class WebViewEvent
           BridgeMessageReceived _node => _node.webViewId,
           CaptureRecorded _node => _node.webViewId,
           Disposed _node => _node.webViewId,
+          PageTitleChanged _node => _node.webViewId,
+          PageUrlChanged _node => _node.webViewId,
+          HistoryChanged _node => _node.webViewId,
         },
         set: (root, value) => switch (root) {
           Created _node => _node.copyWith(webViewId: value as String),
@@ -230,6 +272,9 @@ sealed class WebViewEvent
           ),
           CaptureRecorded _node => _node.copyWith(webViewId: value as String),
           Disposed _node => _node.copyWith(webViewId: value as String),
+          PageTitleChanged _node => _node.copyWith(webViewId: value as String),
+          PageUrlChanged _node => _node.copyWith(webViewId: value as String),
+          HistoryChanged _node => _node.copyWith(webViewId: value as String),
         },
       ),
       urlPointer => ZorphyLens<WebViewEvent, Object?>(
@@ -238,12 +283,14 @@ sealed class WebViewEvent
           LoadStarted _node => _node.url,
           LoadStopped _node => _node.url,
           NavigationStateChanged _node => _node.url,
+          PageUrlChanged _node => _node.url,
           _ => null,
         },
         set: (root, value) => switch (root) {
           LoadStarted _node => _node.copyWith(url: value as Uri),
           LoadStopped _node => _node.copyWith(url: value as Uri?),
           NavigationStateChanged _node => _node.copyWith(url: value as Uri?),
+          PageUrlChanged _node => _node.copyWith(url: value as Uri),
           _ => root,
         },
       ),
@@ -267,6 +314,7 @@ sealed class WebViewEvent
         get: (root) => switch (root) {
           LoadStopped _node => _node.title,
           NavigationStateChanged _node => _node.title,
+          PageTitleChanged _node => _node.title,
           _ => null,
         },
         set: (root, value) => switch (root) {
@@ -274,6 +322,7 @@ sealed class WebViewEvent
           NavigationStateChanged _node => _node.copyWith(
             title: value as String?,
           ),
+          PageTitleChanged _node => _node.copyWith(title: value as String),
           _ => root,
         },
       ),
@@ -314,12 +363,14 @@ sealed class WebViewEvent
         path: canGoBackPointer,
         get: (root) => switch (root) {
           NavigationStateChanged _node => _node.canGoBack,
+          HistoryChanged _node => _node.canGoBack,
           _ => null,
         },
         set: (root, value) => switch (root) {
           NavigationStateChanged _node => _node.copyWith(
             canGoBack: value as bool,
           ),
+          HistoryChanged _node => _node.copyWith(canGoBack: value as bool),
           _ => root,
         },
       ),
@@ -327,12 +378,14 @@ sealed class WebViewEvent
         path: canGoForwardPointer,
         get: (root) => switch (root) {
           NavigationStateChanged _node => _node.canGoForward,
+          HistoryChanged _node => _node.canGoForward,
           _ => null,
         },
         set: (root, value) => switch (root) {
           NavigationStateChanged _node => _node.copyWith(
             canGoForward: value as bool,
           ),
+          HistoryChanged _node => _node.copyWith(canGoForward: value as bool),
           _ => root,
         },
       ),
@@ -2261,11 +2314,577 @@ final class _DisposedCopyWith implements DisposedCopyWith {
   }
 }
 
+final class PageTitleChanged extends WebViewEvent
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
+  const PageTitleChanged.fromTrusted({
+    required this.webViewId,
+    required this.title,
+  });
+
+  final String webViewId;
+
+  final String title;
+
+  static const PageTitleChangedLenses lenses = PageTitleChangedLenses();
+
+  static const String webViewIdPointer = '/webViewId';
+
+  static const String titlePointer = '/title';
+
+  PageTitleChangedCopyWith get copyWith => _PageTitleChangedCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is PageTitleChanged &&
+        this.webViewId == other.webViewId &&
+        this.title == other.title;
+  }
+
+  @override
+  int get hashCode => Object.hashAll([webViewId, title]);
+
+  @override
+  String toString() =>
+      'PageTitleChanged(webViewId: ${webViewId}, title: ${title})';
+
+  static ZorphyBoundaryResult<PageTitleChanged> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+    int depth = 0,
+    int maxDepth = 64,
+  }) {
+    final violations = <FieldViolation>[];
+    var rawMap = raw;
+    final persistedVersion = rawMap['schemaVersion'] ?? 1;
+    if (persistedVersion is! int) {
+      violations.add(
+        FieldViolation(
+          path: '/schemaVersion',
+          expected: 'int',
+          actual: _boundaryDescribe(persistedVersion),
+        ),
+      );
+    } else if (persistedVersion > 1) {
+      violations.add(
+        FieldViolation(
+          path: '/schemaVersion',
+          expected: 'int <= 1',
+          actual: _boundaryDescribe(persistedVersion),
+        ),
+      );
+    } else if (persistedVersion < 1) {
+      rawMap = rawMap;
+    }
+    if (rawMap.containsKey('schemaVersion')) {
+      rawMap = Map<String, Object?>.of(rawMap)..remove('schemaVersion');
+    }
+    if (depth > maxDepth) {
+      return BoundaryErr<PageTitleChanged>(
+        targetType: 'PageTitleChanged',
+        violations: <FieldViolation>[
+          FieldViolation(
+            path: '',
+            expected: 'depth <= $maxDepth',
+            actual: 'depth $depth',
+            code: 'max_depth_exceeded',
+          ),
+        ],
+      );
+    }
+    if (mode == ZorphyWireMode.strict) {
+      for (final key in rawMap.keys) {
+        if (!<String>{'webViewId', 'title', 'kind'}.contains(key)) {
+          violations.add(
+            FieldViolation(
+              path: '/${ZorphyPatchWire.pointerToken(key)}',
+              expected: 'a declared field',
+              actual: 'unknown key',
+              code: 'unknown_field',
+            ),
+          );
+        }
+      }
+    }
+    final Object? raw_webViewId = rawMap['webViewId'];
+    final String? _webViewId = _boundaryAs<String>(
+      raw_webViewId,
+      webViewIdPointer,
+      violations,
+    );
+    final Object? raw_title = rawMap['title'];
+    final String? _title = _boundaryAs<String>(
+      raw_title,
+      titlePointer,
+      violations,
+    );
+    if (violations.isNotEmpty) {
+      return BoundaryErr<PageTitleChanged>(
+        targetType: 'PageTitleChanged',
+        violations: violations,
+      );
+    }
+    return BoundaryOk<PageTitleChanged>(
+      PageTitleChanged.fromTrusted(webViewId: _webViewId!, title: _title!),
+    );
+  }
+
+  Map<String, Object?> toWire({int depth = 0, int maxDepth = 64}) {
+    if (depth > maxDepth) {
+      throw StateError(
+        'max_depth_exceeded: depth $depth > maxDepth $maxDepth while encoding PageTitleChanged',
+      );
+    }
+    final map = <String, Object?>{'kind': 'page_title_changed'};
+    map['webViewId'] = this.webViewId;
+    map['title'] = this.title;
+    return map;
+  }
+
+  static ZorphyBoundaryResult<PageTitleChanged> fromJson(
+    Map<String, dynamic> json,
+  ) {
+    return PageTitleChanged.fromWire(json);
+  }
+
+  Map<String, dynamic> toJson() {
+    return toWire();
+  }
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [PageTitleChanged].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<PageTitleChanged, Object?>? resolvePath(String pointer) {
+    return switch (pointer) {
+      webViewIdPointer => ZorphyLens<PageTitleChanged, Object?>(
+        path: webViewIdPointer,
+        get: (root) => root.webViewId,
+        set: (root, value) => root.copyWith(webViewId: value as String),
+      ),
+      titlePointer => ZorphyLens<PageTitleChanged, Object?>(
+        path: titlePointer,
+        get: (root) => root.title,
+        set: (root, value) => root.copyWith(title: value as String),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class PageTitleChangedCopyWith {
+  PageTitleChanged call({String? webViewId, String? title});
+}
+
+final class _PageTitleChangedCopyWith implements PageTitleChangedCopyWith {
+  const _PageTitleChangedCopyWith(this._value);
+
+  final PageTitleChanged _value;
+
+  @override
+  PageTitleChanged call({Object? webViewId, Object? title}) {
+    _value;
+    return PageTitleChanged.fromTrusted(
+      webViewId: webViewId == null ? _value.webViewId : webViewId as String,
+      title: title == null ? _value.title : title as String,
+    );
+  }
+}
+
+final class PageUrlChanged extends WebViewEvent
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
+  const PageUrlChanged.fromTrusted({
+    required this.webViewId,
+    required this.url,
+  });
+
+  final String webViewId;
+
+  final Uri url;
+
+  static const PageUrlChangedLenses lenses = PageUrlChangedLenses();
+
+  static const String webViewIdPointer = '/webViewId';
+
+  static const String urlPointer = '/url';
+
+  PageUrlChangedCopyWith get copyWith => _PageUrlChangedCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is PageUrlChanged &&
+        this.webViewId == other.webViewId &&
+        this.url == other.url;
+  }
+
+  @override
+  int get hashCode => Object.hashAll([webViewId, url]);
+
+  @override
+  String toString() => 'PageUrlChanged(webViewId: ${webViewId}, url: ${url})';
+
+  static ZorphyBoundaryResult<PageUrlChanged> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+    int depth = 0,
+    int maxDepth = 64,
+  }) {
+    final violations = <FieldViolation>[];
+    var rawMap = raw;
+    final persistedVersion = rawMap['schemaVersion'] ?? 1;
+    if (persistedVersion is! int) {
+      violations.add(
+        FieldViolation(
+          path: '/schemaVersion',
+          expected: 'int',
+          actual: _boundaryDescribe(persistedVersion),
+        ),
+      );
+    } else if (persistedVersion > 1) {
+      violations.add(
+        FieldViolation(
+          path: '/schemaVersion',
+          expected: 'int <= 1',
+          actual: _boundaryDescribe(persistedVersion),
+        ),
+      );
+    } else if (persistedVersion < 1) {
+      rawMap = rawMap;
+    }
+    if (rawMap.containsKey('schemaVersion')) {
+      rawMap = Map<String, Object?>.of(rawMap)..remove('schemaVersion');
+    }
+    if (depth > maxDepth) {
+      return BoundaryErr<PageUrlChanged>(
+        targetType: 'PageUrlChanged',
+        violations: <FieldViolation>[
+          FieldViolation(
+            path: '',
+            expected: 'depth <= $maxDepth',
+            actual: 'depth $depth',
+            code: 'max_depth_exceeded',
+          ),
+        ],
+      );
+    }
+    if (mode == ZorphyWireMode.strict) {
+      for (final key in rawMap.keys) {
+        if (!<String>{'webViewId', 'url', 'kind'}.contains(key)) {
+          violations.add(
+            FieldViolation(
+              path: '/${ZorphyPatchWire.pointerToken(key)}',
+              expected: 'a declared field',
+              actual: 'unknown key',
+              code: 'unknown_field',
+            ),
+          );
+        }
+      }
+    }
+    final Object? raw_webViewId = rawMap['webViewId'];
+    final String? _webViewId = _boundaryAs<String>(
+      raw_webViewId,
+      webViewIdPointer,
+      violations,
+    );
+    final Object? raw_url = rawMap['url'];
+    final Uri? _url = _boundaryAs<Uri>(raw_url, urlPointer, violations);
+    if (violations.isNotEmpty) {
+      return BoundaryErr<PageUrlChanged>(
+        targetType: 'PageUrlChanged',
+        violations: violations,
+      );
+    }
+    return BoundaryOk<PageUrlChanged>(
+      PageUrlChanged.fromTrusted(webViewId: _webViewId!, url: _url!),
+    );
+  }
+
+  Map<String, Object?> toWire({int depth = 0, int maxDepth = 64}) {
+    if (depth > maxDepth) {
+      throw StateError(
+        'max_depth_exceeded: depth $depth > maxDepth $maxDepth while encoding PageUrlChanged',
+      );
+    }
+    final map = <String, Object?>{'kind': 'page_url_changed'};
+    map['webViewId'] = this.webViewId;
+    map['url'] = this.url;
+    return map;
+  }
+
+  static ZorphyBoundaryResult<PageUrlChanged> fromJson(
+    Map<String, dynamic> json,
+  ) {
+    return PageUrlChanged.fromWire(json);
+  }
+
+  Map<String, dynamic> toJson() {
+    return toWire();
+  }
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [PageUrlChanged].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<PageUrlChanged, Object?>? resolvePath(String pointer) {
+    return switch (pointer) {
+      webViewIdPointer => ZorphyLens<PageUrlChanged, Object?>(
+        path: webViewIdPointer,
+        get: (root) => root.webViewId,
+        set: (root, value) => root.copyWith(webViewId: value as String),
+      ),
+      urlPointer => ZorphyLens<PageUrlChanged, Object?>(
+        path: urlPointer,
+        get: (root) => root.url,
+        set: (root, value) => root.copyWith(url: value as Uri),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class PageUrlChangedCopyWith {
+  PageUrlChanged call({String? webViewId, Uri? url});
+}
+
+final class _PageUrlChangedCopyWith implements PageUrlChangedCopyWith {
+  const _PageUrlChangedCopyWith(this._value);
+
+  final PageUrlChanged _value;
+
+  @override
+  PageUrlChanged call({Object? webViewId, Object? url}) {
+    _value;
+    return PageUrlChanged.fromTrusted(
+      webViewId: webViewId == null ? _value.webViewId : webViewId as String,
+      url: url == null ? _value.url : url as Uri,
+    );
+  }
+}
+
+final class HistoryChanged extends WebViewEvent
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
+  const HistoryChanged.fromTrusted({
+    required this.webViewId,
+    required this.canGoBack,
+    required this.canGoForward,
+  });
+
+  final String webViewId;
+
+  final bool canGoBack;
+
+  final bool canGoForward;
+
+  static const HistoryChangedLenses lenses = HistoryChangedLenses();
+
+  static const String webViewIdPointer = '/webViewId';
+
+  static const String canGoBackPointer = '/canGoBack';
+
+  static const String canGoForwardPointer = '/canGoForward';
+
+  HistoryChangedCopyWith get copyWith => _HistoryChangedCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is HistoryChanged &&
+        this.webViewId == other.webViewId &&
+        this.canGoBack == other.canGoBack &&
+        this.canGoForward == other.canGoForward;
+  }
+
+  @override
+  int get hashCode => Object.hashAll([webViewId, canGoBack, canGoForward]);
+
+  @override
+  String toString() =>
+      'HistoryChanged(webViewId: ${webViewId}, canGoBack: ${canGoBack}, canGoForward: ${canGoForward})';
+
+  static ZorphyBoundaryResult<HistoryChanged> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+    int depth = 0,
+    int maxDepth = 64,
+  }) {
+    final violations = <FieldViolation>[];
+    var rawMap = raw;
+    final persistedVersion = rawMap['schemaVersion'] ?? 1;
+    if (persistedVersion is! int) {
+      violations.add(
+        FieldViolation(
+          path: '/schemaVersion',
+          expected: 'int',
+          actual: _boundaryDescribe(persistedVersion),
+        ),
+      );
+    } else if (persistedVersion > 1) {
+      violations.add(
+        FieldViolation(
+          path: '/schemaVersion',
+          expected: 'int <= 1',
+          actual: _boundaryDescribe(persistedVersion),
+        ),
+      );
+    } else if (persistedVersion < 1) {
+      rawMap = rawMap;
+    }
+    if (rawMap.containsKey('schemaVersion')) {
+      rawMap = Map<String, Object?>.of(rawMap)..remove('schemaVersion');
+    }
+    if (depth > maxDepth) {
+      return BoundaryErr<HistoryChanged>(
+        targetType: 'HistoryChanged',
+        violations: <FieldViolation>[
+          FieldViolation(
+            path: '',
+            expected: 'depth <= $maxDepth',
+            actual: 'depth $depth',
+            code: 'max_depth_exceeded',
+          ),
+        ],
+      );
+    }
+    if (mode == ZorphyWireMode.strict) {
+      for (final key in rawMap.keys) {
+        if (!<String>{
+          'webViewId',
+          'canGoBack',
+          'canGoForward',
+          'kind',
+        }.contains(key)) {
+          violations.add(
+            FieldViolation(
+              path: '/${ZorphyPatchWire.pointerToken(key)}',
+              expected: 'a declared field',
+              actual: 'unknown key',
+              code: 'unknown_field',
+            ),
+          );
+        }
+      }
+    }
+    final Object? raw_webViewId = rawMap['webViewId'];
+    final String? _webViewId = _boundaryAs<String>(
+      raw_webViewId,
+      webViewIdPointer,
+      violations,
+    );
+    final Object? raw_canGoBack = rawMap['canGoBack'];
+    final bool? _canGoBack = _boundaryAs<bool>(
+      raw_canGoBack,
+      canGoBackPointer,
+      violations,
+    );
+    final Object? raw_canGoForward = rawMap['canGoForward'];
+    final bool? _canGoForward = _boundaryAs<bool>(
+      raw_canGoForward,
+      canGoForwardPointer,
+      violations,
+    );
+    if (violations.isNotEmpty) {
+      return BoundaryErr<HistoryChanged>(
+        targetType: 'HistoryChanged',
+        violations: violations,
+      );
+    }
+    return BoundaryOk<HistoryChanged>(
+      HistoryChanged.fromTrusted(
+        webViewId: _webViewId!,
+        canGoBack: _canGoBack!,
+        canGoForward: _canGoForward!,
+      ),
+    );
+  }
+
+  Map<String, Object?> toWire({int depth = 0, int maxDepth = 64}) {
+    if (depth > maxDepth) {
+      throw StateError(
+        'max_depth_exceeded: depth $depth > maxDepth $maxDepth while encoding HistoryChanged',
+      );
+    }
+    final map = <String, Object?>{'kind': 'history_changed'};
+    map['webViewId'] = this.webViewId;
+    map['canGoBack'] = this.canGoBack;
+    map['canGoForward'] = this.canGoForward;
+    return map;
+  }
+
+  static ZorphyBoundaryResult<HistoryChanged> fromJson(
+    Map<String, dynamic> json,
+  ) {
+    return HistoryChanged.fromWire(json);
+  }
+
+  Map<String, dynamic> toJson() {
+    return toWire();
+  }
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [HistoryChanged].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<HistoryChanged, Object?>? resolvePath(String pointer) {
+    return switch (pointer) {
+      webViewIdPointer => ZorphyLens<HistoryChanged, Object?>(
+        path: webViewIdPointer,
+        get: (root) => root.webViewId,
+        set: (root, value) => root.copyWith(webViewId: value as String),
+      ),
+      canGoBackPointer => ZorphyLens<HistoryChanged, Object?>(
+        path: canGoBackPointer,
+        get: (root) => root.canGoBack,
+        set: (root, value) => root.copyWith(canGoBack: value as bool),
+      ),
+      canGoForwardPointer => ZorphyLens<HistoryChanged, Object?>(
+        path: canGoForwardPointer,
+        get: (root) => root.canGoForward,
+        set: (root, value) => root.copyWith(canGoForward: value as bool),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class HistoryChangedCopyWith {
+  HistoryChanged call({String? webViewId, bool? canGoBack, bool? canGoForward});
+}
+
+final class _HistoryChangedCopyWith implements HistoryChangedCopyWith {
+  const _HistoryChangedCopyWith(this._value);
+
+  final HistoryChanged _value;
+
+  @override
+  HistoryChanged call({
+    Object? webViewId,
+    Object? canGoBack,
+    Object? canGoForward,
+  }) {
+    _value;
+    return HistoryChanged.fromTrusted(
+      webViewId: webViewId == null ? _value.webViewId : webViewId as String,
+      canGoBack: canGoBack == null ? _value.canGoBack : canGoBack as bool,
+      canGoForward: canGoForward == null
+          ? _value.canGoForward
+          : canGoForward as bool,
+    );
+  }
+}
+
 class WebViewEventMockData {
   WebViewEventMockData._();
 
   static WebViewEvent single({int seed = 0, int depth = 0}) {
-    return switch (seed % 9) {
+    return switch (seed % 12) {
       0 => CreatedMockData.single(seed: seed, depth: depth),
       1 => LoadStartedMockData.single(seed: seed, depth: depth),
       2 => ProgressChangedMockData.single(seed: seed, depth: depth),
@@ -2275,6 +2894,9 @@ class WebViewEventMockData {
       6 => BridgeMessageReceivedMockData.single(seed: seed, depth: depth),
       7 => CaptureRecordedMockData.single(seed: seed, depth: depth),
       8 => DisposedMockData.single(seed: seed, depth: depth),
+      9 => PageTitleChangedMockData.single(seed: seed, depth: depth),
+      10 => PageUrlChangedMockData.single(seed: seed, depth: depth),
+      11 => HistoryChangedMockData.single(seed: seed, depth: depth),
       _ => throw StateError('seed outside the rotation'),
     };
   }
@@ -2509,6 +3131,78 @@ class DisposedMockData {
 
   static List<Disposed> list({int count = 10}) {
     return List<Disposed>.generate(count, (index) => single(seed: index));
+  }
+}
+
+class PageTitleChangedMockData {
+  PageTitleChangedMockData._();
+
+  static PageTitleChanged single({int seed = 0, int depth = 0}) {
+    return PageTitleChanged.fromTrusted(
+      webViewId: 'webviewid-${seed}',
+      title: 'title-${seed}',
+    );
+  }
+
+  static PageTitleChanged? maybeSingle({int seed = 0, int depth = 0}) {
+    try {
+      return single(seed: seed, depth: depth);
+    } on UnsupportedError {
+      return null;
+    }
+  }
+
+  static List<PageTitleChanged> list({int count = 10}) {
+    return List<PageTitleChanged>.generate(
+      count,
+      (index) => single(seed: index),
+    );
+  }
+}
+
+class PageUrlChangedMockData {
+  PageUrlChangedMockData._();
+
+  static PageUrlChanged single({int seed = 0, int depth = 0}) {
+    throw UnsupportedError(
+      'PageUrlChangedMockData has no seedable value: url is Uri, which this emitter cannot seed',
+    );
+  }
+
+  static PageUrlChanged? maybeSingle({int seed = 0, int depth = 0}) {
+    try {
+      return single(seed: seed, depth: depth);
+    } on UnsupportedError {
+      return null;
+    }
+  }
+
+  static List<PageUrlChanged> list({int count = 10}) {
+    return List<PageUrlChanged>.generate(count, (index) => single(seed: index));
+  }
+}
+
+class HistoryChangedMockData {
+  HistoryChangedMockData._();
+
+  static HistoryChanged single({int seed = 0, int depth = 0}) {
+    return HistoryChanged.fromTrusted(
+      webViewId: 'webviewid-${seed}',
+      canGoBack: (seed + 487) % 2 == 0,
+      canGoForward: (seed + 213) % 2 == 0,
+    );
+  }
+
+  static HistoryChanged? maybeSingle({int seed = 0, int depth = 0}) {
+    try {
+      return single(seed: seed, depth: depth);
+    } on UnsupportedError {
+      return null;
+    }
+  }
+
+  static List<HistoryChanged> list({int count = 10}) {
+    return List<HistoryChanged>.generate(count, (index) => single(seed: index));
   }
 }
 
@@ -2951,6 +3645,114 @@ final class DisposedLenses {
 
   static Disposed _setWebViewId(Disposed root, String value) =>
       root.copyWith(webViewId: value);
+}
+
+/// Typed lenses over [PageTitleChanged] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `PageTitleChanged.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class PageTitleChangedLenses {
+  const PageTitleChangedLenses();
+
+  ZorphyLens<PageTitleChanged, String> get webViewId =>
+      const ZorphyLens<PageTitleChanged, String>(
+        path: PageTitleChanged.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static String _getWebViewId(PageTitleChanged root) => root.webViewId;
+
+  static PageTitleChanged _setWebViewId(PageTitleChanged root, String value) =>
+      root.copyWith(webViewId: value);
+
+  ZorphyLens<PageTitleChanged, String> get title =>
+      const ZorphyLens<PageTitleChanged, String>(
+        path: PageTitleChanged.titlePointer,
+        get: _getTitle,
+        set: _setTitle,
+      );
+
+  static String _getTitle(PageTitleChanged root) => root.title;
+
+  static PageTitleChanged _setTitle(PageTitleChanged root, String value) =>
+      root.copyWith(title: value);
+}
+
+/// Typed lenses over [PageUrlChanged] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `PageUrlChanged.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class PageUrlChangedLenses {
+  const PageUrlChangedLenses();
+
+  ZorphyLens<PageUrlChanged, String> get webViewId =>
+      const ZorphyLens<PageUrlChanged, String>(
+        path: PageUrlChanged.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static String _getWebViewId(PageUrlChanged root) => root.webViewId;
+
+  static PageUrlChanged _setWebViewId(PageUrlChanged root, String value) =>
+      root.copyWith(webViewId: value);
+
+  ZorphyLens<PageUrlChanged, Uri> get url =>
+      const ZorphyLens<PageUrlChanged, Uri>(
+        path: PageUrlChanged.urlPointer,
+        get: _getUrl,
+        set: _setUrl,
+      );
+
+  static Uri _getUrl(PageUrlChanged root) => root.url;
+
+  static PageUrlChanged _setUrl(PageUrlChanged root, Uri value) =>
+      root.copyWith(url: value);
+}
+
+/// Typed lenses over [HistoryChanged] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `HistoryChanged.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class HistoryChangedLenses {
+  const HistoryChangedLenses();
+
+  ZorphyLens<HistoryChanged, String> get webViewId =>
+      const ZorphyLens<HistoryChanged, String>(
+        path: HistoryChanged.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static String _getWebViewId(HistoryChanged root) => root.webViewId;
+
+  static HistoryChanged _setWebViewId(HistoryChanged root, String value) =>
+      root.copyWith(webViewId: value);
+
+  ZorphyLens<HistoryChanged, bool> get canGoBack =>
+      const ZorphyLens<HistoryChanged, bool>(
+        path: HistoryChanged.canGoBackPointer,
+        get: _getCanGoBack,
+        set: _setCanGoBack,
+      );
+
+  static bool _getCanGoBack(HistoryChanged root) => root.canGoBack;
+
+  static HistoryChanged _setCanGoBack(HistoryChanged root, bool value) =>
+      root.copyWith(canGoBack: value);
+
+  ZorphyLens<HistoryChanged, bool> get canGoForward =>
+      const ZorphyLens<HistoryChanged, bool>(
+        path: HistoryChanged.canGoForwardPointer,
+        get: _getCanGoForward,
+        set: _setCanGoForward,
+      );
+
+  static bool _getCanGoForward(HistoryChanged root) => root.canGoForward;
+
+  static HistoryChanged _setCanGoForward(HistoryChanged root, bool value) =>
+      root.copyWith(canGoForward: value);
 }
 
 /// Typed field descriptors over [Created] — one
@@ -3472,6 +4274,144 @@ abstract final class DisposedFields {
       root.copyWith(webViewId: value);
 }
 
+/// Typed field descriptors over [PageTitleChanged] — one
+/// `ZorphyField` per payload field, inherited fields
+/// included (issue #247).
+///
+/// Query with the predicate methods, sort with `asc` /
+/// `desc`, resolve wire pointers through
+/// `PageTitleChangedFields.all`.
+abstract final class PageTitleChangedFields {
+  static const ZorphyField<PageTitleChanged, String> webViewId =
+      ZorphyField<PageTitleChanged, String>(
+        name: 'webViewId',
+        jsonKey: 'webViewId',
+        pointer: PageTitleChanged.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static const ZorphyField<PageTitleChanged, String> title =
+      ZorphyField<PageTitleChanged, String>(
+        name: 'title',
+        jsonKey: 'title',
+        pointer: PageTitleChanged.titlePointer,
+        get: _getTitle,
+        set: _setTitle,
+      );
+
+  static final List<ZorphyField<PageTitleChanged, Object?>> all =
+      List.unmodifiable([webViewId.asObject, title.asObject]);
+
+  static String _getWebViewId(PageTitleChanged root) => root.webViewId;
+
+  static PageTitleChanged _setWebViewId(PageTitleChanged root, String value) =>
+      root.copyWith(webViewId: value);
+
+  static String _getTitle(PageTitleChanged root) => root.title;
+
+  static PageTitleChanged _setTitle(PageTitleChanged root, String value) =>
+      root.copyWith(title: value);
+}
+
+/// Typed field descriptors over [PageUrlChanged] — one
+/// `ZorphyField` per payload field, inherited fields
+/// included (issue #247).
+///
+/// Query with the predicate methods, sort with `asc` /
+/// `desc`, resolve wire pointers through
+/// `PageUrlChangedFields.all`.
+abstract final class PageUrlChangedFields {
+  static const ZorphyField<PageUrlChanged, String> webViewId =
+      ZorphyField<PageUrlChanged, String>(
+        name: 'webViewId',
+        jsonKey: 'webViewId',
+        pointer: PageUrlChanged.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static const ZorphyField<PageUrlChanged, Uri> url =
+      ZorphyField<PageUrlChanged, Uri>(
+        name: 'url',
+        jsonKey: 'url',
+        pointer: PageUrlChanged.urlPointer,
+        get: _getUrl,
+        set: _setUrl,
+      );
+
+  static final List<ZorphyField<PageUrlChanged, Object?>> all =
+      List.unmodifiable([webViewId.asObject, url.asObject]);
+
+  static String _getWebViewId(PageUrlChanged root) => root.webViewId;
+
+  static PageUrlChanged _setWebViewId(PageUrlChanged root, String value) =>
+      root.copyWith(webViewId: value);
+
+  static Uri _getUrl(PageUrlChanged root) => root.url;
+
+  static PageUrlChanged _setUrl(PageUrlChanged root, Uri value) =>
+      root.copyWith(url: value);
+}
+
+/// Typed field descriptors over [HistoryChanged] — one
+/// `ZorphyField` per payload field, inherited fields
+/// included (issue #247).
+///
+/// Query with the predicate methods, sort with `asc` /
+/// `desc`, resolve wire pointers through
+/// `HistoryChangedFields.all`.
+abstract final class HistoryChangedFields {
+  static const ZorphyField<HistoryChanged, String> webViewId =
+      ZorphyField<HistoryChanged, String>(
+        name: 'webViewId',
+        jsonKey: 'webViewId',
+        pointer: HistoryChanged.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static const ZorphyField<HistoryChanged, bool> canGoBack =
+      ZorphyField<HistoryChanged, bool>(
+        name: 'canGoBack',
+        jsonKey: 'canGoBack',
+        pointer: HistoryChanged.canGoBackPointer,
+        get: _getCanGoBack,
+        set: _setCanGoBack,
+      );
+
+  static const ZorphyField<HistoryChanged, bool> canGoForward =
+      ZorphyField<HistoryChanged, bool>(
+        name: 'canGoForward',
+        jsonKey: 'canGoForward',
+        pointer: HistoryChanged.canGoForwardPointer,
+        get: _getCanGoForward,
+        set: _setCanGoForward,
+      );
+
+  static final List<ZorphyField<HistoryChanged, Object?>> all =
+      List.unmodifiable([
+        webViewId.asObject,
+        canGoBack.asObject,
+        canGoForward.asObject,
+      ]);
+
+  static String _getWebViewId(HistoryChanged root) => root.webViewId;
+
+  static HistoryChanged _setWebViewId(HistoryChanged root, String value) =>
+      root.copyWith(webViewId: value);
+
+  static bool _getCanGoBack(HistoryChanged root) => root.canGoBack;
+
+  static HistoryChanged _setCanGoBack(HistoryChanged root, bool value) =>
+      root.copyWith(canGoBack: value);
+
+  static bool _getCanGoForward(HistoryChanged root) => root.canGoForward;
+
+  static HistoryChanged _setCanGoForward(HistoryChanged root, bool value) =>
+      root.copyWith(canGoForward: value);
+}
+
 extension WebViewEventWhenE on WebViewEvent {
   T when<T>({
     required T Function(Created) created,
@@ -3483,6 +4423,9 @@ extension WebViewEventWhenE on WebViewEvent {
     required T Function(BridgeMessageReceived) bridgeMessageReceived,
     required T Function(CaptureRecorded) captureRecorded,
     required T Function(Disposed) disposed,
+    required T Function(PageTitleChanged) pageTitleChanged,
+    required T Function(PageUrlChanged) pageUrlChanged,
+    required T Function(HistoryChanged) historyChanged,
   }) {
     return switch (this) {
       Created value => created(value),
@@ -3494,6 +4437,9 @@ extension WebViewEventWhenE on WebViewEvent {
       BridgeMessageReceived value => bridgeMessageReceived(value),
       CaptureRecorded value => captureRecorded(value),
       Disposed value => disposed(value),
+      PageTitleChanged value => pageTitleChanged(value),
+      PageUrlChanged value => pageUrlChanged(value),
+      HistoryChanged value => historyChanged(value),
     };
   }
 
@@ -3507,6 +4453,9 @@ extension WebViewEventWhenE on WebViewEvent {
     T Function(BridgeMessageReceived)? bridgeMessageReceived,
     T Function(CaptureRecorded)? captureRecorded,
     T Function(Disposed)? disposed,
+    T Function(PageTitleChanged)? pageTitleChanged,
+    T Function(PageUrlChanged)? pageUrlChanged,
+    T Function(HistoryChanged)? historyChanged,
     required T Function() orElse,
   }) {
     final self = this;
@@ -3544,6 +4493,18 @@ extension WebViewEventWhenE on WebViewEvent {
     }
     if (self is Disposed) {
       final callback = disposed;
+      return callback == null ? orElse() : callback(self);
+    }
+    if (self is PageTitleChanged) {
+      final callback = pageTitleChanged;
+      return callback == null ? orElse() : callback(self);
+    }
+    if (self is PageUrlChanged) {
+      final callback = pageUrlChanged;
+      return callback == null ? orElse() : callback(self);
+    }
+    if (self is HistoryChanged) {
+      final callback = historyChanged;
       return callback == null ? orElse() : callback(self);
     }
     return orElse();
@@ -3625,6 +4586,25 @@ extension CreatedMorphing on Created {
   Disposed changeToDisposed() {
     return Disposed.fromTrusted(webViewId: webViewId);
   }
+
+  PageTitleChanged changeToPageTitleChanged({required String title}) {
+    return PageTitleChanged.fromTrusted(webViewId: webViewId, title: title);
+  }
+
+  PageUrlChanged changeToPageUrlChanged({required Uri url}) {
+    return PageUrlChanged.fromTrusted(webViewId: webViewId, url: url);
+  }
+
+  HistoryChanged changeToHistoryChanged({
+    required bool canGoBack,
+    required bool canGoForward,
+  }) {
+    return HistoryChanged.fromTrusted(
+      webViewId: webViewId,
+      canGoBack: canGoBack,
+      canGoForward: canGoForward,
+    );
+  }
 }
 
 extension LoadStartedMorphing on LoadStarted {
@@ -3702,6 +4682,25 @@ extension LoadStartedMorphing on LoadStarted {
   Disposed changeToDisposed() {
     return Disposed.fromTrusted(webViewId: webViewId);
   }
+
+  PageTitleChanged changeToPageTitleChanged({required String title}) {
+    return PageTitleChanged.fromTrusted(webViewId: webViewId, title: title);
+  }
+
+  PageUrlChanged changeToPageUrlChanged() {
+    return PageUrlChanged.fromTrusted(webViewId: webViewId, url: url);
+  }
+
+  HistoryChanged changeToHistoryChanged({
+    required bool canGoBack,
+    required bool canGoForward,
+  }) {
+    return HistoryChanged.fromTrusted(
+      webViewId: webViewId,
+      canGoBack: canGoBack,
+      canGoForward: canGoForward,
+    );
+  }
 }
 
 extension ProgressChangedMorphing on ProgressChanged {
@@ -3774,6 +4773,25 @@ extension ProgressChangedMorphing on ProgressChanged {
 
   Disposed changeToDisposed() {
     return Disposed.fromTrusted(webViewId: webViewId);
+  }
+
+  PageTitleChanged changeToPageTitleChanged({required String title}) {
+    return PageTitleChanged.fromTrusted(webViewId: webViewId, title: title);
+  }
+
+  PageUrlChanged changeToPageUrlChanged({required Uri url}) {
+    return PageUrlChanged.fromTrusted(webViewId: webViewId, url: url);
+  }
+
+  HistoryChanged changeToHistoryChanged({
+    required bool canGoBack,
+    required bool canGoForward,
+  }) {
+    return HistoryChanged.fromTrusted(
+      webViewId: webViewId,
+      canGoBack: canGoBack,
+      canGoForward: canGoForward,
+    );
   }
 }
 
@@ -3848,6 +4866,25 @@ extension LoadStoppedMorphing on LoadStopped {
   Disposed changeToDisposed() {
     return Disposed.fromTrusted(webViewId: webViewId);
   }
+
+  PageTitleChanged changeToPageTitleChanged({required String title}) {
+    return PageTitleChanged.fromTrusted(webViewId: webViewId, title: title);
+  }
+
+  PageUrlChanged changeToPageUrlChanged({required Uri url}) {
+    return PageUrlChanged.fromTrusted(webViewId: webViewId, url: url);
+  }
+
+  HistoryChanged changeToHistoryChanged({
+    required bool canGoBack,
+    required bool canGoForward,
+  }) {
+    return HistoryChanged.fromTrusted(
+      webViewId: webViewId,
+      canGoBack: canGoBack,
+      canGoForward: canGoForward,
+    );
+  }
 }
 
 extension LoadFailedMorphing on LoadFailed {
@@ -3916,6 +4953,25 @@ extension LoadFailedMorphing on LoadFailed {
   Disposed changeToDisposed() {
     return Disposed.fromTrusted(webViewId: webViewId);
   }
+
+  PageTitleChanged changeToPageTitleChanged({required String title}) {
+    return PageTitleChanged.fromTrusted(webViewId: webViewId, title: title);
+  }
+
+  PageUrlChanged changeToPageUrlChanged({required Uri url}) {
+    return PageUrlChanged.fromTrusted(webViewId: webViewId, url: url);
+  }
+
+  HistoryChanged changeToHistoryChanged({
+    required bool canGoBack,
+    required bool canGoForward,
+  }) {
+    return HistoryChanged.fromTrusted(
+      webViewId: webViewId,
+      canGoBack: canGoBack,
+      canGoForward: canGoForward,
+    );
+  }
 }
 
 extension NavigationStateChangedMorphing on NavigationStateChanged {
@@ -3979,6 +5035,22 @@ extension NavigationStateChangedMorphing on NavigationStateChanged {
 
   Disposed changeToDisposed() {
     return Disposed.fromTrusted(webViewId: webViewId);
+  }
+
+  PageTitleChanged changeToPageTitleChanged({required String title}) {
+    return PageTitleChanged.fromTrusted(webViewId: webViewId, title: title);
+  }
+
+  PageUrlChanged changeToPageUrlChanged({required Uri url}) {
+    return PageUrlChanged.fromTrusted(webViewId: webViewId, url: url);
+  }
+
+  HistoryChanged changeToHistoryChanged() {
+    return HistoryChanged.fromTrusted(
+      webViewId: webViewId,
+      canGoBack: canGoBack,
+      canGoForward: canGoForward,
+    );
   }
 }
 
@@ -4045,6 +5117,25 @@ extension BridgeMessageReceivedMorphing on BridgeMessageReceived {
 
   Disposed changeToDisposed() {
     return Disposed.fromTrusted(webViewId: webViewId);
+  }
+
+  PageTitleChanged changeToPageTitleChanged({required String title}) {
+    return PageTitleChanged.fromTrusted(webViewId: webViewId, title: title);
+  }
+
+  PageUrlChanged changeToPageUrlChanged({required Uri url}) {
+    return PageUrlChanged.fromTrusted(webViewId: webViewId, url: url);
+  }
+
+  HistoryChanged changeToHistoryChanged({
+    required bool canGoBack,
+    required bool canGoForward,
+  }) {
+    return HistoryChanged.fromTrusted(
+      webViewId: webViewId,
+      canGoBack: canGoBack,
+      canGoForward: canGoForward,
+    );
   }
 }
 
@@ -4119,6 +5210,25 @@ extension CaptureRecordedMorphing on CaptureRecorded {
 
   Disposed changeToDisposed() {
     return Disposed.fromTrusted(webViewId: webViewId);
+  }
+
+  PageTitleChanged changeToPageTitleChanged({required String title}) {
+    return PageTitleChanged.fromTrusted(webViewId: webViewId, title: title);
+  }
+
+  PageUrlChanged changeToPageUrlChanged({required Uri url}) {
+    return PageUrlChanged.fromTrusted(webViewId: webViewId, url: url);
+  }
+
+  HistoryChanged changeToHistoryChanged({
+    required bool canGoBack,
+    required bool canGoForward,
+  }) {
+    return HistoryChanged.fromTrusted(
+      webViewId: webViewId,
+      canGoBack: canGoBack,
+      canGoForward: canGoForward,
+    );
   }
 }
 
@@ -4196,5 +5306,303 @@ extension DisposedMorphing on Disposed {
       webViewId: webViewId,
       exchangeId: exchangeId,
     );
+  }
+
+  PageTitleChanged changeToPageTitleChanged({required String title}) {
+    return PageTitleChanged.fromTrusted(webViewId: webViewId, title: title);
+  }
+
+  PageUrlChanged changeToPageUrlChanged({required Uri url}) {
+    return PageUrlChanged.fromTrusted(webViewId: webViewId, url: url);
+  }
+
+  HistoryChanged changeToHistoryChanged({
+    required bool canGoBack,
+    required bool canGoForward,
+  }) {
+    return HistoryChanged.fromTrusted(
+      webViewId: webViewId,
+      canGoBack: canGoBack,
+      canGoForward: canGoForward,
+    );
+  }
+}
+
+extension PageTitleChangedMorphing on PageTitleChanged {
+  Created changeToCreated() {
+    return Created.fromTrusted(webViewId: webViewId);
+  }
+
+  LoadStarted changeToLoadStarted({required Uri url}) {
+    return LoadStarted.fromTrusted(webViewId: webViewId, url: url);
+  }
+
+  ProgressChanged changeToProgressChanged({required double progress}) {
+    return ProgressChanged.fromTrusted(
+      webViewId: webViewId,
+      progress: progress,
+    );
+  }
+
+  LoadStopped changeToLoadStopped({Uri? url, String? title}) {
+    return LoadStopped.fromTrusted(
+      webViewId: webViewId,
+      url: url,
+      title: title ?? this.title,
+    );
+  }
+
+  LoadFailed changeToLoadFailed({
+    required String code,
+    required String message,
+    int? statusCode,
+  }) {
+    return LoadFailed.fromTrusted(
+      webViewId: webViewId,
+      code: code,
+      message: message,
+      statusCode: statusCode,
+    );
+  }
+
+  NavigationStateChanged changeToNavigationStateChanged({
+    Uri? url,
+    String? title,
+    required double progress,
+    required bool canGoBack,
+    required bool canGoForward,
+  }) {
+    return NavigationStateChanged.fromTrusted(
+      webViewId: webViewId,
+      url: url,
+      title: title ?? this.title,
+      progress: progress,
+      canGoBack: canGoBack,
+      canGoForward: canGoForward,
+    );
+  }
+
+  BridgeMessageReceived changeToBridgeMessageReceived({
+    required String messageId,
+    required String handler,
+    required String payloadJson,
+    required String origin,
+  }) {
+    return BridgeMessageReceived.fromTrusted(
+      webViewId: webViewId,
+      messageId: messageId,
+      handler: handler,
+      payloadJson: payloadJson,
+      origin: origin,
+    );
+  }
+
+  CaptureRecorded changeToCaptureRecorded({required String exchangeId}) {
+    return CaptureRecorded.fromTrusted(
+      webViewId: webViewId,
+      exchangeId: exchangeId,
+    );
+  }
+
+  Disposed changeToDisposed() {
+    return Disposed.fromTrusted(webViewId: webViewId);
+  }
+
+  PageUrlChanged changeToPageUrlChanged({required Uri url}) {
+    return PageUrlChanged.fromTrusted(webViewId: webViewId, url: url);
+  }
+
+  HistoryChanged changeToHistoryChanged({
+    required bool canGoBack,
+    required bool canGoForward,
+  }) {
+    return HistoryChanged.fromTrusted(
+      webViewId: webViewId,
+      canGoBack: canGoBack,
+      canGoForward: canGoForward,
+    );
+  }
+}
+
+extension PageUrlChangedMorphing on PageUrlChanged {
+  Created changeToCreated() {
+    return Created.fromTrusted(webViewId: webViewId);
+  }
+
+  LoadStarted changeToLoadStarted() {
+    return LoadStarted.fromTrusted(webViewId: webViewId, url: url);
+  }
+
+  ProgressChanged changeToProgressChanged({required double progress}) {
+    return ProgressChanged.fromTrusted(
+      webViewId: webViewId,
+      progress: progress,
+    );
+  }
+
+  LoadStopped changeToLoadStopped({Uri? url, String? title}) {
+    return LoadStopped.fromTrusted(
+      webViewId: webViewId,
+      url: url ?? this.url,
+      title: title,
+    );
+  }
+
+  LoadFailed changeToLoadFailed({
+    required String code,
+    required String message,
+    int? statusCode,
+  }) {
+    return LoadFailed.fromTrusted(
+      webViewId: webViewId,
+      code: code,
+      message: message,
+      statusCode: statusCode,
+    );
+  }
+
+  NavigationStateChanged changeToNavigationStateChanged({
+    Uri? url,
+    String? title,
+    required double progress,
+    required bool canGoBack,
+    required bool canGoForward,
+  }) {
+    return NavigationStateChanged.fromTrusted(
+      webViewId: webViewId,
+      url: url ?? this.url,
+      title: title,
+      progress: progress,
+      canGoBack: canGoBack,
+      canGoForward: canGoForward,
+    );
+  }
+
+  BridgeMessageReceived changeToBridgeMessageReceived({
+    required String messageId,
+    required String handler,
+    required String payloadJson,
+    required String origin,
+  }) {
+    return BridgeMessageReceived.fromTrusted(
+      webViewId: webViewId,
+      messageId: messageId,
+      handler: handler,
+      payloadJson: payloadJson,
+      origin: origin,
+    );
+  }
+
+  CaptureRecorded changeToCaptureRecorded({required String exchangeId}) {
+    return CaptureRecorded.fromTrusted(
+      webViewId: webViewId,
+      exchangeId: exchangeId,
+    );
+  }
+
+  Disposed changeToDisposed() {
+    return Disposed.fromTrusted(webViewId: webViewId);
+  }
+
+  PageTitleChanged changeToPageTitleChanged({required String title}) {
+    return PageTitleChanged.fromTrusted(webViewId: webViewId, title: title);
+  }
+
+  HistoryChanged changeToHistoryChanged({
+    required bool canGoBack,
+    required bool canGoForward,
+  }) {
+    return HistoryChanged.fromTrusted(
+      webViewId: webViewId,
+      canGoBack: canGoBack,
+      canGoForward: canGoForward,
+    );
+  }
+}
+
+extension HistoryChangedMorphing on HistoryChanged {
+  Created changeToCreated() {
+    return Created.fromTrusted(webViewId: webViewId);
+  }
+
+  LoadStarted changeToLoadStarted({required Uri url}) {
+    return LoadStarted.fromTrusted(webViewId: webViewId, url: url);
+  }
+
+  ProgressChanged changeToProgressChanged({required double progress}) {
+    return ProgressChanged.fromTrusted(
+      webViewId: webViewId,
+      progress: progress,
+    );
+  }
+
+  LoadStopped changeToLoadStopped({Uri? url, String? title}) {
+    return LoadStopped.fromTrusted(
+      webViewId: webViewId,
+      url: url,
+      title: title,
+    );
+  }
+
+  LoadFailed changeToLoadFailed({
+    required String code,
+    required String message,
+    int? statusCode,
+  }) {
+    return LoadFailed.fromTrusted(
+      webViewId: webViewId,
+      code: code,
+      message: message,
+      statusCode: statusCode,
+    );
+  }
+
+  NavigationStateChanged changeToNavigationStateChanged({
+    Uri? url,
+    String? title,
+    required double progress,
+  }) {
+    return NavigationStateChanged.fromTrusted(
+      webViewId: webViewId,
+      url: url,
+      title: title,
+      progress: progress,
+      canGoBack: canGoBack,
+      canGoForward: canGoForward,
+    );
+  }
+
+  BridgeMessageReceived changeToBridgeMessageReceived({
+    required String messageId,
+    required String handler,
+    required String payloadJson,
+    required String origin,
+  }) {
+    return BridgeMessageReceived.fromTrusted(
+      webViewId: webViewId,
+      messageId: messageId,
+      handler: handler,
+      payloadJson: payloadJson,
+      origin: origin,
+    );
+  }
+
+  CaptureRecorded changeToCaptureRecorded({required String exchangeId}) {
+    return CaptureRecorded.fromTrusted(
+      webViewId: webViewId,
+      exchangeId: exchangeId,
+    );
+  }
+
+  Disposed changeToDisposed() {
+    return Disposed.fromTrusted(webViewId: webViewId);
+  }
+
+  PageTitleChanged changeToPageTitleChanged({required String title}) {
+    return PageTitleChanged.fromTrusted(webViewId: webViewId, title: title);
+  }
+
+  PageUrlChanged changeToPageUrlChanged({required Uri url}) {
+    return PageUrlChanged.fromTrusted(webViewId: webViewId, url: url);
   }
 }

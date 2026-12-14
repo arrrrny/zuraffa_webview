@@ -33,10 +33,10 @@ Swift host is validated by `flutter build macos`; it has no Dart-observable unit
 | A8 | A loading page reports progress between 0 and 1 and the loading flag true | US2-AC3 | example | DONE | `test/presentation/webview/webview_controller_test.dart` |
 | A9 | A page that never loaded reports empty URL and title, zero progress and a false secure flag | US2-AC4 | example | DONE | `test/presentation/webview/webview_controller_test.dart` |
 | A10 | Reading page metadata after disposal fails typed with `webview.disposed` | US2-AC5 | example | DONE | `test/presentation/webview/webview_controller_test.dart` |
-| A11 | An engine title change reaches the developer as a typed title event carrying that title | US3-AC1 | example | PENDING | |
-| A12 | An engine URL change reaches the developer as a typed URL event carrying the new URL | US3-AC2 | example | PENDING | |
-| A13 | An engine visited-history update reaches the developer as an event with the updated back/forward availability | US3-AC3 | example | PENDING | |
-| A14 | No page-state event is delivered after the view is disposed | US3-AC4 | example | PENDING | |
+| A11 | An engine title change reaches the developer as a typed title event carrying that title | US3-AC1 | example | DONE | `test/presentation/webview/webview_controller_events_test.dart` |
+| A12 | An engine URL change reaches the developer as a typed URL event carrying the new URL | US3-AC2 | example | DONE | `test/presentation/webview/webview_controller_events_test.dart` |
+| A13 | An engine visited-history update reaches the developer as an event with the updated back/forward availability | US3-AC3 | example | DONE | `test/presentation/webview/webview_controller_events_test.dart` |
+| A14 | No page-state event is delivered after the view is disposed | US3-AC4 | example | DONE | `test/presentation/webview/webview_controller_events_test.dart` |
 | A15 | The macOS adapter declares and passes the shared contract for all four operations | US4-AC1 | contract | PENDING | |
 | A16 | An adapter that does not support `goToHistoryEntry` fails typed with `webview.unsupported` naming the operation | US4-AC2 | contract | PENDING | |
 | A17 | The macOS adapter answers history and metadata ops from the host reply without fabricating values | US4-AC3 | contract | PENDING | |
@@ -72,10 +72,10 @@ Swift host is validated by `flutter build macos`; it has no Dart-observable unit
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
-| U10 | `PageTitleChanged` carries the view id and title | FR-009 | example | PENDING | |
-| U11 | `PageUrlChanged` carries the view id and URL | FR-010 | example | PENDING | |
-| U12 | `HistoryChanged` carries the view id and both back/forward flags | FR-011 | example | PENDING | |
-| U13 | The event union stays exhaustively switchable with the three new variants | FR-009, FR-010, FR-011 | example | PENDING | |
+| U10 | `PageTitleChanged` carries the view id and title | FR-009 | example | DONE | `test/domain/entities/web_view_event/web_view_event_exhaustive_test.dart` |
+| U11 | `PageUrlChanged` carries the view id and URL | FR-010 | example | DONE | `test/domain/entities/web_view_event/web_view_event_exhaustive_test.dart` |
+| U12 | `HistoryChanged` carries the view id and both back/forward flags | FR-011 | example | DONE | `test/domain/entities/web_view_event/web_view_event_exhaustive_test.dart` |
+| U13 | The event union stays exhaustively switchable with the three new variants | FR-009, FR-010, FR-011 | example | DONE | `test/domain/entities/web_view_event/web_view_event_exhaustive_test.dart` |
 
 ### `lib/src/domain/usecases/go_to_history_entry.dart`
 
@@ -126,7 +126,7 @@ Swift host is validated by `flutter build macos`; it has no Dart-observable unit
 | U31 | `reloadFromOrigin` sends op `reloadFromOrigin` with the view id | FR-004 | example | DONE | `test/data/platforms/channel/method_channel_web_content_host_test.dart` |
 | U32 | `readPageInfo` sends op `readPageInfo` with the view id | FR-006 | example | DONE | `test/data/platforms/channel/method_channel_web_content_host_test.dart` |
 | U33 | A malformed host reply becomes a typed failure | FR-016 | example | PENDING | |
-| U34 | The event envelope maps `pageTitleChanged`, `pageUrlChanged` and `historyChanged` | FR-009, FR-010, FR-011 | example | PENDING | |
+| U34 | The event envelope maps `pageTitleChanged`, `pageUrlChanged` and `historyChanged` | FR-009, FR-010, FR-011 | example | DONE | `test/data/platforms/channel/method_channel_web_content_host_test.dart` |
 
 ### `lib/src/presentation/webview/webview_controller.dart`
 

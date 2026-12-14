@@ -412,6 +412,21 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
         );
       case 'disposed':
         return Disposed.fromTrusted(webViewId: webViewId);
+      case 'pageTitleChanged':
+        return PageTitleChanged.fromTrusted(
+          webViewId: webViewId,
+          title: payload['title'] as String? ?? '',
+        );
+      case 'pageUrlChanged':
+        final url = uriOf(payload['url']);
+        if (url == null) return null;
+        return PageUrlChanged.fromTrusted(webViewId: webViewId, url: url);
+      case 'historyChanged':
+        return HistoryChanged.fromTrusted(
+          webViewId: webViewId,
+          canGoBack: payload['canGoBack'] == true,
+          canGoForward: payload['canGoForward'] == true,
+        );
       default:
         return null;
     }

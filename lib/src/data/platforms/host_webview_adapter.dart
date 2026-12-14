@@ -122,6 +122,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     BridgeMessageReceived(:final webViewId) => webViewId,
     NavigationStateChanged(:final webViewId) => webViewId,
     CaptureRecorded(:final webViewId) => webViewId,
+    PageTitleChanged(:final webViewId) => webViewId,
+    PageUrlChanged(:final webViewId) => webViewId,
+    HistoryChanged(:final webViewId) => webViewId,
     Disposed(:final webViewId) => webViewId,
   };
 

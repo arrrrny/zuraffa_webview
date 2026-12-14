@@ -171,5 +171,39 @@ void main() {
 
       expect(controller.navigationState.value.url, isNull);
     });
+    test('title, URL and history events update the state [A11] [A12] [A13]', () async {
+      port.emit(PageTitleChanged.fromTrusted(webViewId: 'w1', title: 'New'));
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.navigationState.value.title, 'New');
+
+      port.emit(
+        PageUrlChanged.fromTrusted(
+          webViewId: 'w1',
+          url: Uri.parse('https://b.test/'),
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.navigationState.value.url, Uri.parse('https://b.test/'));
+
+      port.emit(
+        HistoryChanged.fromTrusted(
+          webViewId: 'w1',
+          canGoBack: true,
+          canGoForward: true,
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.navigationState.value.canGoBack, isTrue);
+      expect(controller.navigationState.value.canGoForward, isTrue);
+    });
+
+    test('page-state events after dispose are not applied [A14]', () async {
+      await controller.dispose();
+
+      port.emit(PageTitleChanged.fromTrusted(webViewId: 'w1', title: 'Late'));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(controller.navigationState.value.title, isNot('Late'));
+    });
   });
 }
