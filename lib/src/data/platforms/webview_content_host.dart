@@ -1,8 +1,10 @@
 import 'package:zuraffa_core/zuraffa_core.dart';
 
 import '../../domain/entities/context_menu_entry/context_menu_entry.dart';
+import '../../domain/entities/content_blocker_rule/content_blocker_rule.dart';
 import '../../domain/entities/dropped_file/dropped_file.dart';
 import '../../domain/entities/embedded_view_size/embedded_view_size.dart';
+import '../../domain/entities/java_script_dialog_response/java_script_dialog_response.dart';
 import '../../domain/entities/navigation_state/navigation_state.dart';
 import '../../domain/entities/platform_capabilities/platform_capabilities.dart';
 import '../../domain/entities/trace_event/trace_event.dart';
@@ -195,6 +197,60 @@ abstract interface class WebViewContentHost {
     String webViewId,
     String requestId,
     String permission,
+  );
+
+  /// Answers JavaScript dialog [requestId] with [response].
+  Future<Result<void, AppFailure>> respondToJavaScriptDialog(
+    String webViewId,
+    String requestId,
+    JavaScriptDialogResponse response,
+  );
+
+  /// Answers permission request [requestId] with [granted].
+  Future<Result<void, AppFailure>> respondToPermission(
+    String webViewId,
+    String requestId,
+    bool granted,
+  );
+
+  /// Answers new-window request [requestId] with [allow].
+  Future<Result<void, AppFailure>> respondToWindow(
+    String webViewId,
+    String requestId,
+    bool allow,
+  );
+
+  /// Answers file-chooser request [requestId] with [paths] (empty cancels).
+  Future<Result<void, AppFailure>> respondToFileChooser(
+    String webViewId,
+    String requestId,
+    List<String> paths,
+  );
+
+  /// Answers download request [requestId]; [destinationPath] is optional.
+  Future<Result<void, AppFailure>> respondToDownload(
+    String webViewId,
+    String requestId,
+    bool allow,
+    String? destinationPath,
+  );
+
+  /// Dismisses context-menu request [requestId].
+  Future<Result<void, AppFailure>> respondToContextMenu(
+    String webViewId,
+    String requestId,
+  );
+
+  /// Installs [rules] as content blockers of [webViewId].
+  Future<Result<void, AppFailure>> addContentBlockerRules(
+    String webViewId,
+    List<ContentBlockerRule> rules,
+  );
+
+  /// Removes the content blocker rules named by [identifiers].
+  Future<Result<void, AppFailure>> removeContentBlockerRules(
+    String webViewId,
+    List<String> identifiers,
   );
 
   /// Displays [notification] in [webViewId].

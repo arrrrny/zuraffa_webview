@@ -55,6 +55,16 @@ const List<String> portOperations = [
   'setContextMenuEntries',
   'reportViewSize',
   'insertText',
+  'respondToPasskey',
+  'respondToNotificationPermission',
+  'respondToJavaScriptDialog',
+  'respondToPermission',
+  'respondToWindow',
+  'respondToFileChooser',
+  'respondToDownload',
+  'respondToContextMenu',
+  'addContentBlockerRules',
+  'removeContentBlockerRules',
 ];
 
 /// Port members that are not capability-gated operations.

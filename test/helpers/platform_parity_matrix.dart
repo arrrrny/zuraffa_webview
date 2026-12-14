@@ -1,9 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/src/domain/entities/context_menu_entry/context_menu_entry.dart';
+import 'package:zuraffa_webview/src/domain/entities/content_blocker_rule/content_blocker_rule.dart';
 import 'package:zuraffa_webview/src/domain/entities/embedded_view_size/embedded_view_size.dart';
 import 'package:zuraffa_webview/src/domain/entities/injection_content/injection_content.dart';
 import 'package:zuraffa_webview/src/domain/entities/interception_rule/interception_rule.dart';
+import 'package:zuraffa_webview/src/domain/entities/java_script_dialog_response/java_script_dialog_response.dart';
+import 'package:zuraffa_webview/src/domain/entities/notification_permission/notification_permission.dart';
+import 'package:zuraffa_webview/src/domain/entities/passkey_result/passkey_result.dart';
 import 'package:zuraffa_webview/src/domain/entities/script_injection_time/script_injection_time.dart';
 import 'package:zuraffa_webview/src/domain/entities/user_script/user_script.dart';
 import 'package:zuraffa_webview/src/domain/entities/user_script_group/user_script_group.dart';
@@ -433,6 +437,57 @@ List<PortOperationCase> portOperationCases() => [
     'insertText',
     (port, id, context) => port.insertText(id, 'hello'),
   ),
+  PortOperationCase(
+    'respondToPasskey',
+    (port, id, context) =>
+        port.respondToPasskey(id, 'missing', PasskeyCancelled.fromTrusted()),
+  ),
+  PortOperationCase(
+    'respondToNotificationPermission',
+    (port, id, context) => port.respondToNotificationPermission(
+      id,
+      'missing',
+      NotificationDenied.fromTrusted(),
+    ),
+  ),
+  PortOperationCase(
+    'respondToJavaScriptDialog',
+    (port, id, context) => port.respondToJavaScriptDialog(
+      id,
+      'missing',
+      JavaScriptDialogResponse.fromTrusted(accepted: false, text: null),
+    ),
+  ),
+  PortOperationCase(
+    'respondToPermission',
+    (port, id, context) => port.respondToPermission(id, 'missing', false),
+  ),
+  PortOperationCase(
+    'respondToWindow',
+    (port, id, context) => port.respondToWindow(id, 'missing', false),
+  ),
+  PortOperationCase(
+    'respondToFileChooser',
+    (port, id, context) =>
+        port.respondToFileChooser(id, 'missing', const <String>[]),
+  ),
+  PortOperationCase(
+    'respondToDownload',
+    (port, id, context) => port.respondToDownload(id, 'missing', false),
+  ),
+  PortOperationCase(
+    'respondToContextMenu',
+    (port, id, context) => port.respondToContextMenu(id, 'missing'),
+  ),
+  PortOperationCase(
+    'addContentBlockerRules',
+    (port, id, context) =>
+        port.addContentBlockerRules(id, const <ContentBlockerRule>[]),
+  ),
+  PortOperationCase(
+    'removeContentBlockerRules',
+    (port, id, context) => port.removeContentBlockerRules(id, const <String>[]),
+  ),
 ];
 
 Future<String> _openView(PortHarness harness, ZfaContext context) async {
@@ -482,6 +537,23 @@ adapterServedOutcomes = {
   // No capture session: an empty log settles without the platform.
   'readCapturedExchanges': (result) => result.isOk,
   'stopCapture': (result) => result.isOk,
+  // No such pending request: the adapter refuses typed before the host call.
+  'respondToPasskey': (result) =>
+      result.errorOrNull?.code == 'webview.invalidRequest',
+  'respondToNotificationPermission': (result) =>
+      result.errorOrNull?.code == 'webview.invalidRequest',
+  'respondToJavaScriptDialog': (result) =>
+      result.errorOrNull?.code == 'webview.invalidRequest',
+  'respondToPermission': (result) =>
+      result.errorOrNull?.code == 'webview.invalidRequest',
+  'respondToWindow': (result) =>
+      result.errorOrNull?.code == 'webview.invalidRequest',
+  'respondToFileChooser': (result) =>
+      result.errorOrNull?.code == 'webview.invalidRequest',
+  'respondToDownload': (result) =>
+      result.errorOrNull?.code == 'webview.invalidRequest',
+  'respondToContextMenu': (result) =>
+      result.errorOrNull?.code == 'webview.invalidRequest',
 };
 
 /// Runs the parity matrix: one row per port operation, asserting that the

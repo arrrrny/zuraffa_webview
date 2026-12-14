@@ -17,8 +17,10 @@ import '../../domain/entities/tracing_settings/tracing_settings.dart';
 import '../../domain/entities/web_auth_session_result/web_auth_session_result.dart';
 import '../../domain/entities/cookie_collection/cookie_collection.dart';
 import '../../domain/entities/context_menu_entry/context_menu_entry.dart';
+import '../../domain/entities/content_blocker_rule/content_blocker_rule.dart';
 import '../../domain/entities/dropped_file/dropped_file.dart';
 import '../../domain/entities/embedded_view_size/embedded_view_size.dart';
+import '../../domain/entities/java_script_dialog_response/java_script_dialog_response.dart';
 import '../../domain/entities/interception_action/interception_action.dart';
 import '../../domain/entities/interception_rule/interception_rule.dart';
 import '../../domain/entities/injection_content/injection_content.dart';
@@ -111,9 +113,13 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     HeadlessInstanceRegistry? headless,
     InjectionContentResolver? injectionResolver,
     DateTime Function()? clock,
+    Duration defaultResponseTimeout = const Duration(minutes: 5),
+    Timer Function(Duration, void Function())? timerFactory,
   }) : _headless = headless ?? HeadlessInstanceRegistry(),
        _injection = injectionResolver ?? InjectionContentResolver(),
-       _clock = clock ?? DateTime.now;
+       _clock = clock ?? DateTime.now,
+       _defaultResponseTimeout = defaultResponseTimeout,
+       _timerFactory = timerFactory ?? Timer.new;
 
   /// Ceiling for one script result, in UTF-8 bytes of its JSON form (FR-017).
   static const int maxJavaScriptResultBytes = 1024 * 1024;
@@ -149,6 +155,10 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   final Map<String, Set<String>> _pendingPermissionRequests =
       <String, Set<String>>{};
   final Map<String, Set<String>> _deliveredClicks = <String, Set<String>>{};
+  final Map<String, Map<String, _PendingEvent>> _pendingEvents =
+      <String, Map<String, _PendingEvent>>{};
+  final Duration _defaultResponseTimeout;
+  final Timer Function(Duration, void Function()) _timerFactory;
 
   @override
   String get platform => _host.capabilities.platform;
@@ -207,8 +217,118 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
         // keeps one-shot ids from growing for the life of the view.
         if (delivered.length > 128) delivered.remove(delivered.first);
         return event;
+      case JavaScriptDialogRequested(:final requestId, :final dialogKind):
+        if (requestId.isEmpty) return null;
+        if (dialogKind != 'alert' &&
+            dialogKind != 'confirm' &&
+            dialogKind != 'prompt') {
+          return null;
+        }
+        _rememberEvent(webViewId, requestId, _pendingDialog);
+        return event;
+      case PermissionRequested(:final requestId):
+        if (requestId.isEmpty) return null;
+        _rememberEvent(webViewId, requestId, _pendingPermission);
+        return event;
+      case WindowRequested(:final requestId):
+        if (requestId.isEmpty) return null;
+        _rememberEvent(webViewId, requestId, _pendingWindow);
+        return event;
+      case FileChooserRequested(:final requestId):
+        if (requestId.isEmpty) return null;
+        _rememberEvent(webViewId, requestId, _pendingFileChooser);
+        return event;
+      case DownloadRequested(:final requestId):
+        if (requestId.isEmpty) return null;
+        _rememberEvent(webViewId, requestId, _pendingDownload);
+        return event;
+      case ContextMenuRequested(:final requestId):
+        if (requestId.isEmpty) return null;
+        _rememberEvent(webViewId, requestId, _pendingContextMenu);
+        return event;
       default:
         return event;
+    }
+  }
+
+  static const String _pendingDialog = 'dialog';
+  static const String _pendingPermission = 'permission';
+  static const String _pendingWindow = 'window';
+  static const String _pendingFileChooser = 'fileChooser';
+  static const String _pendingDownload = 'download';
+  static const String _pendingContextMenu = 'contextMenu';
+
+  /// Remembers [requestId] as answerable and arms its default-answer timer.
+  ///
+  /// A request the app never answers is answered with the documented default
+  /// when [_defaultResponseTimeout] elapses, so the page never hangs (FR-002,
+  /// SC-002).
+  void _rememberEvent(String webViewId, String requestId, String kind) {
+    final pending = _pendingEvents[webViewId] ??= <String, _PendingEvent>{};
+    final entry = _PendingEvent(kind);
+    entry.timer = _timerFactory(_defaultResponseTimeout, () {
+      if (pending[requestId] != entry) return;
+      unawaited(_answerDefault(webViewId, requestId, kind));
+    });
+    pending[requestId] = entry;
+  }
+
+  /// Answers [requestId] with the documented default for [kind].
+  Future<void> _answerDefault(
+    String webViewId,
+    String requestId,
+    String kind,
+  ) async {
+    final pending = _pendingEvents[webViewId];
+    final entry = pending?[requestId];
+    if (entry == null || entry.kind != kind) return;
+    entry.timer?.cancel();
+    pending!.remove(requestId);
+    await _respondDefault(webViewId, requestId, kind);
+  }
+
+  /// Answers every pending request of a disposing view with its default
+  /// (FR-014) before the host is released.
+  Future<void> _answerPendingEvents(String webViewId) async {
+    final pending = _pendingEvents[webViewId];
+    if (pending == null) return;
+    for (final requestId in pending.keys.toList()) {
+      final entry = pending[requestId];
+      if (entry == null) continue;
+      entry.timer?.cancel();
+      pending.remove(requestId);
+      await _respondDefault(webViewId, requestId, entry.kind);
+    }
+    _pendingEvents.remove(webViewId);
+  }
+
+  /// Sends the documented default answer for one pending request.
+  Future<void> _respondDefault(
+    String webViewId,
+    String requestId,
+    String kind,
+  ) async {
+    switch (kind) {
+      case _pendingDialog:
+        await _host.respondToJavaScriptDialog(
+          webViewId,
+          requestId,
+          JavaScriptDialogResponse.fromTrusted(accepted: false, text: null),
+        );
+      case _pendingPermission:
+        await _host.respondToPermission(webViewId, requestId, false);
+      case _pendingWindow:
+        await _host.respondToWindow(webViewId, requestId, false);
+      case _pendingFileChooser:
+        await _host.respondToFileChooser(
+          webViewId,
+          requestId,
+          const <String>[],
+        );
+      case _pendingDownload:
+        await _host.respondToDownload(webViewId, requestId, false, null);
+      case _pendingContextMenu:
+        await _host.respondToContextMenu(webViewId, requestId);
     }
   }
 
@@ -245,6 +365,19 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     PasskeyRequested(:final webViewId) => webViewId,
     NotificationPermissionRequested(:final webViewId) => webViewId,
     NotificationClicked(:final webViewId) => webViewId,
+    JavaScriptDialogRequested(:final webViewId) => webViewId,
+    ConsoleMessageLogged(:final webViewId) => webViewId,
+    HttpErrorReceived(:final webViewId) => webViewId,
+    NetworkErrorReceived(:final webViewId) => webViewId,
+    ProcessTerminated(:final webViewId) => webViewId,
+    ProcessUnresponsive(:final webViewId) => webViewId,
+    PermissionRequested(:final webViewId) => webViewId,
+    WindowRequested(:final webViewId) => webViewId,
+    FileChooserRequested(:final webViewId) => webViewId,
+    FullscreenChanged(:final webViewId) => webViewId,
+    DownloadRequested(:final webViewId) => webViewId,
+    DownloadProgressChanged(:final webViewId) => webViewId,
+    ContextMenuRequested(:final webViewId) => webViewId,
     Disposed(:final webViewId) => webViewId,
   };
 
@@ -361,6 +494,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
       return Result.ok(WebViewHandle.fromTrusted(id: id));
     }
     _settlePending(id);
+    await _answerPendingEvents(id);
     _headless.release(id);
     _userScripts.remove(id);
     _settingsById.remove(id);
@@ -592,10 +726,10 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     String requestId,
     PasskeyResult result,
   ) async {
-    if (!_live.contains(webViewId)) return Result.err(_disposedFailure());
     if (!capabilities.supportedOperations.contains('respondToPasskey')) {
       return Result.err(_unsupportedFailure('respondToPasskey'));
     }
+    if (!_live.contains(webViewId)) return Result.err(_disposedFailure());
     final pending = _pendingPasskeys[webViewId];
     if (requestId.isEmpty || pending == null || !pending.contains(requestId)) {
       return Result.err(_invalidRequest('Unknown passkey request'));
@@ -635,12 +769,12 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     String requestId,
     NotificationPermission permission,
   ) async {
-    if (!_live.contains(webViewId)) return Result.err(_disposedFailure());
     if (!capabilities.supportedOperations.contains(
       'respondToNotificationPermission',
     )) {
       return Result.err(_unsupportedFailure('respondToNotificationPermission'));
     }
+    if (!_live.contains(webViewId)) return Result.err(_disposedFailure());
     final pending = _pendingPermissionRequests[webViewId];
     if (requestId.isEmpty || pending == null || !pending.contains(requestId)) {
       return Result.err(_invalidRequest('Unknown notification request'));
@@ -662,6 +796,154 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     _notificationPermissions[webViewId] = status;
     return sent;
   }
+
+  /// Answers one pending request of [webViewId] exactly once (FR-013).
+  Future<Result<void, AppFailure>> _respondToEvent(
+    String webViewId,
+    String requestId,
+    String capability,
+    String kind,
+    Future<Result<void, AppFailure>> Function() send,
+  ) async {
+    if (!_supports(capability)) {
+      return Result.err(_unsupportedFailure(capability));
+    }
+    if (!_live.contains(webViewId)) return Result.err(_disposedFailure());
+    final pending = _pendingEvents[webViewId];
+    final entry = pending?[requestId];
+    if (requestId.isEmpty || entry == null || entry.kind != kind) {
+      return Result.err(_invalidRequest('Unknown $kind request'));
+    }
+    final sent = await send();
+    if (sent.isOk) {
+      entry.timer?.cancel();
+      pending!.remove(requestId);
+    }
+    return sent;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> respondToJavaScriptDialog(
+    String webViewId,
+    String requestId,
+    JavaScriptDialogResponse response,
+  ) => _respondToEvent(
+    webViewId,
+    requestId,
+    'respondToJavaScriptDialog',
+    _pendingDialog,
+    () => _host.respondToJavaScriptDialog(webViewId, requestId, response),
+  );
+
+  @override
+  Future<Result<void, AppFailure>> respondToPermission(
+    String webViewId,
+    String requestId,
+    bool granted,
+  ) => _respondToEvent(
+    webViewId,
+    requestId,
+    'respondToPermission',
+    _pendingPermission,
+    () => _host.respondToPermission(webViewId, requestId, granted),
+  );
+
+  @override
+  Future<Result<void, AppFailure>> respondToWindow(
+    String webViewId,
+    String requestId,
+    bool allow,
+  ) => _respondToEvent(
+    webViewId,
+    requestId,
+    'respondToWindow',
+    _pendingWindow,
+    () => _host.respondToWindow(webViewId, requestId, allow),
+  );
+
+  @override
+  Future<Result<void, AppFailure>> respondToFileChooser(
+    String webViewId,
+    String requestId,
+    List<String> paths,
+  ) => _respondToEvent(
+    webViewId,
+    requestId,
+    'respondToFileChooser',
+    _pendingFileChooser,
+    () => _host.respondToFileChooser(webViewId, requestId, paths),
+  );
+
+  @override
+  Future<Result<void, AppFailure>> respondToDownload(
+    String webViewId,
+    String requestId,
+    bool allow, {
+    String? destinationPath,
+  }) {
+    if (destinationPath != null && destinationPath.isEmpty) {
+      return Future.value(
+        Result.err(_invalidRequest('A download destination cannot be empty')),
+      );
+    }
+    return _respondToEvent(
+      webViewId,
+      requestId,
+      'respondToDownload',
+      _pendingDownload,
+      () => _host.respondToDownload(
+        webViewId,
+        requestId,
+        allow,
+        allow ? destinationPath : null,
+      ),
+    );
+  }
+
+  @override
+  Future<Result<void, AppFailure>> respondToContextMenu(
+    String webViewId,
+    String requestId,
+  ) => _respondToEvent(
+    webViewId,
+    requestId,
+    'respondToContextMenu',
+    _pendingContextMenu,
+    () => _host.respondToContextMenu(webViewId, requestId),
+  );
+
+  @override
+  Future<Result<void, AppFailure>> addContentBlockerRules(
+    String webViewId,
+    List<ContentBlockerRule> rules,
+  ) => _run('addContentBlockerRules', webViewId, () async {
+    for (final rule in rules) {
+      if (rule.identifier.isEmpty) {
+        return Result.err(
+          _invalidRequest('A content blocker rule needs an identifier'),
+        );
+      }
+    }
+    final result = await _host.addContentBlockerRules(webViewId, rules);
+    return result.isErr ? Result.err(result.errorOrNull!) : Result.ok(null);
+  });
+
+  @override
+  Future<Result<void, AppFailure>> removeContentBlockerRules(
+    String webViewId,
+    List<String> identifiers,
+  ) => _run('removeContentBlockerRules', webViewId, () async {
+    if (identifiers.any((identifier) => identifier.isEmpty)) {
+      return Result.err(
+        _invalidRequest('A content blocker identifier cannot be empty'),
+      );
+    }
+    final result = await _host.removeContentBlockerRules(
+      webViewId,
+      identifiers,
+    );
+    return result.isErr ? Result.err(result.errorOrNull!) : Result.ok(null);
+  });
 
   @override
   Future<Result<void, AppFailure>> showNotification(
@@ -2348,4 +2630,20 @@ final class _PendingOperation {
 
   /// Completes the caller with [failure] unless it already settled.
   final void Function(AppFailure failure) settle;
+}
+
+/// One request event waiting for the app's answer.
+///
+/// The adapter keeps these so it can answer exactly once (FR-013), apply the
+/// documented default when the app stays silent (FR-002), and answer every
+/// outstanding request before a dispose (FR-014).
+final class _PendingEvent {
+  _PendingEvent(this.kind);
+
+  /// The documented kind: `dialog`, `permission`, `window`, `fileChooser`,
+  /// `download` or `contextMenu`.
+  final String kind;
+
+  /// The default-answer timer, armed when the event is accepted.
+  Timer? timer;
 }

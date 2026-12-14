@@ -68,6 +68,16 @@ Every `WebViewPlatformPort` operation against every platform descriptor. `yes` m
 | `setContextMenuEntries` | no | no | no | no | no | no |
 | `reportViewSize` | yes | no | no | no | no | no |
 | `insertText` | yes | no | no | no | no | no |
+| `respondToPasskey` | yes | no | no | no | no | no |
+| `respondToNotificationPermission` | yes | no | no | no | no | no |
+| `respondToJavaScriptDialog` | yes | no | no | no | no | no |
+| `respondToPermission` | yes | no | no | no | no | no |
+| `respondToWindow` | yes | no | no | no | no | no |
+| `respondToFileChooser` | yes | no | no | no | no | no |
+| `respondToDownload` | yes | no | no | no | no | no |
+| `respondToContextMenu` | yes | no | no | no | no | no |
+| `addContentBlockerRules` | yes | no | no | no | no | no |
+| `removeContentBlockerRules` | yes | no | no | no | no | no |
 
 ## Platform differences
 
@@ -81,25 +91,25 @@ Not declared: `setContextMenuEntries`.
 ### iOS
 > The iOS host does not serve history or page-info operations.
 
-Not declared: `goToHistoryEntry`, `readWebHistory`, `reloadFromOrigin`, `readPageInfo`, `listStorageOrigins`, `readOriginStorage`, `deleteOriginStorage`, `deleteAllStorage`, `createWebMessageChannel`, `postWebMessage`, `closeWebMessageChannel`, `setPullToRefresh`, `takeDroppedFiles`, `setContextMenuEntries`, `reportViewSize`, `insertText`.
+Not declared: `goToHistoryEntry`, `readWebHistory`, `reloadFromOrigin`, `readPageInfo`, `listStorageOrigins`, `readOriginStorage`, `deleteOriginStorage`, `deleteAllStorage`, `createWebMessageChannel`, `postWebMessage`, `closeWebMessageChannel`, `setPullToRefresh`, `takeDroppedFiles`, `setContextMenuEntries`, `reportViewSize`, `insertText`, `respondToPasskey`, `respondToNotificationPermission`, `respondToJavaScriptDialog`, `respondToPermission`, `respondToWindow`, `respondToFileChooser`, `respondToDownload`, `respondToContextMenu`, `addContentBlockerRules`, `removeContentBlockerRules`.
 
 ### Android
 > The Android host does not serve capture, bridge registration, history, or page-info operations.
 
-Not declared: `startCapture`, `stopCapture`, `readCapturedExchanges`, `registerBridgeHandler`, `unregisterBridgeHandler`, `goToHistoryEntry`, `readWebHistory`, `reloadFromOrigin`, `readPageInfo`, `listStorageOrigins`, `readOriginStorage`, `deleteOriginStorage`, `deleteAllStorage`, `createWebMessageChannel`, `postWebMessage`, `closeWebMessageChannel`, `setPullToRefresh`, `takeDroppedFiles`, `setContextMenuEntries`, `reportViewSize`, `insertText`.
+Not declared: `startCapture`, `stopCapture`, `readCapturedExchanges`, `registerBridgeHandler`, `unregisterBridgeHandler`, `goToHistoryEntry`, `readWebHistory`, `reloadFromOrigin`, `readPageInfo`, `listStorageOrigins`, `readOriginStorage`, `deleteOriginStorage`, `deleteAllStorage`, `createWebMessageChannel`, `postWebMessage`, `closeWebMessageChannel`, `setPullToRefresh`, `takeDroppedFiles`, `setContextMenuEntries`, `reportViewSize`, `insertText`, `respondToPasskey`, `respondToNotificationPermission`, `respondToJavaScriptDialog`, `respondToPermission`, `respondToWindow`, `respondToFileChooser`, `respondToDownload`, `respondToContextMenu`, `addContentBlockerRules`, `removeContentBlockerRules`.
 
 ### Web
 > The Web adapter is an iframe: cross-origin pages are opaque.
 
-Not declared: `setInterceptionRules`, `applySettings`, `addUserScript`, `removeUserScript`, `userScripts`, `createHeadlessView`, `startCapture`, `stopCapture`, `readCapturedExchanges`, `registerBridgeHandler`, `unregisterBridgeHandler`, `goToHistoryEntry`, `readWebHistory`, `reloadFromOrigin`, `readPageInfo`, `injectStyle`, `injectJavaScript`, `addUserScriptGroup`, `removeUserScriptGroup`, `listStorageOrigins`, `readOriginStorage`, `deleteOriginStorage`, `deleteAllStorage`, `createWebMessageChannel`, `postWebMessage`, `closeWebMessageChannel`, `setPullToRefresh`, `takeDroppedFiles`, `setContextMenuEntries`, `reportViewSize`, `insertText`.
+Not declared: `setInterceptionRules`, `applySettings`, `addUserScript`, `removeUserScript`, `userScripts`, `createHeadlessView`, `startCapture`, `stopCapture`, `readCapturedExchanges`, `registerBridgeHandler`, `unregisterBridgeHandler`, `goToHistoryEntry`, `readWebHistory`, `reloadFromOrigin`, `readPageInfo`, `injectStyle`, `injectJavaScript`, `addUserScriptGroup`, `removeUserScriptGroup`, `listStorageOrigins`, `readOriginStorage`, `deleteOriginStorage`, `deleteAllStorage`, `createWebMessageChannel`, `postWebMessage`, `closeWebMessageChannel`, `setPullToRefresh`, `takeDroppedFiles`, `setContextMenuEntries`, `reportViewSize`, `insertText`, `respondToPasskey`, `respondToNotificationPermission`, `respondToJavaScriptDialog`, `respondToPermission`, `respondToWindow`, `respondToFileChooser`, `respondToDownload`, `respondToContextMenu`, `addContentBlockerRules`, `removeContentBlockerRules`.
 
 ### Windows
 > Cookie reads and writes are not exposed by the WebView2 wrapper; only clearing is. History is recorded from the navigation stream, so repeated URLs resolve to the nearest entry. Page progress is derived (1 loaded, 0 loading). Storage is served through script evaluation.
 
-Not declared: `setInterceptionRules`, `userScripts`, `setCookie`, `readCookies`, `createHeadlessView`, `deleteCookie`, `startCapture`, `stopCapture`, `readCapturedExchanges`, `registerBridgeHandler`, `unregisterBridgeHandler`, `reloadFromOrigin`, `injectStyle`, `injectJavaScript`, `addUserScriptGroup`, `removeUserScriptGroup`, `listStorageOrigins`, `readOriginStorage`, `deleteOriginStorage`, `deleteAllStorage`, `createWebMessageChannel`, `postWebMessage`, `closeWebMessageChannel`, `setPullToRefresh`, `takeDroppedFiles`, `setContextMenuEntries`, `reportViewSize`, `insertText`.
+Not declared: `setInterceptionRules`, `userScripts`, `setCookie`, `readCookies`, `createHeadlessView`, `deleteCookie`, `startCapture`, `stopCapture`, `readCapturedExchanges`, `registerBridgeHandler`, `unregisterBridgeHandler`, `reloadFromOrigin`, `injectStyle`, `injectJavaScript`, `addUserScriptGroup`, `removeUserScriptGroup`, `listStorageOrigins`, `readOriginStorage`, `deleteOriginStorage`, `deleteAllStorage`, `createWebMessageChannel`, `postWebMessage`, `closeWebMessageChannel`, `setPullToRefresh`, `takeDroppedFiles`, `setContextMenuEntries`, `reportViewSize`, `insertText`, `respondToPasskey`, `respondToNotificationPermission`, `respondToJavaScriptDialog`, `respondToPermission`, `respondToWindow`, `respondToFileChooser`, `respondToDownload`, `respondToContextMenu`, `addContentBlockerRules`, `removeContentBlockerRules`.
 
 ### Linux
 > The WebKitGTK host runs headless; the embedded widget surface is not wired yet. Capture and interception are not implemented. supportZoom and mixedContentMode are not applied.
 
-Not declared: `setInterceptionRules`, `userScripts`, `createHeadlessView`, `startCapture`, `stopCapture`, `readCapturedExchanges`, `registerBridgeHandler`, `unregisterBridgeHandler`, `openBrowser`, `closeBrowser`, `injectStyle`, `injectJavaScript`, `addUserScriptGroup`, `removeUserScriptGroup`, `listStorageOrigins`, `readOriginStorage`, `deleteOriginStorage`, `deleteAllStorage`, `createWebMessageChannel`, `postWebMessage`, `closeWebMessageChannel`, `setPullToRefresh`, `takeDroppedFiles`, `setContextMenuEntries`, `reportViewSize`, `insertText`.
+Not declared: `setInterceptionRules`, `userScripts`, `createHeadlessView`, `startCapture`, `stopCapture`, `readCapturedExchanges`, `registerBridgeHandler`, `unregisterBridgeHandler`, `openBrowser`, `closeBrowser`, `injectStyle`, `injectJavaScript`, `addUserScriptGroup`, `removeUserScriptGroup`, `listStorageOrigins`, `readOriginStorage`, `deleteOriginStorage`, `deleteAllStorage`, `createWebMessageChannel`, `postWebMessage`, `closeWebMessageChannel`, `setPullToRefresh`, `takeDroppedFiles`, `setContextMenuEntries`, `reportViewSize`, `insertText`, `respondToPasskey`, `respondToNotificationPermission`, `respondToJavaScriptDialog`, `respondToPermission`, `respondToWindow`, `respondToFileChooser`, `respondToDownload`, `respondToContextMenu`, `addContentBlockerRules`, `removeContentBlockerRules`.
 <!-- parity:end -->

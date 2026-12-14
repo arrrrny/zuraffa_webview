@@ -120,3 +120,106 @@ abstract class $NotificationClicked implements $WebViewEvent {
   String get body;
   String get dataJson;
 }
+
+@ZorphyUnion()
+abstract class $JavaScriptDialogRequested implements $WebViewEvent {
+  String get webViewId;
+  String get requestId;
+  String get dialogKind;
+  String get message;
+  String get defaultText;
+}
+
+@ZorphyUnion()
+abstract class $ConsoleMessageLogged implements $WebViewEvent {
+  String get webViewId;
+  String get level;
+  String get text;
+  String get source;
+}
+
+@ZorphyUnion()
+abstract class $HttpErrorReceived implements $WebViewEvent {
+  String get webViewId;
+  Uri get url;
+  int get statusCode;
+}
+
+@ZorphyUnion()
+abstract class $NetworkErrorReceived implements $WebViewEvent {
+  String get webViewId;
+  Uri? get url;
+  String get code;
+  String get description;
+}
+
+@ZorphyUnion()
+abstract class $ProcessTerminated implements $WebViewEvent {
+  String get webViewId;
+  String get reason;
+}
+
+@ZorphyUnion()
+abstract class $ProcessUnresponsive implements $WebViewEvent {
+  String get webViewId;
+}
+
+@ZorphyUnion()
+abstract class $PermissionRequested implements $WebViewEvent {
+  String get webViewId;
+  String get requestId;
+  String get resource;
+  String get origin;
+}
+
+@ZorphyUnion()
+abstract class $WindowRequested implements $WebViewEvent {
+  String get webViewId;
+  String get requestId;
+  String get targetUrl;
+  String get windowFeaturesJson;
+}
+
+@ZorphyUnion()
+abstract class $FileChooserRequested implements $WebViewEvent {
+  String get webViewId;
+  String get requestId;
+  String get acceptTypesJson;
+  bool get allowsMultiple;
+}
+
+@ZorphyUnion()
+abstract class $FullscreenChanged implements $WebViewEvent {
+  String get webViewId;
+  bool get isFullscreen;
+}
+
+@ZorphyUnion()
+abstract class $DownloadRequested implements $WebViewEvent {
+  String get webViewId;
+  String get requestId;
+  String get url;
+  String get mimeType;
+  String get filename;
+  String get disposition;
+}
+
+@ZorphyUnion()
+abstract class $DownloadProgressChanged implements $WebViewEvent {
+  String get webViewId;
+  String get downloadId;
+  int get receivedBytes;
+  int get totalBytes;
+  bool get done;
+}
+
+@ZorphyUnion()
+abstract class $ContextMenuRequested implements $WebViewEvent {
+  String get webViewId;
+  String get requestId;
+  String get linkUrl;
+  String get imageUrl;
+  String get selectionText;
+  bool get isEditable;
+  String get pageUrl;
+}

@@ -5,8 +5,10 @@ import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/src/data/platforms/webview_content_host.dart';
 import 'package:zuraffa_webview/src/domain/entities/navigation_state/navigation_state.dart';
 import 'package:zuraffa_webview/src/domain/entities/context_menu_entry/context_menu_entry.dart';
+import 'package:zuraffa_webview/src/domain/entities/content_blocker_rule/content_blocker_rule.dart';
 import 'package:zuraffa_webview/src/domain/entities/dropped_file/dropped_file.dart';
 import 'package:zuraffa_webview/src/domain/entities/embedded_view_size/embedded_view_size.dart';
+import 'package:zuraffa_webview/src/domain/entities/java_script_dialog_response/java_script_dialog_response.dart';
 import 'package:zuraffa_webview/src/domain/entities/platform_capabilities/platform_capabilities.dart';
 import 'package:zuraffa_webview/src/domain/entities/trace_event/trace_event.dart';
 import 'package:zuraffa_webview/src/domain/entities/user_script/user_script.dart';
@@ -471,6 +473,119 @@ final class FakeWebViewContentHost implements WebViewContentHost {
     permissionResponses.add((webViewId, requestId, permission));
     if (voidResult.isOk) pendingPermissions.remove(requestId);
     return voidResult;
+  }
+
+  /// UI-delegate requests the host has recorded as answerable, by kind.
+  final Map<String, Set<String>> pendingEventRequests = <String, Set<String>>{};
+
+  /// Every answer the adapter sent, as (view, request, kind, answer).
+  final List<(String, String, String, Map<String, Object?>)> eventResponses =
+      <(String, String, String, Map<String, Object?>)>[];
+
+  /// Overrides the answer of every UI-delegate response, when set.
+  Result<void, AppFailure> eventResponseResult = Result.ok(null);
+
+  /// Content blocker rules added per view.
+  final List<(String, List<ContentBlockerRule>)> addedContentBlockers =
+      <(String, List<ContentBlockerRule>)>[];
+
+  /// Content blocker identifiers removed per view.
+  final List<(String, List<String>)> removedContentBlockers =
+      <(String, List<String>)>[];
+
+  /// Overrides the answer of the content blocker calls, when set.
+  Result<void, AppFailure> contentBlockerResult = Result.ok(null);
+
+  Future<Result<void, AppFailure>> _respondEvent(
+    String webViewId,
+    String requestId,
+    String kind,
+    Map<String, Object?> answer,
+  ) async {
+    final pending = pendingEventRequests[kind];
+    if (pending == null || !pending.contains(requestId)) {
+      return Result.err(
+        AppFailure.unexpected(
+          message: 'Unknown $kind request',
+          code: 'webview.invalidRequest',
+        ),
+      );
+    }
+    eventResponses.add((webViewId, requestId, kind, answer));
+    if (eventResponseResult.isOk) pending.remove(requestId);
+    return eventResponseResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> respondToJavaScriptDialog(
+    String webViewId,
+    String requestId,
+    JavaScriptDialogResponse response,
+  ) => _respondEvent(webViewId, requestId, 'dialog', <String, Object?>{
+    'accepted': response.accepted,
+    'text': response.text,
+  });
+
+  @override
+  Future<Result<void, AppFailure>> respondToPermission(
+    String webViewId,
+    String requestId,
+    bool granted,
+  ) => _respondEvent(webViewId, requestId, 'permission', <String, Object?>{
+    'granted': granted,
+  });
+
+  @override
+  Future<Result<void, AppFailure>> respondToWindow(
+    String webViewId,
+    String requestId,
+    bool allow,
+  ) => _respondEvent(webViewId, requestId, 'window', <String, Object?>{
+    'allow': allow,
+  });
+
+  @override
+  Future<Result<void, AppFailure>> respondToFileChooser(
+    String webViewId,
+    String requestId,
+    List<String> paths,
+  ) => _respondEvent(webViewId, requestId, 'fileChooser', <String, Object?>{
+    'paths': paths,
+  });
+
+  @override
+  Future<Result<void, AppFailure>> respondToDownload(
+    String webViewId,
+    String requestId,
+    bool allow,
+    String? destinationPath,
+  ) => _respondEvent(webViewId, requestId, 'download', <String, Object?>{
+    'allow': allow,
+    'destinationPath': destinationPath,
+  });
+
+  @override
+  Future<Result<void, AppFailure>> respondToContextMenu(
+    String webViewId,
+    String requestId,
+  ) => _respondEvent(webViewId, requestId, 'contextMenu', <String, Object?>{});
+
+  @override
+  Future<Result<void, AppFailure>> addContentBlockerRules(
+    String webViewId,
+    List<ContentBlockerRule> rules,
+  ) async {
+    addedContentBlockers.add((webViewId, rules));
+    return contentBlockerResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> removeContentBlockerRules(
+    String webViewId,
+    List<String> identifiers,
+  ) async {
+    removedContentBlockers.add((webViewId, identifiers));
+    return contentBlockerResult;
   }
 
   @override
