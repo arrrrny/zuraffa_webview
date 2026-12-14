@@ -137,6 +137,40 @@ export 'src/domain/usecases/open_browser.dart';
 export 'src/domain/usecases/close_browser.dart';
 export 'src/domain/usecases/evaluate_java_script.dart';
 
+// Media, print and capture (spec 008).
+export 'src/domain/entities/find_session/find_session.dart';
+export 'src/domain/entities/media_capture_state/media_capture_state.dart';
+export 'src/domain/entities/pdf_document/pdf_document.dart';
+export 'src/domain/entities/pdf_margins/pdf_margins.dart';
+export 'src/domain/entities/pdf_options/pdf_options.dart';
+export 'src/domain/entities/pdf_page_size/pdf_page_size.dart';
+export 'src/domain/entities/print_job/print_job.dart';
+export 'src/domain/entities/print_job_state/print_job_state.dart';
+export 'src/domain/entities/print_settings/print_settings.dart';
+export 'src/domain/entities/screenshot/screenshot.dart';
+export 'src/domain/entities/web_archive/web_archive.dart';
+export 'src/domain/intents/capture_screenshot_intent.dart';
+export 'src/domain/intents/clear_find_intent.dart';
+export 'src/domain/intents/create_pdf_intent.dart';
+export 'src/domain/intents/find_in_page_intent.dart';
+export 'src/domain/intents/find_next_intent.dart';
+export 'src/domain/intents/find_previous_intent.dart';
+export 'src/domain/intents/open_web_archive_intent.dart';
+export 'src/domain/intents/print_page_intent.dart';
+export 'src/domain/intents/save_web_archive_intent.dart';
+export 'src/domain/intents/stop_media_capture_intent.dart';
+export 'src/domain/usecases/capture_screenshot.dart';
+export 'src/domain/usecases/clear_find.dart';
+export 'src/domain/usecases/create_pdf.dart';
+export 'src/domain/usecases/find_in_page.dart';
+export 'src/domain/usecases/find_next.dart';
+export 'src/domain/usecases/find_previous.dart';
+export 'src/domain/usecases/open_web_archive.dart';
+export 'src/domain/usecases/print_page.dart';
+export 'src/domain/usecases/save_web_archive.dart';
+export 'src/domain/usecases/stop_media_capture.dart';
+export 'src/data/datasources/print_job_manager.dart';
+
 // Platform services (spec 010): proxy, credentials, localhost server,
 // service workers, tracing, web-auth session and print jobs.
 export 'src/domain/entities/auth_credentials/auth_credentials.dart';

@@ -55,6 +55,16 @@ const List<String> portOperations = [
   'setContextMenuEntries',
   'reportViewSize',
   'insertText',
+  'printPage',
+  'createPdf',
+  'captureScreenshot',
+  'saveWebArchive',
+  'openWebArchive',
+  'findInPage',
+  'findNext',
+  'findPrevious',
+  'clearFind',
+  'stopMediaCapture',
 ];
 
 /// Port members that are not capability-gated operations.

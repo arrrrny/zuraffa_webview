@@ -7,6 +7,13 @@ import 'package:zuraffa_webview/src/domain/entities/cookie_collection/cookie_col
 import 'package:zuraffa_webview/src/domain/entities/context_menu_entry/context_menu_entry.dart';
 import 'package:zuraffa_webview/src/domain/entities/dropped_file/dropped_file.dart';
 import 'package:zuraffa_webview/src/domain/entities/embedded_view_size/embedded_view_size.dart';
+import 'package:zuraffa_webview/src/domain/entities/find_session/find_session.dart';
+import 'package:zuraffa_webview/src/domain/entities/media_capture_state/media_capture_state.dart';
+import 'package:zuraffa_webview/src/domain/entities/pdf_document/pdf_document.dart';
+import 'package:zuraffa_webview/src/domain/entities/print_job/print_job.dart';
+import 'package:zuraffa_webview/src/domain/entities/print_job_state/print_job_state.dart';
+import 'package:zuraffa_webview/src/domain/entities/screenshot/screenshot.dart';
+import 'package:zuraffa_webview/src/domain/entities/web_archive/web_archive.dart';
 import 'package:zuraffa_webview/src/domain/entities/interception_rule/interception_rule.dart';
 import 'package:zuraffa_webview/src/domain/entities/injection_content/injection_content.dart';
 import 'package:zuraffa_webview/src/domain/entities/script_injection_time/script_injection_time.dart';
@@ -25,8 +32,18 @@ import 'package:zuraffa_webview/src/domain/entities/same_site_policy/same_site_p
 import 'package:zuraffa_webview/src/domain/entities/storage_snapshot/storage_snapshot.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_handle/web_view_handle.dart';
+import 'package:zuraffa_webview/src/domain/intents/capture_screenshot_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/clear_find_intent.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_notification/web_notification.dart';
 import 'package:zuraffa_webview/src/domain/intents/create_headless_webview_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/create_pdf_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/find_in_page_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/find_next_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/find_previous_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/open_web_archive_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/print_page_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/save_web_archive_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/stop_media_capture_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/close_browser_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/create_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/open_browser_intent.dart';
@@ -1171,6 +1188,150 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
   ) async {
     insertedTexts.add((webViewId, text));
     return insertTextResult;
+  }
+
+  Result<PrintJob, AppFailure> printPageResult = Result.ok(
+    PrintJob.fromTrusted(id: 'job-1', name: 'job', state: PrintJobQueued()),
+  );
+  PrintPageIntent? printPageIntent;
+
+  @override
+  Future<Result<PrintJob, AppFailure>> printPage(
+    PrintPageIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    printPageIntent = intent;
+    return printPageResult;
+  }
+
+  Result<PdfDocument, AppFailure> createPdfResult = Result.ok(
+    PdfDocument.fromTrusted(bytes: const <int>[1, 2, 3], pageCount: 1),
+  );
+  CreatePdfIntent? createPdfIntent;
+
+  @override
+  Future<Result<PdfDocument, AppFailure>> createPdf(
+    CreatePdfIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    createPdfIntent = intent;
+    return createPdfResult;
+  }
+
+  Result<Screenshot, AppFailure> captureScreenshotResult = Result.ok(
+    Screenshot.fromTrusted(bytes: const <int>[1, 2, 3], width: 10, height: 20),
+  );
+  CaptureScreenshotIntent? captureScreenshotIntent;
+
+  @override
+  Future<Result<Screenshot, AppFailure>> captureScreenshot(
+    CaptureScreenshotIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    captureScreenshotIntent = intent;
+    return captureScreenshotResult;
+  }
+
+  Result<WebArchive, AppFailure> saveWebArchiveResult = Result.ok(
+    WebArchive.fromTrusted(
+      bytes: const <int>[1, 2, 3],
+      mimeType: 'application/x-webarchive',
+    ),
+  );
+  SaveWebArchiveIntent? saveWebArchiveIntent;
+
+  @override
+  Future<Result<WebArchive, AppFailure>> saveWebArchive(
+    SaveWebArchiveIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    saveWebArchiveIntent = intent;
+    return saveWebArchiveResult;
+  }
+
+  OpenWebArchiveIntent? openWebArchiveIntent;
+
+  @override
+  Future<Result<WebViewHandle, AppFailure>> openWebArchive(
+    OpenWebArchiveIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    openWebArchiveIntent = intent;
+    return Result.ok(WebViewHandle.fromTrusted(id: intent.webViewId));
+  }
+
+  Result<FindSession, AppFailure> findInPageResult = Result.ok(
+    FindSession.fromTrusted(query: 'needle', matchCount: 0, activeIndex: -1),
+  );
+  FindInPageIntent? findInPageIntent;
+  FindNextIntent? findNextIntent;
+  FindPreviousIntent? findPreviousIntent;
+  ClearFindIntent? clearFindIntent;
+  int findNextCalls = 0;
+  int findPreviousCalls = 0;
+  int clearFindCalls = 0;
+
+  @override
+  Future<Result<FindSession, AppFailure>> findInPage(
+    FindInPageIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    findInPageIntent = intent;
+    return findInPageResult;
+  }
+
+  @override
+  Future<Result<FindSession, AppFailure>> findNext(
+    FindNextIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    findNextCalls++;
+    findNextIntent = intent;
+    return findInPageResult;
+  }
+
+  @override
+  Future<Result<FindSession, AppFailure>> findPrevious(
+    FindPreviousIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    findPreviousCalls++;
+    findPreviousIntent = intent;
+    return findInPageResult;
+  }
+
+  @override
+  Future<Result<FindSession, AppFailure>> clearFind(
+    ClearFindIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    clearFindCalls++;
+    clearFindIntent = intent;
+    return findInPageResult;
+  }
+
+  Result<MediaCaptureState, AppFailure> stopMediaCaptureResult = Result.ok(
+    MediaCaptureStopped.fromTrusted(camera: false, microphone: false),
+  );
+  StopMediaCaptureIntent? stopMediaCaptureIntent;
+
+  @override
+  Future<Result<MediaCaptureState, AppFailure>> stopMediaCapture(
+    StopMediaCaptureIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    stopMediaCaptureIntent = intent;
+    return stopMediaCaptureResult;
   }
 }
 

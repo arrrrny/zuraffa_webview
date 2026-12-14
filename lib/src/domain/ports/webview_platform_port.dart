@@ -19,10 +19,16 @@ import '../entities/web_message/web_message.dart';
 import '../entities/web_message_channel/web_message_channel.dart';
 import '../entities/cookie_collection/cookie_collection.dart';
 import '../entities/context_menu_entry/context_menu_entry.dart';
+import '../entities/find_session/find_session.dart';
+import '../entities/media_capture_state/media_capture_state.dart';
+import '../entities/print_job/print_job.dart';
+import '../entities/screenshot/screenshot.dart';
+import '../entities/web_archive/web_archive.dart';
 import '../entities/dropped_file/dropped_file.dart';
 import '../entities/embedded_view_size/embedded_view_size.dart';
 import '../entities/java_script_result/java_script_result.dart';
 import '../entities/navigation_state/navigation_state.dart';
+import '../entities/pdf_document/pdf_document.dart';
 import '../entities/notification_permission/notification_permission.dart';
 import '../entities/page_info/page_info.dart';
 import '../entities/passkey_result/passkey_result.dart';
@@ -33,16 +39,24 @@ import '../entities/web_notification/web_notification.dart';
 import '../entities/web_view_event/web_view_event.dart';
 import '../entities/web_view_handle/web_view_handle.dart';
 import '../intents/apply_settings_intent.dart';
+import '../intents/capture_screenshot_intent.dart';
+import '../intents/clear_find_intent.dart';
 import '../intents/clear_storage_intent.dart';
 import '../intents/close_browser_intent.dart';
 import '../intents/create_headless_webview_intent.dart';
+import '../intents/create_pdf_intent.dart';
 import '../intents/create_webview_intent.dart';
 import '../intents/delete_cookie_intent.dart';
 import '../intents/dispose_webview_intent.dart';
 import '../intents/evaluate_javascript_intent.dart';
+import '../intents/find_in_page_intent.dart';
+import '../intents/find_next_intent.dart';
+import '../intents/find_previous_intent.dart';
 import '../intents/go_back_intent.dart';
 import '../intents/go_forward_intent.dart';
 import '../intents/go_to_history_entry_intent.dart';
+import '../intents/open_web_archive_intent.dart';
+import '../intents/print_page_intent.dart';
 import '../intents/read_page_info_intent.dart';
 import '../intents/read_web_history_intent.dart';
 import '../intents/reload_from_origin_intent.dart';
@@ -52,9 +66,11 @@ import '../intents/read_captured_exchanges_intent.dart';
 import '../intents/read_cookies_intent.dart';
 import '../intents/read_navigation_state_intent.dart';
 import '../intents/read_storage_intent.dart';
+import '../intents/save_web_archive_intent.dart';
 import '../intents/set_cookie_intent.dart';
 import '../intents/start_capture_intent.dart';
 import '../intents/stop_capture_intent.dart';
+import '../intents/stop_media_capture_intent.dart';
 import '../intents/write_storage_intent.dart';
 import '../intents/reload_intent.dart';
 import '../intents/stop_loading_intent.dart';
@@ -595,4 +611,89 @@ abstract interface class WebViewPlatformPort {
   ///
   /// An IME composition is committed exactly once (SC-001).
   Future<Result<void, AppFailure>> insertText(String webViewId, String text);
+
+  /// Prints [PrintPageIntent.webViewId]'s page (or its named frame) with
+  /// [PrintPageIntent.jobName] and [PrintPageIntent] settings.
+  ///
+  /// The returned job is observed through [WebViewEvent] `printJobStateChanged`
+  /// leaves until it reaches a terminal state.
+  Future<Result<PrintJob, AppFailure>> printPage(
+    PrintPageIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Creates a PDF of [CreatePdfIntent.webViewId]'s page.
+  ///
+  /// The bytes of every page are returned in document order. The platform
+  /// decides how many pages a very long document produces and reports it in
+  /// [PdfDocument.pageCount].
+  Future<Result<PdfDocument, AppFailure>> createPdf(
+    CreatePdfIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Captures the visible viewport of [CaptureScreenshotIntent.webViewId],
+  /// or its requested region.
+  ///
+  /// The capture is of the current rendered content: an in-flight load is not
+  /// awaited, so the behavior is the same whether or not a load is running.
+  Future<Result<Screenshot, AppFailure>> captureScreenshot(
+    CaptureScreenshotIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Saves [SaveWebArchiveIntent.webViewId]'s page as a web archive.
+  Future<Result<WebArchive, AppFailure>> saveWebArchive(
+    SaveWebArchiveIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Opens [OpenWebArchiveIntent.data] in its view without network access
+  /// and returns the view's handle.
+  Future<Result<WebViewHandle, AppFailure>> openWebArchive(
+    OpenWebArchiveIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Finds [FindInPageIntent.query] in its page and returns the session.
+  ///
+  /// An empty query clears the session.
+  Future<Result<FindSession, AppFailure>> findInPage(
+    FindInPageIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Moves the active find match of [FindNextIntent.webViewId] forward.
+  Future<Result<FindSession, AppFailure>> findNext(
+    FindNextIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Moves the active find match of [FindPreviousIntent.webViewId] back.
+  Future<Result<FindSession, AppFailure>> findPrevious(
+    FindPreviousIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Clears the find session of [ClearFindIntent.webViewId].
+  Future<Result<FindSession, AppFailure>> clearFind(
+    ClearFindIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Stops the active media capture of [StopMediaCaptureIntent.webViewId].
+  Future<Result<MediaCaptureState, AppFailure>> stopMediaCapture(
+    StopMediaCaptureIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
 }

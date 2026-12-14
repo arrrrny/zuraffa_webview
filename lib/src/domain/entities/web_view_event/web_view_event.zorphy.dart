@@ -52,6 +52,10 @@ sealed class WebViewEvent
 
   static const String sourceFrameIdPointer = '/sourceFrameId';
 
+  static const String jobIdPointer = '/jobId';
+
+  static const String statePointer = '/state';
+
   static const String requestIdPointer = '/requestId';
 
   static const String requestKindPointer = '/requestKind';
@@ -246,6 +250,32 @@ sealed class WebViewEvent
               violations: error.violations,
             ),
           );
+        case 'print_job_state_changed':
+          return PrintJobStateChanged.fromWire(
+            raw,
+            mode: mode,
+            depth: depth,
+            maxDepth: maxDepth,
+          ).fold<ZorphyBoundaryResult<WebViewEvent>>(
+            (value) => BoundaryOk<WebViewEvent>(value),
+            (error) => BoundaryErr<WebViewEvent>(
+              targetType: error.targetType,
+              violations: error.violations,
+            ),
+          );
+        case 'media_capture_state_changed':
+          return MediaCaptureStateChanged.fromWire(
+            raw,
+            mode: mode,
+            depth: depth,
+            maxDepth: maxDepth,
+          ).fold<ZorphyBoundaryResult<WebViewEvent>>(
+            (value) => BoundaryOk<WebViewEvent>(value),
+            (error) => BoundaryErr<WebViewEvent>(
+              targetType: error.targetType,
+              violations: error.violations,
+            ),
+          );
         case 'passkey_requested':
           return PasskeyRequested.fromWire(
             raw,
@@ -292,7 +322,7 @@ sealed class WebViewEvent
       violations: <FieldViolation>[
         FieldViolation(
           path: '/kind',
-          expected: 'String (one of: created, load_started, progress_changed, load_stopped, load_failed, navigation_state_changed, bridge_message_received, capture_recorded, disposed, page_title_changed, page_url_changed, history_changed, web_message_received, passkey_requested, notification_permission_requested, notification_clicked)',
+          expected: 'String (one of: created, load_started, progress_changed, load_stopped, load_failed, navigation_state_changed, bridge_message_received, capture_recorded, disposed, page_title_changed, page_url_changed, history_changed, web_message_received, print_job_state_changed, media_capture_state_changed, passkey_requested, notification_permission_requested, notification_clicked)',
           actual: _boundaryDescribe(tag),
         ),
       ],
@@ -334,6 +364,8 @@ sealed class WebViewEvent
           PageUrlChanged _node => _node.webViewId,
           HistoryChanged _node => _node.webViewId,
           WebMessageReceived _node => _node.webViewId,
+          PrintJobStateChanged _node => _node.webViewId,
+          MediaCaptureStateChanged _node => _node.webViewId,
           PasskeyRequested _node => _node.webViewId,
           NotificationPermissionRequested _node => _node.webViewId,
           NotificationClicked _node => _node.webViewId,
@@ -356,6 +388,12 @@ sealed class WebViewEvent
           PageUrlChanged _node => _node.copyWith(webViewId: value as String),
           HistoryChanged _node => _node.copyWith(webViewId: value as String),
           WebMessageReceived _node => _node.copyWith(
+            webViewId: value as String,
+          ),
+          PrintJobStateChanged _node => _node.copyWith(
+            webViewId: value as String,
+          ),
+          MediaCaptureStateChanged _node => _node.copyWith(
             webViewId: value as String,
           ),
           PasskeyRequested _node => _node.copyWith(webViewId: value as String),
@@ -594,6 +632,34 @@ sealed class WebViewEvent
         set: (root, value) => switch (root) {
           WebMessageReceived _node => _node.copyWith(
             sourceFrameId: value as String,
+          ),
+          _ => root,
+        },
+      ),
+      jobIdPointer => ZorphyLens<WebViewEvent, Object?>(
+        path: jobIdPointer,
+        get: (root) => switch (root) {
+          PrintJobStateChanged _node => _node.jobId,
+          _ => null,
+        },
+        set: (root, value) => switch (root) {
+          PrintJobStateChanged _node => _node.copyWith(jobId: value as String),
+          _ => root,
+        },
+      ),
+      statePointer => ZorphyLens<WebViewEvent, Object?>(
+        path: statePointer,
+        get: (root) => switch (root) {
+          PrintJobStateChanged _node => _node.state,
+          MediaCaptureStateChanged _node => _node.state,
+          _ => null,
+        },
+        set: (root, value) => switch (root) {
+          PrintJobStateChanged _node => _node.copyWith(
+            state: value as PrintJobState,
+          ),
+          MediaCaptureStateChanged _node => _node.copyWith(
+            state: value as MediaCaptureState,
           ),
           _ => root,
         },
@@ -3397,6 +3463,452 @@ final class _WebMessageReceivedCopyWith implements WebMessageReceivedCopyWith {
   }
 }
 
+final class PrintJobStateChanged extends WebViewEvent
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
+  const PrintJobStateChanged.fromTrusted({
+    required this.webViewId,
+    required this.jobId,
+    required this.state,
+  });
+
+  final String webViewId;
+
+  final String jobId;
+
+  final PrintJobState state;
+
+  static const PrintJobStateChangedLenses lenses = PrintJobStateChangedLenses();
+
+  static const String webViewIdPointer = '/webViewId';
+
+  static const String jobIdPointer = '/jobId';
+
+  static const String statePointer = '/state';
+
+  PrintJobStateChangedCopyWith get copyWith =>
+      _PrintJobStateChangedCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is PrintJobStateChanged &&
+        this.webViewId == other.webViewId &&
+        this.jobId == other.jobId &&
+        this.state == other.state;
+  }
+
+  @override
+  int get hashCode => Object.hashAll([webViewId, jobId, state]);
+
+  @override
+  String toString() =>
+      'PrintJobStateChanged(webViewId: ${webViewId}, jobId: ${jobId}, state: ${state})';
+
+  static ZorphyBoundaryResult<PrintJobStateChanged> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+    int depth = 0,
+    int maxDepth = 64,
+  }) {
+    final violations = <FieldViolation>[];
+    var rawMap = raw;
+    final persistedVersion = rawMap['schemaVersion'] ?? 1;
+    if (persistedVersion is! int) {
+      violations.add(
+        FieldViolation(
+          path: '/schemaVersion',
+          expected: 'int',
+          actual: _boundaryDescribe(persistedVersion),
+        ),
+      );
+    } else if (persistedVersion > 1) {
+      violations.add(
+        FieldViolation(
+          path: '/schemaVersion',
+          expected: 'int <= 1',
+          actual: _boundaryDescribe(persistedVersion),
+        ),
+      );
+    } else if (persistedVersion < 1) {
+      rawMap = rawMap;
+    }
+    if (rawMap.containsKey('schemaVersion')) {
+      rawMap = Map<String, Object?>.of(rawMap)..remove('schemaVersion');
+    }
+    if (depth > maxDepth) {
+      return BoundaryErr<PrintJobStateChanged>(
+        targetType: 'PrintJobStateChanged',
+        violations: <FieldViolation>[
+          FieldViolation(
+            path: '',
+            expected: 'depth <= $maxDepth',
+            actual: 'depth $depth',
+            code: 'max_depth_exceeded',
+          ),
+        ],
+      );
+    }
+    if (mode == ZorphyWireMode.strict) {
+      for (final key in rawMap.keys) {
+        if (!<String>{'webViewId', 'jobId', 'state', 'kind'}.contains(key)) {
+          violations.add(
+            FieldViolation(
+              path: '/${ZorphyPatchWire.pointerToken(key)}',
+              expected: 'a declared field',
+              actual: 'unknown key',
+              code: 'unknown_field',
+            ),
+          );
+        }
+      }
+    }
+    final Object? raw_webViewId = rawMap['webViewId'];
+    final String? _webViewId = _boundaryAs<String>(
+      raw_webViewId,
+      webViewIdPointer,
+      violations,
+    );
+    final Object? raw_jobId = rawMap['jobId'];
+    final String? _jobId = _boundaryAs<String>(
+      raw_jobId,
+      jobIdPointer,
+      violations,
+    );
+    final Object? raw_state = rawMap['state'];
+    PrintJobState? _state;
+    final map_state = _boundaryObject(raw_state, statePointer, violations);
+    if (map_state != null) {
+      PrintJobState.fromWire(
+        map_state,
+        mode: mode,
+        depth: depth + 1,
+        maxDepth: maxDepth,
+      ).fold(
+        (value) {
+          _state = value;
+        },
+        (error) =>
+            violations.addAll(_boundaryPrefix(error.violations, statePointer)),
+      );
+    }
+    if (violations.isNotEmpty) {
+      return BoundaryErr<PrintJobStateChanged>(
+        targetType: 'PrintJobStateChanged',
+        violations: violations,
+      );
+    }
+    return BoundaryOk<PrintJobStateChanged>(
+      PrintJobStateChanged.fromTrusted(
+        webViewId: _webViewId!,
+        jobId: _jobId!,
+        state: _state!,
+      ),
+    );
+  }
+
+  Map<String, Object?> toWire({int depth = 0, int maxDepth = 64}) {
+    if (depth > maxDepth) {
+      throw StateError(
+        'max_depth_exceeded: depth $depth > maxDepth $maxDepth while encoding PrintJobStateChanged',
+      );
+    }
+    final map = <String, Object?>{'kind': 'print_job_state_changed'};
+    map['webViewId'] = this.webViewId;
+    map['jobId'] = this.jobId;
+    map['state'] = this.state.toWire(depth: depth + 1, maxDepth: maxDepth);
+    return map;
+  }
+
+  static ZorphyBoundaryResult<PrintJobStateChanged> fromJson(
+    Map<String, dynamic> json,
+  ) {
+    return PrintJobStateChanged.fromWire(json);
+  }
+
+  Map<String, dynamic> toJson() {
+    return toWire();
+  }
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [PrintJobStateChanged].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<PrintJobStateChanged, Object?>? resolvePath(
+    String pointer,
+  ) {
+    final separator = pointer.indexOf('/', 1);
+    if (separator > 0) {
+      final remainder = pointer.substring(separator);
+      if (pointer.startsWith('/state/')) {
+        final nested = PrintJobState.resolvePath(remainder);
+        if (nested == null) return null;
+        return ZorphyLens<PrintJobStateChanged, PrintJobState>(
+          path: statePointer,
+          get: (root) => root.state,
+          set: (root, value) => root.copyWith(state: value as PrintJobState),
+        ).then(nested);
+      }
+    }
+    return switch (pointer) {
+      webViewIdPointer => ZorphyLens<PrintJobStateChanged, Object?>(
+        path: webViewIdPointer,
+        get: (root) => root.webViewId,
+        set: (root, value) => root.copyWith(webViewId: value as String),
+      ),
+      jobIdPointer => ZorphyLens<PrintJobStateChanged, Object?>(
+        path: jobIdPointer,
+        get: (root) => root.jobId,
+        set: (root, value) => root.copyWith(jobId: value as String),
+      ),
+      statePointer => ZorphyLens<PrintJobStateChanged, Object?>(
+        path: statePointer,
+        get: (root) => root.state,
+        set: (root, value) => root.copyWith(state: value as PrintJobState),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class PrintJobStateChangedCopyWith {
+  PrintJobStateChanged call({
+    String? webViewId,
+    String? jobId,
+    PrintJobState? state,
+  });
+}
+
+final class _PrintJobStateChangedCopyWith
+    implements PrintJobStateChangedCopyWith {
+  const _PrintJobStateChangedCopyWith(this._value);
+
+  final PrintJobStateChanged _value;
+
+  @override
+  PrintJobStateChanged call({Object? webViewId, Object? jobId, Object? state}) {
+    _value;
+    return PrintJobStateChanged.fromTrusted(
+      webViewId: webViewId == null ? _value.webViewId : webViewId as String,
+      jobId: jobId == null ? _value.jobId : jobId as String,
+      state: state == null ? _value.state : state as PrintJobState,
+    );
+  }
+}
+
+final class MediaCaptureStateChanged extends WebViewEvent
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
+  const MediaCaptureStateChanged.fromTrusted({
+    required this.webViewId,
+    required this.state,
+  });
+
+  final String webViewId;
+
+  final MediaCaptureState state;
+
+  static const MediaCaptureStateChangedLenses lenses =
+      MediaCaptureStateChangedLenses();
+
+  static const String webViewIdPointer = '/webViewId';
+
+  static const String statePointer = '/state';
+
+  MediaCaptureStateChangedCopyWith get copyWith =>
+      _MediaCaptureStateChangedCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is MediaCaptureStateChanged &&
+        this.webViewId == other.webViewId &&
+        this.state == other.state;
+  }
+
+  @override
+  int get hashCode => Object.hashAll([webViewId, state]);
+
+  @override
+  String toString() =>
+      'MediaCaptureStateChanged(webViewId: ${webViewId}, state: ${state})';
+
+  static ZorphyBoundaryResult<MediaCaptureStateChanged> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+    int depth = 0,
+    int maxDepth = 64,
+  }) {
+    final violations = <FieldViolation>[];
+    var rawMap = raw;
+    final persistedVersion = rawMap['schemaVersion'] ?? 1;
+    if (persistedVersion is! int) {
+      violations.add(
+        FieldViolation(
+          path: '/schemaVersion',
+          expected: 'int',
+          actual: _boundaryDescribe(persistedVersion),
+        ),
+      );
+    } else if (persistedVersion > 1) {
+      violations.add(
+        FieldViolation(
+          path: '/schemaVersion',
+          expected: 'int <= 1',
+          actual: _boundaryDescribe(persistedVersion),
+        ),
+      );
+    } else if (persistedVersion < 1) {
+      rawMap = rawMap;
+    }
+    if (rawMap.containsKey('schemaVersion')) {
+      rawMap = Map<String, Object?>.of(rawMap)..remove('schemaVersion');
+    }
+    if (depth > maxDepth) {
+      return BoundaryErr<MediaCaptureStateChanged>(
+        targetType: 'MediaCaptureStateChanged',
+        violations: <FieldViolation>[
+          FieldViolation(
+            path: '',
+            expected: 'depth <= $maxDepth',
+            actual: 'depth $depth',
+            code: 'max_depth_exceeded',
+          ),
+        ],
+      );
+    }
+    if (mode == ZorphyWireMode.strict) {
+      for (final key in rawMap.keys) {
+        if (!<String>{'webViewId', 'state', 'kind'}.contains(key)) {
+          violations.add(
+            FieldViolation(
+              path: '/${ZorphyPatchWire.pointerToken(key)}',
+              expected: 'a declared field',
+              actual: 'unknown key',
+              code: 'unknown_field',
+            ),
+          );
+        }
+      }
+    }
+    final Object? raw_webViewId = rawMap['webViewId'];
+    final String? _webViewId = _boundaryAs<String>(
+      raw_webViewId,
+      webViewIdPointer,
+      violations,
+    );
+    final Object? raw_state = rawMap['state'];
+    MediaCaptureState? _state;
+    final map_state = _boundaryObject(raw_state, statePointer, violations);
+    if (map_state != null) {
+      MediaCaptureState.fromWire(
+        map_state,
+        mode: mode,
+        depth: depth + 1,
+        maxDepth: maxDepth,
+      ).fold(
+        (value) {
+          _state = value;
+        },
+        (error) =>
+            violations.addAll(_boundaryPrefix(error.violations, statePointer)),
+      );
+    }
+    if (violations.isNotEmpty) {
+      return BoundaryErr<MediaCaptureStateChanged>(
+        targetType: 'MediaCaptureStateChanged',
+        violations: violations,
+      );
+    }
+    return BoundaryOk<MediaCaptureStateChanged>(
+      MediaCaptureStateChanged.fromTrusted(
+        webViewId: _webViewId!,
+        state: _state!,
+      ),
+    );
+  }
+
+  Map<String, Object?> toWire({int depth = 0, int maxDepth = 64}) {
+    if (depth > maxDepth) {
+      throw StateError(
+        'max_depth_exceeded: depth $depth > maxDepth $maxDepth while encoding MediaCaptureStateChanged',
+      );
+    }
+    final map = <String, Object?>{'kind': 'media_capture_state_changed'};
+    map['webViewId'] = this.webViewId;
+    map['state'] = this.state.toWire(depth: depth + 1, maxDepth: maxDepth);
+    return map;
+  }
+
+  static ZorphyBoundaryResult<MediaCaptureStateChanged> fromJson(
+    Map<String, dynamic> json,
+  ) {
+    return MediaCaptureStateChanged.fromWire(json);
+  }
+
+  Map<String, dynamic> toJson() {
+    return toWire();
+  }
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [MediaCaptureStateChanged].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<MediaCaptureStateChanged, Object?>? resolvePath(
+    String pointer,
+  ) {
+    final separator = pointer.indexOf('/', 1);
+    if (separator > 0) {
+      final remainder = pointer.substring(separator);
+      if (pointer.startsWith('/state/')) {
+        final nested = MediaCaptureState.resolvePath(remainder);
+        if (nested == null) return null;
+        return ZorphyLens<MediaCaptureStateChanged, MediaCaptureState>(
+          path: statePointer,
+          get: (root) => root.state,
+          set: (root, value) =>
+              root.copyWith(state: value as MediaCaptureState),
+        ).then(nested);
+      }
+    }
+    return switch (pointer) {
+      webViewIdPointer => ZorphyLens<MediaCaptureStateChanged, Object?>(
+        path: webViewIdPointer,
+        get: (root) => root.webViewId,
+        set: (root, value) => root.copyWith(webViewId: value as String),
+      ),
+      statePointer => ZorphyLens<MediaCaptureStateChanged, Object?>(
+        path: statePointer,
+        get: (root) => root.state,
+        set: (root, value) => root.copyWith(state: value as MediaCaptureState),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class MediaCaptureStateChangedCopyWith {
+  MediaCaptureStateChanged call({String? webViewId, MediaCaptureState? state});
+}
+
+final class _MediaCaptureStateChangedCopyWith
+    implements MediaCaptureStateChangedCopyWith {
+  const _MediaCaptureStateChangedCopyWith(this._value);
+
+  final MediaCaptureStateChanged _value;
+
+  @override
+  MediaCaptureStateChanged call({Object? webViewId, Object? state}) {
+    _value;
+    return MediaCaptureStateChanged.fromTrusted(
+      webViewId: webViewId == null ? _value.webViewId : webViewId as String,
+      state: state == null ? _value.state : state as MediaCaptureState,
+    );
+  }
+}
+
 final class PasskeyRequested extends WebViewEvent
     implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const PasskeyRequested.fromTrusted({
@@ -4183,7 +4695,7 @@ class WebViewEventMockData {
   WebViewEventMockData._();
 
   static WebViewEvent single({int seed = 0, int depth = 0}) {
-    return switch (seed % 16) {
+    return switch (seed % 18) {
       0 => CreatedMockData.single(seed: seed, depth: depth),
       1 => LoadStartedMockData.single(seed: seed, depth: depth),
       2 => ProgressChangedMockData.single(seed: seed, depth: depth),
@@ -4197,12 +4709,14 @@ class WebViewEventMockData {
       10 => PageUrlChangedMockData.single(seed: seed, depth: depth),
       11 => HistoryChangedMockData.single(seed: seed, depth: depth),
       12 => WebMessageReceivedMockData.single(seed: seed, depth: depth),
-      13 => PasskeyRequestedMockData.single(seed: seed, depth: depth),
-      14 => NotificationPermissionRequestedMockData.single(
+      13 => PrintJobStateChangedMockData.single(seed: seed, depth: depth),
+      14 => MediaCaptureStateChangedMockData.single(seed: seed, depth: depth),
+      15 => PasskeyRequestedMockData.single(seed: seed, depth: depth),
+      16 => NotificationPermissionRequestedMockData.single(
         seed: seed,
         depth: depth,
       ),
-      15 => NotificationClickedMockData.single(seed: seed, depth: depth),
+      17 => NotificationClickedMockData.single(seed: seed, depth: depth),
       _ => throw StateError('seed outside the rotation'),
     };
   }
@@ -4541,6 +5055,56 @@ class WebMessageReceivedMockData {
   }
 }
 
+class PrintJobStateChangedMockData {
+  PrintJobStateChangedMockData._();
+
+  static PrintJobStateChanged single({int seed = 0, int depth = 0}) {
+    throw UnsupportedError(
+      'PrintJobStateChangedMockData has no seedable value: state is PrintJobState, which this emitter cannot seed',
+    );
+  }
+
+  static PrintJobStateChanged? maybeSingle({int seed = 0, int depth = 0}) {
+    try {
+      return single(seed: seed, depth: depth);
+    } on UnsupportedError {
+      return null;
+    }
+  }
+
+  static List<PrintJobStateChanged> list({int count = 10}) {
+    return List<PrintJobStateChanged>.generate(
+      count,
+      (index) => single(seed: index),
+    );
+  }
+}
+
+class MediaCaptureStateChangedMockData {
+  MediaCaptureStateChangedMockData._();
+
+  static MediaCaptureStateChanged single({int seed = 0, int depth = 0}) {
+    throw UnsupportedError(
+      'MediaCaptureStateChangedMockData has no seedable value: state is MediaCaptureState, which this emitter cannot seed',
+    );
+  }
+
+  static MediaCaptureStateChanged? maybeSingle({int seed = 0, int depth = 0}) {
+    try {
+      return single(seed: seed, depth: depth);
+    } on UnsupportedError {
+      return null;
+    }
+  }
+
+  static List<MediaCaptureStateChanged> list({int count = 10}) {
+    return List<MediaCaptureStateChanged>.generate(
+      count,
+      (index) => single(seed: index),
+    );
+  }
+}
+
 class PasskeyRequestedMockData {
   PasskeyRequestedMockData._();
 
@@ -4637,12 +5201,44 @@ String _boundaryDescribe(Object? value) {
   return '${value.runtimeType} ("$clipped")';
 }
 
+List<FieldViolation> _boundaryPrefix(
+  List<FieldViolation> violations,
+  String path,
+) {
+  return violations
+      .map(
+        (violation) => FieldViolation(
+          path: path + violation.path,
+          expected: violation.expected,
+          actual: violation.actual,
+          code: violation.code,
+        ),
+      )
+      .toList();
+}
+
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   if (value is T) return value;
   violations.add(
     FieldViolation(
       path: path,
       expected: '$T',
+      actual: _boundaryDescribe(value),
+    ),
+  );
+  return null;
+}
+
+Map<String, Object?>? _boundaryObject(
+  Object? value,
+  String path,
+  List<FieldViolation> violations,
+) {
+  if (value is Map<String, Object?>) return value;
+  violations.add(
+    FieldViolation(
+      path: path,
+      expected: 'Map<String, Object?>',
       actual: _boundaryDescribe(value),
     ),
   );
@@ -5256,6 +5852,93 @@ final class WebMessageReceivedLenses {
     WebMessageReceived root,
     String value,
   ) => root.copyWith(sourceFrameId: value);
+}
+
+/// Typed lenses over [PrintJobStateChanged] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `PrintJobStateChanged.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class PrintJobStateChangedLenses {
+  const PrintJobStateChangedLenses();
+
+  ZorphyLens<PrintJobStateChanged, String> get webViewId =>
+      const ZorphyLens<PrintJobStateChanged, String>(
+        path: PrintJobStateChanged.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static String _getWebViewId(PrintJobStateChanged root) => root.webViewId;
+
+  static PrintJobStateChanged _setWebViewId(
+    PrintJobStateChanged root,
+    String value,
+  ) => root.copyWith(webViewId: value);
+
+  ZorphyLens<PrintJobStateChanged, String> get jobId =>
+      const ZorphyLens<PrintJobStateChanged, String>(
+        path: PrintJobStateChanged.jobIdPointer,
+        get: _getJobId,
+        set: _setJobId,
+      );
+
+  static String _getJobId(PrintJobStateChanged root) => root.jobId;
+
+  static PrintJobStateChanged _setJobId(
+    PrintJobStateChanged root,
+    String value,
+  ) => root.copyWith(jobId: value);
+
+  ZorphyLens<PrintJobStateChanged, PrintJobState> get state =>
+      const ZorphyLens<PrintJobStateChanged, PrintJobState>(
+        path: PrintJobStateChanged.statePointer,
+        get: _getState,
+        set: _setState,
+      );
+
+  static PrintJobState _getState(PrintJobStateChanged root) => root.state;
+
+  static PrintJobStateChanged _setState(
+    PrintJobStateChanged root,
+    PrintJobState value,
+  ) => root.copyWith(state: value);
+}
+
+/// Typed lenses over [MediaCaptureStateChanged] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `MediaCaptureStateChanged.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class MediaCaptureStateChangedLenses {
+  const MediaCaptureStateChangedLenses();
+
+  ZorphyLens<MediaCaptureStateChanged, String> get webViewId =>
+      const ZorphyLens<MediaCaptureStateChanged, String>(
+        path: MediaCaptureStateChanged.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static String _getWebViewId(MediaCaptureStateChanged root) => root.webViewId;
+
+  static MediaCaptureStateChanged _setWebViewId(
+    MediaCaptureStateChanged root,
+    String value,
+  ) => root.copyWith(webViewId: value);
+
+  ZorphyLens<MediaCaptureStateChanged, MediaCaptureState> get state =>
+      const ZorphyLens<MediaCaptureStateChanged, MediaCaptureState>(
+        path: MediaCaptureStateChanged.statePointer,
+        get: _getState,
+        set: _setState,
+      );
+
+  static MediaCaptureState _getState(MediaCaptureStateChanged root) =>
+      root.state;
+
+  static MediaCaptureStateChanged _setState(
+    MediaCaptureStateChanged root,
+    MediaCaptureState value,
+  ) => root.copyWith(state: value);
 }
 
 /// Typed lenses over [PasskeyRequested] — one per writable field.
@@ -6227,6 +6910,111 @@ abstract final class WebMessageReceivedFields {
   ) => root.copyWith(sourceFrameId: value);
 }
 
+/// Typed field descriptors over [PrintJobStateChanged] — one
+/// `ZorphyField` per payload field, inherited fields
+/// included (issue #247).
+///
+/// Query with the predicate methods, sort with `asc` /
+/// `desc`, resolve wire pointers through
+/// `PrintJobStateChangedFields.all`.
+abstract final class PrintJobStateChangedFields {
+  static const ZorphyField<PrintJobStateChanged, String> webViewId =
+      ZorphyField<PrintJobStateChanged, String>(
+        name: 'webViewId',
+        jsonKey: 'webViewId',
+        pointer: PrintJobStateChanged.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static const ZorphyField<PrintJobStateChanged, String> jobId =
+      ZorphyField<PrintJobStateChanged, String>(
+        name: 'jobId',
+        jsonKey: 'jobId',
+        pointer: PrintJobStateChanged.jobIdPointer,
+        get: _getJobId,
+        set: _setJobId,
+      );
+
+  static const ZorphyField<PrintJobStateChanged, PrintJobState> state =
+      ZorphyField<PrintJobStateChanged, PrintJobState>(
+        name: 'state',
+        jsonKey: 'state',
+        pointer: PrintJobStateChanged.statePointer,
+        get: _getState,
+        set: _setState,
+      );
+
+  static final List<ZorphyField<PrintJobStateChanged, Object?>> all =
+      List.unmodifiable([webViewId.asObject, jobId.asObject, state.asObject]);
+
+  static String _getWebViewId(PrintJobStateChanged root) => root.webViewId;
+
+  static PrintJobStateChanged _setWebViewId(
+    PrintJobStateChanged root,
+    String value,
+  ) => root.copyWith(webViewId: value);
+
+  static String _getJobId(PrintJobStateChanged root) => root.jobId;
+
+  static PrintJobStateChanged _setJobId(
+    PrintJobStateChanged root,
+    String value,
+  ) => root.copyWith(jobId: value);
+
+  static PrintJobState _getState(PrintJobStateChanged root) => root.state;
+
+  static PrintJobStateChanged _setState(
+    PrintJobStateChanged root,
+    PrintJobState value,
+  ) => root.copyWith(state: value);
+}
+
+/// Typed field descriptors over [MediaCaptureStateChanged] — one
+/// `ZorphyField` per payload field, inherited fields
+/// included (issue #247).
+///
+/// Query with the predicate methods, sort with `asc` /
+/// `desc`, resolve wire pointers through
+/// `MediaCaptureStateChangedFields.all`.
+abstract final class MediaCaptureStateChangedFields {
+  static const ZorphyField<MediaCaptureStateChanged, String> webViewId =
+      ZorphyField<MediaCaptureStateChanged, String>(
+        name: 'webViewId',
+        jsonKey: 'webViewId',
+        pointer: MediaCaptureStateChanged.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static const ZorphyField<MediaCaptureStateChanged, MediaCaptureState> state =
+      ZorphyField<MediaCaptureStateChanged, MediaCaptureState>(
+        name: 'state',
+        jsonKey: 'state',
+        pointer: MediaCaptureStateChanged.statePointer,
+        get: _getState,
+        set: _setState,
+      );
+
+  static final List<ZorphyField<MediaCaptureStateChanged, Object?>> all =
+      List.unmodifiable([webViewId.asObject, state.asObject]);
+
+  static String _getWebViewId(MediaCaptureStateChanged root) => root.webViewId;
+
+  static MediaCaptureStateChanged _setWebViewId(
+    MediaCaptureStateChanged root,
+    String value,
+  ) => root.copyWith(webViewId: value);
+
+  static MediaCaptureState _getState(MediaCaptureStateChanged root) =>
+      root.state;
+
+  static MediaCaptureStateChanged _setState(
+    MediaCaptureStateChanged root,
+    MediaCaptureState value,
+  ) => root.copyWith(state: value);
+}
+
 /// Typed field descriptors over [PasskeyRequested] — one
 /// `ZorphyField` per payload field, inherited fields
 /// included (issue #247).
@@ -6509,6 +7297,8 @@ extension WebViewEventWhenE on WebViewEvent {
     required T Function(PageUrlChanged) pageUrlChanged,
     required T Function(HistoryChanged) historyChanged,
     required T Function(WebMessageReceived) webMessageReceived,
+    required T Function(PrintJobStateChanged) printJobStateChanged,
+    required T Function(MediaCaptureStateChanged) mediaCaptureStateChanged,
     required T Function(PasskeyRequested) passkeyRequested,
     required T Function(NotificationPermissionRequested)
     notificationPermissionRequested,
@@ -6528,6 +7318,8 @@ extension WebViewEventWhenE on WebViewEvent {
       PageUrlChanged value => pageUrlChanged(value),
       HistoryChanged value => historyChanged(value),
       WebMessageReceived value => webMessageReceived(value),
+      PrintJobStateChanged value => printJobStateChanged(value),
+      MediaCaptureStateChanged value => mediaCaptureStateChanged(value),
       PasskeyRequested value => passkeyRequested(value),
       NotificationPermissionRequested value => notificationPermissionRequested(
         value,
@@ -6550,6 +7342,8 @@ extension WebViewEventWhenE on WebViewEvent {
     T Function(PageUrlChanged)? pageUrlChanged,
     T Function(HistoryChanged)? historyChanged,
     T Function(WebMessageReceived)? webMessageReceived,
+    T Function(PrintJobStateChanged)? printJobStateChanged,
+    T Function(MediaCaptureStateChanged)? mediaCaptureStateChanged,
     T Function(PasskeyRequested)? passkeyRequested,
     T Function(NotificationPermissionRequested)?
     notificationPermissionRequested,
@@ -6607,6 +7401,14 @@ extension WebViewEventWhenE on WebViewEvent {
     }
     if (self is WebMessageReceived) {
       final callback = webMessageReceived;
+      return callback == null ? orElse() : callback(self);
+    }
+    if (self is PrintJobStateChanged) {
+      final callback = printJobStateChanged;
+      return callback == null ? orElse() : callback(self);
+    }
+    if (self is MediaCaptureStateChanged) {
+      final callback = mediaCaptureStateChanged;
       return callback == null ? orElse() : callback(self);
     }
     if (self is PasskeyRequested) {
@@ -6732,6 +7534,26 @@ extension CreatedMorphing on Created {
       dataJson: dataJson,
       sourceOrigin: sourceOrigin,
       sourceFrameId: sourceFrameId,
+    );
+  }
+
+  PrintJobStateChanged changeToPrintJobStateChanged({
+    required String jobId,
+    required PrintJobState state,
+  }) {
+    return PrintJobStateChanged.fromTrusted(
+      webViewId: webViewId,
+      jobId: jobId,
+      state: state,
+    );
+  }
+
+  MediaCaptureStateChanged changeToMediaCaptureStateChanged({
+    required MediaCaptureState state,
+  }) {
+    return MediaCaptureStateChanged.fromTrusted(
+      webViewId: webViewId,
+      state: state,
     );
   }
 
@@ -6889,6 +7711,26 @@ extension LoadStartedMorphing on LoadStarted {
     );
   }
 
+  PrintJobStateChanged changeToPrintJobStateChanged({
+    required String jobId,
+    required PrintJobState state,
+  }) {
+    return PrintJobStateChanged.fromTrusted(
+      webViewId: webViewId,
+      jobId: jobId,
+      state: state,
+    );
+  }
+
+  MediaCaptureStateChanged changeToMediaCaptureStateChanged({
+    required MediaCaptureState state,
+  }) {
+    return MediaCaptureStateChanged.fromTrusted(
+      webViewId: webViewId,
+      state: state,
+    );
+  }
+
   PasskeyRequested changeToPasskeyRequested({
     required String requestId,
     required String requestKind,
@@ -7036,6 +7878,26 @@ extension ProgressChangedMorphing on ProgressChanged {
       dataJson: dataJson,
       sourceOrigin: sourceOrigin,
       sourceFrameId: sourceFrameId,
+    );
+  }
+
+  PrintJobStateChanged changeToPrintJobStateChanged({
+    required String jobId,
+    required PrintJobState state,
+  }) {
+    return PrintJobStateChanged.fromTrusted(
+      webViewId: webViewId,
+      jobId: jobId,
+      state: state,
+    );
+  }
+
+  MediaCaptureStateChanged changeToMediaCaptureStateChanged({
+    required MediaCaptureState state,
+  }) {
+    return MediaCaptureStateChanged.fromTrusted(
+      webViewId: webViewId,
+      state: state,
     );
   }
 
@@ -7189,6 +8051,26 @@ extension LoadStoppedMorphing on LoadStopped {
     );
   }
 
+  PrintJobStateChanged changeToPrintJobStateChanged({
+    required String jobId,
+    required PrintJobState state,
+  }) {
+    return PrintJobStateChanged.fromTrusted(
+      webViewId: webViewId,
+      jobId: jobId,
+      state: state,
+    );
+  }
+
+  MediaCaptureStateChanged changeToMediaCaptureStateChanged({
+    required MediaCaptureState state,
+  }) {
+    return MediaCaptureStateChanged.fromTrusted(
+      webViewId: webViewId,
+      state: state,
+    );
+  }
+
   PasskeyRequested changeToPasskeyRequested({
     required String requestId,
     required String requestKind,
@@ -7334,6 +8216,26 @@ extension LoadFailedMorphing on LoadFailed {
     );
   }
 
+  PrintJobStateChanged changeToPrintJobStateChanged({
+    required String jobId,
+    required PrintJobState state,
+  }) {
+    return PrintJobStateChanged.fromTrusted(
+      webViewId: webViewId,
+      jobId: jobId,
+      state: state,
+    );
+  }
+
+  MediaCaptureStateChanged changeToMediaCaptureStateChanged({
+    required MediaCaptureState state,
+  }) {
+    return MediaCaptureStateChanged.fromTrusted(
+      webViewId: webViewId,
+      state: state,
+    );
+  }
+
   PasskeyRequested changeToPasskeyRequested({
     required String requestId,
     required String requestKind,
@@ -7469,6 +8371,26 @@ extension NavigationStateChangedMorphing on NavigationStateChanged {
       dataJson: dataJson,
       sourceOrigin: sourceOrigin,
       sourceFrameId: sourceFrameId,
+    );
+  }
+
+  PrintJobStateChanged changeToPrintJobStateChanged({
+    required String jobId,
+    required PrintJobState state,
+  }) {
+    return PrintJobStateChanged.fromTrusted(
+      webViewId: webViewId,
+      jobId: jobId,
+      state: state,
+    );
+  }
+
+  MediaCaptureStateChanged changeToMediaCaptureStateChanged({
+    required MediaCaptureState state,
+  }) {
+    return MediaCaptureStateChanged.fromTrusted(
+      webViewId: webViewId,
+      state: state,
     );
   }
 
@@ -7612,6 +8534,26 @@ extension BridgeMessageReceivedMorphing on BridgeMessageReceived {
       dataJson: dataJson,
       sourceOrigin: sourceOrigin,
       sourceFrameId: sourceFrameId,
+    );
+  }
+
+  PrintJobStateChanged changeToPrintJobStateChanged({
+    required String jobId,
+    required PrintJobState state,
+  }) {
+    return PrintJobStateChanged.fromTrusted(
+      webViewId: webViewId,
+      jobId: jobId,
+      state: state,
+    );
+  }
+
+  MediaCaptureStateChanged changeToMediaCaptureStateChanged({
+    required MediaCaptureState state,
+  }) {
+    return MediaCaptureStateChanged.fromTrusted(
+      webViewId: webViewId,
+      state: state,
     );
   }
 
@@ -7763,6 +8705,26 @@ extension CaptureRecordedMorphing on CaptureRecorded {
       dataJson: dataJson,
       sourceOrigin: sourceOrigin,
       sourceFrameId: sourceFrameId,
+    );
+  }
+
+  PrintJobStateChanged changeToPrintJobStateChanged({
+    required String jobId,
+    required PrintJobState state,
+  }) {
+    return PrintJobStateChanged.fromTrusted(
+      webViewId: webViewId,
+      jobId: jobId,
+      state: state,
+    );
+  }
+
+  MediaCaptureStateChanged changeToMediaCaptureStateChanged({
+    required MediaCaptureState state,
+  }) {
+    return MediaCaptureStateChanged.fromTrusted(
+      webViewId: webViewId,
+      state: state,
     );
   }
 
@@ -7920,6 +8882,26 @@ extension DisposedMorphing on Disposed {
     );
   }
 
+  PrintJobStateChanged changeToPrintJobStateChanged({
+    required String jobId,
+    required PrintJobState state,
+  }) {
+    return PrintJobStateChanged.fromTrusted(
+      webViewId: webViewId,
+      jobId: jobId,
+      state: state,
+    );
+  }
+
+  MediaCaptureStateChanged changeToMediaCaptureStateChanged({
+    required MediaCaptureState state,
+  }) {
+    return MediaCaptureStateChanged.fromTrusted(
+      webViewId: webViewId,
+      state: state,
+    );
+  }
+
   PasskeyRequested changeToPasskeyRequested({
     required String requestId,
     required String requestKind,
@@ -8071,6 +9053,26 @@ extension PageTitleChangedMorphing on PageTitleChanged {
       dataJson: dataJson,
       sourceOrigin: sourceOrigin,
       sourceFrameId: sourceFrameId,
+    );
+  }
+
+  PrintJobStateChanged changeToPrintJobStateChanged({
+    required String jobId,
+    required PrintJobState state,
+  }) {
+    return PrintJobStateChanged.fromTrusted(
+      webViewId: webViewId,
+      jobId: jobId,
+      state: state,
+    );
+  }
+
+  MediaCaptureStateChanged changeToMediaCaptureStateChanged({
+    required MediaCaptureState state,
+  }) {
+    return MediaCaptureStateChanged.fromTrusted(
+      webViewId: webViewId,
+      state: state,
     );
   }
 
@@ -8227,6 +9229,26 @@ extension PageUrlChangedMorphing on PageUrlChanged {
     );
   }
 
+  PrintJobStateChanged changeToPrintJobStateChanged({
+    required String jobId,
+    required PrintJobState state,
+  }) {
+    return PrintJobStateChanged.fromTrusted(
+      webViewId: webViewId,
+      jobId: jobId,
+      state: state,
+    );
+  }
+
+  MediaCaptureStateChanged changeToMediaCaptureStateChanged({
+    required MediaCaptureState state,
+  }) {
+    return MediaCaptureStateChanged.fromTrusted(
+      webViewId: webViewId,
+      state: state,
+    );
+  }
+
   PasskeyRequested changeToPasskeyRequested({
     required String requestId,
     required String requestKind,
@@ -8369,6 +9391,26 @@ extension HistoryChangedMorphing on HistoryChanged {
       dataJson: dataJson,
       sourceOrigin: sourceOrigin,
       sourceFrameId: sourceFrameId,
+    );
+  }
+
+  PrintJobStateChanged changeToPrintJobStateChanged({
+    required String jobId,
+    required PrintJobState state,
+  }) {
+    return PrintJobStateChanged.fromTrusted(
+      webViewId: webViewId,
+      jobId: jobId,
+      state: state,
+    );
+  }
+
+  MediaCaptureStateChanged changeToMediaCaptureStateChanged({
+    required MediaCaptureState state,
+  }) {
+    return MediaCaptureStateChanged.fromTrusted(
+      webViewId: webViewId,
+      state: state,
     );
   }
 
@@ -8515,6 +9557,26 @@ extension WebMessageReceivedMorphing on WebMessageReceived {
     );
   }
 
+  PrintJobStateChanged changeToPrintJobStateChanged({
+    required String jobId,
+    required PrintJobState state,
+  }) {
+    return PrintJobStateChanged.fromTrusted(
+      webViewId: webViewId,
+      jobId: jobId,
+      state: state,
+    );
+  }
+
+  MediaCaptureStateChanged changeToMediaCaptureStateChanged({
+    required MediaCaptureState state,
+  }) {
+    return MediaCaptureStateChanged.fromTrusted(
+      webViewId: webViewId,
+      state: state,
+    );
+  }
+
   PasskeyRequested changeToPasskeyRequested({
     required String requestId,
     required String requestKind,
@@ -8547,6 +9609,342 @@ extension WebMessageReceivedMorphing on WebMessageReceived {
     required String notificationId,
     required String title,
     required String body,
+  }) {
+    return NotificationClicked.fromTrusted(
+      webViewId: webViewId,
+      notificationId: notificationId,
+      title: title,
+      body: body,
+      dataJson: dataJson,
+    );
+  }
+}
+
+extension PrintJobStateChangedMorphing on PrintJobStateChanged {
+  Created changeToCreated() {
+    return Created.fromTrusted(webViewId: webViewId);
+  }
+
+  LoadStarted changeToLoadStarted({required Uri url}) {
+    return LoadStarted.fromTrusted(webViewId: webViewId, url: url);
+  }
+
+  ProgressChanged changeToProgressChanged({required double progress}) {
+    return ProgressChanged.fromTrusted(
+      webViewId: webViewId,
+      progress: progress,
+    );
+  }
+
+  LoadStopped changeToLoadStopped({Uri? url, String? title}) {
+    return LoadStopped.fromTrusted(
+      webViewId: webViewId,
+      url: url,
+      title: title,
+    );
+  }
+
+  LoadFailed changeToLoadFailed({
+    required String code,
+    required String message,
+    int? statusCode,
+  }) {
+    return LoadFailed.fromTrusted(
+      webViewId: webViewId,
+      code: code,
+      message: message,
+      statusCode: statusCode,
+    );
+  }
+
+  NavigationStateChanged changeToNavigationStateChanged({
+    Uri? url,
+    String? title,
+    required double progress,
+    required bool canGoBack,
+    required bool canGoForward,
+  }) {
+    return NavigationStateChanged.fromTrusted(
+      webViewId: webViewId,
+      url: url,
+      title: title,
+      progress: progress,
+      canGoBack: canGoBack,
+      canGoForward: canGoForward,
+    );
+  }
+
+  BridgeMessageReceived changeToBridgeMessageReceived({
+    required String messageId,
+    required String handler,
+    required String payloadJson,
+    required String origin,
+  }) {
+    return BridgeMessageReceived.fromTrusted(
+      webViewId: webViewId,
+      messageId: messageId,
+      handler: handler,
+      payloadJson: payloadJson,
+      origin: origin,
+    );
+  }
+
+  CaptureRecorded changeToCaptureRecorded({required String exchangeId}) {
+    return CaptureRecorded.fromTrusted(
+      webViewId: webViewId,
+      exchangeId: exchangeId,
+    );
+  }
+
+  Disposed changeToDisposed() {
+    return Disposed.fromTrusted(webViewId: webViewId);
+  }
+
+  PageTitleChanged changeToPageTitleChanged({required String title}) {
+    return PageTitleChanged.fromTrusted(webViewId: webViewId, title: title);
+  }
+
+  PageUrlChanged changeToPageUrlChanged({required Uri url}) {
+    return PageUrlChanged.fromTrusted(webViewId: webViewId, url: url);
+  }
+
+  HistoryChanged changeToHistoryChanged({
+    required bool canGoBack,
+    required bool canGoForward,
+  }) {
+    return HistoryChanged.fromTrusted(
+      webViewId: webViewId,
+      canGoBack: canGoBack,
+      canGoForward: canGoForward,
+    );
+  }
+
+  WebMessageReceived changeToWebMessageReceived({
+    required String channelId,
+    required String dataJson,
+    required String sourceOrigin,
+    required String sourceFrameId,
+  }) {
+    return WebMessageReceived.fromTrusted(
+      webViewId: webViewId,
+      channelId: channelId,
+      dataJson: dataJson,
+      sourceOrigin: sourceOrigin,
+      sourceFrameId: sourceFrameId,
+    );
+  }
+
+  MediaCaptureStateChanged changeToMediaCaptureStateChanged({
+    required MediaCaptureState state,
+  }) {
+    return MediaCaptureStateChanged.fromTrusted(
+      webViewId: webViewId,
+      state: state,
+    );
+  }
+
+  PasskeyRequested changeToPasskeyRequested({
+    required String requestId,
+    required String requestKind,
+    required String relyingParty,
+    required String challenge,
+    String? userJson,
+    required String optionsJson,
+  }) {
+    return PasskeyRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      requestKind: requestKind,
+      relyingParty: relyingParty,
+      challenge: challenge,
+      userJson: userJson,
+      optionsJson: optionsJson,
+    );
+  }
+
+  NotificationPermissionRequested changeToNotificationPermissionRequested({
+    required String requestId,
+  }) {
+    return NotificationPermissionRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+    );
+  }
+
+  NotificationClicked changeToNotificationClicked({
+    required String notificationId,
+    required String title,
+    required String body,
+    required String dataJson,
+  }) {
+    return NotificationClicked.fromTrusted(
+      webViewId: webViewId,
+      notificationId: notificationId,
+      title: title,
+      body: body,
+      dataJson: dataJson,
+    );
+  }
+}
+
+extension MediaCaptureStateChangedMorphing on MediaCaptureStateChanged {
+  Created changeToCreated() {
+    return Created.fromTrusted(webViewId: webViewId);
+  }
+
+  LoadStarted changeToLoadStarted({required Uri url}) {
+    return LoadStarted.fromTrusted(webViewId: webViewId, url: url);
+  }
+
+  ProgressChanged changeToProgressChanged({required double progress}) {
+    return ProgressChanged.fromTrusted(
+      webViewId: webViewId,
+      progress: progress,
+    );
+  }
+
+  LoadStopped changeToLoadStopped({Uri? url, String? title}) {
+    return LoadStopped.fromTrusted(
+      webViewId: webViewId,
+      url: url,
+      title: title,
+    );
+  }
+
+  LoadFailed changeToLoadFailed({
+    required String code,
+    required String message,
+    int? statusCode,
+  }) {
+    return LoadFailed.fromTrusted(
+      webViewId: webViewId,
+      code: code,
+      message: message,
+      statusCode: statusCode,
+    );
+  }
+
+  NavigationStateChanged changeToNavigationStateChanged({
+    Uri? url,
+    String? title,
+    required double progress,
+    required bool canGoBack,
+    required bool canGoForward,
+  }) {
+    return NavigationStateChanged.fromTrusted(
+      webViewId: webViewId,
+      url: url,
+      title: title,
+      progress: progress,
+      canGoBack: canGoBack,
+      canGoForward: canGoForward,
+    );
+  }
+
+  BridgeMessageReceived changeToBridgeMessageReceived({
+    required String messageId,
+    required String handler,
+    required String payloadJson,
+    required String origin,
+  }) {
+    return BridgeMessageReceived.fromTrusted(
+      webViewId: webViewId,
+      messageId: messageId,
+      handler: handler,
+      payloadJson: payloadJson,
+      origin: origin,
+    );
+  }
+
+  CaptureRecorded changeToCaptureRecorded({required String exchangeId}) {
+    return CaptureRecorded.fromTrusted(
+      webViewId: webViewId,
+      exchangeId: exchangeId,
+    );
+  }
+
+  Disposed changeToDisposed() {
+    return Disposed.fromTrusted(webViewId: webViewId);
+  }
+
+  PageTitleChanged changeToPageTitleChanged({required String title}) {
+    return PageTitleChanged.fromTrusted(webViewId: webViewId, title: title);
+  }
+
+  PageUrlChanged changeToPageUrlChanged({required Uri url}) {
+    return PageUrlChanged.fromTrusted(webViewId: webViewId, url: url);
+  }
+
+  HistoryChanged changeToHistoryChanged({
+    required bool canGoBack,
+    required bool canGoForward,
+  }) {
+    return HistoryChanged.fromTrusted(
+      webViewId: webViewId,
+      canGoBack: canGoBack,
+      canGoForward: canGoForward,
+    );
+  }
+
+  WebMessageReceived changeToWebMessageReceived({
+    required String channelId,
+    required String dataJson,
+    required String sourceOrigin,
+    required String sourceFrameId,
+  }) {
+    return WebMessageReceived.fromTrusted(
+      webViewId: webViewId,
+      channelId: channelId,
+      dataJson: dataJson,
+      sourceOrigin: sourceOrigin,
+      sourceFrameId: sourceFrameId,
+    );
+  }
+
+  PrintJobStateChanged changeToPrintJobStateChanged({
+    required String jobId,
+    required PrintJobState state,
+  }) {
+    return PrintJobStateChanged.fromTrusted(
+      webViewId: webViewId,
+      jobId: jobId,
+      state: state,
+    );
+  }
+
+  PasskeyRequested changeToPasskeyRequested({
+    required String requestId,
+    required String requestKind,
+    required String relyingParty,
+    required String challenge,
+    String? userJson,
+    required String optionsJson,
+  }) {
+    return PasskeyRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      requestKind: requestKind,
+      relyingParty: relyingParty,
+      challenge: challenge,
+      userJson: userJson,
+      optionsJson: optionsJson,
+    );
+  }
+
+  NotificationPermissionRequested changeToNotificationPermissionRequested({
+    required String requestId,
+  }) {
+    return NotificationPermissionRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+    );
+  }
+
+  NotificationClicked changeToNotificationClicked({
+    required String notificationId,
+    required String title,
+    required String body,
+    required String dataJson,
   }) {
     return NotificationClicked.fromTrusted(
       webViewId: webViewId,
@@ -8669,6 +10067,26 @@ extension PasskeyRequestedMorphing on PasskeyRequested {
       dataJson: dataJson,
       sourceOrigin: sourceOrigin,
       sourceFrameId: sourceFrameId,
+    );
+  }
+
+  PrintJobStateChanged changeToPrintJobStateChanged({
+    required String jobId,
+    required PrintJobState state,
+  }) {
+    return PrintJobStateChanged.fromTrusted(
+      webViewId: webViewId,
+      jobId: jobId,
+      state: state,
+    );
+  }
+
+  MediaCaptureStateChanged changeToMediaCaptureStateChanged({
+    required MediaCaptureState state,
+  }) {
+    return MediaCaptureStateChanged.fromTrusted(
+      webViewId: webViewId,
+      state: state,
     );
   }
 
@@ -8807,6 +10225,26 @@ extension NotificationPermissionRequestedMorphing
       dataJson: dataJson,
       sourceOrigin: sourceOrigin,
       sourceFrameId: sourceFrameId,
+    );
+  }
+
+  PrintJobStateChanged changeToPrintJobStateChanged({
+    required String jobId,
+    required PrintJobState state,
+  }) {
+    return PrintJobStateChanged.fromTrusted(
+      webViewId: webViewId,
+      jobId: jobId,
+      state: state,
+    );
+  }
+
+  MediaCaptureStateChanged changeToMediaCaptureStateChanged({
+    required MediaCaptureState state,
+  }) {
+    return MediaCaptureStateChanged.fromTrusted(
+      webViewId: webViewId,
+      state: state,
     );
   }
 
@@ -8954,6 +10392,26 @@ extension NotificationClickedMorphing on NotificationClicked {
       dataJson: dataJson,
       sourceOrigin: sourceOrigin,
       sourceFrameId: sourceFrameId,
+    );
+  }
+
+  PrintJobStateChanged changeToPrintJobStateChanged({
+    required String jobId,
+    required PrintJobState state,
+  }) {
+    return PrintJobStateChanged.fromTrusted(
+      webViewId: webViewId,
+      jobId: jobId,
+      state: state,
+    );
+  }
+
+  MediaCaptureStateChanged changeToMediaCaptureStateChanged({
+    required MediaCaptureState state,
+  }) {
+    return MediaCaptureStateChanged.fromTrusted(
+      webViewId: webViewId,
+      state: state,
     );
   }
 

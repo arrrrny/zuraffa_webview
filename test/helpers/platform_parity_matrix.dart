@@ -11,6 +11,16 @@ import 'package:zuraffa_webview/src/domain/intents/apply_settings_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/clear_storage_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/close_browser_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/create_headless_webview_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/capture_screenshot_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/clear_find_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/create_pdf_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/find_in_page_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/find_next_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/find_previous_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/open_web_archive_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/print_page_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/save_web_archive_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/stop_media_capture_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/create_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/delete_cookie_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/dispose_webview_intent.dart';
@@ -432,6 +442,110 @@ List<PortOperationCase> portOperationCases() => [
   PortOperationCase(
     'insertText',
     (port, id, context) => port.insertText(id, 'hello'),
+  ),
+  PortOperationCase(
+    'printPage',
+    (port, id, context) => port.printPage(
+      PrintPageIntent(
+        webViewId: id,
+        jobName: 'job',
+        pageWidth: 612,
+        pageHeight: 792,
+        marginTop: 0,
+        marginRight: 0,
+        marginBottom: 0,
+        marginLeft: 0,
+        background: true,
+        copies: 1,
+      ),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'createPdf',
+    (port, id, context) => port.createPdf(
+      CreatePdfIntent(
+        webViewId: id,
+        pageWidth: 612,
+        pageHeight: 792,
+        marginTop: 0,
+        marginRight: 0,
+        marginBottom: 0,
+        marginLeft: 0,
+        background: true,
+      ),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'captureScreenshot',
+    (port, id, context) => port.captureScreenshot(
+      CaptureScreenshotIntent(webViewId: id),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'saveWebArchive',
+    (port, id, context) => port.saveWebArchive(
+      SaveWebArchiveIntent(webViewId: id),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'openWebArchive',
+    (port, id, context) => port.openWebArchive(
+      OpenWebArchiveIntent(
+        webViewId: id,
+        data: const <int>[1, 2, 3],
+        mimeType: 'application/x-webarchive',
+      ),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'findInPage',
+    (port, id, context) => port.findInPage(
+      FindInPageIntent(webViewId: id, query: 'needle'),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'findNext',
+    (port, id, context) => port.findNext(
+      FindNextIntent(webViewId: id),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'findPrevious',
+    (port, id, context) => port.findPrevious(
+      FindPreviousIntent(webViewId: id),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'clearFind',
+    (port, id, context) => port.clearFind(
+      ClearFindIntent(webViewId: id),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'stopMediaCapture',
+    (port, id, context) => port.stopMediaCapture(
+      StopMediaCaptureIntent(webViewId: id),
+      requestId: 'op',
+      context: context,
+    ),
   ),
 ];
 

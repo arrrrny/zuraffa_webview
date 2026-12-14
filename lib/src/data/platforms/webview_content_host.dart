@@ -229,6 +229,70 @@ abstract interface class WebViewContentHost {
   /// Inserts [text] into the focused element of [webViewId]'s page.
   Future<Result<void, AppFailure>> insertText(String webViewId, String text);
 
+  /// Prints [webViewId]'s page or [frameName] with [jobName] and
+  /// [settingsJson].
+  ///
+  /// The reply carries the job (`id`, `name`, `state`).
+  Future<Result<Object?, AppFailure>> printPage(
+    String webViewId,
+    String jobName,
+    String? frameName,
+    String settingsJson,
+  );
+
+  /// Creates a PDF of [webViewId]'s page with [optionsJson].
+  ///
+  /// The reply carries `bytes` (base64) and `pageCount`.
+  Future<Result<Object?, AppFailure>> createPdf(
+    String webViewId,
+    String optionsJson,
+  );
+
+  /// Captures the viewport of [webViewId], or the [region] when given.
+  ///
+  /// The reply carries `bytes` (base64), `width` and `height`.
+  Future<Result<Object?, AppFailure>> captureScreenshot(
+    String webViewId, {
+    int? x,
+    int? y,
+    int? width,
+    int? height,
+  });
+
+  /// Saves [webViewId]'s page as a web archive.
+  ///
+  /// The reply carries `bytes` (base64) and `mimeType`.
+  Future<Result<Object?, AppFailure>> saveWebArchive(String webViewId);
+
+  /// Opens the archive [base64Data] of [mimeType] in [webViewId].
+  Future<Result<void, AppFailure>> openWebArchive(
+    String webViewId,
+    String base64Data,
+    String mimeType,
+  );
+
+  /// Starts a find session for [query] in [webViewId].
+  ///
+  /// The reply carries `matchCount` and `activeIndex`.
+  Future<Result<Object?, AppFailure>> findInPage(
+    String webViewId,
+    String query,
+  );
+
+  /// Moves the active find match of [webViewId] forward.
+  Future<Result<Object?, AppFailure>> findNext(String webViewId);
+
+  /// Moves the active find match of [webViewId] back.
+  Future<Result<Object?, AppFailure>> findPrevious(String webViewId);
+
+  /// Clears the find session of [webViewId].
+  Future<Result<Object?, AppFailure>> clearFind(String webViewId);
+
+  /// Stops the active media capture of [webViewId].
+  ///
+  /// The reply carries the remaining `camera` and `microphone` capture flags.
+  Future<Result<Object?, AppFailure>> stopMediaCapture(String webViewId);
+
   /// The events of one browsing context, in engine order.
   Stream<WebViewEvent> eventsOf(String webViewId);
 
