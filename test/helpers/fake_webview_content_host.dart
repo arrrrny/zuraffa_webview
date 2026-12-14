@@ -15,6 +15,20 @@ import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_even
 
 import 'port_operations.dart';
 
+/// The media, print and capture operations spec 008 adds to the port.
+const List<String> mediaOperations = [
+  'printPage',
+  'createPdf',
+  'captureScreenshot',
+  'saveWebArchive',
+  'openWebArchive',
+  'findInPage',
+  'findNext',
+  'findPrevious',
+  'clearFind',
+  'stopMediaCapture',
+];
+
 /// A deterministic [WebViewContentHost] that records calls and lets tests script
 /// results and events.
 ///
@@ -29,7 +43,7 @@ final class FakeWebViewContentHost implements WebViewContentHost {
   static PlatformCapabilities _permissiveCapabilities() =>
       PlatformCapabilities.fromTrusted(
         platform: 'web',
-        supportedOperations: portOperations,
+        supportedOperations: [...portOperations, ...mediaOperations],
         supportsEmbedded: true,
         supportsHeadless: true,
         supportsBrowser: true,
@@ -109,7 +123,7 @@ final class FakeWebViewContentHost implements WebViewContentHost {
   static PlatformCapabilities capabilitiesWithout(List<String> operations) {
     return PlatformCapabilities.fromTrusted(
       platform: 'web',
-      supportedOperations: portOperations
+      supportedOperations: [...portOperations, ...mediaOperations]
           .where((operation) => !operations.contains(operation))
           .toList(),
       supportsEmbedded: true,
@@ -555,6 +569,151 @@ final class FakeWebViewContentHost implements WebViewContentHost {
   ) async {
     insertedTexts.add((webViewId, text));
     return insertTextResult;
+  }
+
+  Result<Object?, AppFailure> printPageResult = Result.ok(<String, Object?>{
+    'id': 'job-1',
+    'name': 'job',
+    'state': 'queued',
+  });
+  (String, String, String?, String)? printPageArgs;
+
+  @override
+  Future<Result<Object?, AppFailure>> printPage(
+    String webViewId,
+    String jobName,
+    String? frameName,
+    String settingsJson,
+  ) async {
+    printPageArgs = (webViewId, jobName, frameName, settingsJson);
+    return printPageResult;
+  }
+
+  Result<Object?, AppFailure> createPdfResult = Result.ok(<String, Object?>{
+    'bytes': <int>[1, 2, 3],
+    'pageCount': 2,
+  });
+  (String, String)? createPdfArgs;
+
+  @override
+  Future<Result<Object?, AppFailure>> createPdf(
+    String webViewId,
+    String optionsJson,
+  ) async {
+    createPdfArgs = (webViewId, optionsJson);
+    return createPdfResult;
+  }
+
+  Result<Object?, AppFailure> captureScreenshotResult = Result.ok(
+    <String, Object?>{
+      'bytes': <int>[1, 2, 3],
+      'width': 10,
+      'height': 20,
+    },
+  );
+  (String, int?, int?, int?, int?)? captureScreenshotArgs;
+
+  @override
+  Future<Result<Object?, AppFailure>> captureScreenshot(
+    String webViewId, {
+    int? x,
+    int? y,
+    int? width,
+    int? height,
+  }) async {
+    captureScreenshotArgs = (webViewId, x, y, width, height);
+    return captureScreenshotResult;
+  }
+
+  Result<Object?, AppFailure> saveWebArchiveResult = Result.ok(
+    <String, Object?>{
+      'bytes': <int>[1, 2, 3],
+      'mimeType': 'application/x-webarchive',
+    },
+  );
+  int saveWebArchiveCalls = 0;
+
+  @override
+  Future<Result<Object?, AppFailure>> saveWebArchive(String webViewId) async {
+    saveWebArchiveCalls++;
+    return saveWebArchiveResult;
+  }
+
+  Result<void, AppFailure> openWebArchiveResult = Result.ok(null);
+  (String, String, String)? openWebArchiveArgs;
+
+  @override
+  Future<Result<void, AppFailure>> openWebArchive(
+    String webViewId,
+    String base64Data,
+    String mimeType,
+  ) async {
+    openWebArchiveArgs = (webViewId, base64Data, mimeType);
+    return openWebArchiveResult;
+  }
+
+  Result<Object?, AppFailure> findInPageResult = Result.ok(<String, Object?>{
+    'query': 'needle',
+    'matchCount': 2,
+    'activeIndex': 0,
+  });
+  (String, String)? findInPageArgs;
+
+  @override
+  Future<Result<Object?, AppFailure>> findInPage(
+    String webViewId,
+    String query,
+  ) async {
+    findInPageArgs = (webViewId, query);
+    return findInPageResult;
+  }
+
+  Result<Object?, AppFailure> findNextResult = Result.ok(<String, Object?>{
+    'query': 'needle',
+    'matchCount': 2,
+    'activeIndex': 1,
+  });
+  Result<Object?, AppFailure> findPreviousResult = Result.ok(<String, Object?>{
+    'query': 'needle',
+    'matchCount': 2,
+    'activeIndex': 0,
+  });
+  Result<Object?, AppFailure> clearFindResult = Result.ok(<String, Object?>{
+    'query': '',
+    'matchCount': 0,
+    'activeIndex': -1,
+  });
+  int findNextCalls = 0;
+  int findPreviousCalls = 0;
+  int clearFindCalls = 0;
+
+  @override
+  Future<Result<Object?, AppFailure>> findNext(String webViewId) async {
+    findNextCalls++;
+    return findNextResult;
+  }
+
+  @override
+  Future<Result<Object?, AppFailure>> findPrevious(String webViewId) async {
+    findPreviousCalls++;
+    return findPreviousResult;
+  }
+
+  @override
+  Future<Result<Object?, AppFailure>> clearFind(String webViewId) async {
+    clearFindCalls++;
+    return clearFindResult;
+  }
+
+  Result<Object?, AppFailure> stopMediaCaptureResult = Result.ok(
+    <String, Object?>{'camera': false, 'microphone': false},
+  );
+  int stopMediaCaptureCalls = 0;
+
+  @override
+  Future<Result<Object?, AppFailure>> stopMediaCapture(String webViewId) async {
+    stopMediaCaptureCalls++;
+    return stopMediaCaptureResult;
   }
 
   @override

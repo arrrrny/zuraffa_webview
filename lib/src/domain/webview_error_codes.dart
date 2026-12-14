@@ -81,6 +81,9 @@ abstract final class WebViewErrorCodes {
   /// A storage operation named a different origin than the page's.
   static const String originMismatch = 'webview.originMismatch';
 
+  /// The headless view is queued until a live slot frees.
+  static const String queued = 'webview.queued';
+
   /// A script result exceeded the configured ceiling.
   static const String resultTooLarge = 'webview.resultTooLarge';
 
@@ -132,6 +135,7 @@ abstract final class WebViewErrorCodes {
     notFound,
     notificationDenied,
     originMismatch,
+    queued,
     resultTooLarge,
     schemeDenied,
     staleChallenge,

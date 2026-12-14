@@ -622,6 +622,134 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     case "readPageInfo":
       guard let webView = view(payload, result) else { return }
       result(Self.ok(pageInfo(webView)))
+    case "printPage":
+      guard let webView = view(payload, result) else { return }
+      guard let jobName = payload["jobName"] as? String, !jobName.isEmpty else {
+        result([
+          "ok": false, "code": "invalidRequest", "message": "Missing job name",
+        ])
+        return
+      }
+      let printInfo = (NSPrintInfo.shared.copy() as? NSPrintInfo) ?? NSPrintInfo()
+      printInfo.jobDisposition = .spool
+      if let options = Self.json(payload["settingsJson"]) {
+        if let copies = (options["copies"] as? NSNumber)?.intValue,
+          copies > 0
+        {
+          printInfo.copies = copies
+        }
+        if let page = options["options"] as? [String: Any] {
+          if let size = page["pageSize"] as? [String: Any],
+            let width = (size["width"] as? NSNumber)?.doubleValue,
+            let height = (size["height"] as? NSNumber)?.doubleValue
+          {
+            printInfo.paperSize = NSSize(width: width, height: height)
+          }
+          if let margins = page["margins"] as? [String: Any] {
+            if let top = (margins["top"] as? NSNumber)?.doubleValue {
+              printInfo.topMargin = CGFloat(top)
+            }
+            if let right = (margins["right"] as? NSNumber)?.doubleValue {
+              printInfo.rightMargin = CGFloat(right)
+            }
+            if let bottom = (margins["bottom"] as? NSNumber)?.doubleValue {
+              printInfo.bottomMargin = CGFloat(bottom)
+            }
+            if let left = (margins["left"] as? NSNumber)?.doubleValue {
+              printInfo.leftMargin = CGFloat(left)
+            }
+          }
+        }
+      }
+      let operation = webView.printOperation(with: printInfo)
+      Self.setIfAvailable(operation, jobName, forKey: "jobTitle")
+      operation.showsPrintPanel = false
+      operation.showsProgressPanel = false
+      let jobId = "print-\(UUID().uuidString)"
+      let webViewId = id(webView) ?? ""
+      if operation.run() {
+        emit(
+          id: webViewId, type: "printJobStateChanged",
+          payload: ["jobId": jobId, "state": "completed"])
+        result(Self.ok(["id": jobId, "name": jobName, "state": "completed"]))
+      } else {
+        let failure: [String: Any] = [
+          "state": "failed", "code": "printFailed",
+          "message": "The print operation failed",
+        ]
+        emit(
+          id: webViewId, type: "printJobStateChanged",
+          payload: ["jobId": jobId, "state": failure])
+        result(Self.ok(["id": jobId, "name": jobName, "state": failure]))
+      }
+    case "createPdf":
+      guard let webView = view(payload, result) else { return }
+      let options = Self.json(payload["optionsJson"])
+      let configuration = WKPDFConfiguration()
+      if #available(macOS 14.0, *) {
+        configuration.allowTransparentBackground =
+          (options?["background"] as? Bool) == false
+      }
+      webView.evaluateJavaScript(Self.pageStyle(options)) { _, _ in
+        webView.createPDF(configuration: configuration) { pdfResult in
+          webView.evaluateJavaScript(
+            "document.getElementById('zuraffa-pdf-page')?.remove();"
+          ) { _, _ in }
+          switch pdfResult {
+          case .success(let data):
+            result(
+              Self.ok([
+                "bytes": data.base64EncodedString(),
+                "pageCount": Self.pdfPageCount(data),
+              ]))
+          case .failure(let error):
+            result([
+              "ok": false, "code": "unknown",
+              "message": error.localizedDescription,
+            ])
+          }
+        }
+      }
+    // Merge repair: master carried crossed code here (the success lines lived
+    // in the web-auth closure); arrrrny/zuraffa_webview#39.
+    case "captureScreenshot":
+      guard let webView = view(payload, result) else { return }
+      let configuration = WKSnapshotConfiguration()
+      if let x = payload["x"] as? NSNumber,
+        let y = payload["y"] as? NSNumber,
+        let width = payload["width"] as? NSNumber,
+        let height = payload["height"] as? NSNumber
+      {
+        configuration.rect = CGRect(
+          x: x.doubleValue, y: y.doubleValue,
+          width: width.doubleValue, height: height.doubleValue)
+      }
+      webView.takeSnapshot(with: configuration) { image, error in
+        if let error = error {
+          result([
+            "ok": false, "code": "unknown",
+            "message": error.localizedDescription,
+          ])
+          return
+        }
+        guard let image = image,
+          let tiff = image.tiffRepresentation,
+          let bitmap = NSBitmapImageRep(data: tiff),
+          let png = bitmap.representation(using: .png, properties: [:])
+        else {
+          result([
+            "ok": false, "code": "unknown",
+            "message": "The snapshot produced no image",
+          ])
+          return
+        }
+        result(
+          Self.ok([
+            "bytes": png.base64EncodedString(),
+            "width": Int(image.size.width),
+            "height": Int(image.size.height),
+          ]))
+      }
     case "setProxy":
       guard let host = payload["host"] as? String, let port = payload["port"] as? Int else {
         proxySettings = [:]
@@ -781,6 +909,23 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
       session.prefersEphemeralWebBrowserSession = true
       webAuthSession = session
       session.start()
+    case "saveWebArchive":
+      guard let webView = view(payload, result) else { return }
+      webView.createWebArchiveData { archiveResult in
+        switch archiveResult {
+        case .success(let data):
+          result(
+            Self.ok([
+              "bytes": data.base64EncodedString(),
+              "mimeType": "application/x-webarchive",
+            ]))
+        case .failure(let error):
+          result([
+            "ok": false, "code": "unknown",
+            "message": error.localizedDescription,
+          ])
+        }
+      }
     case "listPrintJobs":
       // lpstat blocks until it exits: run it off the main thread and answer
       // on the main thread.
@@ -839,6 +984,59 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
           self.pendingPasskeys.removeValue(forKey: requestId)
           result(Self.ok(NSNull()))
         }
+      }
+    case "openWebArchive":
+      guard let webView = view(payload, result) else { return }
+      guard let encoded = payload["data"] as? String,
+        let data = Data(base64Encoded: encoded), !data.isEmpty
+      else {
+        result([
+          "ok": false, "code": "invalidRequest",
+          "message": "Missing archive data",
+        ])
+        return
+      }
+      // A saved webarchive is a binary plist: the text loader would mangle it,
+      // so it is written out and reopened as a file URL (FR-005).
+      let archiveURL = FileManager.default.temporaryDirectory
+        .appendingPathComponent("zuraffa-archive-\(UUID().uuidString).webarchive")
+      do {
+        try data.write(to: archiveURL, options: .atomic)
+      } catch {
+        result([
+          "ok": false, "code": "unknown",
+          "message": error.localizedDescription,
+        ])
+        return
+      }
+      webView.loadFileURL(
+        archiveURL, allowingReadAccessTo: archiveURL.deletingLastPathComponent())
+      result(Self.ok(NSNull()))
+    case "findInPage":
+      guard let webView = view(payload, result) else { return }
+      runFind(webView, query: payload["query"] as? String ?? "", result: result)
+    case "findNext":
+      guard let webView = view(payload, result) else { return }
+      runFind(webView, action: "next", result: result)
+    case "findPrevious":
+      guard let webView = view(payload, result) else { return }
+      runFind(webView, action: "previous", result: result)
+    case "clearFind":
+      guard let webView = view(payload, result) else { return }
+      runFind(webView, action: "clear", result: result)
+    // Merge repair: respondToPasskey's success branch was crossed into this
+    // case; arrrrny/zuraffa_webview#39.
+    case "stopMediaCapture":
+      guard let webView = view(payload, result) else { return }
+      webView.evaluateJavaScript(Self.stopMediaScript) { value, error in
+        if let error = error {
+          result([
+            "ok": false, "code": "javascriptException",
+            "message": error.localizedDescription,
+          ])
+          return
+        }
+        result(Self.ok(value ?? ["camera": false, "microphone": false]))
       }
     case "respondToNotificationPermission":
       guard let webView = view(payload, result),
@@ -1698,6 +1896,180 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     ]
   }
 
+  /// Parses a JSON object payload, or `nil` when it is absent or malformed.
+  private static func json(_ raw: Any?) -> [String: Any]? {
+    guard let text = raw as? String, let data = text.data(using: .utf8),
+      let map = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+    else { return nil }
+    return map
+  }
+
+  /// The `@page` style applied while a PDF is generated.
+  private static func pageStyle(_ options: [String: Any]?) -> String {
+    let size = options?["pageSize"] as? [String: Any] ?? [:]
+    let margins = options?["margins"] as? [String: Any] ?? [:]
+    let width = (size["width"] as? NSNumber)?.doubleValue ?? 612
+    let height = (size["height"] as? NSNumber)?.doubleValue ?? 792
+    let top = (margins["top"] as? NSNumber)?.doubleValue ?? 0
+    let right = (margins["right"] as? NSNumber)?.doubleValue ?? 0
+    let bottom = (margins["bottom"] as? NSNumber)?.doubleValue ?? 0
+    let left = (margins["left"] as? NSNumber)?.doubleValue ?? 0
+    return """
+      (function () {
+        var old = document.getElementById('zuraffa-pdf-page');
+        if (old) old.remove();
+        var style = document.createElement('style');
+        style.id = 'zuraffa-pdf-page';
+        style.textContent = '@page { size: \(width)pt \(height)pt; \
+        margin: \(top)pt \(right)pt \(bottom)pt \(left)pt; }';
+        document.head.appendChild(style);
+      })();
+      """
+  }
+
+  /// The page count of one PDF document.
+  private static func pdfPageCount(_ data: Data) -> Int {
+    guard let text = String(data: data, encoding: .isoLatin1),
+      let pattern = try? NSRegularExpression(pattern: "/Type\\s*/Page[^s]")
+    else { return 1 }
+    return max(
+      1,
+      pattern.numberOfMatches(
+        in: text, range: NSRange(text.startIndex..., in: text)))
+  }
+
+  /// Runs one find-session step in the page and returns its state.
+  private func runFind(
+    _ webView: WKWebView, query: String? = nil, action: String = "find",
+    result: @escaping FlutterResult
+  ) {
+    let script = """
+      (function () {
+        var state = window.__zuraffaFind ||
+          (window.__zuraffaFind = {query: '', count: 0, active: -1});
+        var action = \(Self.literal(action));
+        var query = \(query.map(Self.literal) ?? "null");
+        if (action === 'find') {
+          var haystack = document.body.innerText.toLowerCase();
+          var needle = query ? query.toLowerCase() : '';
+          var count = 0, index = 0;
+          while (needle && (index = haystack.indexOf(needle, index)) !== -1) {
+            count += 1;
+            index += needle.length;
+          }
+          if (query !== state.query) {
+            state.query = query;
+            state.active = count > 0 ? 0 : -1;
+            if (query) window.find(query, false, false, true);
+          } else if (state.active >= count) {
+            state.active = count > 0 ? 0 : -1;
+          }
+          state.count = count;
+        } else if (action === 'next') {
+          if (state.count > 0) {
+            state.active = (state.active + 1) % state.count;
+            window.find(state.query, false, false, true);
+          }
+        } else if (action === 'previous') {
+          if (state.count > 0) {
+            state.active = (state.active - 1 + state.count) % state.count;
+            window.find(state.query, false, true, true);
+          }
+        } else {
+          state.query = '';
+          state.count = 0;
+          state.active = -1;
+          window.getSelection().removeAllRanges();
+        }
+        return {
+          query: state.query,
+          matchCount: state.count,
+          activeIndex: state.active
+        };
+      })();
+      """
+    webView.evaluateJavaScript(script) { value, error in
+      if let error = error {
+        result([
+          "ok": false, "code": "javascriptException",
+          "message": error.localizedDescription,
+        ])
+        return
+      }
+      result(Self.ok(value ?? NSNull()))
+    }
+  }
+
+  /// Stops every active page media stream and reports what still captures.
+  static let stopMediaScript = """
+    (function () {
+      var streams = (window.__zuraffaMedia && window.__zuraffaMedia.streams) \
+    || [];
+      streams.forEach(function (stream) {
+        stream.getTracks().forEach(function (track) { track.stop(); });
+      });
+      var camera = false, microphone = false;
+      streams.forEach(function (stream) {
+        stream.getTracks().forEach(function (track) {
+          if (track.readyState !== 'live') return;
+          if (track.kind === 'video') camera = true;
+          if (track.kind === 'audio') microphone = true;
+        });
+      });
+      if (window.__zuraffaMedia) window.__zuraffaMedia.streams = [];
+      return {camera: camera, microphone: microphone};
+    })();
+    """
+
+  /// The page shim reporting media capture state to the host.
+  static let mediaCaptureShim = #"""
+  (function () {
+    if (window.__zuraffaMedia) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+    var state = window.__zuraffaMedia = { streams: [] };
+    function send(payload) {
+      window.webkit.messageHandlers.zuraffaWebview.postMessage(
+        Object.assign({kind: 'mediaCapture'}, payload));
+    }
+    var original = navigator.mediaDevices.getUserMedia.bind(
+      navigator.mediaDevices);
+    navigator.mediaDevices.getUserMedia = function (constraints) {
+      return original(constraints).then(function (stream) {
+        state.streams.push(stream);
+        send({
+          state: 'started',
+          camera: !!(constraints && constraints.video),
+          microphone: !!(constraints && constraints.audio)
+        });
+        stream.getTracks().forEach(function (track) {
+          track.addEventListener('ended', function () {
+            state.streams = state.streams.filter(function (item) {
+              return item !== stream;
+            });
+            send({
+              state: 'stopped',
+              camera: stream.getVideoTracks().some(function (track) {
+                return track.readyState === 'live';
+              }),
+              microphone: stream.getAudioTracks().some(function (track) {
+                return track.readyState === 'live';
+              })
+            });
+          });
+        });
+        return stream;
+      }).catch(function (error) {
+        send({
+          state: 'failed',
+          code: error.name || 'captureFailed',
+          message: error.message || 'The capture failed'
+        });
+        throw error;
+      });
+    };
+  })();
+  """#
+
   /// Installs the page shim and its message handler once per view.
   private func ensureMessageHandler(
     on controller: WKUserContentController, viewId: String
@@ -1707,6 +2079,10 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     controller.addUserScript(
       WKUserScript(
         source: Self.bridgeShim, injectionTime: .atDocumentStart,
+        forMainFrameOnly: false))
+    controller.addUserScript(
+      WKUserScript(
+        source: Self.mediaCaptureShim, injectionTime: .atDocumentStart,
         forMainFrameOnly: false))
     messageHandlerViews.insert(viewId)
   }
@@ -2696,6 +3072,20 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     let port = origin.port
     let sourceOrigin =
       "\(origin.protocol)://\(origin.host)\(port > 0 ? ":\\(port)" : "")"
+    if body["kind"] as? String == "mediaCapture" {
+      let state = body["state"] as? String ?? ""
+      var payload: [String: Any] = [
+        "state": state,
+        "camera": body["camera"] as? Bool ?? false,
+        "microphone": body["microphone"] as? Bool ?? false,
+      ]
+      if state == "failed" {
+        payload["code"] = body["code"] as? String ?? "webview.unknown"
+        payload["message"] = body["message"] as? String ?? "The capture failed"
+      }
+      emit(id: id, type: "mediaCaptureStateChanged", payload: payload)
+      return
+    }
     if body["kind"] as? String == "channel" {
       guard let channelId = body["channelId"] as? String,
         messageChannels[id]?.contains(channelId) == true

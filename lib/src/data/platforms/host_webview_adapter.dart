@@ -20,18 +20,29 @@ import '../../domain/entities/cookie_collection/cookie_collection.dart';
 import '../../domain/entities/context_menu_entry/context_menu_entry.dart';
 import '../../domain/entities/dropped_file/dropped_file.dart';
 import '../../domain/entities/embedded_view_size/embedded_view_size.dart';
+import '../../domain/entities/find_session/find_session.dart';
 import '../../domain/entities/interception_action/interception_action.dart';
 import '../../domain/entities/interception_rule/interception_rule.dart';
 import '../../domain/entities/injection_content/injection_content.dart';
 import '../../domain/entities/java_script_result/java_script_result.dart';
+import '../../domain/entities/media_capture_state/media_capture_state.dart';
 import '../../domain/entities/navigation_state/navigation_state.dart';
 import '../../domain/entities/notification_permission/notification_permission.dart';
 import '../../domain/entities/page_info/page_info.dart';
+import '../../domain/entities/pdf_margins/pdf_margins.dart';
+import '../../domain/entities/pdf_document/pdf_document.dart';
+import '../../domain/entities/pdf_options/pdf_options.dart';
+import '../../domain/entities/pdf_page_size/pdf_page_size.dart';
+import '../../domain/entities/print_job/print_job.dart';
+import '../../domain/entities/print_job_state/print_job_state.dart';
+import '../../domain/entities/print_settings/print_settings.dart';
 import '../../domain/entities/passkey_result/passkey_result.dart';
 import '../../domain/entities/same_site_policy/same_site_policy.dart';
+import '../../domain/entities/screenshot/screenshot.dart';
 import '../../domain/entities/script_injection_time/script_injection_time.dart';
 import '../../domain/entities/user_script/user_script.dart';
 import '../../domain/entities/user_script_group/user_script_group.dart';
+import '../../domain/entities/web_archive/web_archive.dart';
 import '../../domain/entities/web_message/web_message.dart';
 import '../../domain/entities/web_message_channel/web_message_channel.dart';
 import '../../domain/entities/web_notification/web_notification.dart';
@@ -42,6 +53,8 @@ import '../../domain/entities/platform_capabilities/platform_capabilities.dart';
 import '../../domain/entities/web_view_event/web_view_event.dart';
 import '../../domain/entities/web_view_handle/web_view_handle.dart';
 import '../../domain/intents/apply_settings_intent.dart';
+import '../../domain/intents/capture_screenshot_intent.dart';
+import '../../domain/intents/clear_find_intent.dart';
 import '../../domain/intents/cancel_print_job_intent/cancel_print_job_intent.dart';
 import '../../domain/intents/clear_proxy_intent/clear_proxy_intent.dart';
 import '../../domain/intents/configure_tracing_intent/configure_tracing_intent.dart';
@@ -59,16 +72,22 @@ import '../../domain/intents/stop_tracing_intent/stop_tracing_intent.dart';
 import '../../domain/intents/store_credentials_intent/store_credentials_intent.dart';
 import '../../domain/intents/unregister_service_worker_intent/unregister_service_worker_intent.dart';
 import '../../domain/intents/create_headless_webview_intent.dart';
+import '../../domain/intents/create_pdf_intent.dart';
 import '../../domain/intents/create_webview_intent.dart';
 import '../../domain/intents/clear_storage_intent.dart';
 import '../../domain/intents/close_browser_intent.dart';
 import '../../domain/intents/delete_cookie_intent.dart';
 import '../../domain/intents/dispose_webview_intent.dart';
 import '../../domain/intents/evaluate_javascript_intent.dart';
+import '../../domain/intents/find_in_page_intent.dart';
+import '../../domain/intents/find_next_intent.dart';
+import '../../domain/intents/find_previous_intent.dart';
 import '../../domain/intents/go_back_intent.dart';
 import '../../domain/intents/go_forward_intent.dart';
 import '../../domain/intents/go_to_history_entry_intent.dart';
 import '../../domain/intents/load_request_intent.dart';
+import '../../domain/intents/open_web_archive_intent.dart';
+import '../../domain/intents/print_page_intent.dart';
 import '../../domain/intents/read_page_info_intent.dart';
 import '../../domain/intents/read_web_history_intent.dart';
 import '../../domain/intents/reload_from_origin_intent.dart';
@@ -78,10 +97,12 @@ import '../../domain/intents/read_cookies_intent.dart';
 import '../../domain/intents/read_navigation_state_intent.dart';
 import '../../domain/intents/read_storage_intent.dart';
 import '../../domain/intents/reload_intent.dart';
+import '../../domain/intents/save_web_archive_intent.dart';
 import '../../domain/intents/set_cookie_intent.dart';
 import '../../domain/intents/start_capture_intent.dart';
 import '../../domain/intents/stop_capture_intent.dart';
 import '../../domain/intents/stop_loading_intent.dart';
+import '../../domain/intents/stop_media_capture_intent.dart';
 import '../../domain/intents/write_storage_intent.dart';
 import '../../domain/ports/webview_platform_port.dart';
 import '../datasources/bridge_protocol.dart';
@@ -332,6 +353,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     PageUrlChanged(:final webViewId) => webViewId,
     HistoryChanged(:final webViewId) => webViewId,
     WebMessageReceived(:final webViewId) => webViewId,
+    PrintJobStateChanged(:final webViewId) => webViewId,
+    MediaCaptureStateChanged(:final webViewId) => webViewId,
     PasskeyRequested(:final webViewId) => webViewId,
     NotificationPermissionRequested(:final webViewId) => webViewId,
     NotificationClicked(:final webViewId) => webViewId,
@@ -418,25 +441,18 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     );
     if (created.isErr) return created;
     final id = created.valueOrNull!.id;
-    final acquired = _headless.acquire(id);
-    if (acquired.isErr) {
-      await disposeView(
-        DisposeWebViewIntent(webViewId: id),
-        requestId: requestId,
-        context: context,
-      );
-      return Result.err(acquired.errorOrNull!);
-    }
-    final victim = acquired.valueOrNull;
-    if (victim != null) {
-      await disposeView(
-        DisposeWebViewIntent(webViewId: victim),
-        requestId: requestId,
-        context: context,
-      );
-    }
+    _headless.acquire(id);
     return created;
   }
+
+  /// The live/queued state of headless view [id], or null when it is not one.
+  HeadlessViewState? headlessStateOf(String id) => _headless.stateOf(id);
+
+  /// Ids of headless views promoted from the queue to a live slot (FR-007).
+  ///
+  /// The owner of a queued view listens here to learn that a slot freed
+  /// instead of polling [headlessStateOf].
+  Stream<String> get headlessResumed => _headless.resumed;
 
   @override
   Future<Result<WebViewHandle, AppFailure>> disposeView(
@@ -688,7 +704,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     String requestId,
     PasskeyResult result,
   ) async {
-    if (!_live.contains(webViewId)) return Result.err(_disposedFailure());
+    final problem = _unavailableFailure(webViewId);
+    if (problem != null) return Result.err(problem);
     if (!capabilities.supportedOperations.contains('respondToPasskey')) {
       return Result.err(_unsupportedFailure('respondToPasskey'));
     }
@@ -731,7 +748,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     String requestId,
     NotificationPermission permission,
   ) async {
-    if (!_live.contains(webViewId)) return Result.err(_disposedFailure());
+    final problem = _unavailableFailure(webViewId);
+    if (problem != null) return Result.err(problem);
     if (!capabilities.supportedOperations.contains(
       'respondToNotificationPermission',
     )) {
@@ -906,9 +924,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     String webViewId,
     WebNotification notification,
   ) {
-    if (!_live.contains(webViewId)) {
-      return Future.value(Result.err(_disposedFailure()));
-    }
+    final problem = _unavailableFailure(webViewId);
+    if (problem != null) return Future.value(Result.err(problem));
     if (!capabilities.supportedOperations.contains('showNotification')) {
       return Future.value(Result.err(_unsupportedFailure('showNotification')));
     }
@@ -1144,9 +1161,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     if (!_supports('clearCookies')) {
       return Result.err(_unsupportedFailure('clearCookies'));
     }
-    if (!_live.contains(webViewId)) {
-      return Result.err(_disposedFailure());
-    }
+    final problem = _unavailableFailure(webViewId);
+    if (problem != null) return Result.err(problem);
     return _host.clearCookies(webViewId);
   }
 
@@ -1178,9 +1194,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     if (!_supports('deleteCookie')) {
       return Result.err(_unsupportedFailure('deleteCookie'));
     }
-    if (!_live.contains(intent.webViewId)) {
-      return Result.err(_disposedFailure());
-    }
+    final problem = _unavailableFailure(intent.webViewId);
+    if (problem != null) return Result.err(problem);
     if (intent.name.isEmpty) {
       return Result.err(_invalidRequest('Cookie name must not be empty'));
     }
@@ -1310,7 +1325,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     if (!_supports('listStorageOrigins')) {
       return Result.err(_unsupportedFailure('listStorageOrigins'));
     }
-    if (!_live.contains(webViewId)) return Result.err(_disposedFailure());
+    final problem = _unavailableFailure(webViewId);
+    if (problem != null) return Result.err(problem);
     if (area != null && !_storageAreas.contains(area)) {
       return Result.err(_invalidRequest('Unknown storage area $area'));
     }
@@ -1336,7 +1352,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     if (!_supports('readOriginStorage')) {
       return Result.err(_unsupportedFailure('readOriginStorage'));
     }
-    if (!_live.contains(webViewId)) return Result.err(_disposedFailure());
+    final problem = _unavailableFailure(webViewId);
+    if (problem != null) return Result.err(problem);
     if (!_storageAreas.contains(area)) {
       return Result.err(_invalidRequest('Unknown storage area $area'));
     }
@@ -1372,7 +1389,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     if (!_supports('deleteOriginStorage')) {
       return Result.err(_unsupportedFailure('deleteOriginStorage'));
     }
-    if (!_live.contains(webViewId)) return Result.err(_disposedFailure());
+    final problem = _unavailableFailure(webViewId);
+    if (problem != null) return Result.err(problem);
     if (area != null && !_storageAreas.contains(area)) {
       return Result.err(_invalidRequest('Unknown storage area $area'));
     }
@@ -1388,7 +1406,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     if (!_supports('deleteAllStorage')) {
       return Result.err(_unsupportedFailure('deleteAllStorage'));
     }
-    if (!_live.contains(webViewId)) return Result.err(_disposedFailure());
+    final problem = _unavailableFailure(webViewId);
+    if (problem != null) return Result.err(problem);
     return _host.deleteAllStorage(webViewId);
   }
 
@@ -1466,9 +1485,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     if (!_supports('startCapture')) {
       return Result.err(_unsupportedFailure('startCapture'));
     }
-    if (!_live.contains(webViewId)) {
-      return Result.err(_disposedFailure());
-    }
+    final problem = _unavailableFailure(webViewId);
+    if (problem != null) return Result.err(problem);
     final session = _captureSessions.putIfAbsent(
       webViewId,
       () => CaptureSession(
@@ -1535,9 +1553,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     if (!_supports('setInterceptionRules')) {
       return Result.err(_unsupportedFailure('setInterceptionRules'));
     }
-    if (!_live.contains(webViewId)) {
-      return Result.err(_disposedFailure());
-    }
+    final problem = _unavailableFailure(webViewId);
+    if (problem != null) return Result.err(problem);
     final ids = <String>{};
     for (final rule in rules) {
       if (!ids.add(rule.id)) {
@@ -1611,9 +1628,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     if (!_supports('addUserScript')) {
       return Result.err(_unsupportedFailure('addUserScript'));
     }
-    if (!_live.contains(webViewId)) {
-      return Result.err(_disposedFailure());
-    }
+    final problem = _unavailableFailure(webViewId);
+    if (problem != null) return Result.err(problem);
     if (script.source.trim().isEmpty) {
       return Result.err(_invalidRequest('a user script needs a source'));
     }
@@ -1638,9 +1654,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     if (!_supports('removeUserScript')) {
       return Result.err(_unsupportedFailure('removeUserScript'));
     }
-    if (!_live.contains(webViewId)) {
-      return Result.err(_disposedFailure());
-    }
+    final problem = _unavailableFailure(webViewId);
+    if (problem != null) return Result.err(problem);
     _userScripts[webViewId]?.remove(scriptId);
     return _host.removeUserScript(webViewId, scriptId);
   }
@@ -1652,9 +1667,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     if (!_supports('userScripts')) {
       return Result.err(_unsupportedFailure('userScripts'));
     }
-    if (!_live.contains(webViewId)) {
-      return Result.err(_disposedFailure());
-    }
+    final problem = _unavailableFailure(webViewId);
+    if (problem != null) return Result.err(problem);
     return Result.ok(
       List<UserScript>.unmodifiable(
         (_userScripts[webViewId] ?? const <String, UserScript>{}).values,
@@ -1705,9 +1719,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     if (!_supports('sendBridgeMessage')) {
       return Result.err(_unsupportedFailure('sendBridgeMessage'));
     }
-    if (!_live.contains(webViewId)) {
-      return Result.err(_disposedFailure());
-    }
+    final problem = _unavailableFailure(webViewId);
+    if (problem != null) return Result.err(problem);
     return _host.sendBridgeMessage(webViewId, handler, payloadJson);
   }
 
@@ -1742,9 +1755,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     ScriptInjectionTime injectionTime, {
     required bool style,
   }) async {
-    if (!_live.contains(webViewId)) {
-      return Result.err(_disposedFailure());
-    }
+    final problem = _unavailableFailure(webViewId);
+    if (problem != null) return Result.err(problem);
     final resolved = await _injection.resolve(content);
     if (resolved.isErr) return Result.err(resolved.errorOrNull!);
     return addUserScript(
@@ -1772,9 +1784,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
         Result.err(_unsupportedFailure('addUserScriptGroup')),
       );
     }
-    if (!_live.contains(webViewId)) {
-      return Result.err(_disposedFailure());
-    }
+    final problem = _unavailableFailure(webViewId);
+    if (problem != null) return Result.err(problem);
     final groups = _scriptGroups[webViewId] ??= <String, List<String>>{};
     if (groups.containsKey(group.id)) {
       return Result.err(
@@ -1854,9 +1865,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
         Result.err(_unsupportedFailure('removeUserScriptGroup')),
       );
     }
-    if (!_live.contains(webViewId)) {
-      return Result.err(_disposedFailure());
-    }
+    final problem = _unavailableFailure(webViewId);
+    if (problem != null) return Result.err(problem);
     final groups = _scriptGroups[webViewId];
     final ids = groups?[groupId];
     if (ids == null) {
@@ -1892,9 +1902,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     if (!_supports('createWebMessageChannel')) {
       return Result.err(_unsupportedFailure('createWebMessageChannel'));
     }
-    if (!_live.contains(webViewId)) {
-      return Result.err(_disposedFailure());
-    }
+    final problem = _unavailableFailure(webViewId);
+    if (problem != null) return Result.err(problem);
     final created = await _host.createMessageChannel(webViewId);
     if (created.isErr) return Result.err(created.errorOrNull!);
     final id = created.valueOrNull!;
@@ -1913,9 +1922,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     if (!_supports('postWebMessage')) {
       return Future.value(Result.err(_unsupportedFailure('postWebMessage')));
     }
-    if (!_live.contains(webViewId)) {
-      return Result.err(_disposedFailure());
-    }
+    final problem = _unavailableFailure(webViewId);
+    if (problem != null) return Result.err(problem);
     if (!(_messageChannels[webViewId]?.contains(channelId) ?? false)) {
       return Result.err(_channelClosed());
     }
@@ -1935,9 +1943,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
         Result.err(_unsupportedFailure('closeWebMessageChannel')),
       );
     }
-    if (!_live.contains(webViewId)) {
-      return Result.err(_disposedFailure());
-    }
+    final problem = _unavailableFailure(webViewId);
+    if (problem != null) return Result.err(problem);
     if (!(_messageChannels[webViewId]?.remove(channelId) ?? false)) {
       return Result.err(_channelClosed());
     }
@@ -2025,9 +2032,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     if (!_supports(capability)) {
       return Future.value(Result.err(_unsupportedFailure(capability)));
     }
-    if (!_live.contains(webViewId)) {
-      return Future.value(Result.err(_disposedFailure()));
-    }
+    final problem = _unavailableFailure(webViewId);
+    if (problem != null) return Future.value(Result.err(problem));
     final completer = Completer<Result<T, AppFailure>>();
     final pending = _PendingOperation((failure) {
       if (!completer.isCompleted) completer.complete(Result.err(failure));
@@ -2579,10 +2585,400 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     });
   }
 
+  // ---------------------------------------------------------------------
+  // Media, print and capture (spec 008)
+  // ---------------------------------------------------------------------
+
+  @override
+  Future<Result<PrintJob, AppFailure>> printPage(
+    PrintPageIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => _run('printPage', intent.webViewId, () async {
+    if (intent.jobName.trim().isEmpty) {
+      return Result.err(_invalidRequest('a print job needs a name'));
+    }
+    if (intent.copies < 1) {
+      return Result.err(_invalidRequest('copies must be at least 1'));
+    }
+    final options = _pdfOptions(
+      pageWidth: intent.pageWidth,
+      pageHeight: intent.pageHeight,
+      marginTop: intent.marginTop,
+      marginRight: intent.marginRight,
+      marginBottom: intent.marginBottom,
+      marginLeft: intent.marginLeft,
+      background: intent.background,
+    );
+    if (options.isErr) return Result.err(options.errorOrNull!);
+    final settings = PrintSettings.fromTrusted(
+      options: options.valueOrNull!,
+      copies: intent.copies,
+    );
+    final result = await _host.printPage(
+      intent.webViewId,
+      intent.jobName,
+      intent.frameName,
+      jsonEncode(settings.toWire()),
+    );
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    final reply = _mapOf(result.valueOrNull);
+    final id = reply?['id'];
+    final state = _printStateOf(reply?['state']);
+    if (id is! String || id.isEmpty || state == null) {
+      return Result.err(_invalidRequest('printPage returned a malformed job'));
+    }
+    final name = reply?['name'];
+    return Result.ok(
+      PrintJob.fromTrusted(
+        id: id,
+        name: name is String && name.isNotEmpty ? name : intent.jobName,
+        state: state,
+      ),
+    );
+  });
+
+  @override
+  Future<Result<PdfDocument, AppFailure>> createPdf(
+    CreatePdfIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => _run('createPdf', intent.webViewId, () async {
+    final options = _pdfOptions(
+      pageWidth: intent.pageWidth,
+      pageHeight: intent.pageHeight,
+      marginTop: intent.marginTop,
+      marginRight: intent.marginRight,
+      marginBottom: intent.marginBottom,
+      marginLeft: intent.marginLeft,
+      background: intent.background,
+    );
+    if (options.isErr) return Result.err(options.errorOrNull!);
+    final result = await _host.createPdf(
+      intent.webViewId,
+      jsonEncode(options.valueOrNull!.toWire()),
+    );
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    final reply = _mapOf(result.valueOrNull);
+    final bytes = _bytesOf(reply?['bytes']);
+    final pageCount = _intOf(reply?['pageCount']);
+    if (bytes == null || bytes.isEmpty || pageCount == null || pageCount < 1) {
+      return Result.err(_invalidRequest('createPdf returned no PDF'));
+    }
+    return Result.ok(
+      PdfDocument.fromTrusted(
+        bytes: List<int>.unmodifiable(bytes),
+        pageCount: pageCount,
+      ),
+    );
+  });
+
+  @override
+  Future<Result<Screenshot, AppFailure>> captureScreenshot(
+    CaptureScreenshotIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => _run('captureScreenshot', intent.webViewId, () async {
+    final hasX = intent.x != null;
+    final hasY = intent.y != null;
+    final hasWidth = intent.width != null;
+    final hasHeight = intent.height != null;
+    final anyRegion = hasX || hasY || hasWidth || hasHeight;
+    if (anyRegion && !(hasX && hasY && hasWidth && hasHeight)) {
+      return Result.err(
+        _invalidRequest('a capture region needs x, y, width and height'),
+      );
+    }
+    if (hasWidth && (intent.width! <= 0 || intent.height! <= 0)) {
+      return Result.err(_invalidRequest('a capture region must be positive'));
+    }
+    if (hasX && (intent.x! < 0 || intent.y! < 0)) {
+      return Result.err(_invalidRequest('a capture region cannot be negative'));
+    }
+    final result = await _host.captureScreenshot(
+      intent.webViewId,
+      x: intent.x,
+      y: intent.y,
+      width: intent.width,
+      height: intent.height,
+    );
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    final reply = _mapOf(result.valueOrNull);
+    final bytes = _bytesOf(reply?['bytes']);
+    final width = _intOf(reply?['width']);
+    final height = _intOf(reply?['height']);
+    if (bytes == null ||
+        bytes.isEmpty ||
+        width == null ||
+        height == null ||
+        width <= 0 ||
+        height <= 0) {
+      return Result.err(_invalidRequest('captureScreenshot returned no image'));
+    }
+    return Result.ok(
+      Screenshot.fromTrusted(
+        bytes: List<int>.unmodifiable(bytes),
+        width: width,
+        height: height,
+      ),
+    );
+  });
+
+  @override
+  Future<Result<WebArchive, AppFailure>> saveWebArchive(
+    SaveWebArchiveIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => _run('saveWebArchive', intent.webViewId, () async {
+    final result = await _host.saveWebArchive(intent.webViewId);
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    final reply = _mapOf(result.valueOrNull);
+    final bytes = _bytesOf(reply?['bytes']);
+    if (bytes == null || bytes.isEmpty) {
+      return Result.err(_invalidRequest('saveWebArchive returned no archive'));
+    }
+    final mimeType = reply?['mimeType'];
+    return Result.ok(
+      WebArchive.fromTrusted(
+        bytes: List<int>.unmodifiable(bytes),
+        mimeType: mimeType is String && mimeType.isNotEmpty
+            ? mimeType
+            : 'application/x-webarchive',
+      ),
+    );
+  });
+
+  @override
+  Future<Result<WebViewHandle, AppFailure>> openWebArchive(
+    OpenWebArchiveIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => _run('openWebArchive', intent.webViewId, () async {
+    if (intent.data.isEmpty) {
+      return Result.err(_invalidRequest('an archive cannot be empty'));
+    }
+    if (intent.mimeType.trim().isEmpty) {
+      return Result.err(_invalidRequest('an archive needs a mime type'));
+    }
+    final result = await _host.openWebArchive(
+      intent.webViewId,
+      base64Encode(intent.data),
+      intent.mimeType,
+    );
+    return result.isErr
+        ? Result.err(result.errorOrNull!)
+        : Result.ok(WebViewHandle.fromTrusted(id: intent.webViewId));
+  });
+
+  @override
+  Future<Result<FindSession, AppFailure>> findInPage(
+    FindInPageIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => _run('findInPage', intent.webViewId, () async {
+    if (intent.query.isEmpty) {
+      final cleared = await _host.clearFind(intent.webViewId);
+      if (cleared.isErr) return Result.err(cleared.errorOrNull!);
+      return Result.ok(
+        FindSession.fromTrusted(query: '', matchCount: 0, activeIndex: -1),
+      );
+    }
+    final result = await _host.findInPage(intent.webViewId, intent.query);
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    return _findSession(intent.query, result.valueOrNull);
+  });
+
+  @override
+  Future<Result<FindSession, AppFailure>> findNext(
+    FindNextIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => _run(
+    'findNext',
+    intent.webViewId,
+    () async => _findResult(await _host.findNext(intent.webViewId)),
+  );
+
+  @override
+  Future<Result<FindSession, AppFailure>> findPrevious(
+    FindPreviousIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => _run(
+    'findPrevious',
+    intent.webViewId,
+    () async => _findResult(await _host.findPrevious(intent.webViewId)),
+  );
+
+  @override
+  Future<Result<FindSession, AppFailure>> clearFind(
+    ClearFindIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => _run('clearFind', intent.webViewId, () async {
+    final result = await _host.clearFind(intent.webViewId);
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    return Result.ok(
+      FindSession.fromTrusted(query: '', matchCount: 0, activeIndex: -1),
+    );
+  });
+
+  @override
+  Future<Result<MediaCaptureState, AppFailure>> stopMediaCapture(
+    StopMediaCaptureIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => _run('stopMediaCapture', intent.webViewId, () async {
+    final result = await _host.stopMediaCapture(intent.webViewId);
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    final reply = _mapOf(result.valueOrNull);
+    return Result.ok(
+      MediaCaptureStopped.fromTrusted(
+        camera: reply?['camera'] == true,
+        microphone: reply?['microphone'] == true,
+      ),
+    );
+  });
+
+  /// Decodes a raw find reply, keeping its match invariants.
+  Result<FindSession, AppFailure> _findResult(Result<Object?, AppFailure> raw) {
+    if (raw.isErr) return Result.err(raw.errorOrNull!);
+    return _findSession(null, raw.valueOrNull);
+  }
+
+  /// Builds a [FindSession] from a raw host reply.
+  ///
+  /// A missing or negative count is malformed; the active index is pinned to
+  /// the match range so `matchCount == 0` always means no active match.
+  Result<FindSession, AppFailure> _findSession(String? query, Object? raw) {
+    final map = _mapOf(raw);
+    final count = _intOf(map?['matchCount']);
+    if (count == null || count < 0) {
+      return Result.err(_invalidRequest('find returned no match count'));
+    }
+    final reportedQuery = map?['query'];
+    final active = _intOf(map?['activeIndex']);
+    return Result.ok(
+      FindSession.fromTrusted(
+        query: reportedQuery is String ? reportedQuery : (query ?? ''),
+        matchCount: count,
+        activeIndex: count == 0
+            ? -1
+            : (active == null || active < 0 || active >= count ? 0 : active),
+      ),
+    );
+  }
+
+  /// Validates page metrics and builds their value object (FR-009).
+  Result<PdfOptions, AppFailure> _pdfOptions({
+    required double pageWidth,
+    required double pageHeight,
+    required double marginTop,
+    required double marginRight,
+    required double marginBottom,
+    required double marginLeft,
+    required bool background,
+  }) {
+    if (!pageWidth.isFinite ||
+        !pageHeight.isFinite ||
+        pageWidth <= 0 ||
+        pageHeight <= 0) {
+      return Result.err(_invalidRequest('page size must be positive'));
+    }
+    for (final margin in <double>[
+      marginTop,
+      marginRight,
+      marginBottom,
+      marginLeft,
+    ]) {
+      if (!margin.isFinite || margin < 0) {
+        return Result.err(_invalidRequest('margins cannot be negative'));
+      }
+    }
+    return Result.ok(
+      PdfOptions.fromTrusted(
+        pageSize: PdfPageSize.fromTrusted(width: pageWidth, height: pageHeight),
+        margins: PdfMargins.fromTrusted(
+          top: marginTop,
+          right: marginRight,
+          bottom: marginBottom,
+          left: marginLeft,
+        ),
+        background: background,
+      ),
+    );
+  }
+
+  /// Decodes one print job state from a name or a tagged map.
+  PrintJobState? _printStateOf(Object? raw) {
+    if (raw is PrintJobState) return raw;
+    final map = raw is Map ? raw.cast<Object?, Object?>() : null;
+    final name = raw is String ? raw : map?['state'] ?? map?['kind'];
+    switch (name) {
+      case 'queued':
+        return PrintJobQueued();
+      case 'printing':
+        return PrintJobPrinting();
+      case 'completed':
+        return PrintJobCompleted();
+      case 'failed':
+        final code = map?['code'];
+        final message = map?['message'];
+        return PrintJobFailed.fromTrusted(
+          code: code is String ? code : 'webview.unknown',
+          message: message is String ? message : 'The print job failed',
+        );
+    }
+    return null;
+  }
+
+  Map<Object?, Object?>? _mapOf(Object? raw) =>
+      raw is Map ? raw.cast<Object?, Object?>() : null;
+
+  int? _intOf(Object? raw) => raw is num ? raw.toInt() : null;
+
+  /// Decodes bytes as a base64 string or a list of byte values.
+  List<int>? _bytesOf(Object? raw) {
+    if (raw is String) {
+      try {
+        return base64Decode(raw);
+      } on FormatException {
+        return null;
+      }
+    }
+    if (raw is List) {
+      final bytes = <int>[];
+      for (final value in raw) {
+        if (value is! int || value < 0 || value > 255) return null;
+        bytes.add(value);
+      }
+      return bytes;
+    }
+    return null;
+  }
+
   AppFailure _disposedFailure() => AppFailure.conflict(
     message: 'The WebView has been disposed',
     code: 'webview.disposed',
   );
+
+  AppFailure _queuedFailure() => AppFailure.conflict(
+    message: 'The headless WebView is queued until a live slot frees',
+    code: 'webview.queued',
+  );
+
+  /// Why [webViewId] cannot run an operation now, or null when it can.
+  ///
+  /// The one gate every view-scoped port method goes through: a disposed id is
+  /// `webview.disposed`, and a headless id waiting for a live slot is
+  /// `webview.queued`.
+  AppFailure? _unavailableFailure(String webViewId) {
+    if (!_live.contains(webViewId)) return _disposedFailure();
+    if (_headless.stateOf(webViewId) == HeadlessViewState.queued) {
+      return _queuedFailure();
+    }
+    return null;
+  }
 
   bool _supports(String operation) =>
       capabilities.supportedOperations.contains(operation);

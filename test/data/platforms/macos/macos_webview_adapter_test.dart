@@ -50,6 +50,25 @@ void main() {
     expect(capabilities.supportsEmbedded, isTrue);
   });
 
+  test('the descriptor lists the media, print and capture operations', () {
+    final operations =
+        createMacosWebViewAdapter().capabilities.supportedOperations;
+    for (final operation in <String>[
+      'printPage',
+      'createPdf',
+      'captureScreenshot',
+      'saveWebArchive',
+      'openWebArchive',
+      'findInPage',
+      'findNext',
+      'findPrevious',
+      'clearFind',
+      'stopMediaCapture',
+    ]) {
+      expect(operations, contains(operation), reason: operation);
+    }
+  });
+
   test('the descriptor lists applySettings', () {
     expect(
       createMacosWebViewAdapter().capabilities.supportedOperations,
