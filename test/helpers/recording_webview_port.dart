@@ -4,6 +4,9 @@ import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/src/domain/entities/capture_log/capture_log.dart';
 import 'package:zuraffa_webview/src/domain/entities/cookie/cookie.dart';
 import 'package:zuraffa_webview/src/domain/entities/cookie_collection/cookie_collection.dart';
+import 'package:zuraffa_webview/src/domain/entities/context_menu_entry/context_menu_entry.dart';
+import 'package:zuraffa_webview/src/domain/entities/dropped_file/dropped_file.dart';
+import 'package:zuraffa_webview/src/domain/entities/embedded_view_size/embedded_view_size.dart';
 import 'package:zuraffa_webview/src/domain/entities/interception_rule/interception_rule.dart';
 import 'package:zuraffa_webview/src/domain/entities/injection_content/injection_content.dart';
 import 'package:zuraffa_webview/src/domain/entities/script_injection_time/script_injection_time.dart';
@@ -134,6 +137,20 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
   Result<PageInfo, AppFailure> readPageInfoResult;
   ReadPageInfoIntent? readPageInfoIntent;
   int readPageInfoCalls = 0;
+  Result<void, AppFailure> setPullToRefreshResult = Result.ok(null);
+  final List<(String, bool)> pullToRefreshCalls = <(String, bool)>[];
+  Result<List<DroppedFile>, AppFailure> takeDroppedFilesResult = Result.ok(
+    const <DroppedFile>[],
+  );
+  int takeDroppedFilesCalls = 0;
+  Result<void, AppFailure> setContextMenuEntriesResult = Result.ok(null);
+  final List<(String, List<ContextMenuEntry>)> contextMenuCalls =
+      <(String, List<ContextMenuEntry>)>[];
+  Result<void, AppFailure> reportViewSizeResult = Result.ok(null);
+  final List<(String, EmbeddedViewSize)> reportedViewSizes =
+      <(String, EmbeddedViewSize)>[];
+  Result<void, AppFailure> insertTextResult = Result.ok(null);
+  final List<(String, String)> insertedTexts = <(String, String)>[];
 
   int readCalls = 0;
   int loadCalls = 0;
@@ -855,6 +872,50 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
     requestIds.add(requestId);
     lastContext = context;
     return readPageInfoResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> setPullToRefresh(
+    String webViewId,
+    bool enabled,
+  ) async {
+    pullToRefreshCalls.add((webViewId, enabled));
+    return setPullToRefreshResult;
+  }
+
+  @override
+  Future<Result<List<DroppedFile>, AppFailure>> takeDroppedFiles(
+    String webViewId,
+  ) async {
+    takeDroppedFilesCalls++;
+    return takeDroppedFilesResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> setContextMenuEntries(
+    String webViewId,
+    List<ContextMenuEntry> entries,
+  ) async {
+    contextMenuCalls.add((webViewId, entries));
+    return setContextMenuEntriesResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> reportViewSize(
+    String webViewId,
+    EmbeddedViewSize size,
+  ) async {
+    reportedViewSizes.add((webViewId, size));
+    return reportViewSizeResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> insertText(
+    String webViewId,
+    String text,
+  ) async {
+    insertedTexts.add((webViewId, text));
+    return insertTextResult;
   }
 }
 
