@@ -179,6 +179,19 @@ void main() {
     }
   });
 
+  test('the descriptor lists the passkey and notification operations'
+      ' (spec 011)', () {
+    final capabilities = createMacosWebViewAdapter().capabilities;
+
+    for (final operation in [
+      'respondToPasskey',
+      'respondToNotificationPermission',
+      'showNotification',
+    ]) {
+      expect(capabilities.supportedOperations, contains(operation));
+    }
+  });
+
   test(
     'the four operations reach the macOS channel and decode [U43]',
     () async {

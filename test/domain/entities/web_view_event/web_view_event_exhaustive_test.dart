@@ -20,6 +20,9 @@ String describe(WebViewEvent event) => switch (event) {
   WebMessageReceived() => 'webMessageReceived',
   PrintJobStateChanged() => 'printJobStateChanged',
   MediaCaptureStateChanged() => 'mediaCaptureStateChanged',
+  PasskeyRequested() => 'passkeyRequested',
+  NotificationPermissionRequested() => 'notificationPermissionRequested',
+  NotificationClicked() => 'notificationClicked',
 };
 
 void main() {

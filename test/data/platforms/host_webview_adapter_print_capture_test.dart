@@ -330,7 +330,7 @@ void main() {
       final host = FakeWebViewContentHost()
         ..capabilities = PlatformCapabilities.fromTrusted(
           platform: 'web',
-          supportedOperations: const <String>[],
+          supportedOperations: const <String>['createView', 'disposeView'],
           supportsEmbedded: true,
           supportsHeadless: false,
           supportsBrowser: true,

@@ -4,7 +4,17 @@ import 'dart:convert';
 import 'package:zuraffa_core/zuraffa_core.dart';
 
 import '../../domain/entities/capture_log/capture_log.dart';
+import '../../domain/entities/auth_credentials/auth_credentials.dart';
 import '../../domain/entities/cookie/cookie.dart';
+import '../../domain/entities/localhost_server/localhost_server.dart';
+import '../../domain/entities/print_job_info/print_job_info.dart';
+import '../../domain/entities/print_job_list/print_job_list.dart';
+import '../../domain/entities/proxy_settings/proxy_settings.dart';
+import '../../domain/entities/service_worker_info/service_worker_info.dart';
+import '../../domain/entities/service_worker_list/service_worker_list.dart';
+import '../../domain/entities/trace_event/trace_event.dart';
+import '../../domain/entities/tracing_settings/tracing_settings.dart';
+import '../../domain/entities/web_auth_session_result/web_auth_session_result.dart';
 import '../../domain/entities/cookie_collection/cookie_collection.dart';
 import '../../domain/entities/context_menu_entry/context_menu_entry.dart';
 import '../../domain/entities/dropped_file/dropped_file.dart';
@@ -16,6 +26,7 @@ import '../../domain/entities/injection_content/injection_content.dart';
 import '../../domain/entities/java_script_result/java_script_result.dart';
 import '../../domain/entities/media_capture_state/media_capture_state.dart';
 import '../../domain/entities/navigation_state/navigation_state.dart';
+import '../../domain/entities/notification_permission/notification_permission.dart';
 import '../../domain/entities/page_info/page_info.dart';
 import '../../domain/entities/pdf_margins/pdf_margins.dart';
 import '../../domain/entities/pdf_document/pdf_document.dart';
@@ -24,6 +35,7 @@ import '../../domain/entities/pdf_page_size/pdf_page_size.dart';
 import '../../domain/entities/print_job/print_job.dart';
 import '../../domain/entities/print_job_state/print_job_state.dart';
 import '../../domain/entities/print_settings/print_settings.dart';
+import '../../domain/entities/passkey_result/passkey_result.dart';
 import '../../domain/entities/same_site_policy/same_site_policy.dart';
 import '../../domain/entities/screenshot/screenshot.dart';
 import '../../domain/entities/script_injection_time/script_injection_time.dart';
@@ -32,6 +44,7 @@ import '../../domain/entities/user_script_group/user_script_group.dart';
 import '../../domain/entities/web_archive/web_archive.dart';
 import '../../domain/entities/web_message/web_message.dart';
 import '../../domain/entities/web_message_channel/web_message_channel.dart';
+import '../../domain/entities/web_notification/web_notification.dart';
 import '../../domain/entities/web_history/web_history.dart';
 import '../../domain/entities/web_history_entry/web_history_entry.dart';
 import '../../domain/entities/storage_snapshot/storage_snapshot.dart';
@@ -41,6 +54,22 @@ import '../../domain/entities/web_view_handle/web_view_handle.dart';
 import '../../domain/intents/apply_settings_intent.dart';
 import '../../domain/intents/capture_screenshot_intent.dart';
 import '../../domain/intents/clear_find_intent.dart';
+import '../../domain/intents/cancel_print_job_intent/cancel_print_job_intent.dart';
+import '../../domain/intents/clear_proxy_intent/clear_proxy_intent.dart';
+import '../../domain/intents/configure_tracing_intent/configure_tracing_intent.dart';
+import '../../domain/intents/delete_credentials_intent/delete_credentials_intent.dart';
+import '../../domain/intents/list_print_jobs_intent/list_print_jobs_intent.dart';
+import '../../domain/intents/list_service_workers_intent/list_service_workers_intent.dart';
+import '../../domain/intents/read_credentials_intent/read_credentials_intent.dart';
+import '../../domain/intents/read_proxy_intent/read_proxy_intent.dart';
+import '../../domain/intents/set_proxy_intent/set_proxy_intent.dart';
+import '../../domain/intents/start_localhost_server_intent/start_localhost_server_intent.dart';
+import '../../domain/intents/start_tracing_intent/start_tracing_intent.dart';
+import '../../domain/intents/start_web_auth_session_intent/start_web_auth_session_intent.dart';
+import '../../domain/intents/stop_localhost_server_intent/stop_localhost_server_intent.dart';
+import '../../domain/intents/stop_tracing_intent/stop_tracing_intent.dart';
+import '../../domain/intents/store_credentials_intent/store_credentials_intent.dart';
+import '../../domain/intents/unregister_service_worker_intent/unregister_service_worker_intent.dart';
 import '../../domain/intents/create_headless_webview_intent.dart';
 import '../../domain/intents/create_pdf_intent.dart';
 import '../../domain/intents/create_webview_intent.dart';
@@ -136,6 +165,11 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   final Map<String, String> _settingsById = <String, String>{};
   final Map<String, InterceptionEvaluator> _interceptors =
       <String, InterceptionEvaluator>{};
+  final Map<String, String> _notificationPermissions = <String, String>{};
+  final Map<String, Set<String>> _pendingPasskeys = <String, Set<String>>{};
+  final Map<String, Set<String>> _pendingPermissionRequests =
+      <String, Set<String>>{};
+  final Map<String, Set<String>> _deliveredClicks = <String, Set<String>>{};
 
   @override
   String get platform => _host.capabilities.platform;
@@ -150,9 +184,67 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   WebViewEventStream _eventStream(String webViewId) => _events.putIfAbsent(
     webViewId,
     () => WebViewEventStream(
-      _host.eventsOf(webViewId).where((event) => _viewIdOf(event) == webViewId),
+      _host
+          .eventsOf(webViewId)
+          .map((event) => _acceptEvent(webViewId, event))
+          .where((event) => event != null)
+          .cast<WebViewEvent>(),
     ),
   );
+
+  /// Filters one engine event for [webViewId] and records the state it implies.
+  ///
+  /// A passkey request is validated before the app can show anything for it
+  /// (FR-003) and remembered as answerable; a permission request is remembered
+  /// the same way; a notification click is delivered exactly once (SC-004).
+  /// Anything malformed or foreign is dropped.
+  WebViewEvent? _acceptEvent(String webViewId, WebViewEvent event) {
+    if (_viewIdOf(event) != webViewId) return null;
+    switch (event) {
+      case PasskeyRequested(
+        :final requestId,
+        :final requestKind,
+        :final relyingParty,
+        :final challenge,
+        :final optionsJson,
+      ):
+        if (!_isValidPasskeyRequest(
+          requestKind: requestKind,
+          relyingParty: relyingParty,
+          challenge: challenge,
+          optionsJson: optionsJson,
+        )) {
+          return null;
+        }
+        (_pendingPasskeys[webViewId] ??= <String>{}).add(requestId);
+        return event;
+      case NotificationPermissionRequested(:final requestId):
+        (_pendingPermissionRequests[webViewId] ??= <String>{}).add(requestId);
+        return event;
+      case NotificationClicked(:final notificationId):
+        final delivered = _deliveredClicks[webViewId] ??= <String>{};
+        if (!delivered.add(notificationId)) return null;
+        // A notification id is released once it is shown again; the bound
+        // keeps one-shot ids from growing for the life of the view.
+        if (delivered.length > 128) delivered.remove(delivered.first);
+        return event;
+      default:
+        return event;
+    }
+  }
+
+  /// Whether a passkey request is well formed: a known ceremony, a relying
+  /// party and challenge, and JSON options.
+  static bool _isValidPasskeyRequest({
+    required String requestKind,
+    required String relyingParty,
+    required String challenge,
+    required String optionsJson,
+  }) {
+    if (requestKind != 'create' && requestKind != 'get') return false;
+    if (relyingParty.isEmpty || challenge.isEmpty) return false;
+    return _jsonObjectOf(optionsJson) != null;
+  }
 
   /// The view an event belongs to.
   ///
@@ -173,6 +265,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     WebMessageReceived(:final webViewId) => webViewId,
     PrintJobStateChanged(:final webViewId) => webViewId,
     MediaCaptureStateChanged(:final webViewId) => webViewId,
+    PasskeyRequested(:final webViewId) => webViewId,
+    NotificationPermissionRequested(:final webViewId) => webViewId,
+    NotificationClicked(:final webViewId) => webViewId,
     Disposed(:final webViewId) => webViewId,
   };
 
@@ -182,6 +277,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) async {
+    if (!_supports('createView')) {
+      return Result.err(_unsupportedFailure('createView'));
+    }
     const policy = WebViewSettingsPolicy();
     final plan = policy.plan(
       intent.settingsJson,
@@ -222,6 +320,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) async {
+    if (!_supports('createHeadlessView')) {
+      return Result.err(_unsupportedFailure('createHeadlessView'));
+    }
     final cap = intent.maxLiveInstances;
     if (cap != null && _headless.liveCount == 0) {
       if (cap < 1) {
@@ -270,8 +371,14 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     DisposeWebViewIntent intent, {
     required String requestId,
     required ZfaContext context,
-  }) async {
-    final id = intent.webViewId;
+  }) {
+    if (!_supports('disposeView')) {
+      return Future.value(Result.err(_unsupportedFailure('disposeView')));
+    }
+    return _disposeView(intent.webViewId);
+  }
+
+  Future<Result<WebViewHandle, AppFailure>> _disposeView(String id) async {
     if (!_live.remove(id)) {
       // Idempotent: a second dispose is a no-op success (FR-007).
       return Result.ok(WebViewHandle.fromTrusted(id: id));
@@ -284,6 +391,10 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     _bridgeProtocols.remove(id);
     _scriptGroups.remove(id);
     _messageChannels.remove(id);
+    _notificationPermissions.remove(id);
+    _pendingPasskeys.remove(id);
+    _pendingPermissionRequests.remove(id);
+    _deliveredClicks.remove(id);
     await _bridges.remove(id)?.dispose();
     final result = await _host.disposeView(id);
     await _events.remove(id)?.dispose();
@@ -498,6 +609,128 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     return Result.ok(_pageInfoFrom(result.valueOrNull));
   });
 
+  @override
+  Future<Result<void, AppFailure>> respondToPasskey(
+    String webViewId,
+    String requestId,
+    PasskeyResult result,
+  ) async {
+    if (!_live.contains(webViewId)) return Result.err(_disposedFailure());
+    if (!capabilities.supportedOperations.contains('respondToPasskey')) {
+      return Result.err(_unsupportedFailure('respondToPasskey'));
+    }
+    final pending = _pendingPasskeys[webViewId];
+    if (requestId.isEmpty || pending == null || !pending.contains(requestId)) {
+      return Result.err(_invalidRequest('Unknown passkey request'));
+    }
+    final Map<String, Object?> encoded;
+    switch (result) {
+      case PasskeyCredential(:final credentialJson):
+        if (_jsonObjectOf(credentialJson) == null) {
+          return Result.err(
+            _invalidRequest('The passkey credential is not a JSON object'),
+          );
+        }
+        encoded = <String, Object?>{
+          'status': 'credential',
+          'credentialJson': credentialJson,
+        };
+      case PasskeyCancelled():
+        encoded = <String, Object?>{'status': 'cancelled'};
+      case PasskeyFailed(:final code, :final message):
+        if (code.isEmpty) {
+          return Result.err(_invalidRequest('The passkey failure has no code'));
+        }
+        encoded = <String, Object?>{
+          'status': 'failed',
+          'code': code,
+          'message': message,
+        };
+    }
+    final sent = await _host.respondToPasskey(webViewId, requestId, encoded);
+    if (sent.isOk) pending.remove(requestId);
+    return sent;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> respondToNotificationPermission(
+    String webViewId,
+    String requestId,
+    NotificationPermission permission,
+  ) async {
+    if (!_live.contains(webViewId)) return Result.err(_disposedFailure());
+    if (!capabilities.supportedOperations.contains(
+      'respondToNotificationPermission',
+    )) {
+      return Result.err(_unsupportedFailure('respondToNotificationPermission'));
+    }
+    final pending = _pendingPermissionRequests[webViewId];
+    if (requestId.isEmpty || pending == null || !pending.contains(requestId)) {
+      return Result.err(_invalidRequest('Unknown notification request'));
+    }
+    final status = switch (permission) {
+      NotificationGranted() => 'granted',
+      NotificationDenied() => 'denied',
+      NotificationDefault() => 'default',
+    };
+    final sent = await _host.respondToNotificationPermission(
+      webViewId,
+      requestId,
+      status,
+    );
+    if (sent.isErr) return sent;
+    pending.remove(requestId);
+    // The decision persists for the session (SC-003), recorded only once the
+    // host confirmed it.
+    _notificationPermissions[webViewId] = status;
+    return sent;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> showNotification(
+    String webViewId,
+    WebNotification notification,
+  ) {
+    if (!_live.contains(webViewId)) {
+      return Future.value(Result.err(_disposedFailure()));
+    }
+    if (!capabilities.supportedOperations.contains('showNotification')) {
+      return Future.value(Result.err(_unsupportedFailure('showNotification')));
+    }
+    if (notification.title.isEmpty) {
+      return Future.value(
+        Result.err(_invalidRequest('A notification needs a title')),
+      );
+    }
+    final permission = _notificationPermissions[webViewId] ?? 'default';
+    if (permission != 'granted') {
+      return Future.value(
+        Result.err(
+          AppFailure.policyDenied(
+            message: 'Notification permission is $permission',
+            code: 'webview.notificationDenied',
+          ),
+        ),
+      );
+    }
+    return _host.showNotification(webViewId, notification).then((shown) {
+      // Shown again means clickable again: release the click dedupe id.
+      if (shown.isOk) _deliveredClicks[webViewId]?.remove(notification.id);
+      return shown;
+    });
+  }
+
+  /// Parses [raw] as a JSON object, or null when it is anything else.
+  static Map<String, Object?>? _jsonObjectOf(String raw) {
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map) return decoded.cast<String, Object?>();
+    } on FormatException {
+      return null;
+    }
+    return null;
+  }
+
   /// Decodes a raw host history map, degrading to an empty history.
   WebHistory _historyFrom(Object? raw) {
     if (raw is! Map) {
@@ -693,6 +926,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
 
   @override
   Future<Result<void, AppFailure>> clearCookies(String webViewId) async {
+    if (!_supports('clearCookies')) {
+      return Result.err(_unsupportedFailure('clearCookies'));
+    }
     if (!_live.contains(webViewId)) {
       return Result.err(_disposedFailure());
     }
@@ -724,14 +960,14 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) async {
+    if (!_supports('deleteCookie')) {
+      return Result.err(_unsupportedFailure('deleteCookie'));
+    }
     if (!_live.contains(intent.webViewId)) {
       return Result.err(_disposedFailure());
     }
     if (intent.name.isEmpty) {
       return Result.err(_invalidRequest('Cookie name must not be empty'));
-    }
-    if (!capabilities.supportedOperations.contains('deleteCookie')) {
-      return Result.err(_unsupportedFailure('deleteCookie'));
     }
     final result = await _host.deleteCookie(
       intent.webViewId,
@@ -856,12 +1092,12 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     String webViewId, {
     String? area,
   }) async {
+    if (!_supports('listStorageOrigins')) {
+      return Result.err(_unsupportedFailure('listStorageOrigins'));
+    }
     if (!_live.contains(webViewId)) return Result.err(_disposedFailure());
     if (area != null && !_storageAreas.contains(area)) {
       return Result.err(_invalidRequest('Unknown storage area $area'));
-    }
-    if (!capabilities.supportedOperations.contains('listStorageOrigins')) {
-      return Result.err(_unsupportedFailure('listStorageOrigins'));
     }
     final result = await _host.listStorageOrigins(webViewId, area);
     if (result.isErr) return Result.err(result.errorOrNull!);
@@ -882,6 +1118,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     String origin,
     String area,
   ) async {
+    if (!_supports('readOriginStorage')) {
+      return Result.err(_unsupportedFailure('readOriginStorage'));
+    }
     if (!_live.contains(webViewId)) return Result.err(_disposedFailure());
     if (!_storageAreas.contains(area)) {
       return Result.err(_invalidRequest('Unknown storage area $area'));
@@ -889,9 +1128,6 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     final normalized = _normalizedOrigin(origin);
     if (normalized == null) {
       return Result.err(_invalidRequest('Origin must be scheme://host[:port]'));
-    }
-    if (!capabilities.supportedOperations.contains('readOriginStorage')) {
-      return Result.err(_unsupportedFailure('readOriginStorage'));
     }
     final result = await _host.readOriginStorage(webViewId, normalized, area);
     if (result.isErr) return Result.err(result.errorOrNull!);
@@ -918,6 +1154,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     String origin, {
     String? area,
   }) async {
+    if (!_supports('deleteOriginStorage')) {
+      return Result.err(_unsupportedFailure('deleteOriginStorage'));
+    }
     if (!_live.contains(webViewId)) return Result.err(_disposedFailure());
     if (area != null && !_storageAreas.contains(area)) {
       return Result.err(_invalidRequest('Unknown storage area $area'));
@@ -926,18 +1165,15 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     if (normalized == null) {
       return Result.err(_invalidRequest('Origin must be scheme://host[:port]'));
     }
-    if (!capabilities.supportedOperations.contains('deleteOriginStorage')) {
-      return Result.err(_unsupportedFailure('deleteOriginStorage'));
-    }
     return _host.deleteOriginStorage(webViewId, normalized, area);
   }
 
   @override
   Future<Result<void, AppFailure>> deleteAllStorage(String webViewId) async {
-    if (!_live.contains(webViewId)) return Result.err(_disposedFailure());
-    if (!capabilities.supportedOperations.contains('deleteAllStorage')) {
+    if (!_supports('deleteAllStorage')) {
       return Result.err(_unsupportedFailure('deleteAllStorage'));
     }
+    if (!_live.contains(webViewId)) return Result.err(_disposedFailure());
     return _host.deleteAllStorage(webViewId);
   }
 
@@ -1012,11 +1248,11 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required ZfaContext context,
   }) async {
     final webViewId = intent.webViewId;
+    if (!_supports('startCapture')) {
+      return Result.err(_unsupportedFailure('startCapture'));
+    }
     if (!_live.contains(webViewId)) {
       return Result.err(_disposedFailure());
-    }
-    if (!capabilities.supportsCapture) {
-      return Result.err(_unsupportedFailure('startCapture'));
     }
     final session = _captureSessions.putIfAbsent(
       webViewId,
@@ -1043,6 +1279,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) async {
+    if (!_supports('stopCapture')) {
+      return Result.err(_unsupportedFailure('stopCapture'));
+    }
     await _captureFeeds.remove(intent.webViewId)?.stop();
     final session = _captureSessions.remove(intent.webViewId);
     final log = session == null
@@ -1058,7 +1297,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) {
-    if (!capabilities.supportsCapture) {
+    if (!_supports('readCapturedExchanges')) {
       return Future.value(
         Result.err(_unsupportedFailure('readCapturedExchanges')),
       );
@@ -1078,6 +1317,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     String webViewId,
     List<InterceptionRule> rules,
   ) async {
+    if (!_supports('setInterceptionRules')) {
+      return Result.err(_unsupportedFailure('setInterceptionRules'));
+    }
     if (!_live.contains(webViewId)) {
       return Result.err(_disposedFailure());
     }
@@ -1151,6 +1393,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     String webViewId,
     UserScript script,
   ) async {
+    if (!_supports('addUserScript')) {
+      return Result.err(_unsupportedFailure('addUserScript'));
+    }
     if (!_live.contains(webViewId)) {
       return Result.err(_disposedFailure());
     }
@@ -1175,6 +1420,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     String webViewId,
     String scriptId,
   ) async {
+    if (!_supports('removeUserScript')) {
+      return Result.err(_unsupportedFailure('removeUserScript'));
+    }
     if (!_live.contains(webViewId)) {
       return Result.err(_disposedFailure());
     }
@@ -1186,6 +1434,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   Future<Result<List<UserScript>, AppFailure>> userScripts(
     String webViewId,
   ) async {
+    if (!_supports('userScripts')) {
+      return Result.err(_unsupportedFailure('userScripts'));
+    }
     if (!_live.contains(webViewId)) {
       return Result.err(_disposedFailure());
     }
@@ -1202,6 +1453,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     String handler,
     Future<String> Function(String payloadJson) callback,
   ) async {
+    if (!_supports('registerBridgeHandler')) {
+      return Result.err(_unsupportedFailure('registerBridgeHandler'));
+    }
     final protocol = _bridgeProtocols[webViewId];
     if (protocol == null) {
       return Result.err(_unsupportedFailure('registerBridgeHandler'));
@@ -1217,6 +1471,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     String webViewId,
     String handler,
   ) async {
+    if (!_supports('unregisterBridgeHandler')) {
+      return Result.err(_unsupportedFailure('unregisterBridgeHandler'));
+    }
     final protocol = _bridgeProtocols[webViewId];
     if (protocol == null) {
       return Result.err(_unsupportedFailure('unregisterBridgeHandler'));
@@ -1230,6 +1487,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     String handler,
     String payloadJson,
   ) async {
+    if (!_supports('sendBridgeMessage')) {
+      return Result.err(_unsupportedFailure('sendBridgeMessage'));
+    }
     if (!_live.contains(webViewId)) {
       return Result.err(_disposedFailure());
     }
@@ -1241,14 +1501,24 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     String webViewId,
     InjectionContent content, {
     required ScriptInjectionTime injectionTime,
-  }) => _installInjection(webViewId, content, injectionTime, style: true);
+  }) {
+    if (!_supports('injectStyle')) {
+      return Future.value(Result.err(_unsupportedFailure('injectStyle')));
+    }
+    return _installInjection(webViewId, content, injectionTime, style: true);
+  }
 
   @override
   Future<Result<void, AppFailure>> injectJavaScript(
     String webViewId,
     InjectionContent content, {
     required ScriptInjectionTime injectionTime,
-  }) => _installInjection(webViewId, content, injectionTime, style: false);
+  }) {
+    if (!_supports('injectJavaScript')) {
+      return Future.value(Result.err(_unsupportedFailure('injectJavaScript')));
+    }
+    return _installInjection(webViewId, content, injectionTime, style: false);
+  }
 
   /// Resolves [content] and installs it as one user script.
   Future<Result<void, AppFailure>> _installInjection(
@@ -1282,6 +1552,11 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     String webViewId,
     UserScriptGroup group,
   ) async {
+    if (!_supports('addUserScriptGroup')) {
+      return Future.value(
+        Result.err(_unsupportedFailure('addUserScriptGroup')),
+      );
+    }
     if (!_live.contains(webViewId)) {
       return Result.err(_disposedFailure());
     }
@@ -1359,6 +1634,11 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     String webViewId,
     String groupId,
   ) async {
+    if (!_supports('removeUserScriptGroup')) {
+      return Future.value(
+        Result.err(_unsupportedFailure('removeUserScriptGroup')),
+      );
+    }
     if (!_live.contains(webViewId)) {
       return Result.err(_disposedFailure());
     }
@@ -1394,11 +1674,11 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   Future<Result<WebMessageChannel, AppFailure>> createWebMessageChannel(
     String webViewId,
   ) async {
+    if (!_supports('createWebMessageChannel')) {
+      return Result.err(_unsupportedFailure('createWebMessageChannel'));
+    }
     if (!_live.contains(webViewId)) {
       return Result.err(_disposedFailure());
-    }
-    if (!capabilities.supportedOperations.contains('createWebMessageChannel')) {
-      return Result.err(_unsupportedFailure('createWebMessageChannel'));
     }
     final created = await _host.createMessageChannel(webViewId);
     if (created.isErr) return Result.err(created.errorOrNull!);
@@ -1415,6 +1695,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     String channelId,
     String dataJson,
   ) async {
+    if (!_supports('postWebMessage')) {
+      return Future.value(Result.err(_unsupportedFailure('postWebMessage')));
+    }
     if (!_live.contains(webViewId)) {
       return Result.err(_disposedFailure());
     }
@@ -1432,6 +1715,11 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     String webViewId,
     String channelId,
   ) async {
+    if (!_supports('closeWebMessageChannel')) {
+      return Future.value(
+        Result.err(_unsupportedFailure('closeWebMessageChannel')),
+      );
+    }
     if (!_live.contains(webViewId)) {
       return Result.err(_disposedFailure());
     }
@@ -1482,6 +1770,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) {
+    if (!_supports('openBrowser')) {
+      return Future.value(Result.err(_unsupportedFailure('openBrowser')));
+    }
     final uri = Uri.tryParse(intent.url);
     if (uri == null) {
       return Future.value(Result.err(_invalidRequest('url is not a URI')));
@@ -1504,22 +1795,23 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     CloseBrowserIntent intent, {
     required String requestId,
     required ZfaContext context,
-  }) => disposeView(
-    DisposeWebViewIntent(webViewId: intent.webViewId),
-    requestId: requestId,
-    context: context,
-  );
+  }) {
+    if (!_supports('closeBrowser')) {
+      return Future.value(Result.err(_unsupportedFailure('closeBrowser')));
+    }
+    return _disposeView(intent.webViewId);
+  }
 
   Future<Result<T, AppFailure>> _run<T>(
     String capability,
     String webViewId,
     Future<Result<T, AppFailure>> Function() body,
   ) {
+    if (!_supports(capability)) {
+      return Future.value(Result.err(_unsupportedFailure(capability)));
+    }
     if (!_live.contains(webViewId)) {
       return Future.value(Result.err(_disposedFailure()));
-    }
-    if (!capabilities.supportedOperations.contains(capability)) {
-      return Future.value(Result.err(_unsupportedFailure(capability)));
     }
     final completer = Completer<Result<T, AppFailure>>();
     final pending = _PendingOperation((failure) {
@@ -1568,6 +1860,420 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
       return Result.err(result.errorOrNull!);
     }
     return _host.readNavigationState(webViewId);
+  }
+
+  // ---- Platform services (proxy, credentials, server, workers, tracing,
+  // web-auth, print) ----
+
+  TracingSettings _tracing = TracingSettings.fromTrusted(
+    categories: const <String>[],
+    destination: null,
+  );
+
+  @override
+  Stream<TraceEvent> get traceEvents => _host.traceEvents;
+
+  @override
+  Future<Result<ProxySettings, AppFailure>> setProxy(
+    SetProxyIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    final problem = _proxyProblem(intent.host, intent.port);
+    if (problem != null) return Result.err(problem);
+    final result = await _host.setProxy(<String, Object?>{
+      'host': intent.host,
+      'port': intent.port,
+      'username': intent.username,
+      'password': intent.password,
+      'bypassList': intent.bypassList,
+    });
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    return Result.ok(_appliedProxy(intent));
+  }
+
+  @override
+  Future<Result<ProxySettings, AppFailure>> readProxy(
+    ReadProxyIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    final result = await _host.readProxy();
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    return Result.ok(_proxyOf(result.valueOrNull));
+  }
+
+  @override
+  Future<Result<ProxySettings, AppFailure>> clearProxy(
+    ClearProxyIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    final result = await _host.clearProxy();
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    return Result.ok(ProxySettings.fromTrusted(bypassList: const <String>[]));
+  }
+
+  @override
+  Future<Result<AuthCredentials, AppFailure>> storeCredentials(
+    StoreCredentialsIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    final problem = _credentialsProblem(
+      intent.host,
+      intent.realm,
+      intent.username,
+    );
+    if (problem != null) return Result.err(problem);
+    final result = await _host.storeCredentials(<String, Object?>{
+      'host': intent.host,
+      'realm': intent.realm,
+      'username': intent.username,
+      'password': intent.password,
+    });
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    return Result.ok(
+      _credentialsOf(
+        result.valueOrNull,
+        host: intent.host,
+        realm: intent.realm,
+        username: intent.username,
+        password: intent.password,
+      ),
+    );
+  }
+
+  @override
+  Future<Result<AuthCredentials, AppFailure>> readCredentials(
+    ReadCredentialsIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    final problem = _credentialsProblem(intent.host, intent.realm, null);
+    if (problem != null) return Result.err(problem);
+    final result = await _host.readCredentials(intent.host, intent.realm);
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    return Result.ok(
+      _credentialsOf(
+        result.valueOrNull,
+        host: intent.host,
+        realm: intent.realm,
+        username: '',
+        password: '',
+      ),
+    );
+  }
+
+  @override
+  Future<Result<AuthCredentials, AppFailure>> deleteCredentials(
+    DeleteCredentialsIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    final problem = _credentialsProblem(intent.host, intent.realm, null);
+    if (problem != null) return Result.err(problem);
+    final result = await _host.deleteCredentials(intent.host, intent.realm);
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    return Result.ok(
+      AuthCredentials.fromTrusted(
+        host: intent.host,
+        realm: intent.realm,
+        username: '',
+        password: '',
+      ),
+    );
+  }
+
+  @override
+  Future<Result<LocalhostServer, AppFailure>> startLocalhostServer(
+    StartLocalhostServerIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    if (intent.root.isEmpty) {
+      return Result.err(_invalidRequest('The server root must not be empty'));
+    }
+    if (intent.port < 1 || intent.port > 65535) {
+      return Result.err(_invalidRequest('The server port must be 1..65535'));
+    }
+    final result = await _host.startLocalhostServer(intent.root, intent.port);
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    return Result.ok(
+      _serverOf(
+        result.valueOrNull,
+        root: intent.root,
+        port: intent.port,
+        running: true,
+      ),
+    );
+  }
+
+  @override
+  Future<Result<LocalhostServer, AppFailure>> stopLocalhostServer(
+    StopLocalhostServerIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    final result = await _host.stopLocalhostServer();
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    return Result.ok(
+      _serverOf(result.valueOrNull, root: '', port: 0, running: false),
+    );
+  }
+
+  @override
+  Future<Result<ServiceWorkerList, AppFailure>> listServiceWorkers(
+    ListServiceWorkersIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    final result = await _host.listServiceWorkers();
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    return Result.ok(_workersOf(result.valueOrNull));
+  }
+
+  @override
+  Future<Result<ServiceWorkerList, AppFailure>> unregisterServiceWorker(
+    UnregisterServiceWorkerIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    if (intent.scope.isEmpty) {
+      return Result.err(
+        _invalidRequest('A service-worker scope must not be empty'),
+      );
+    }
+    final result = await _host.unregisterServiceWorker(intent.scope);
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    return Result.ok(_workersOf(result.valueOrNull));
+  }
+
+  @override
+  Future<Result<TracingSettings, AppFailure>> configureTracing(
+    ConfigureTracingIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    if (intent.categories.isEmpty) {
+      return Result.err(
+        _invalidRequest('At least one tracing category is required'),
+      );
+    }
+    final result = await _host.configureTracing(<String, Object?>{
+      'categories': intent.categories,
+      'destination': intent.destination,
+    });
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    _tracing = TracingSettings.fromTrusted(
+      categories: intent.categories,
+      destination: intent.destination,
+    );
+    return Result.ok(_tracing);
+  }
+
+  @override
+  Future<Result<TracingSettings, AppFailure>> startTracing(
+    StartTracingIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    final result = await _host.startTracing();
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    _tracing = _tracingOf(result.valueOrNull) ?? _tracing;
+    return Result.ok(_tracing);
+  }
+
+  @override
+  Future<Result<TracingSettings, AppFailure>> stopTracing(
+    StopTracingIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    final result = await _host.stopTracing();
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    _tracing = _tracingOf(result.valueOrNull) ?? _tracing;
+    return Result.ok(_tracing);
+  }
+
+  @override
+  Future<Result<WebAuthSessionResult, AppFailure>> startWebAuthSession(
+    StartWebAuthSessionIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    final uri = Uri.tryParse(intent.url);
+    if (uri == null || (uri.scheme != 'http' && uri.scheme != 'https')) {
+      return Result.err(
+        _invalidRequest('The session URL must be http or https'),
+      );
+    }
+    if (intent.callbackScheme.isEmpty) {
+      return Result.err(_invalidRequest('A callback scheme is required'));
+    }
+    final result = await _host.startWebAuthSession(
+      intent.url,
+      intent.callbackScheme,
+    );
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    return Result.ok(_webAuthOf(result.valueOrNull));
+  }
+
+  @override
+  Future<Result<PrintJobList, AppFailure>> listPrintJobs(
+    ListPrintJobsIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    final result = await _host.listPrintJobs();
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    return Result.ok(_printJobsOf(result.valueOrNull));
+  }
+
+  @override
+  Future<Result<PrintJobList, AppFailure>> cancelPrintJob(
+    CancelPrintJobIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    if (intent.jobId.isEmpty) {
+      return Result.err(_invalidRequest('A print job id must not be empty'));
+    }
+    final result = await _host.cancelPrintJob(intent.jobId);
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    return Result.ok(_printJobsOf(result.valueOrNull));
+  }
+
+  static Map<Object?, Object?> _rawMap(Object? raw) =>
+      raw is Map ? raw.cast<Object?, Object?>() : const <Object?, Object?>{};
+
+  static String? _stringOf(Object? value) => value is String ? value : null;
+
+  static List<String> _stringsOf(Object? value) => <String>[
+    for (final entry in value is List ? value : const <Object?>[])
+      if (entry is String) entry,
+  ];
+
+  AppFailure? _proxyProblem(String? host, int? port) {
+    if (host != null && host.isEmpty) {
+      return _invalidRequest('A proxy host must not be empty');
+    }
+    if (port != null && (port < 1 || port > 65535)) {
+      return _invalidRequest('A proxy port must be 1..65535');
+    }
+    return null;
+  }
+
+  AppFailure? _credentialsProblem(String host, String realm, String? username) {
+    if (host.isEmpty) return _invalidRequest('A credentials host is required');
+    if (realm.isEmpty)
+      return _invalidRequest('A credentials realm is required');
+    if (username != null && username.isEmpty) {
+      return _invalidRequest('A credentials username is required');
+    }
+    return null;
+  }
+
+  ProxySettings _appliedProxy(SetProxyIntent intent) =>
+      ProxySettings.fromTrusted(
+        host: intent.host,
+        port: intent.port,
+        username: intent.username,
+        password: intent.password,
+        bypassList: intent.bypassList,
+      );
+
+  ProxySettings _proxyOf(Object? raw) {
+    final map = _rawMap(raw);
+    final port = map['port'];
+    return ProxySettings.fromTrusted(
+      host: _stringOf(map['host']),
+      port: port is int ? port : null,
+      username: _stringOf(map['username']),
+      password: _stringOf(map['password']),
+      bypassList: _stringsOf(map['bypassList']),
+    );
+  }
+
+  TracingSettings? _tracingOf(Object? raw) {
+    if (raw is! Map) return null;
+    final categories = raw['categories'];
+    if (categories is! List) return null;
+    final destination = raw['destination'];
+    return TracingSettings.fromTrusted(
+      categories: categories.whereType<String>().toList(growable: false),
+      destination: destination is String ? destination : null,
+    );
+  }
+
+  AuthCredentials _credentialsOf(
+    Object? raw, {
+    required String host,
+    required String realm,
+    required String username,
+    required String password,
+  }) {
+    final map = _rawMap(raw);
+    return AuthCredentials.fromTrusted(
+      host: _stringOf(map['host']) ?? host,
+      realm: _stringOf(map['realm']) ?? realm,
+      username: _stringOf(map['username']) ?? username,
+      password: _stringOf(map['password']) ?? password,
+    );
+  }
+
+  LocalhostServer _serverOf(
+    Object? raw, {
+    required String root,
+    required int port,
+    required bool running,
+  }) {
+    final map = _rawMap(raw);
+    final rawPort = map['port'];
+    return LocalhostServer.fromTrusted(
+      root: _stringOf(map['root']) ?? root,
+      port: rawPort is int ? rawPort : port,
+      running: map['running'] is bool ? map['running']! as bool : running,
+    );
+  }
+
+  ServiceWorkerList _workersOf(Object? raw) {
+    final entries = raw is List ? raw : const <Object?>[];
+    return ServiceWorkerList.fromTrusted(
+      workers: <ServiceWorkerInfo>[
+        for (final entry in entries)
+          if (entry is Map)
+            ServiceWorkerInfo.fromTrusted(
+              scope: _stringOf(entry['scope']) ?? '',
+              state: _stringOf(entry['state']) ?? '',
+              origin: _stringOf(entry['origin']) ?? '',
+            ),
+      ],
+    );
+  }
+
+  WebAuthSessionResult _webAuthOf(Object? raw) {
+    final map = _rawMap(raw);
+    return WebAuthSessionResult.fromTrusted(
+      callbackUrl: _stringOf(map['callbackUrl']),
+      cancelled: map['cancelled'] == true,
+      errorMessage: _stringOf(map['errorMessage']),
+    );
+  }
+
+  PrintJobList _printJobsOf(Object? raw) {
+    final entries = raw is List ? raw : const <Object?>[];
+    return PrintJobList.fromTrusted(
+      jobs: <PrintJobInfo>[
+        for (final entry in entries)
+          if (entry is Map)
+            PrintJobInfo.fromTrusted(
+              id: _stringOf(entry['id']) ?? '',
+              name: _stringOf(entry['name']) ?? '',
+              state: _stringOf(entry['state']) ?? '',
+            ),
+      ],
+    );
   }
 
   @override
@@ -2020,6 +2726,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     message: 'The WebView has been disposed',
     code: 'webview.disposed',
   );
+
+  bool _supports(String operation) =>
+      capabilities.supportedOperations.contains(operation);
 
   AppFailure _unsupportedFailure(String operation) => AppFailure.unexpected(
     message: 'The platform does not support $operation',

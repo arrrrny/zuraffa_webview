@@ -12,7 +12,9 @@ import '../../../domain/entities/navigation_state/navigation_state.dart';
 import '../../../domain/entities/platform_capabilities/platform_capabilities.dart';
 import '../../../domain/entities/print_job_state/print_job_state.dart';
 import '../../../domain/entities/script_injection_time/script_injection_time.dart';
+import '../../../domain/entities/trace_event/trace_event.dart';
 import '../../../domain/entities/user_script/user_script.dart';
+import '../../../domain/entities/web_notification/web_notification.dart';
 import '../../../domain/entities/web_view_event/web_view_event.dart';
 import '../../datasources/web_view_channel_envelope.dart';
 import '../../datasources/webview_failure_mapper.dart';
@@ -369,6 +371,42 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
       _invoke('readPageInfo', {'webViewId': webViewId});
 
   @override
+  Future<Result<void, AppFailure>> respondToPasskey(
+    String webViewId,
+    String requestId,
+    Map<String, Object?> result,
+  ) => _void('respondToPasskey', {
+    'webViewId': webViewId,
+    'requestId': requestId,
+    'result': result,
+  });
+
+  @override
+  Future<Result<void, AppFailure>> respondToNotificationPermission(
+    String webViewId,
+    String requestId,
+    String permission,
+  ) => _void('respondToNotificationPermission', {
+    'webViewId': webViewId,
+    'requestId': requestId,
+    'permission': permission,
+  });
+
+  @override
+  Future<Result<void, AppFailure>> showNotification(
+    String webViewId,
+    WebNotification notification,
+  ) => _void('showNotification', {
+    'webViewId': webViewId,
+    'notification': {
+      'id': notification.id,
+      'title': notification.title,
+      'body': notification.body,
+      'dataJson': notification.dataJson,
+    },
+  });
+
+  @override
   Future<Result<void, AppFailure>> setPullToRefresh(
     String webViewId,
     bool enabled,
@@ -544,6 +582,89 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
     return result.isErr ? Result.err(result.errorOrNull!) : Result.ok(null);
   }
 
+  @override
+  Stream<TraceEvent> get traceEvents => _traceEvents.stream;
+
+  final StreamController<TraceEvent> _traceEvents =
+      StreamController<TraceEvent>.broadcast();
+
+  @override
+  Future<Result<void, AppFailure>> setProxy(Map<String, Object?> settings) =>
+      _void('setProxy', settings);
+
+  @override
+  Future<Result<void, AppFailure>> clearProxy() =>
+      _void('clearProxy', const {});
+
+  @override
+  Future<Result<Object?, AppFailure>> readProxy() =>
+      _invoke('readProxy', const {});
+
+  @override
+  Future<Result<Object?, AppFailure>> storeCredentials(
+    Map<String, Object?> credentials,
+  ) => _invoke('storeCredentials', credentials);
+
+  @override
+  Future<Result<Object?, AppFailure>> readCredentials(
+    String host,
+    String realm,
+  ) => _invoke('readCredentials', {'host': host, 'realm': realm});
+
+  @override
+  Future<Result<void, AppFailure>> deleteCredentials(
+    String host,
+    String realm,
+  ) => _void('deleteCredentials', {'host': host, 'realm': realm});
+
+  @override
+  Future<Result<Object?, AppFailure>> startLocalhostServer(
+    String root,
+    int port,
+  ) => _invoke('startLocalhostServer', {'root': root, 'port': port});
+
+  @override
+  Future<Result<Object?, AppFailure>> stopLocalhostServer() =>
+      _invoke('stopLocalhostServer', const {});
+
+  @override
+  Future<Result<Object?, AppFailure>> listServiceWorkers() =>
+      _invoke('listServiceWorkers', const {});
+
+  @override
+  Future<Result<Object?, AppFailure>> unregisterServiceWorker(String scope) =>
+      _invoke('unregisterServiceWorker', {'scope': scope});
+
+  @override
+  Future<Result<void, AppFailure>> configureTracing(
+    Map<String, Object?> settings,
+  ) => _void('configureTracing', settings);
+
+  @override
+  Future<Result<Object?, AppFailure>> startTracing() =>
+      _invoke('startTracing', const {});
+
+  @override
+  Future<Result<Object?, AppFailure>> stopTracing() =>
+      _invoke('stopTracing', const {});
+
+  @override
+  Future<Result<Object?, AppFailure>> startWebAuthSession(
+    String url,
+    String callbackScheme,
+  ) => _invoke('startWebAuthSession', {
+    'url': url,
+    'callbackScheme': callbackScheme,
+  });
+
+  @override
+  Future<Result<Object?, AppFailure>> listPrintJobs() =>
+      _invoke('listPrintJobs', const {});
+
+  @override
+  Future<Result<Object?, AppFailure>> cancelPrintJob(String jobId) =>
+      _invoke('cancelPrintJob', {'jobId': jobId});
+
   Future<Result<Object?, AppFailure>> _invoke(
     String operation,
     Map<String, Object?> payload,
@@ -599,12 +720,33 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
     final arguments = call.arguments;
     if (arguments is! Map) return;
     final map = arguments.cast<Object?, Object?>();
+    if (map['type'] == 'traceEvent') {
+      final trace = _decodeTraceEvent(map['payload']);
+      if (trace != null && !_traceEvents.isClosed) _traceEvents.add(trace);
+      return;
+    }
     final webViewId = map['webViewId'];
     if (webViewId is! String) return;
     final event = _decodeEvent(webViewId, map);
     if (event == null) return;
     (_events[webViewId] ??= StreamController<WebViewEvent>.broadcast()).add(
       event,
+    );
+  }
+
+  TraceEvent? _decodeTraceEvent(Object? raw) {
+    if (raw is! Map) return null;
+    final payload = raw.cast<Object?, Object?>();
+    final name = payload['name'];
+    if (name is! String) return null;
+    final category = payload['category'];
+    final timestamp = payload['timestampMicros'];
+    final payloadJson = payload['payloadJson'];
+    return TraceEvent.fromTrusted(
+      name: name,
+      category: category is String ? category : '',
+      timestampMicros: timestamp is int ? timestamp : 0,
+      payloadJson: payloadJson is String ? payloadJson : null,
     );
   }
 
@@ -698,6 +840,43 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
         return MediaCaptureStateChanged.fromTrusted(
           webViewId: webViewId,
           state: state,
+        );
+      case 'passkeyRequested':
+        final requestId = payload['requestId'];
+        final kind = payload['kind'];
+        final relyingParty = payload['relyingParty'];
+        final challenge = payload['challenge'];
+        if (requestId is! String ||
+            kind is! String ||
+            relyingParty is! String ||
+            challenge is! String) {
+          return null;
+        }
+        return PasskeyRequested.fromTrusted(
+          webViewId: webViewId,
+          requestId: requestId,
+          requestKind: kind,
+          relyingParty: relyingParty,
+          challenge: challenge,
+          userJson: stringOf(payload['userJson']),
+          optionsJson: stringOf(payload['optionsJson']) ?? '{}',
+        );
+      case 'notificationPermissionRequested':
+        final requestId = payload['requestId'];
+        if (requestId is! String) return null;
+        return NotificationPermissionRequested.fromTrusted(
+          webViewId: webViewId,
+          requestId: requestId,
+        );
+      case 'notificationClicked':
+        final notificationId = payload['notificationId'];
+        if (notificationId is! String) return null;
+        return NotificationClicked.fromTrusted(
+          webViewId: webViewId,
+          notificationId: notificationId,
+          title: stringOf(payload['title']) ?? '',
+          body: stringOf(payload['body']) ?? '',
+          dataJson: stringOf(payload['dataJson']) ?? '{}',
         );
       default:
         return null;

@@ -15,7 +15,7 @@ void main() {
       expect(capabilities.supportsEmbedded, isTrue);
       expect(capabilities.supportsBrowser, isTrue);
       expect(capabilities.supportsHeadless, isFalse);
-      expect(capabilities.supportedOperations, hasLength(21));
+      expect(capabilities.supportedOperations, hasLength(22));
       expect(
         capabilities.supportedOperations,
         containsAll(<String>[
@@ -25,6 +25,8 @@ void main() {
           'readWebHistory',
           'goToHistoryEntry',
           'clearCookies',
+          'openBrowser',
+          'closeBrowser',
         ]),
       );
       // Cookies beyond clearing are not served by the wrapper.

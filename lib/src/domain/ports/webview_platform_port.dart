@@ -1,7 +1,15 @@
 import 'package:zuraffa_core/zuraffa_core.dart';
 
+import '../entities/auth_credentials/auth_credentials.dart';
 import '../entities/capture_log/capture_log.dart';
 import '../entities/cookie/cookie.dart';
+import '../entities/localhost_server/localhost_server.dart';
+import '../entities/print_job_list/print_job_list.dart';
+import '../entities/proxy_settings/proxy_settings.dart';
+import '../entities/service_worker_list/service_worker_list.dart';
+import '../entities/trace_event/trace_event.dart';
+import '../entities/tracing_settings/tracing_settings.dart';
+import '../entities/web_auth_session_result/web_auth_session_result.dart';
 import '../entities/injection_content/injection_content.dart';
 import '../entities/interception_rule/interception_rule.dart';
 import '../entities/script_injection_time/script_injection_time.dart';
@@ -21,10 +29,13 @@ import '../entities/embedded_view_size/embedded_view_size.dart';
 import '../entities/java_script_result/java_script_result.dart';
 import '../entities/navigation_state/navigation_state.dart';
 import '../entities/pdf_document/pdf_document.dart';
+import '../entities/notification_permission/notification_permission.dart';
 import '../entities/page_info/page_info.dart';
+import '../entities/passkey_result/passkey_result.dart';
 import '../entities/storage_snapshot/storage_snapshot.dart';
 import '../entities/web_history/web_history.dart';
 import '../entities/platform_capabilities/platform_capabilities.dart';
+import '../entities/web_notification/web_notification.dart';
 import '../entities/web_view_event/web_view_event.dart';
 import '../entities/web_view_handle/web_view_handle.dart';
 import '../intents/apply_settings_intent.dart';
@@ -63,6 +74,22 @@ import '../intents/stop_media_capture_intent.dart';
 import '../intents/write_storage_intent.dart';
 import '../intents/reload_intent.dart';
 import '../intents/stop_loading_intent.dart';
+import '../intents/cancel_print_job_intent/cancel_print_job_intent.dart';
+import '../intents/clear_proxy_intent/clear_proxy_intent.dart';
+import '../intents/configure_tracing_intent/configure_tracing_intent.dart';
+import '../intents/delete_credentials_intent/delete_credentials_intent.dart';
+import '../intents/list_print_jobs_intent/list_print_jobs_intent.dart';
+import '../intents/list_service_workers_intent/list_service_workers_intent.dart';
+import '../intents/read_credentials_intent/read_credentials_intent.dart';
+import '../intents/read_proxy_intent/read_proxy_intent.dart';
+import '../intents/set_proxy_intent/set_proxy_intent.dart';
+import '../intents/start_localhost_server_intent/start_localhost_server_intent.dart';
+import '../intents/start_tracing_intent/start_tracing_intent.dart';
+import '../intents/start_web_auth_session_intent/start_web_auth_session_intent.dart';
+import '../intents/stop_localhost_server_intent/stop_localhost_server_intent.dart';
+import '../intents/stop_tracing_intent/stop_tracing_intent.dart';
+import '../intents/store_credentials_intent/store_credentials_intent.dart';
+import '../intents/unregister_service_worker_intent/unregister_service_worker_intent.dart';
 
 /// The single seam between the Dart core and every platform engine.
 ///
@@ -400,6 +427,155 @@ abstract interface class WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   });
+
+  /// Sets the process-wide proxy from [SetProxyIntent] and returns it.
+  ///
+  /// A missing host clears the proxy; an out-of-range port is a typed
+  /// validation failure (FR-001, FR-009).
+  Future<Result<ProxySettings, AppFailure>> setProxy(
+    SetProxyIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Reads the process-wide proxy configuration (FR-001).
+  Future<Result<ProxySettings, AppFailure>> readProxy(
+    ReadProxyIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Clears the process-wide proxy and returns the empty configuration
+  /// (FR-001).
+  Future<Result<ProxySettings, AppFailure>> clearProxy(
+    ClearProxyIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Stores [StoreCredentialsIntent] in the persistent credentials database
+  /// (FR-003).
+  Future<Result<AuthCredentials, AppFailure>> storeCredentials(
+    StoreCredentialsIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Reads the credentials of a host and realm (FR-003).
+  Future<Result<AuthCredentials, AppFailure>> readCredentials(
+    ReadCredentialsIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Deletes the credentials of a host and realm (FR-003).
+  Future<Result<AuthCredentials, AppFailure>> deleteCredentials(
+    DeleteCredentialsIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Starts the localhost server rooted at a directory and port (FR-004).
+  Future<Result<LocalhostServer, AppFailure>> startLocalhostServer(
+    StartLocalhostServerIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Stops the localhost server and releases its port (FR-004, FR-011).
+  Future<Result<LocalhostServer, AppFailure>> stopLocalhostServer(
+    StopLocalhostServerIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Lists the profile's service workers (FR-005).
+  Future<Result<ServiceWorkerList, AppFailure>> listServiceWorkers(
+    ListServiceWorkersIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Unregisters the service worker registered at a scope (FR-005).
+  Future<Result<ServiceWorkerList, AppFailure>> unregisterServiceWorker(
+    UnregisterServiceWorkerIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Configures the tracing categories and destination (FR-006).
+  Future<Result<TracingSettings, AppFailure>> configureTracing(
+    ConfigureTracingIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Starts tracing and returns the active settings (FR-006).
+  Future<Result<TracingSettings, AppFailure>> startTracing(
+    StartTracingIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Stops tracing; the trace event stream ends (FR-006, FR-011).
+  Future<Result<TracingSettings, AppFailure>> stopTracing(
+    StopTracingIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// The trace events of the running trace (FR-006).
+  Stream<TraceEvent> get traceEvents;
+
+  /// Opens a web authentication session and resolves with its callback
+  /// result (FR-007).
+  Future<Result<WebAuthSessionResult, AppFailure>> startWebAuthSession(
+    StartWebAuthSessionIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Lists the print jobs of the platform (FR-008).
+  Future<Result<PrintJobList, AppFailure>> listPrintJobs(
+    ListPrintJobsIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Cancels one print job and returns the remaining jobs (FR-008).
+  Future<Result<PrintJobList, AppFailure>> cancelPrintJob(
+    CancelPrintJobIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Answers the passkey ceremony [requestId] of [webViewId] with [result].
+  ///
+  /// [result] is the credential, a cancellation or a failure the page receives
+  /// (FR-002). A request that was never delivered is refused typed (FR-003).
+  Future<Result<void, AppFailure>> respondToPasskey(
+    String webViewId,
+    String requestId,
+    PasskeyResult result,
+  );
+
+  /// Answers the notification permission request [requestId] of [webViewId].
+  ///
+  /// The decision is kept for the session and returned to the page (FR-004,
+  /// SC-003).
+  Future<Result<void, AppFailure>> respondToNotificationPermission(
+    String webViewId,
+    String requestId,
+    NotificationPermission permission,
+  );
+
+  /// Displays [notification] in [webViewId] when its permission is granted.
+  ///
+  /// A view whose permission is not granted is refused typed (FR-005).
+  Future<Result<void, AppFailure>> showNotification(
+    String webViewId,
+    WebNotification notification,
+  );
 
   /// Enables or disables pull-to-refresh for [webViewId].
   ///
