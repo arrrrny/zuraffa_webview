@@ -501,8 +501,8 @@ void main() {
     messenger.setMockMethodCallHandler(channel, (call) async {
       final args = (call.arguments as Map).cast<Object?, Object?>();
       ops.add(args['op'] as String);
-      payloads[args['op'] as String] =
-          (args['payload'] as Map).cast<Object?, Object?>();
+      payloads[args['op'] as String] = (args['payload'] as Map)
+          .cast<Object?, Object?>();
       return {'ok': true, 'value': null};
     });
     final h = host();

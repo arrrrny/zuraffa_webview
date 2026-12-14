@@ -25,9 +25,7 @@ void main() {
 
     test('the page-state leaves carry their payloads (FR-009..FR-011)', () {
       expect(
-        describe(
-          PageTitleChanged.fromTrusted(webViewId: 'w1', title: 'Title'),
-        ),
+        describe(PageTitleChanged.fromTrusted(webViewId: 'w1', title: 'Title')),
         'pageTitleChanged',
       );
       expect(
