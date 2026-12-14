@@ -1,6 +1,8 @@
+import 'package:flutter/widgets.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 
 import '../../data/datasources/headless_instance_registry.dart';
+import 'webview_controller.dart';
 
 /// Process-wide settings for headless WebViews.
 ///
@@ -36,4 +38,18 @@ final class HeadlessWebViewSettings {
     _registry.maxLiveInstances = value;
     return Result.ok(null);
   }
+}
+
+/// Keeps [controller] alive as a headless WebView and renders nothing.
+///
+/// The view still serves JavaScript, navigation and cookies through its
+/// controller, but it is never painted on screen (FR-008, SC-004).
+final class HeadlessWebView extends StatelessWidget {
+  const HeadlessWebView({super.key, required this.controller});
+
+  /// The headless view this widget keeps alive.
+  final WebViewController controller;
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }

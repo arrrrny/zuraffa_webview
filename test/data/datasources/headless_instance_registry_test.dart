@@ -3,60 +3,134 @@ import 'package:zuraffa_webview/src/data/datasources/headless_instance_registry.
 import 'package:zuraffa_webview/src/presentation/webview/headless_webview.dart';
 
 void main() {
-  group('HeadlessInstanceRegistry (FR-027)', () {
-    test('accepts exactly the cap, then releases the least-recently-used', () {
+  group('HeadlessInstanceRegistry (FR-006, FR-007)', () {
+    test('accepts exactly the cap, then queues the excess', () {
       final registry = HeadlessInstanceRegistry(maxLiveInstances: 2);
 
-      expect(registry.acquire('a').valueOrNull, isNull);
-      expect(registry.acquire('b').valueOrNull, isNull);
-      final third = registry.acquire('c');
+      expect(registry.acquire('a'), HeadlessViewState.live);
+      expect(registry.acquire('b'), HeadlessViewState.live);
+      expect(registry.acquire('c'), HeadlessViewState.queued);
 
-      expect(third.valueOrNull, 'a');
       expect(registry.liveCount, 2);
-      expect(registry.liveIds, containsAll(['b', 'c']));
+      expect(registry.queuedCount, 1);
+      expect(registry.liveIds, ['a', 'b']);
+      expect(registry.queuedIds, ['c']);
+      expect(registry.stateOf('c'), HeadlessViewState.queued);
+      expect(registry.stateOf('missing'), isNull);
     });
 
-    test('re-acquiring an id makes it the most recently used', () {
-      final registry = HeadlessInstanceRegistry(maxLiveInstances: 2)
+    test('the live cap is never exceeded', () {
+      final registry = HeadlessInstanceRegistry(maxLiveInstances: 2);
+
+      for (var i = 0; i < 10; i++) {
+        registry.acquire('w$i');
+        expect(registry.liveCount, lessThanOrEqualTo(2));
+      }
+
+      expect(registry.queuedCount, 8);
+    });
+
+    test('releasing a live view resumes the oldest queued view', () async {
+      final registry = HeadlessInstanceRegistry(maxLiveInstances: 1)
         ..acquire('a')
         ..acquire('b')
-        ..acquire('a');
+        ..acquire('c');
+      final resumed = <String>[];
+      final subscription = registry.resumed.listen(resumed.add);
 
-      expect(registry.acquire('c').valueOrNull, 'b');
+      final promoted = registry.release('a');
+      await Future<void>.delayed(Duration.zero);
+
+      expect(promoted, 'b');
+      expect(registry.stateOf('b'), HeadlessViewState.live);
+      expect(registry.stateOf('c'), HeadlessViewState.queued);
+      expect(resumed, ['b']);
+      await subscription.cancel();
     });
 
-    test('with nothing releasable it fails with webview.capacityExceeded', () {
-      final registry = HeadlessInstanceRegistry(
-        maxLiveInstances: 1,
-        canRelease: (_) => false,
-      )..acquire('a');
+    test('releasing a queued view leaves the live set untouched', () {
+      final registry = HeadlessInstanceRegistry(maxLiveInstances: 1)
+        ..acquire('a')
+        ..acquire('b');
 
-      final result = registry.acquire('b');
+      expect(registry.release('b'), isNull);
+      expect(registry.liveIds, ['a']);
+      expect(registry.queuedIds, isEmpty);
+    });
 
-      expect(result.isErr, isTrue);
-      expect(result.errorOrNull?.code, 'webview.capacityExceeded');
+    test('releasing an unknown id is a no-op', () {
+      final registry = HeadlessInstanceRegistry(maxLiveInstances: 1)
+        ..acquire('a');
+
+      expect(registry.release('ghost'), isNull);
       expect(registry.liveIds, ['a']);
     });
 
-    test('release frees a slot', () {
+    test('re-acquiring a live id keeps it live and most recently used', () {
+      final registry = HeadlessInstanceRegistry(maxLiveInstances: 2)
+        ..acquire('a')
+        ..acquire('b');
+
+      expect(registry.acquire('a'), HeadlessViewState.live);
+      expect(registry.liveIds, ['b', 'a']);
+    });
+
+    test('re-acquiring a queued id makes it the most recently queued', () {
       final registry = HeadlessInstanceRegistry(maxLiveInstances: 1)
         ..acquire('a')
-        ..release('a');
+        ..acquire('b')
+        ..acquire('c');
 
-      expect(registry.liveCount, 0);
-      expect(registry.acquire('b').valueOrNull, isNull);
+      expect(registry.acquire('b'), HeadlessViewState.queued);
+      expect(registry.queuedIds, ['c', 'b']);
+      expect(registry.release('a'), 'c');
+    });
+
+    test('raising the cap promotes queued views', () {
+      final registry = HeadlessInstanceRegistry(maxLiveInstances: 1)
+        ..acquire('a')
+        ..acquire('b')
+        ..acquire('c');
+
+      registry.maxLiveInstances = 3;
+
+      expect(registry.liveIds, ['a', 'b', 'c']);
+      expect(registry.queuedCount, 0);
     });
 
     test('one hundred create/dispose cycles leave nothing live', () {
       final registry = HeadlessInstanceRegistry(maxLiveInstances: 3);
 
       for (var i = 0; i < 100; i++) {
-        expect(registry.acquire('w$i').isOk, isTrue, reason: 'cycle $i');
+        expect(registry.acquire('w$i'), HeadlessViewState.live, reason: '$i');
         registry.release('w$i');
         expect(registry.liveCount, 0, reason: 'cycle $i');
       }
     });
+
+    test('dispose closes the resume stream', () async {
+      final registry = HeadlessInstanceRegistry();
+
+      await registry.dispose();
+
+      await expectLater(registry.resumed, emitsDone);
+    });
+
+    test('rejects a cap below one on construction and setter', () {
+      expect(
+        () => HeadlessInstanceRegistry(maxLiveInstances: 0),
+        throwsA(isA<ArgumentError>()),
+      );
+
+      final registry = HeadlessInstanceRegistry(maxLiveInstances: 2);
+      expect(
+        () => registry.maxLiveInstances = 0,
+        throwsA(isA<ArgumentError>()),
+      );
+      expect(registry.maxLiveInstances, 2);
+    });
   });
+
   group('HeadlessWebViewSettings (FR-027)', () {
     test('rejects a cap below one', () {
       final settings = HeadlessWebViewSettings(HeadlessInstanceRegistry());
@@ -85,24 +159,5 @@ void main() {
       expect(result.isOk, isTrue);
       expect(settings.maxLiveInstances, 6);
     });
-  });
-  test('setters', () {
-    final r = HeadlessInstanceRegistry(maxLiveInstances: 2);
-    r.maxLiveInstances = 1;
-    r.canRelease = (_) => false;
-    r.release('ghost');
-    expect(r.maxLiveInstances, 1);
-    expect(r.liveCount, 0);
-  });
-
-  test('rejects a cap below one on construction and setter', () {
-    expect(
-      () => HeadlessInstanceRegistry(maxLiveInstances: 0),
-      throwsA(isA<ArgumentError>()),
-    );
-
-    final registry = HeadlessInstanceRegistry(maxLiveInstances: 2);
-    expect(() => registry.maxLiveInstances = 0, throwsA(isA<ArgumentError>()));
-    expect(registry.maxLiveInstances, 2);
   });
 }

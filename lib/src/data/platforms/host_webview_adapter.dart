@@ -222,25 +222,12 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     );
     if (created.isErr) return created;
     final id = created.valueOrNull!.id;
-    final acquired = _headless.acquire(id);
-    if (acquired.isErr) {
-      await disposeView(
-        DisposeWebViewIntent(webViewId: id),
-        requestId: requestId,
-        context: context,
-      );
-      return Result.err(acquired.errorOrNull!);
-    }
-    final victim = acquired.valueOrNull;
-    if (victim != null) {
-      await disposeView(
-        DisposeWebViewIntent(webViewId: victim),
-        requestId: requestId,
-        context: context,
-      );
-    }
+    _headless.acquire(id);
     return created;
   }
+
+  /// The live/queued state of headless view [id], or null when it is not one.
+  HeadlessViewState? headlessStateOf(String id) => _headless.stateOf(id);
 
   @override
   Future<Result<WebViewHandle, AppFailure>> disposeView(
@@ -1494,6 +1481,16 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   ) {
     if (!_live.contains(webViewId)) {
       return Future.value(Result.err(_disposedFailure()));
+    }
+    if (_headless.stateOf(webViewId) == HeadlessViewState.queued) {
+      return Future.value(
+        Result.err(
+          AppFailure.conflict(
+            message: 'The headless WebView is queued until a live slot frees',
+            code: 'webview.queued',
+          ),
+        ),
+      );
     }
     if (!capabilities.supportedOperations.contains(capability)) {
       return Future.value(Result.err(_unsupportedFailure(capability)));

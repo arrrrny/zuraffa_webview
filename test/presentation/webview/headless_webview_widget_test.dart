@@ -1,0 +1,29 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zuraffa_webview/src/presentation/webview/headless_webview.dart';
+import 'package:zuraffa_webview/src/presentation/webview/webview_controller.dart';
+
+import '../../helpers/recording_webview_port.dart';
+
+void main() {
+  testWidgets('a headless view never renders on screen (FR-008, SC-004)', (
+    tester,
+  ) async {
+    final controller = (await WebViewController.create(
+      port: RecordingWebViewPort(),
+      runner: testTaskRunner(),
+    )).valueOrNull!;
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Center(child: HeadlessWebView(controller: controller)),
+      ),
+    );
+
+    expect(find.byType(HeadlessWebView), findsOneWidget);
+    expect(tester.getSize(find.byType(SizedBox)), Size.zero);
+    expect(find.byType(Text), findsNothing);
+  });
+}

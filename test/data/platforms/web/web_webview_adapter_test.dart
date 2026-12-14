@@ -572,7 +572,7 @@ void main() {
     expect(bad.errorOrNull?.code, 'webview.invalidRequest');
     expect(dispose.errorOrNull?.code, 'webview.storageUnavailable');
   });
-  test('headless create over the cap releases the LRU', () async {
+  test('headless create over the cap queues the excess view', () async {
     final registry = HeadlessInstanceRegistry(maxLiveInstances: 1);
     final capped = HostWebViewAdapter(host, headless: registry);
     final intent = CreateHeadlessWebViewIntent(
@@ -591,15 +591,13 @@ void main() {
     );
 
     expect(second.valueOrNull?.id, 'w2');
-    expect(registry.liveIds, ['w2']);
-    expect(host.calls.where((c) => c == 'dispose(w1)'), hasLength(1));
+    expect(registry.liveIds, ['w1']);
+    expect(registry.queuedIds, ['w2']);
+    expect(host.calls.where((c) => c == 'dispose(w1)'), isEmpty);
   });
 
-  test('headless create fails typed when nothing is releasable', () async {
-    final registry = HeadlessInstanceRegistry(
-      maxLiveInstances: 1,
-      canRelease: (_) => false,
-    );
+  test('headless create above the cap succeeds as queued', () async {
+    final registry = HeadlessInstanceRegistry(maxLiveInstances: 1);
     final capped = HostWebViewAdapter(host, headless: registry);
     final intent = CreateHeadlessWebViewIntent(
       profileId: 'default',
@@ -616,8 +614,9 @@ void main() {
       context: context,
     );
 
-    expect(second.errorOrNull?.code, 'webview.capacityExceeded');
-    expect(host.calls, contains('dispose(w2)'));
+    expect(second.isOk, isTrue);
+    expect(registry.queuedIds, ['w2']);
+    expect(host.calls, isNot(contains('dispose(w2)')));
   });
 
   test(

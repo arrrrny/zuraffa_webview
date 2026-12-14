@@ -7,6 +7,76 @@ import '../../domain/entities/browser_chrome_options/browser_chrome_options.dart
 import '../../domain/entities/navigation_state/navigation_state.dart';
 import '../webview/webview_controller.dart';
 
+/// How the in-app browser chrome is presented.
+enum BrowserPresentationStyle { fullScreen, sheet, popover }
+
+/// A custom action button in the in-app browser chrome.
+final class BrowserAction {
+  const BrowserAction({
+    required this.id,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+  });
+
+  /// The stable identity of the rendered button.
+  final String id;
+
+  /// The text shown when [icon] is null.
+  final String label;
+
+  /// The optional icon shown instead of [label].
+  final IconData? icon;
+
+  /// Runs when the button is tapped.
+  final VoidCallback onPressed;
+}
+
+/// One entry of the in-app browser menu.
+final class BrowserMenuItem {
+  const BrowserMenuItem({
+    required this.id,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+  });
+
+  /// The stable identity of the rendered entry.
+  final String id;
+
+  /// The text of the entry.
+  final String label;
+
+  /// The optional leading icon.
+  final IconData? icon;
+
+  /// Runs when the entry is tapped.
+  final VoidCallback onPressed;
+}
+
+/// An event reported by the in-app browser (FR-004).
+sealed class BrowserEvent {
+  const BrowserEvent();
+}
+
+/// The browser was opened.
+final class BrowserOpened extends BrowserEvent {
+  const BrowserOpened();
+}
+
+/// The browser was closed or dismissed.
+final class BrowserClosed extends BrowserEvent {
+  const BrowserClosed();
+}
+
+/// The page reported a new navigation state.
+final class BrowserPageChanged extends BrowserEvent {
+  const BrowserPageChanged(this.state);
+
+  /// The state the page reported.
+  final NavigationState state;
+}
+
 /// A browser surface over one [WebViewController].
 ///
 /// Shows the live URL, title and progress from the controller's navigation
@@ -21,6 +91,11 @@ final class InAppBrowser extends StatefulWidget {
     this.surface,
     this.onShare,
     this.onCopy,
+    this.onDismiss,
+    this.actions = const <BrowserAction>[],
+    this.menuItems = const <BrowserMenuItem>[],
+    this.presentationStyle = BrowserPresentationStyle.fullScreen,
+    this.onEvent,
   });
 
   /// The view this browser drives.
@@ -39,40 +114,132 @@ final class InAppBrowser extends StatefulWidget {
   /// Runs when the copy action is tapped; defaults to copying the live URL.
   final VoidCallback? onCopy;
 
+  /// Runs when the dismiss button is tapped; the button renders only when it
+  /// is set.
+  final VoidCallback? onDismiss;
+
+  /// Extra action buttons rendered in the chrome.
+  final List<BrowserAction> actions;
+
+  /// Entries of the browser menu; the menu renders only when it has entries.
+  final List<BrowserMenuItem> menuItems;
+
+  /// How the browser surface is presented.
+  final BrowserPresentationStyle presentationStyle;
+
+  /// Receives the browser's open, close and page events.
+  final void Function(BrowserEvent event)? onEvent;
+
   @override
   State<InAppBrowser> createState() => _InAppBrowserState();
 }
 
 final class _InAppBrowserState extends State<InAppBrowser> {
+  bool _menuOpen = false;
+  bool _closed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.navigationState.addListener(_onNavigation);
+    widget.onEvent?.call(const BrowserOpened());
+  }
+
+  @override
+  void dispose() {
+    widget.controller.navigationState.removeListener(_onNavigation);
+    super.dispose();
+  }
+
+  void _onNavigation() {
+    widget.onEvent?.call(
+      BrowserPageChanged(widget.controller.navigationState.value),
+    );
+  }
+
+  void _close() {
+    if (_closed) return;
+    _closed = true;
+    widget.onEvent?.call(const BrowserClosed());
+    unawaited(widget.controller.dispose());
+  }
+
+  void _dismiss() {
+    if (_closed) return;
+    widget.onDismiss?.call();
+    _close();
+  }
+
+  void _toggleMenu() => setState(() => _menuOpen = !_menuOpen);
+
+  void _selectMenuItem(BrowserMenuItem item) {
+    setState(() => _menuOpen = false);
+    item.onPressed();
+  }
+
   @override
   Widget build(BuildContext context) {
     final chrome = widget.chrome;
+    final foreground = Color(chrome?.foregroundColor ?? 0xFF000000);
+    final content = Column(
+      children: [
+        if (chrome == null || chrome.showToolbar)
+          ValueListenableBuilder<NavigationState>(
+            valueListenable: widget.controller.navigationState,
+            builder: (context, state, _) => _Toolbar(
+              state: state,
+              title: chrome?.title,
+              foreground: foreground,
+              showShareAction: chrome?.showShareAction ?? false,
+              showCopyAction: chrome?.showCopyAction ?? false,
+              actions: widget.actions,
+              onShare: widget.onShare,
+              onCopy: widget.onCopy,
+              onMenu: widget.menuItems.isEmpty ? null : _toggleMenu,
+              onDismiss: widget.onDismiss == null ? null : _dismiss,
+              onBack: () => unawaited(widget.controller.goBack()),
+              onForward: () => unawaited(widget.controller.goForward()),
+              onReload: () => unawaited(widget.controller.reload()),
+              onClose: _close,
+            ),
+          ),
+        if (_menuOpen && widget.menuItems.isNotEmpty)
+          _Menu(
+            items: widget.menuItems,
+            foreground: foreground,
+            onSelected: _selectMenuItem,
+          ),
+        Expanded(child: widget.surface ?? const SizedBox.expand()),
+      ],
+    );
     return ColoredBox(
       color: Color(chrome?.backgroundColor ?? 0xFFFFFFFF),
-      child: Column(
-        children: [
-          if (chrome == null || chrome.showToolbar)
-            ValueListenableBuilder<NavigationState>(
-              valueListenable: widget.controller.navigationState,
-              builder: (context, state, _) => _Toolbar(
-                state: state,
-                title: chrome?.title,
-                foreground: Color(chrome?.foregroundColor ?? 0xFF000000),
-                showShareAction: chrome?.showShareAction ?? false,
-                showCopyAction: chrome?.showCopyAction ?? false,
-                onShare: widget.onShare,
-                onCopy: widget.onCopy,
-                onBack: () => unawaited(widget.controller.goBack()),
-                onForward: () => unawaited(widget.controller.goForward()),
-                onReload: () => unawaited(widget.controller.reload()),
-                onClose: () => unawaited(widget.controller.dispose()),
-              ),
-            ),
-          Expanded(child: widget.surface ?? const SizedBox.expand()),
-        ],
-      ),
+      child: _present(content),
     );
   }
+
+  Widget _present(Widget content) => switch (widget.presentationStyle) {
+    BrowserPresentationStyle.fullScreen => content,
+    BrowserPresentationStyle.sheet => Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: ClipRRect(
+          key: const ValueKey('browser-presentation-sheet'),
+          borderRadius: BorderRadius.circular(16),
+          child: SizedBox(width: 360, height: 480, child: content),
+        ),
+      ),
+    ),
+    BrowserPresentationStyle.popover => Align(
+      alignment: Alignment.topRight,
+      child: SizedBox(
+        key: const ValueKey('browser-presentation-popover'),
+        width: 320,
+        height: 480,
+        child: content,
+      ),
+    ),
+  };
 }
 
 final class _Toolbar extends StatelessWidget {
@@ -84,10 +251,13 @@ final class _Toolbar extends StatelessWidget {
     required this.onForward,
     required this.onReload,
     required this.onClose,
+    this.actions = const <BrowserAction>[],
     this.showShareAction = false,
     this.showCopyAction = false,
     this.onShare,
     this.onCopy,
+    this.onMenu,
+    this.onDismiss,
   });
 
   final NavigationState state;
@@ -95,8 +265,11 @@ final class _Toolbar extends StatelessWidget {
   final Color foreground;
   final bool showShareAction;
   final bool showCopyAction;
+  final List<BrowserAction> actions;
   final VoidCallback? onShare;
   final VoidCallback? onCopy;
+  final VoidCallback? onMenu;
+  final VoidCallback? onDismiss;
   final VoidCallback onBack;
   final VoidCallback onForward;
   final VoidCallback onReload;
@@ -155,7 +328,29 @@ final class _Toolbar extends StatelessWidget {
                       },
                   style: text,
                 ),
+              for (final action in actions)
+                _Action(
+                  id: 'browser-action-${action.id}',
+                  label: action.label,
+                  icon: action.icon,
+                  onTap: action.onPressed,
+                  style: text,
+                ),
+              if (onMenu != null)
+                _Action(
+                  id: 'browser-menu',
+                  label: 'M',
+                  onTap: onMenu,
+                  style: text,
+                ),
               const Spacer(),
+              if (onDismiss != null)
+                _Action(
+                  id: 'browser-dismiss',
+                  label: 'D',
+                  onTap: onDismiss,
+                  style: text,
+                ),
               _Action(
                 id: 'browser-close',
                 label: 'X',
@@ -173,16 +368,59 @@ final class _Toolbar extends StatelessWidget {
   }
 }
 
+final class _Menu extends StatelessWidget {
+  const _Menu({
+    required this.items,
+    required this.foreground,
+    required this.onSelected,
+  });
+
+  final List<BrowserMenuItem> items;
+  final Color foreground;
+  final void Function(BrowserMenuItem item) onSelected;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    key: const ValueKey('browser-menu-panel'),
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      for (final item in items)
+        GestureDetector(
+          key: ValueKey('browser-menu-item-${item.id}'),
+          onTap: () => onSelected(item),
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (item.icon != null) ...[
+                  Icon(item.icon, size: 16, color: foreground),
+                  const SizedBox(width: 8),
+                ],
+                Text(
+                  item.label,
+                  style: TextStyle(color: foreground, fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+        ),
+    ],
+  );
+}
+
 final class _Action extends StatelessWidget {
   const _Action({
     required this.id,
     required this.label,
     required this.onTap,
     required this.style,
+    this.icon,
   });
 
   final String id;
   final String label;
+  final IconData? icon;
   final VoidCallback? onTap;
   final TextStyle style;
 
@@ -194,7 +432,9 @@ final class _Action extends StatelessWidget {
       opacity: onTap == null ? 0.4 : 1,
       child: Padding(
         padding: const EdgeInsets.all(8),
-        child: Text(label, style: style),
+        child: icon == null
+            ? Text(label, style: style)
+            : Icon(icon, size: 16, color: style.color),
       ),
     ),
   );
