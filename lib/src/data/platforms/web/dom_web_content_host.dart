@@ -182,6 +182,13 @@ final class DomWebViewContentHost implements WebViewContentHost {
     WebNotification notification,
   ) => Future.value(Result.err(_unsupported('showNotification')));
 
+  @override
+  Future<Result<void, AppFailure>> respondToAuthChallenge(
+    String webViewId,
+    String challengeId,
+    Map<String, Object?> response,
+  ) => Future.value(Result.err(_unsupported('respondToAuthChallenge')));
+
   AppFailure _unsupported(String operation) => AppFailure.unexpected(
     message: 'The Web host does not support $operation',
     code: 'webview.unsupported',

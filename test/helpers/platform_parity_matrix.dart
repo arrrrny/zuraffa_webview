@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
+import 'package:zuraffa_webview/src/domain/entities/auth_challenge_response/auth_challenge_response.dart';
 import 'package:zuraffa_webview/src/domain/entities/context_menu_entry/context_menu_entry.dart';
 import 'package:zuraffa_webview/src/domain/entities/embedded_view_size/embedded_view_size.dart';
 import 'package:zuraffa_webview/src/domain/entities/injection_content/injection_content.dart';
@@ -433,6 +434,14 @@ List<PortOperationCase> portOperationCases() => [
     'insertText',
     (port, id, context) => port.insertText(id, 'hello'),
   ),
+  PortOperationCase(
+    'respondToAuthChallenge',
+    (port, id, context) => port.respondToAuthChallenge(
+      id,
+      'challenge',
+      HttpAuthCancelled.fromTrusted(),
+    ),
+  ),
 ];
 
 Future<String> _openView(PortHarness harness, ZfaContext context) async {
@@ -482,6 +491,10 @@ adapterServedOutcomes = {
   // No capture session: an empty log settles without the platform.
   'readCapturedExchanges': (result) => result.isOk,
   'stopCapture': (result) => result.isOk,
+  // No challenge was delivered, so the answer is refused typed before the
+  // platform is asked (FR-010).
+  'respondToAuthChallenge': (result) =>
+      result.errorOrNull?.code == 'webview.staleChallenge',
 };
 
 /// Runs the parity matrix: one row per port operation, asserting that the

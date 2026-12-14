@@ -606,6 +606,13 @@ final class WebviewWindowsContentHost implements WebViewContentHost {
     WebNotification notification,
   ) => Future.value(Result.err(_unsupported('showNotification')));
 
+  @override
+  Future<Result<void, AppFailure>> respondToAuthChallenge(
+    String webViewId,
+    String challengeId,
+    Map<String, Object?> response,
+  ) => Future.value(Result.err(_unsupported('respondToAuthChallenge')));
+
   static AppFailure _unsupported(String operation) => AppFailure.unexpected(
     message: 'The Windows host does not support $operation',
     code: 'webview.unsupported',

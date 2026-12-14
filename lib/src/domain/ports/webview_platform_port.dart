@@ -1,5 +1,6 @@
 import 'package:zuraffa_core/zuraffa_core.dart';
 
+import '../entities/auth_challenge_response/auth_challenge_response.dart';
 import '../entities/auth_credentials/auth_credentials.dart';
 import '../entities/capture_log/capture_log.dart';
 import '../entities/cookie/cookie.dart';
@@ -541,6 +542,21 @@ abstract interface class WebViewPlatformPort {
     String webViewId,
     String requestId,
     PasskeyResult result,
+  );
+
+  /// Answers the authentication challenge [challengeId] of [webViewId] with
+  /// [response] (FR-002, FR-004..FR-007).
+  ///
+  /// The response must match the challenge kind; a challenge that is unknown,
+  /// superseded or already answered is refused with `webview.staleChallenge`
+  /// (FR-010), and a disposed view with `webview.disposed` (FR-012).
+  ///
+  /// A platform delivers the challenge kinds its engine reports: a host with
+  /// no safe-browsing API never emits [SafeBrowsingHitOccurred].
+  Future<Result<void, AppFailure>> respondToAuthChallenge(
+    String webViewId,
+    String challengeId,
+    AuthChallengeResponse response,
   );
 
   /// Answers the notification permission request [requestId] of [webViewId].
