@@ -33,8 +33,8 @@ description: "Task list for macOS navigation and history parity"
 
 **⚠️ CRITICAL**: No user story work begins until this phase is complete.
 
-- [ ] T003 Generate `WebHistoryEntry` with `zfa entity create` at `lib/src/domain/entities/web_history_entry/web_history_entry.dart`
-- [ ] T004 Generate `WebHistory` with `zfa entity create` at `lib/src/domain/entities/web_history/web_history.dart`
+- [X] T003 Generate `WebHistoryEntry` [U1] [U2] [U3] with `zfa entity create` at `lib/src/domain/entities/web_history_entry/web_history_entry.dart`
+- [X] T004 Generate `WebHistory` [U4] [U5] [U6] with `zfa entity create` at `lib/src/domain/entities/web_history/web_history.dart`
 - [X] T005 Generate `PageInfo` [U7] [U8] [U9] at `lib/src/domain/entities/page_info/page_info.dart`
 - [ ] T006 Add `PageTitleChanged`, `PageUrlChanged`, `HistoryChanged` union variants at `lib/src/domain/entities/web_view_event/web_view_event.dart`
 - [ ] T007 Generate `GoToHistoryEntryIntent`, `ReadWebHistoryIntent`, `ReloadFromOriginIntent`, `ReadPageInfoIntent` under `lib/src/domain/intents/`
@@ -52,8 +52,8 @@ description: "Task list for macOS navigation and history parity"
 
 ### Tests first (must be observed failing)
 
-- [ ] T011 [P] [US1] Write failing invariants test for `WebHistoryEntry` [U1] [U2] [U3] at `test/domain/entities/web_history_entry/web_history_entry_invariants_test.dart`
-- [ ] T012 [P] [US1] Write failing invariants test for `WebHistory` [U4] [U5] [U6] at `test/domain/entities/web_history/web_history_invariants_test.dart`
+- [X] T011 [P] [US1] Write failing invariants test for `WebHistoryEntry` [U1] [U2] [U3] at `test/domain/entities/web_history_entry/web_history_entry_invariants_test.dart`
+- [X] T012 [P] [US1] Write failing invariants test for `WebHistory` [U4] [U5] [U6] at `test/domain/entities/web_history/web_history_invariants_test.dart`
 - [ ] T013 [US1] Write failing use-case test `go_to_history_entry` [U14] [U15] [U16] at `test/domain/usecases/go_to_history_entry_test.dart`
 - [ ] T014 [US1] Write failing use-case test `read_web_history` [U17] at `test/domain/usecases/read_web_history_test.dart`
 - [ ] T015 [US1] Write failing use-case test `reload_from_origin` [U18] at `test/domain/usecases/reload_from_origin_test.dart`

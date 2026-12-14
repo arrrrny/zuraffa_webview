@@ -48,17 +48,17 @@ Swift host is validated by `flutter build macos`; it has no Dart-observable unit
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
-| U1 | Carries index, URL, title and current flag, and `copyWith` produces a new value with exactly one field changed | FR-003 | example | PENDING | |
-| U2 | Two entries differing only in title are not equal | FR-003 | example | PENDING | |
-| U3 | Accepts a null URL and a null title | FR-003 | example | PENDING | |
+| U1 | Carries index, URL, title and current flag, and `copyWith` produces a new value with exactly one field changed | FR-003 | example | DONE | `test/domain/entities/web_history_entry/web_history_entry_invariants_test.dart` |
+| U2 | Two entries differing only in title are not equal | FR-003 | example | DONE | `test/domain/entities/web_history_entry/web_history_entry_invariants_test.dart` |
+| U3 | Accepts a null URL and a null title | FR-003 | example | DONE | `test/domain/entities/web_history_entry/web_history_entry_invariants_test.dart` |
 
 ### `lib/src/domain/entities/web_history/web_history.dart`
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
-| U4 | An empty history reports current index -1 and no entries | FR-003 | example | PENDING | |
-| U5 | Entries preserve engine order and exactly one is marked current | FR-003 | example | PENDING | |
-| U6 | Two histories are equal only when current index and entries are equal | FR-003 | example | PENDING | |
+| U4 | An empty history reports current index -1 and no entries | FR-003 | example | DONE | `test/domain/entities/web_history/web_history_invariants_test.dart` |
+| U5 | Entries preserve engine order and exactly one is marked current | FR-003 | example | DONE | `test/domain/entities/web_history/web_history_invariants_test.dart` |
+| U6 | Two histories are equal only when current index and entries are equal | FR-003 | example | DONE | `test/domain/entities/web_history/web_history_invariants_test.dart` |
 
 ### `lib/src/domain/entities/page_info/page_info.dart`
 
