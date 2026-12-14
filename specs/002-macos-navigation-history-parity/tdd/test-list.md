@@ -64,9 +64,9 @@ Swift host is validated by `flutter build macos`; it has no Dart-observable unit
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
-| U7 | Defaults are null URLs and title, zero progress, not loading and not secure | FR-006, FR-007 | example | PENDING | |
-| U8 | Carries all six fields and `copyWith` changes exactly one | FR-006 | example | PENDING | |
-| U9 | Progress 0.0 and 1.0 are preserved and distinct | FR-006 | example | PENDING | |
+| U7 | Defaults are null URLs and title, zero progress, not loading and not secure | FR-006, FR-007 | example | DONE | `test/domain/entities/page_info/page_info_invariants_test.dart` |
+| U8 | Carries all six fields and `copyWith` changes exactly one | FR-006 | example | DONE | `test/domain/entities/page_info/page_info_invariants_test.dart` |
+| U9 | Progress 0.0 and 1.0 are preserved and distinct | FR-006 | example | DONE | `test/domain/entities/page_info/page_info_invariants_test.dart` |
 
 ### `lib/src/domain/entities/web_view_event/web_view_event.dart`
 

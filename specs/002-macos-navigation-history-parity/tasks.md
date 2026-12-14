@@ -35,7 +35,7 @@ description: "Task list for macOS navigation and history parity"
 
 - [ ] T003 Generate `WebHistoryEntry` with `zfa entity create` at `lib/src/domain/entities/web_history_entry/web_history_entry.dart`
 - [ ] T004 Generate `WebHistory` with `zfa entity create` at `lib/src/domain/entities/web_history/web_history.dart`
-- [ ] T005 Generate `PageInfo` with `zfa entity create` at `lib/src/domain/entities/page_info/page_info.dart`
+- [X] T005 Generate `PageInfo` [U7] [U8] [U9] at `lib/src/domain/entities/page_info/page_info.dart`
 - [ ] T006 Add `PageTitleChanged`, `PageUrlChanged`, `HistoryChanged` union variants at `lib/src/domain/entities/web_view_event/web_view_event.dart`
 - [ ] T007 Generate `GoToHistoryEntryIntent`, `ReadWebHistoryIntent`, `ReloadFromOriginIntent`, `ReadPageInfoIntent` under `lib/src/domain/intents/`
 - [ ] T008 Extend `WebViewPlatformPort` with the four operations at `lib/src/domain/ports/webview_platform_port.dart`
@@ -80,7 +80,7 @@ description: "Task list for macOS navigation and history parity"
 
 **Independent Test**: A populated snapshot round-trips every field; an empty page yields documented defaults; a port failure stays typed.
 
-- [ ] T025 [P] [US2] Write failing invariants test for `PageInfo` [U7] [U8] [U9] at `test/domain/entities/page_info/page_info_invariants_test.dart`
+- [X] T025 [P] [US2] Write failing invariants test for `PageInfo` [U7] [U8] [U9] at `test/domain/entities/page_info/page_info_invariants_test.dart`
 - [ ] T026 [US2] Write failing use-case test `read_page_info` [U19] [U20] at `test/domain/usecases/read_page_info_test.dart`
 - [ ] T027 [US2] Write failing controller and acceptance tests for page metadata [A6] [A7] [A8] [A9] [A10] [U40] at `test/presentation/webview/webview_controller_test.dart`
 - [ ] T028 [US2] Generate `ReadPageInfo` use case [U19] [U20] at `lib/src/domain/usecases/read_page_info.dart`
