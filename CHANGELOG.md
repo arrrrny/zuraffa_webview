@@ -1,3 +1,13 @@
+## Unreleased
+
+* Cross-platform parity contract (spec 013): every `WebViewPlatformPort`
+  operation is capability-gated by its adapter's `PlatformCapabilities`
+  descriptor, so an undeclared operation returns the typed
+  `webview.unsupported` failure without a platform call. The descriptors are
+  the single source of truth for macOS, iOS, Android, Web, Windows and Linux,
+  and a shared parity matrix asserts descriptor/behavior agreement for every
+  operation on every testable adapter.
+
 ## 8.0.0-dev.38
 
 * Remove unused `zuraffa_ui: ^0.3.1` from `dependencies:` so consumers on

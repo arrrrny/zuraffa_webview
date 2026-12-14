@@ -21,6 +21,9 @@ abstract interface class PortHarness {
   /// The adapter instance.
   WebViewPlatformPort get port;
 
+  /// How many calls have reached the platform host so far.
+  int get platformCalls;
+
   /// Emits an event as the platform engine would.
   void emit(WebViewEvent event);
 

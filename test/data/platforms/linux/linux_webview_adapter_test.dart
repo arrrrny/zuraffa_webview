@@ -12,7 +12,7 @@ void main() {
 
   tearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
-  test('the Linux adapter answers on the Linux channel', () async {
+  test('the Linux adapter refuses typed on the Linux channel', () async {
     MethodCall? received;
     messenger.setMockMethodCallHandler(channel, (call) async {
       received = call;
@@ -30,9 +30,8 @@ void main() {
       context: ZfaContext.root(traceId: 'linux-test'),
     );
 
-    expect(created.valueOrNull?.id, 'w1');
-    expect(received!.method, 'invoke');
-    expect((received!.arguments as Map)['op'], 'createView');
+    expect(created.errorOrNull?.code, 'webview.unsupported');
+    expect(received, isNull);
   });
 
   test('the descriptor declares only what the native host serves', () {

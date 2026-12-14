@@ -1,0 +1,49 @@
+/// Every capability-gated operation of `WebViewPlatformPort`, in the order the
+/// port declares them.
+///
+/// `eventsOf` is a stream accessor, not an operation; `capabilities` and
+/// `platform` are descriptor getters. All three are listed as non-operations by
+/// the port parity test in `test/architecture/port_parity_test.dart`.
+const List<String> portOperations = [
+  'readNavigationState',
+  'loadRequest',
+  'reload',
+  'stopLoading',
+  'goBack',
+  'goForward',
+  'disposeView',
+  'createView',
+  'evaluateJavaScript',
+  'setInterceptionRules',
+  'applySettings',
+  'addUserScript',
+  'removeUserScript',
+  'userScripts',
+  'setCookie',
+  'readCookies',
+  'writeStorage',
+  'readStorage',
+  'clearStorage',
+  'createHeadlessView',
+  'clearCookies',
+  'deleteCookie',
+  'startCapture',
+  'stopCapture',
+  'readCapturedExchanges',
+  'registerBridgeHandler',
+  'unregisterBridgeHandler',
+  'sendBridgeMessage',
+  'openBrowser',
+  'closeBrowser',
+  'goToHistoryEntry',
+  'readWebHistory',
+  'reloadFromOrigin',
+  'readPageInfo',
+];
+
+/// Port members that are not capability-gated operations.
+const Set<String> nonOperationPortMembers = {
+  'eventsOf',
+  'capabilities',
+  'platform',
+};

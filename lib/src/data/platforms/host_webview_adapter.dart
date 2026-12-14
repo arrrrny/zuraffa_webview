@@ -134,6 +134,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) async {
+    if (!_supports('createView')) {
+      return Result.err(_unsupportedFailure('createView'));
+    }
     final settings = const WebViewSettingsPolicy().resolve(intent.settingsJson);
     if (settings.isErr) return Result.err(settings.errorOrNull!);
     final created = await _host.createView(
@@ -161,6 +164,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) async {
+    if (!_supports('createHeadlessView')) {
+      return Result.err(_unsupportedFailure('createHeadlessView'));
+    }
     final cap = intent.maxLiveInstances;
     if (cap != null && _headless.liveCount == 0) {
       if (cap < 1) {
@@ -211,6 +217,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required ZfaContext context,
   }) async {
     final id = intent.webViewId;
+    if (!_supports('disposeView')) {
+      return Result.err(_unsupportedFailure('disposeView'));
+    }
     if (!_live.remove(id)) {
       // Idempotent: a second dispose is a no-op success (FR-007).
       return Result.ok(WebViewHandle.fromTrusted(id: id));
@@ -598,6 +607,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
 
   @override
   Future<Result<void, AppFailure>> clearCookies(String webViewId) async {
+    if (!_supports('clearCookies')) {
+      return Result.err(_unsupportedFailure('clearCookies'));
+    }
     if (!_live.contains(webViewId)) {
       return Result.err(_disposedFailure());
     }
@@ -629,11 +641,11 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) async {
+    if (!_supports('deleteCookie')) {
+      return Result.err(_unsupportedFailure('deleteCookie'));
+    }
     if (!_live.contains(intent.webViewId)) {
       return Result.err(_disposedFailure());
-    }
-    if (!capabilities.supportedOperations.contains('deleteCookie')) {
-      return Result.err(_unsupportedFailure('deleteCookie'));
     }
     final result = await _host.deleteCookie(
       intent.webViewId,
@@ -810,11 +822,11 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required ZfaContext context,
   }) async {
     final webViewId = intent.webViewId;
+    if (!_supports('startCapture')) {
+      return Result.err(_unsupportedFailure('startCapture'));
+    }
     if (!_live.contains(webViewId)) {
       return Result.err(_disposedFailure());
-    }
-    if (!capabilities.supportsCapture) {
-      return Result.err(_unsupportedFailure('startCapture'));
     }
     final session = _captureSessions.putIfAbsent(
       webViewId,
@@ -841,6 +853,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) async {
+    if (!_supports('stopCapture')) {
+      return Result.err(_unsupportedFailure('stopCapture'));
+    }
     await _captureFeeds.remove(intent.webViewId)?.stop();
     final session = _captureSessions.remove(intent.webViewId);
     final log = session == null
@@ -856,7 +871,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) {
-    if (!capabilities.supportsCapture) {
+    if (!_supports('readCapturedExchanges')) {
       return Future.value(
         Result.err(_unsupportedFailure('readCapturedExchanges')),
       );
@@ -876,6 +891,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     String webViewId,
     List<InterceptionRule> rules,
   ) async {
+    if (!_supports('setInterceptionRules')) {
+      return Result.err(_unsupportedFailure('setInterceptionRules'));
+    }
     if (!_live.contains(webViewId)) {
       return Result.err(_disposedFailure());
     }
@@ -932,6 +950,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     String webViewId,
     UserScript script,
   ) async {
+    if (!_supports('addUserScript')) {
+      return Result.err(_unsupportedFailure('addUserScript'));
+    }
     if (!_live.contains(webViewId)) {
       return Result.err(_disposedFailure());
     }
@@ -956,6 +977,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     String webViewId,
     String scriptId,
   ) async {
+    if (!_supports('removeUserScript')) {
+      return Result.err(_unsupportedFailure('removeUserScript'));
+    }
     if (!_live.contains(webViewId)) {
       return Result.err(_disposedFailure());
     }
@@ -967,6 +991,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   Future<Result<List<UserScript>, AppFailure>> userScripts(
     String webViewId,
   ) async {
+    if (!_supports('userScripts')) {
+      return Result.err(_unsupportedFailure('userScripts'));
+    }
     if (!_live.contains(webViewId)) {
       return Result.err(_disposedFailure());
     }
@@ -983,6 +1010,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     String handler,
     Future<String> Function(String payloadJson) callback,
   ) async {
+    if (!_supports('registerBridgeHandler')) {
+      return Result.err(_unsupportedFailure('registerBridgeHandler'));
+    }
     final protocol = _bridgeProtocols[webViewId];
     if (protocol == null) {
       return Result.err(_unsupportedFailure('registerBridgeHandler'));
@@ -998,6 +1028,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     String webViewId,
     String handler,
   ) async {
+    if (!_supports('unregisterBridgeHandler')) {
+      return Result.err(_unsupportedFailure('unregisterBridgeHandler'));
+    }
     final protocol = _bridgeProtocols[webViewId];
     if (protocol == null) {
       return Result.err(_unsupportedFailure('unregisterBridgeHandler'));
@@ -1011,6 +1044,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     String handler,
     String payloadJson,
   ) async {
+    if (!_supports('sendBridgeMessage')) {
+      return Result.err(_unsupportedFailure('sendBridgeMessage'));
+    }
     if (!_live.contains(webViewId)) {
       return Result.err(_disposedFailure());
     }
@@ -1023,6 +1059,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) {
+    if (!_supports('openBrowser')) {
+      return Future.value(Result.err(_unsupportedFailure('openBrowser')));
+    }
     final uri = Uri.tryParse(intent.url);
     if (uri == null) {
       return Future.value(Result.err(_invalidRequest('url is not a URI')));
@@ -1045,22 +1084,27 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     CloseBrowserIntent intent, {
     required String requestId,
     required ZfaContext context,
-  }) => disposeView(
-    DisposeWebViewIntent(webViewId: intent.webViewId),
-    requestId: requestId,
-    context: context,
-  );
+  }) {
+    if (!_supports('closeBrowser')) {
+      return Future.value(Result.err(_unsupportedFailure('closeBrowser')));
+    }
+    return disposeView(
+      DisposeWebViewIntent(webViewId: intent.webViewId),
+      requestId: requestId,
+      context: context,
+    );
+  }
 
   Future<Result<T, AppFailure>> _run<T>(
     String capability,
     String webViewId,
     Future<Result<T, AppFailure>> Function() body,
   ) {
+    if (!_supports(capability)) {
+      return Future.value(Result.err(_unsupportedFailure(capability)));
+    }
     if (!_live.contains(webViewId)) {
       return Future.value(Result.err(_disposedFailure()));
-    }
-    if (!capabilities.supportedOperations.contains(capability)) {
-      return Future.value(Result.err(_unsupportedFailure(capability)));
     }
     final completer = Completer<Result<T, AppFailure>>();
     final pending = _PendingOperation((failure) {
@@ -1115,6 +1159,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     message: 'The WebView has been disposed',
     code: 'webview.disposed',
   );
+
+  bool _supports(String operation) =>
+      capabilities.supportedOperations.contains(operation);
 
   AppFailure _unsupportedFailure(String operation) => AppFailure.unexpected(
     message: 'The platform does not support $operation',

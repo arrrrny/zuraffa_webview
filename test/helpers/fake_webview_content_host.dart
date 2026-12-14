@@ -7,45 +7,37 @@ import 'package:zuraffa_webview/src/domain/entities/platform_capabilities/platfo
 import 'package:zuraffa_webview/src/domain/entities/user_script/user_script.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
 
+import 'port_operations.dart';
+
 /// A deterministic [WebViewContentHost] that records calls and lets tests script
 /// results and events.
+///
+/// Its default descriptor declares every port operation: it is a generic
+/// double, and a test that wants a platform's real descriptor passes it in.
 final class FakeWebViewContentHost implements WebViewContentHost {
-  FakeWebViewContentHost({this.viewId = 'w1'});
+  FakeWebViewContentHost({
+    this.viewId = 'w1',
+    PlatformCapabilities? capabilities,
+  }) : capabilities = capabilities ?? _permissiveCapabilities();
+
+  static PlatformCapabilities _permissiveCapabilities() =>
+      PlatformCapabilities.fromTrusted(
+        platform: 'web',
+        supportedOperations: portOperations,
+        supportsEmbedded: true,
+        supportsHeadless: true,
+        supportsBrowser: true,
+        supportsBridge: true,
+        supportsCapture: true,
+        supportsInterception: true,
+        supportsFileAccess: true,
+        notes: null,
+      );
 
   String viewId;
 
   @override
-  PlatformCapabilities capabilities = PlatformCapabilities.fromTrusted(
-    platform: 'web',
-    supportedOperations: const [
-      'readNavigationState',
-      'loadRequest',
-      'reload',
-      'stopLoading',
-      'goBack',
-      'goForward',
-      'evaluateJavaScript',
-      'setCookie',
-      'readCookies',
-      'deleteCookie',
-      'writeStorage',
-      'readStorage',
-      'clearStorage',
-      'applySettings',
-      'goToHistoryEntry',
-      'readWebHistory',
-      'reloadFromOrigin',
-      'readPageInfo',
-    ],
-    supportsEmbedded: true,
-    supportsHeadless: false,
-    supportsBrowser: true,
-    supportsBridge: false,
-    supportsCapture: false,
-    supportsInterception: false,
-    supportsFileAccess: false,
-    notes: null,
-  );
+  PlatformCapabilities capabilities;
 
   Result<String, AppFailure>? createResult;
   Result<void, AppFailure> voidResult = Result.ok(null);
@@ -86,25 +78,35 @@ final class FakeWebViewContentHost implements WebViewContentHost {
 
   final List<String> calls = <String>[];
 
+  int readWebHistoryCalls = 0;
+  int readPageInfoCalls = 0;
+
+  /// The number of calls that reached this host, across every recorded effect.
+  int get platformCalls =>
+      calls.length +
+      evaluatedScripts.length +
+      storedCookies.length +
+      cookieReads.length +
+      storageWrites.length +
+      storageReads.length +
+      storageClears.length +
+      deletedCookies.length +
+      bridgeMessages.length +
+      htmlLoads.length +
+      goToHistoryIndexes.length +
+      appliedSettings.length +
+      addedUserScripts.length +
+      removedUserScripts.length +
+      clearCookiesCalls +
+      reloadFromOriginCalls +
+      readWebHistoryCalls +
+      readPageInfoCalls;
+
   /// The standard capabilities with [operations] removed.
   static PlatformCapabilities capabilitiesWithout(List<String> operations) {
-    const all = [
-      'createView',
-      'disposeView',
-      'readNavigationState',
-      'loadRequest',
-      'reload',
-      'stopLoading',
-      'goBack',
-      'goForward',
-      'readWebHistory',
-      'goToHistoryEntry',
-      'reloadFromOrigin',
-      'readPageInfo',
-    ];
     return PlatformCapabilities.fromTrusted(
       platform: 'web',
-      supportedOperations: all
+      supportedOperations: portOperations
           .where((operation) => !operations.contains(operation))
           .toList(),
       supportsEmbedded: true,
@@ -321,8 +323,10 @@ final class FakeWebViewContentHost implements WebViewContentHost {
   }
 
   @override
-  Future<Result<Object?, AppFailure>> readWebHistory(String webViewId) async =>
-      historyResult;
+  Future<Result<Object?, AppFailure>> readWebHistory(String webViewId) async {
+    readWebHistoryCalls++;
+    return historyResult;
+  }
 
   @override
   Future<Result<void, AppFailure>> reloadFromOrigin(String webViewId) async {
@@ -331,8 +335,10 @@ final class FakeWebViewContentHost implements WebViewContentHost {
   }
 
   @override
-  Future<Result<Object?, AppFailure>> readPageInfo(String webViewId) async =>
-      pageInfoResult;
+  Future<Result<Object?, AppFailure>> readPageInfo(String webViewId) async {
+    readPageInfoCalls++;
+    return pageInfoResult;
+  }
 
   @override
   Stream<WebViewEvent> eventsOf(String webViewId) => _events.stream;

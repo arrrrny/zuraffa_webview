@@ -76,6 +76,8 @@ jobs:
       - name: Compile the iOS Swift host
         working-directory: example
         run: flutter build ios --simulator --debug
+      - name: iOS adapter contract on the iOS runner
+        run: flutter test --concurrency=2 test/data/platforms/ios
 
   build-android:
     name: build-android
@@ -89,6 +91,8 @@ jobs:
       - name: Compile the Android host
         working-directory: example
         run: flutter build apk --debug
+      - name: Android adapter contract on the Android runner
+        run: flutter test --concurrency=2 test/data/platforms/android
 
   build-windows:
     name: build-windows

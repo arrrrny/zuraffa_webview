@@ -702,6 +702,10 @@ void main() {
   });
 
   test('capture is refused until a host can emit captured exchanges', () async {
+    host.capabilities = FakeWebViewContentHost.capabilitiesWithout([
+      'startCapture',
+      'readCapturedExchanges',
+    ]);
     await adapter.createView(create(), requestId: 'r0', context: context);
 
     final start = await adapter.startCapture(

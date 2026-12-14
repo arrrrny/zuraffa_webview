@@ -1,0 +1,424 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zuraffa_core/zuraffa_core.dart';
+import 'package:zuraffa_webview/src/domain/entities/interception_rule/interception_rule.dart';
+import 'package:zuraffa_webview/src/domain/entities/script_injection_time/script_injection_time.dart';
+import 'package:zuraffa_webview/src/domain/entities/user_script/user_script.dart';
+import 'package:zuraffa_webview/src/domain/intents/apply_settings_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/clear_storage_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/close_browser_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/create_headless_webview_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/create_webview_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/delete_cookie_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/dispose_webview_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/evaluate_javascript_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/go_back_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/go_forward_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/go_to_history_entry_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/load_request_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/open_browser_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/read_captured_exchanges_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/read_cookies_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/read_navigation_state_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/read_page_info_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/read_storage_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/read_web_history_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/reload_from_origin_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/reload_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/set_cookie_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/start_capture_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/stop_capture_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/stop_loading_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/write_storage_intent.dart';
+import 'package:zuraffa_webview/src/domain/ports/webview_platform_port.dart';
+
+import 'port_operations.dart';
+
+import 'platform_port_contract.dart';
+
+export 'port_operations.dart';
+
+const String _settings =
+    '{"javaScriptEnabled":true,'
+    '"bridgeEnabled":true,'
+    '"bridgeAllowedOrigins":["https://a.test"]}';
+
+CreateWebViewIntent _createIntent() => CreateWebViewIntent(
+  profileId: 'default',
+  initialUrl: 'https://a.test/',
+  settingsJson: _settings,
+);
+
+LoadRequestIntent _loadIntent(String webViewId) => LoadRequestIntent(
+  webViewId: webViewId,
+  loadType: 'remote',
+  uri: 'https://a.test/next',
+  method: 'get',
+  headersJson: '{}',
+);
+
+UserScript _userScript(String id) => UserScript.fromTrusted(
+  id: id,
+  source: 'window.__parity = true;',
+  injectionTime: const DocumentStart(),
+  allowList: const [],
+  blockList: const [],
+);
+
+typedef PortInvocation = Future<Result<Object?, AppFailure>> Function(
+  WebViewPlatformPort port,
+  String webViewId,
+  ZfaContext context,
+);
+
+/// One row of the parity matrix: a port operation and how to invoke it.
+final class PortOperationCase {
+  const PortOperationCase(this.name, this.invoke, {this.needsView = true});
+
+  final String name;
+  final PortInvocation invoke;
+
+  /// Whether the operation is invoked on an existing view id.
+  final bool needsView;
+}
+
+/// The invocation table, one row per [portOperations] entry.
+List<PortOperationCase> portOperationCases() => [
+  PortOperationCase(
+    'readNavigationState',
+    (port, id, context) => port.readNavigationState(
+      ReadNavigationStateIntent(webViewId: id),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'loadRequest',
+    (port, id, context) =>
+        port.loadRequest(_loadIntent(id), requestId: 'op', context: context),
+  ),
+  PortOperationCase(
+    'reload',
+    (port, id, context) => port.reload(
+      ReloadIntent(webViewId: id),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'stopLoading',
+    (port, id, context) => port.stopLoading(
+      StopLoadingIntent(webViewId: id),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'goBack',
+    (port, id, context) => port.goBack(
+      GoBackIntent(webViewId: id),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'goForward',
+    (port, id, context) => port.goForward(
+      GoForwardIntent(webViewId: id),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'disposeView',
+    (port, id, context) => port.disposeView(
+      DisposeWebViewIntent(webViewId: id),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'createView',
+    (port, id, context) =>
+        port.createView(_createIntent(), requestId: 'op', context: context),
+    needsView: false,
+  ),
+  PortOperationCase(
+    'evaluateJavaScript',
+    (port, id, context) => port.evaluateJavaScript(
+      EvaluateJavaScriptIntent(webViewId: id, script: '1 + 1'),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'setInterceptionRules',
+    (port, id, context) =>
+        port.setInterceptionRules(id, const <InterceptionRule>[]),
+  ),
+  PortOperationCase(
+    'applySettings',
+    (port, id, context) => port.applySettings(
+      ApplySettingsIntent(webViewId: id, settingsJson: _settings),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'addUserScript',
+    (port, id, context) => port.addUserScript(id, _userScript('a')),
+  ),
+  PortOperationCase(
+    'removeUserScript',
+    (port, id, context) => port.removeUserScript(id, 'a'),
+  ),
+  PortOperationCase('userScripts', (port, id, context) => port.userScripts(id)),
+  PortOperationCase(
+    'setCookie',
+    (port, id, context) => port.setCookie(
+      SetCookieIntent(
+        webViewId: id,
+        name: 'n',
+        value: 'v',
+        domain: 'a.test',
+        path: '/',
+        secure: false,
+        httpOnly: false,
+        sameSite: 'lax',
+      ),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'readCookies',
+    (port, id, context) => port.readCookies(
+      ReadCookiesIntent(webViewId: id, url: 'https://a.test/'),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'writeStorage',
+    (port, id, context) => port.writeStorage(
+      WriteStorageIntent(
+        webViewId: id,
+        area: 'local',
+        entriesJson: '{"k":"v"}',
+      ),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'readStorage',
+    (port, id, context) => port.readStorage(
+      ReadStorageIntent(webViewId: id, area: 'local'),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'clearStorage',
+    (port, id, context) => port.clearStorage(
+      ClearStorageIntent(webViewId: id, area: 'local'),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'createHeadlessView',
+    (port, id, context) => port.createHeadlessView(
+      CreateHeadlessWebViewIntent(
+        profileId: 'default',
+        initialUrl: 'https://a.test/',
+        settingsJson: _settings,
+      ),
+      requestId: 'op',
+      context: context,
+    ),
+    needsView: false,
+  ),
+  PortOperationCase(
+    'clearCookies',
+    (port, id, context) => port.clearCookies(id),
+  ),
+  PortOperationCase(
+    'deleteCookie',
+    (port, id, context) => port.deleteCookie(
+      DeleteCookieIntent(webViewId: id, name: 'n'),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'startCapture',
+    (port, id, context) => port.startCapture(
+      StartCaptureIntent(webViewId: id),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'stopCapture',
+    (port, id, context) => port.stopCapture(
+      StopCaptureIntent(webViewId: id),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'readCapturedExchanges',
+    (port, id, context) => port.readCapturedExchanges(
+      ReadCapturedExchangesIntent(webViewId: id),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'registerBridgeHandler',
+    (port, id, context) =>
+        port.registerBridgeHandler(id, 'echo', (payload) async => payload),
+  ),
+  PortOperationCase(
+    'unregisterBridgeHandler',
+    (port, id, context) => port.unregisterBridgeHandler(id, 'echo'),
+  ),
+  PortOperationCase(
+    'sendBridgeMessage',
+    (port, id, context) => port.sendBridgeMessage(id, 'echo', '{}'),
+  ),
+  PortOperationCase(
+    'openBrowser',
+    (port, id, context) => port.openBrowser(
+      OpenBrowserIntent(url: 'https://a.test/'),
+      requestId: 'op',
+      context: context,
+    ),
+    needsView: false,
+  ),
+  PortOperationCase(
+    'closeBrowser',
+    (port, id, context) => port.closeBrowser(
+      CloseBrowserIntent(webViewId: id),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'goToHistoryEntry',
+    (port, id, context) => port.goToHistoryEntry(
+      GoToHistoryEntryIntent(webViewId: id, index: 0),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'readWebHistory',
+    (port, id, context) => port.readWebHistory(
+      ReadWebHistoryIntent(webViewId: id),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'reloadFromOrigin',
+    (port, id, context) => port.reloadFromOrigin(
+      ReloadFromOriginIntent(webViewId: id),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'readPageInfo',
+    (port, id, context) => port.readPageInfo(
+      ReadPageInfoIntent(webViewId: id),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+];
+
+Future<String> _openView(PortHarness harness, ZfaContext context) async {
+  if (!harness.port.capabilities.supportedOperations.contains('createView')) {
+    return 'missing-view';
+  }
+  final created = await harness.port.createView(
+    _createIntent(),
+    requestId: 'setup',
+    context: context,
+  );
+  expect(
+    created.isOk,
+    isTrue,
+    reason: 'a declared createView must succeed: ${created.errorOrNull}',
+  );
+  return created.valueOrNull!.id;
+}
+
+/// Runs the parity matrix: one row per port operation, asserting that the
+/// adapter's descriptor and its observed behavior agree exactly (FR-002,
+/// FR-003, FR-004, FR-005, FR-008).
+void runPlatformParityMatrix(
+  String name,
+  PortHarness Function() harnessFactory,
+) {
+  group('$name parity matrix', () {
+    late PortHarness harness;
+    late ZfaContext context;
+
+    setUp(() {
+      harness = harnessFactory();
+      context = ZfaContext.root(traceId: 'parity');
+    });
+
+    tearDown(() => harness.close());
+
+    test('the descriptor names only port operations, once each', () {
+      final declared = harness.port.capabilities.supportedOperations;
+      expect(declared.toSet().difference(portOperations.toSet()), isEmpty);
+      expect(declared.length, declared.toSet().length);
+    });
+
+    for (final operation in portOperationCases()) {
+      test('${operation.name}: descriptor and behavior agree', () async {
+        final declared = harness.port.capabilities.supportedOperations.contains(
+          operation.name,
+        );
+        final webViewId = operation.needsView
+            ? await _openView(harness, context)
+            : 'unused-view';
+        final callsBefore = harness.platformCalls;
+
+        final result = await operation.invoke(harness.port, webViewId, context);
+
+        final calls = harness.platformCalls - callsBefore;
+        if (declared) {
+          expect(
+            result.errorOrNull?.code,
+            isNot('webview.unsupported'),
+            reason: 'a declared operation must be attempted: ${operation.name}',
+          );
+        } else {
+          expect(
+            result.errorOrNull?.code,
+            'webview.unsupported',
+            reason:
+                'an undeclared operation must refuse typed: '
+                '${operation.name}',
+          );
+          expect(
+            calls,
+            0,
+            reason:
+                'an undeclared operation must not reach the platform: '
+                '${operation.name}',
+          );
+        }
+        if (result.isErr) {
+          expect(result.errorOrNull, isA<AppFailure>());
+          expect(result.errorOrNull!.code, isNotEmpty);
+        }
+      });
+    }
+  });
+}
