@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -141,8 +142,34 @@ final class _InAppBrowserState extends State<InAppBrowser> {
   @override
   void initState() {
     super.initState();
+    _checkUniqueIds();
     widget.controller.navigationState.addListener(_onNavigation);
     widget.onEvent?.call(const BrowserOpened());
+  }
+
+  @override
+  void didUpdateWidget(InAppBrowser oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _checkUniqueIds();
+  }
+
+  /// Rejects duplicate ids before they become duplicate widget keys.
+  void _checkUniqueIds() {
+    _requireUniqueIds('BrowserAction', widget.actions.map((a) => a.id));
+    _requireUniqueIds('BrowserMenuItem', widget.menuItems.map((i) => i.id));
+  }
+
+  static void _requireUniqueIds(String kind, Iterable<String> ids) {
+    final seen = <String>{};
+    for (final id in ids) {
+      if (!seen.add(id)) {
+        throw ArgumentError.value(
+          id,
+          'id',
+          'Duplicate $kind id: every $kind needs a unique id',
+        );
+      }
+    }
   }
 
   @override
@@ -166,8 +193,11 @@ final class _InAppBrowserState extends State<InAppBrowser> {
 
   void _dismiss() {
     if (_closed) return;
-    widget.onDismiss?.call();
-    _close();
+    try {
+      widget.onDismiss?.call();
+    } finally {
+      _close();
+    }
   }
 
   void _toggleMenu() => setState(() => _menuOpen = !_menuOpen);
@@ -226,20 +256,42 @@ final class _InAppBrowserState extends State<InAppBrowser> {
         child: ClipRRect(
           key: const ValueKey('browser-presentation-sheet'),
           borderRadius: BorderRadius.circular(16),
-          child: SizedBox(width: 360, height: 480, child: content),
+          child: _boundedSurface(maxWidth: 360, maxHeight: 480, child: content),
         ),
       ),
     ),
     BrowserPresentationStyle.popover => Align(
       alignment: Alignment.topRight,
-      child: SizedBox(
+      child: _boundedSurface(
         key: const ValueKey('browser-presentation-popover'),
-        width: 320,
-        height: 480,
+        maxWidth: 320,
+        maxHeight: 480,
         child: content,
       ),
     ),
   };
+
+  /// Sizes [child] to the style's preferred box, clamped to the surface.
+  ///
+  /// A small phone or a large text scale shrinks the box instead of
+  /// overflowing it.
+  static Widget _boundedSurface({
+    Key? key,
+    required double maxWidth,
+    required double maxHeight,
+    required Widget child,
+  }) => LayoutBuilder(
+    key: key,
+    builder: (context, constraints) {
+      final width = constraints.maxWidth.isFinite
+          ? math.min(maxWidth, constraints.maxWidth)
+          : maxWidth;
+      final height = constraints.maxHeight.isFinite
+          ? math.min(maxHeight, constraints.maxHeight)
+          : maxHeight;
+      return SizedBox(width: width, height: height, child: child);
+    },
+  );
 }
 
 final class _Toolbar extends StatelessWidget {

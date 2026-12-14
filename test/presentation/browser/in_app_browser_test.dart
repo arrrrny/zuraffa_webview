@@ -435,4 +435,90 @@ void main() {
     expect(pages, isNotEmpty);
     expect(pages.last.state.url, Uri.parse('https://a.test/next'));
   });
+
+  testWidgets('a throwing dismiss callback still closes and reports it', (
+    tester,
+  ) async {
+    final events = <BrowserEvent>[];
+    await tester.pumpWidget(
+      wrap(
+        InAppBrowser(
+          controller: controller,
+          onDismiss: () => throw StateError('boom'),
+          onEvent: events.add,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.tap(find.byKey(const ValueKey('browser-dismiss')));
+    await tester.pump();
+
+    expect(tester.takeException(), isA<StateError>());
+    expect(events.whereType<BrowserClosed>(), hasLength(1));
+  });
+
+  testWidgets('duplicate action or menu ids are a clear argument error', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      wrap(
+        InAppBrowser(
+          controller: controller,
+          actions: [
+            BrowserAction(id: 'dup', label: 'A', onPressed: () {}),
+            BrowserAction(id: 'dup', label: 'B', onPressed: () {}),
+          ],
+        ),
+      ),
+    );
+
+    expect(tester.takeException(), isA<ArgumentError>());
+  });
+
+  testWidgets('sheet and popover fit the available surface', (tester) async {
+    await tester.pumpWidget(
+      wrap(
+        Center(
+          child: SizedBox(
+            width: 320,
+            height: 400,
+            child: InAppBrowser(
+              controller: controller,
+              presentationStyle: BrowserPresentationStyle.sheet,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final sheet = tester.getSize(
+      find.byKey(const ValueKey('browser-presentation-sheet')),
+    );
+    expect(sheet.width, lessThanOrEqualTo(320 - 48));
+    expect(sheet.height, lessThanOrEqualTo(400 - 48));
+
+    await tester.pumpWidget(
+      wrap(
+        Center(
+          child: SizedBox(
+            width: 200,
+            height: 300,
+            child: InAppBrowser(
+              controller: controller,
+              presentationStyle: BrowserPresentationStyle.popover,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final popover = tester.getSize(
+      find.byKey(const ValueKey('browser-presentation-popover')),
+    );
+    expect(popover.width, lessThanOrEqualTo(200));
+    expect(popover.height, lessThanOrEqualTo(300));
+  });
 }

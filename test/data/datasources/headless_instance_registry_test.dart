@@ -116,6 +116,42 @@ void main() {
       await expectLater(registry.resumed, emitsDone);
     });
 
+    test(
+      'dispose is idempotent and a disposed registry refuses changes',
+      () async {
+        final registry = HeadlessInstanceRegistry(maxLiveInstances: 1)
+          ..acquire('a')
+          ..acquire('b');
+
+        await registry.dispose();
+        await registry.dispose();
+
+        expect(registry.isDisposed, isTrue);
+        expect(() => registry.release('a'), throwsStateError);
+        expect(() => registry.maxLiveInstances = 2, throwsStateError);
+        expect(() => registry.acquire('c'), throwsStateError);
+        // Nothing was half-mutated by the refused calls.
+        expect(registry.liveIds, ['a']);
+        expect(registry.queuedIds, ['b']);
+        await expectLater(registry.resumed, emitsDone);
+      },
+    );
+
+    test('raising the cap reports every promoted view in order', () async {
+      final registry = HeadlessInstanceRegistry(maxLiveInstances: 1)
+        ..acquire('a')
+        ..acquire('b')
+        ..acquire('c');
+      final resumed = <String>[];
+      final subscription = registry.resumed.listen(resumed.add);
+
+      registry.maxLiveInstances = 3;
+      await Future<void>.delayed(Duration.zero);
+
+      expect(resumed, ['b', 'c']);
+      await subscription.cancel();
+    });
+
     test('rejects a cap below one on construction and setter', () {
       expect(
         () => HeadlessInstanceRegistry(maxLiveInstances: 0),

@@ -97,6 +97,59 @@ void main() {
       expect((await evaluate(adapter, second.valueOrNull!.id)).isOk, isTrue);
     });
 
+    test(
+      'every view-scoped path refuses a queued view, not only _run',
+      () async {
+        final host = FakeWebViewContentHost();
+        final registry = HeadlessInstanceRegistry(maxLiveInstances: 1);
+        final adapter = HostWebViewAdapter(host, headless: registry);
+
+        final first = await createHeadless(adapter, cap: 1, nonce: 'a');
+        host.viewId = 'w2';
+        final second = await createHeadless(adapter, nonce: 'b');
+        final firstId = first.valueOrNull!.id;
+        final secondId = second.valueOrNull!.id;
+
+        // A method that checks liveness itself instead of routing through _run.
+        final origins = await adapter.listStorageOrigins(secondId);
+        expect(origins.errorOrNull?.code, 'webview.queued');
+
+        // Another direct-liveness path, on a different port family.
+        final scripts = await adapter.userScripts(secondId);
+        expect(scripts.errorOrNull?.code, 'webview.queued');
+
+        await adapter.disposeView(
+          DisposeWebViewIntent(webViewId: firstId),
+          requestId: 'dispose',
+          context: context,
+        );
+
+        expect((await adapter.listStorageOrigins(secondId)).isOk, isTrue);
+      },
+    );
+
+    test('resumption is reported on the adapter stream', () async {
+      final host = FakeWebViewContentHost();
+      final registry = HeadlessInstanceRegistry(maxLiveInstances: 1);
+      final adapter = HostWebViewAdapter(host, headless: registry);
+
+      final first = await createHeadless(adapter, cap: 1, nonce: 'a');
+      host.viewId = 'w2';
+      final second = await createHeadless(adapter, nonce: 'b');
+      final resumed = <String>[];
+      final subscription = adapter.headlessResumed.listen(resumed.add);
+
+      await adapter.disposeView(
+        DisposeWebViewIntent(webViewId: first.valueOrNull!.id),
+        requestId: 'dispose',
+        context: context,
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      expect(resumed, [second.valueOrNull!.id]);
+      await subscription.cancel();
+    });
+
     test('a headless view serves navigation and cookies like a view', () async {
       final host = FakeWebViewContentHost();
       final adapter = HostWebViewAdapter(host);

@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 
 import '../../data/datasources/headless_instance_registry.dart';
+import '../../domain/entities/web_view_event/web_view_event.dart';
 import 'webview_controller.dart';
 
 /// Process-wide settings for headless WebViews.
@@ -44,11 +47,48 @@ final class HeadlessWebViewSettings {
 ///
 /// The view still serves JavaScript, navigation and cookies through its
 /// controller, but it is never painted on screen (FR-008, SC-004).
-final class HeadlessWebView extends StatelessWidget {
+///
+/// While mounted the widget subscribes to [WebViewController.events], so the
+/// view's event stream stays live for as long as the widget is in the tree.
+/// The caller owns the controller's lifetime: this widget cancels its
+/// subscription on dispose but never disposes the controller.
+final class HeadlessWebView extends StatefulWidget {
   const HeadlessWebView({super.key, required this.controller});
 
   /// The headless view this widget keeps alive.
   final WebViewController controller;
+
+  @override
+  State<HeadlessWebView> createState() => _HeadlessWebViewState();
+}
+
+final class _HeadlessWebViewState extends State<HeadlessWebView> {
+  StreamSubscription<WebViewEvent>? _events;
+
+  @override
+  void initState() {
+    super.initState();
+    _subscribe();
+  }
+
+  @override
+  void didUpdateWidget(HeadlessWebView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      unawaited(_events?.cancel());
+      _subscribe();
+    }
+  }
+
+  void _subscribe() {
+    _events = widget.controller.events.listen((_) {});
+  }
+
+  @override
+  void dispose() {
+    unawaited(_events?.cancel());
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => const SizedBox.shrink();

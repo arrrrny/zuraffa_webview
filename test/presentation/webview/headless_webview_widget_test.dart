@@ -26,4 +26,22 @@ void main() {
     expect(tester.getSize(find.byType(SizedBox)), Size.zero);
     expect(find.byType(Text), findsNothing);
   });
+
+  testWidgets('unmounting leaves the controller to its caller', (tester) async {
+    final controller = (await WebViewController.create(
+      port: RecordingWebViewPort(),
+      runner: testTaskRunner(),
+    )).valueOrNull!;
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: HeadlessWebView(controller: controller),
+      ),
+    );
+    await tester.pumpWidget(const SizedBox());
+
+    expect(controller.isDisposed, isFalse);
+  });
 }
