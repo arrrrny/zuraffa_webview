@@ -37,7 +37,7 @@ Single Flutter plugin package: `lib/`, `test/`, `macos/`, `specs/003-macos-setti
 
 - [X] T003 [P] Extract the reference settings inventory (field name, type, default, platform note) from `~/Developer/zikzak_inappwebview/zikzak_inappwebview_platform_interface/lib/src/domain/entities/in_app_webview_settings/in_app_webview_settings.dart` into `specs/003-macos-settings-parity/settings-inventory.md`
 - [X] T004 [P] Record the macOS mutability classification (runtime / creation-only / unsupported + reason) per field in `specs/003-macos-settings-parity/settings-macos-matrix.md`
-- [ ] T005 Extend `WebViewSettings` with the full field set via `zfa entity create` and `dart run build_runner build` at `lib/src/domain/entities/web_view_settings/web_view_settings.dart` (keep the existing 11 fields untouched)
+- [X] T005 Extend `WebViewSettings` with the full field set via `zfa entity create` and `dart run build_runner build` at `lib/src/domain/entities/web_view_settings/web_view_settings.dart` (keep the existing 11 fields untouched)
 - [ ] T006 Generate `UnsupportedSetting`, `SettingsReport` and `EffectiveSettings` entities at `lib/src/domain/entities/settings_report/` and `lib/src/domain/entities/effective_settings/`
 - [ ] T007 Generate `ReadEffectiveSettingsIntent` at `lib/src/domain/intents/read_effective_settings_intent.dart`
 - [ ] T008 Generate the `ReadEffectiveSettings` use case with `zfa make` at `lib/src/domain/usecases/read_effective_settings.dart`
