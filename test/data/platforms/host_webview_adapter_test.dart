@@ -127,6 +127,57 @@ void main() {
       expect(page.hasOnlySecureContent, isFalse);
     });
 
+    test('readWebHistory degrades a non-map reply to an empty history [U25a]', () async {
+      final host = FakeWebViewContentHost()..historyResult = Result.ok('raw');
+      final adapter = await liveAdapter(host: host);
+
+      final result = await adapter.readWebHistory(
+        ReadWebHistoryIntent(webViewId: 'w1'),
+        requestId: 'r',
+        context: context,
+      );
+
+      expect(result.valueOrNull!.currentIndex, -1);
+      expect(result.valueOrNull!.entries, isEmpty);
+    });
+
+    test('readWebHistory defaults the current index to 0 when absent [U25b]', () async {
+      final host = FakeWebViewContentHost()
+        ..historyResult = Result.ok({
+          'entries': [
+            {'index': 0, 'url': 'https://a.test/'},
+          ],
+        });
+      final adapter = await liveAdapter(host: host);
+
+      final result = await adapter.readWebHistory(
+        ReadWebHistoryIntent(webViewId: 'w1'),
+        requestId: 'r',
+        context: context,
+      );
+
+      expect(result.valueOrNull!.currentIndex, 0);
+    });
+
+    test('readPageInfo degrades a non-map reply to documented defaults [U25c]', () async {
+      final host = FakeWebViewContentHost()..pageInfoResult = Result.ok(42);
+      final adapter = await liveAdapter(host: host);
+
+      final result = await adapter.readPageInfo(
+        ReadPageInfoIntent(webViewId: 'w1'),
+        requestId: 'r',
+        context: context,
+      );
+
+      final PageInfo page = result.valueOrNull!;
+      expect(page.url, isNull);
+      expect(page.originalUrl, isNull);
+      expect(page.title, isNull);
+      expect(page.progress, 0);
+      expect(page.isLoading, isFalse);
+      expect(page.hasOnlySecureContent, isFalse);
+    });
+
     test('an undeclared operation refuses typed and never reaches the host [U26]', () async {
       final host = FakeWebViewContentHost()
         ..capabilities = FakeWebViewContentHost.capabilitiesWithout([

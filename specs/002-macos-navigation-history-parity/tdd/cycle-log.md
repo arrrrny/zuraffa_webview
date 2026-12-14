@@ -98,3 +98,14 @@ existed and failed before the implementation.
 - blocker during the cycle: `WKWebView.originalURL` does not exist on macOS; replaced with a
   per-navigation tracked original URL in the host
 - commit: 49d3d90
+
+## Cycle 9: coverage closure on the host decode branches
+
+- test: `readWebHistory degrades a non-map reply to an empty history [U25a]`,
+  `readWebHistory defaults the current index to 0 when absent [U25b]`,
+  `readPageInfo degrades a non-map reply to documented defaults [U25c]`
+  in `test/data/platforms/host_webview_adapter_test.dart`
+- note: test-after coverage closure on defensive branches written in an earlier cycle
+  (characterization of pre-existing code, allowed by constitution IV)
+- green: `flutter test --coverage --concurrency=2` -> 487 passed; `tool/check_coverage.sh`
+  -> 1833/1833, PASS
