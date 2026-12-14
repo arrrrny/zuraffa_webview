@@ -448,6 +448,110 @@ List<PortOperationCase> portOperationCases() => [
     (port, id, context) => port.insertText(id, 'hello'),
   ),
   PortOperationCase(
+    'printPage',
+    (port, id, context) => port.printPage(
+      PrintPageIntent(
+        webViewId: id,
+        jobName: 'job',
+        pageWidth: 612,
+        pageHeight: 792,
+        marginTop: 0,
+        marginRight: 0,
+        marginBottom: 0,
+        marginLeft: 0,
+        background: true,
+        copies: 1,
+      ),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'createPdf',
+    (port, id, context) => port.createPdf(
+      CreatePdfIntent(
+        webViewId: id,
+        pageWidth: 612,
+        pageHeight: 792,
+        marginTop: 0,
+        marginRight: 0,
+        marginBottom: 0,
+        marginLeft: 0,
+        background: true,
+      ),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'captureScreenshot',
+    (port, id, context) => port.captureScreenshot(
+      CaptureScreenshotIntent(webViewId: id),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'saveWebArchive',
+    (port, id, context) => port.saveWebArchive(
+      SaveWebArchiveIntent(webViewId: id),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'openWebArchive',
+    (port, id, context) => port.openWebArchive(
+      OpenWebArchiveIntent(
+        webViewId: id,
+        data: const <int>[1, 2, 3],
+        mimeType: 'application/x-webarchive',
+      ),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'findInPage',
+    (port, id, context) => port.findInPage(
+      FindInPageIntent(webViewId: id, query: 'needle'),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'findNext',
+    (port, id, context) => port.findNext(
+      FindNextIntent(webViewId: id),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'findPrevious',
+    (port, id, context) => port.findPrevious(
+      FindPreviousIntent(webViewId: id),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'clearFind',
+    (port, id, context) => port.clearFind(
+      ClearFindIntent(webViewId: id),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'stopMediaCapture',
+    (port, id, context) => port.stopMediaCapture(
+      StopMediaCaptureIntent(webViewId: id),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
     'respondToPasskey',
     (port, id, context) =>
         port.respondToPasskey(id, 'missing', PasskeyCancelled.fromTrusted()),
@@ -497,51 +601,6 @@ List<PortOperationCase> portOperationCases() => [
   PortOperationCase(
     'removeContentBlockerRules',
     (port, id, context) => port.removeContentBlockerRules(id, const <String>[]),
-    'printPage',
-    (port, id, context) => port.printPage(
-      PrintPageIntent(
-        webViewId: id,
-        jobName: 'job',
-        pageWidth: 612,
-        pageHeight: 792,
-        marginTop: 0,
-        marginRight: 0,
-        marginBottom: 0,
-        marginLeft: 0,
-        background: true,
-        copies: 1,
-      ),
-      requestId: 'op',
-      context: context,
-    'createPdf',
-    (port, id, context) => port.createPdf(
-      CreatePdfIntent(
-    'captureScreenshot',
-    (port, id, context) => port.captureScreenshot(
-      CaptureScreenshotIntent(webViewId: id),
-    'saveWebArchive',
-    (port, id, context) => port.saveWebArchive(
-      SaveWebArchiveIntent(webViewId: id),
-    'openWebArchive',
-    (port, id, context) => port.openWebArchive(
-      OpenWebArchiveIntent(
-        data: const <int>[1, 2, 3],
-        mimeType: 'application/x-webarchive',
-    'findInPage',
-    (port, id, context) => port.findInPage(
-      FindInPageIntent(webViewId: id, query: 'needle'),
-    'findNext',
-    (port, id, context) => port.findNext(
-      FindNextIntent(webViewId: id),
-    'findPrevious',
-    (port, id, context) => port.findPrevious(
-      FindPreviousIntent(webViewId: id),
-    'clearFind',
-    (port, id, context) => port.clearFind(
-      ClearFindIntent(webViewId: id),
-    'stopMediaCapture',
-    (port, id, context) => port.stopMediaCapture(
-      StopMediaCaptureIntent(webViewId: id),
   ),
 ];
 
