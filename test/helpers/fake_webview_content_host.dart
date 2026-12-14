@@ -8,6 +8,7 @@ import 'package:zuraffa_webview/src/domain/entities/dropped_file/dropped_file.da
 import 'package:zuraffa_webview/src/domain/entities/embedded_view_size/embedded_view_size.dart';
 import 'package:zuraffa_webview/src/domain/entities/platform_capabilities/platform_capabilities.dart';
 import 'package:zuraffa_webview/src/domain/entities/user_script/user_script.dart';
+import 'package:zuraffa_webview/src/domain/entities/web_notification/web_notification.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
 
 /// A deterministic [WebViewContentHost] that records calls and lets tests script
@@ -427,6 +428,65 @@ final class FakeWebViewContentHost implements WebViewContentHost {
   Future<Result<Object?, AppFailure>> readPageInfo(String webViewId) async =>
       pageInfoResult;
 
+  final List<(String, String, Map<String, Object?>)> passkeyResponses =
+      <(String, String, Map<String, Object?>)>[];
+  final List<(String, String, String)> permissionResponses =
+      <(String, String, String)>[];
+  final List<WebNotification> shownNotifications = <WebNotification>[];
+
+  /// Request ids the native host has recorded as answerable, mirroring the
+  /// macOS pending maps: a successful answer consumes an id, a failed one keeps
+  /// it answerable for a retry.
+  final Set<String> pendingPasskeys = <String>{};
+  final Set<String> pendingPermissions = <String>{};
+
+  @override
+  Future<Result<void, AppFailure>> respondToPasskey(
+    String webViewId,
+    String requestId,
+    Map<String, Object?> result,
+  ) async {
+    if (!pendingPasskeys.contains(requestId)) {
+      return Result.err(
+        AppFailure.unexpected(
+          message: 'Unknown passkey request',
+          code: 'webview.invalidRequest',
+        ),
+      );
+    }
+    passkeyResponses.add((webViewId, requestId, result));
+    if (voidResult.isOk) pendingPasskeys.remove(requestId);
+    return voidResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> respondToNotificationPermission(
+    String webViewId,
+    String requestId,
+    String permission,
+  ) async {
+    if (!pendingPermissions.contains(requestId)) {
+      return Result.err(
+        AppFailure.unexpected(
+          message: 'Unknown notification request',
+          code: 'webview.invalidRequest',
+        ),
+      );
+    }
+    permissionResponses.add((webViewId, requestId, permission));
+    if (voidResult.isOk) pendingPermissions.remove(requestId);
+    return voidResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> showNotification(
+    String webViewId,
+    WebNotification notification,
+  ) async {
+    shownNotifications.add(notification);
+    return voidResult;
+  }
+
   Result<void, AppFailure> setPullToRefreshResult = Result.ok(null);
   final List<(String, bool)> pullToRefreshCalls = <(String, bool)>[];
   Result<List<DroppedFile>, AppFailure> takeDroppedFilesResult = Result.ok(
@@ -490,7 +550,17 @@ final class FakeWebViewContentHost implements WebViewContentHost {
   Stream<WebViewEvent> eventsOf(String webViewId) => _events.stream;
 
   /// Emits [event] on the host event stream.
-  void emit(WebViewEvent event) => _events.add(event);
+  void emit(WebViewEvent event) {
+    switch (event) {
+      case PasskeyRequested(:final requestId):
+        pendingPasskeys.add(requestId);
+      case NotificationPermissionRequested(:final requestId):
+        pendingPermissions.add(requestId);
+      default:
+        break;
+    }
+    _events.add(event);
+  }
 
   /// Closes the host event stream.
   Future<void> close() => _events.close();

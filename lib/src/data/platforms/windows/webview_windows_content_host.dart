@@ -10,6 +10,7 @@ import '../../../domain/entities/dropped_file/dropped_file.dart';
 import '../../../domain/entities/embedded_view_size/embedded_view_size.dart';
 import '../../../domain/entities/platform_capabilities/platform_capabilities.dart';
 import '../../../domain/entities/user_script/user_script.dart';
+import '../../../domain/entities/web_notification/web_notification.dart';
 import '../../../domain/entities/web_view_event/web_view_event.dart';
 import '../webview_content_host.dart';
 import 'webview2_scripts.dart';
@@ -581,6 +582,27 @@ final class WebviewWindowsContentHost implements WebViewContentHost {
       return Result.err(AppFailure.from(error, stackTrace));
     }
   }
+
+  @override
+  Future<Result<void, AppFailure>> respondToPasskey(
+    String webViewId,
+    String requestId,
+    Map<String, Object?> result,
+  ) => Future.value(Result.err(_unsupported('respondToPasskey')));
+
+  @override
+  Future<Result<void, AppFailure>> respondToNotificationPermission(
+    String webViewId,
+    String requestId,
+    String permission,
+  ) =>
+      Future.value(Result.err(_unsupported('respondToNotificationPermission')));
+
+  @override
+  Future<Result<void, AppFailure>> showNotification(
+    String webViewId,
+    WebNotification notification,
+  ) => Future.value(Result.err(_unsupported('showNotification')));
 
   static AppFailure _unsupported(String operation) => AppFailure.unexpected(
     message: 'The Windows host does not support $operation',

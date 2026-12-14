@@ -15,10 +15,13 @@ import '../entities/dropped_file/dropped_file.dart';
 import '../entities/embedded_view_size/embedded_view_size.dart';
 import '../entities/java_script_result/java_script_result.dart';
 import '../entities/navigation_state/navigation_state.dart';
+import '../entities/notification_permission/notification_permission.dart';
 import '../entities/page_info/page_info.dart';
+import '../entities/passkey_result/passkey_result.dart';
 import '../entities/storage_snapshot/storage_snapshot.dart';
 import '../entities/web_history/web_history.dart';
 import '../entities/platform_capabilities/platform_capabilities.dart';
+import '../entities/web_notification/web_notification.dart';
 import '../entities/web_view_event/web_view_event.dart';
 import '../entities/web_view_handle/web_view_handle.dart';
 import '../intents/apply_settings_intent.dart';
@@ -384,6 +387,34 @@ abstract interface class WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   });
+
+  /// Answers the passkey ceremony [requestId] of [webViewId] with [result].
+  ///
+  /// [result] is the credential, a cancellation or a failure the page receives
+  /// (FR-002). A request that was never delivered is refused typed (FR-003).
+  Future<Result<void, AppFailure>> respondToPasskey(
+    String webViewId,
+    String requestId,
+    PasskeyResult result,
+  );
+
+  /// Answers the notification permission request [requestId] of [webViewId].
+  ///
+  /// The decision is kept for the session and returned to the page (FR-004,
+  /// SC-003).
+  Future<Result<void, AppFailure>> respondToNotificationPermission(
+    String webViewId,
+    String requestId,
+    NotificationPermission permission,
+  );
+
+  /// Displays [notification] in [webViewId] when its permission is granted.
+  ///
+  /// A view whose permission is not granted is refused typed (FR-005).
+  Future<Result<void, AppFailure>> showNotification(
+    String webViewId,
+    WebNotification notification,
+  );
 
   /// Enables or disables pull-to-refresh for [webViewId].
   ///

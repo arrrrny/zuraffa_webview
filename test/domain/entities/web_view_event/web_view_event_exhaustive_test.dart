@@ -16,6 +16,9 @@ String describe(WebViewEvent event) => switch (event) {
   PageUrlChanged() => 'pageUrlChanged',
   HistoryChanged() => 'historyChanged',
   WebMessageReceived() => 'webMessageReceived',
+  PasskeyRequested() => 'passkeyRequested',
+  NotificationPermissionRequested() => 'notificationPermissionRequested',
+  NotificationClicked() => 'notificationClicked',
 };
 
 void main() {
