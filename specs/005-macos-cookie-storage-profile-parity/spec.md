@@ -8,6 +8,8 @@
 
 **Input**: User description: "Bring cookies, web storage and profiles to parity with zikzak_inappwebview on macOS: the cookie manager with expiry and HTTP-only semantics, per-profile persistent stores, incognito isolation, and the web storage manager with origin enumeration."
 
+**Tracking Issue**: [#16](https://github.com/arrrrny/zuraffa_webview/issues/16)
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Manage cookies with full semantics (Priority: P1)

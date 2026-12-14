@@ -8,6 +8,8 @@
 
 **Input**: User description: "Bring the UI delegate surface to parity with zikzak_inappwebview on macOS: JavaScript alert/confirm/prompt, console messages, context menus, file chooser, permission requests, fullscreen, downloads, process termination and content blockers as typed events with app-controlled responses."
 
+**Tracking Issue**: [#17](https://github.com/arrrrny/zuraffa_webview/issues/17)
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Handle JavaScript dialogs (Priority: P1)

@@ -8,6 +8,8 @@
 
 **Input**: User description: "Bring the settings surface to parity with zikzak_inappwebview on macOS: the full settings model with defaults and diffing, applied to the web view configuration at creation and updatable at runtime."
 
+**Tracking Issue**: [#14](https://github.com/arrrrny/zuraffa_webview/issues/14)
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Apply a complete settings profile at creation (Priority: P1)

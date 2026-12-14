@@ -8,6 +8,8 @@
 
 **Input**: User description: "Unify Android, iOS and Web behind the same contract as macOS, so every operation has one documented behavior per platform: implemented, or refused typed as unsupported."
 
+**Tracking Issue**: [#24](https://github.com/arrrrny/zuraffa_webview/issues/24)
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - One contract, honest capabilities (Priority: P1)

@@ -8,6 +8,8 @@
 
 **Input**: User description: "Bring media, print and capture to parity with zikzak_inappwebview on macOS: media capture state, printing with a print-job manager, PDF creation, screenshots, web archive and find-in-page."
 
+**Tracking Issue**: [#19](https://github.com/arrrrny/zuraffa_webview/issues/19)
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Print a page (Priority: P1)

@@ -8,6 +8,8 @@
 
 **Input**: User description: "Bring the in-app browser and headless web view to parity with zikzak_inappwebview on macOS: the full browser settings and chrome, menu and action buttons, and a native headless manager with a configurable live-view cap."
 
+**Tracking Issue**: [#20](https://github.com/arrrrny/zuraffa_webview/issues/20)
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Open a configured in-app browser (Priority: P1)

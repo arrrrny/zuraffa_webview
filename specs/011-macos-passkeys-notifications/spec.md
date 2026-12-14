@@ -8,6 +8,8 @@
 
 **Input**: User description: "Bring passkeys and web notifications to parity with zikzak_inappwebview on macOS: a passkey bridge for WebAuthn create/get ceremonies and web notification permission, display and click handling."
 
+**Tracking Issue**: [#22](https://github.com/arrrrny/zuraffa_webview/issues/22)
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Passkey creation and assertion (Priority: P1)

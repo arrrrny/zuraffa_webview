@@ -8,6 +8,8 @@
 
 **Input**: User description: "Bring the platform services to parity with zikzak_inappwebview on macOS: proxy controller, credentials database, localhost server, service worker controller, tracing controller, web authentication session and print-job manager."
 
+**Tracking Issue**: [#21](https://github.com/arrrrny/zuraffa_webview/issues/21)
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Configure a proxy (Priority: P1)

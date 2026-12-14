@@ -8,6 +8,8 @@
 
 **Input**: User description: "Complete the Windows (WebView2) and Linux (WebKitGTK/WPE) native hosts to parity with their zikzak_inappwebview counterparts, deferred behind macOS."
 
+**Tracking Issue**: [#25](https://github.com/arrrrny/zuraffa_webview/issues/25)
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Windows host on WebView2 (Priority: P1 for this spec, P4 overall)

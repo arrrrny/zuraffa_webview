@@ -8,6 +8,8 @@
 
 **Input**: User description: "Bring authentication and security to parity with zikzak_inappwebview on macOS: HTTP authentication with a credentials database, client certificates, server trust evaluation, SSL error handling and safe-browsing hits."
 
+**Tracking Issue**: [#18](https://github.com/arrrrny/zuraffa_webview/issues/18)
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Answer HTTP authentication challenges (Priority: P1)

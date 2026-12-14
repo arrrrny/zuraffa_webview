@@ -8,6 +8,8 @@
 
 **Input**: User description: "Bring embedding and input UX to parity with zikzak_inappwebview on macOS: platform view embedding, keep-alive web views, pull-to-refresh, file drop, and input/context-menu UX."
 
+**Tracking Issue**: [#23](https://github.com/arrrrny/zuraffa_webview/issues/23)
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Embed a web view in app layout (Priority: P1)
