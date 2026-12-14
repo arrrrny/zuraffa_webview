@@ -251,6 +251,7 @@ final class _EmbeddedWebViewState extends State<EmbeddedWebView> {
     final ratio = MediaQuery.devicePixelRatioOf(context);
     return KeyboardListener(
       focusNode: _keyFocus,
+      autofocus: true,
       onKeyEvent: _onKey,
       child: WebViewContextMenuRegion(
         onStandard: _onStandard,

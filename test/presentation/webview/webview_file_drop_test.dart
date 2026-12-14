@@ -99,6 +99,32 @@ void main() {
       await second.close();
     });
 
+    testWidgets('a new controller takes over the same native stream', (
+      tester,
+    ) async {
+      final native = StreamController<DroppedFile>.broadcast();
+      final first = <DroppedFile>[];
+      final second = <DroppedFile>[];
+      Widget build(FileDropController controller) => WebViewFileDropRegion(
+        controller: controller,
+        nativeDrops: native.stream,
+        child: const SizedBox(width: 100, height: 100),
+      );
+
+      await tester.pumpWidget(
+        build(FileDropController(onDropped: first.add, onRejected: (_) {})),
+      );
+      await tester.pumpWidget(
+        build(FileDropController(onDropped: second.add, onRejected: (_) {})),
+      );
+      native.add(file('/a.png', 'image/png'));
+      await tester.pump();
+
+      expect(first, isEmpty);
+      expect(second.single.path, '/a.png');
+      await native.close();
+    });
+
     testWidgets('an in-app drag is delivered', (tester) async {
       final accepted = <DroppedFile>[];
       final controller = FileDropController(

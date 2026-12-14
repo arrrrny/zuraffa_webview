@@ -85,7 +85,8 @@ final class _WebViewFileDropRegionState extends State<WebViewFileDropRegion> {
   @override
   void didUpdateWidget(WebViewFileDropRegion oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.nativeDrops != widget.nativeDrops) {
+    if (oldWidget.nativeDrops != widget.nativeDrops ||
+        oldWidget.controller != widget.controller) {
       final previous = _subscription;
       _subscription = null;
       unawaited(previous?.cancel());

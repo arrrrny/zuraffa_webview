@@ -91,6 +91,23 @@ void main() {
       expect(controller.phase, PullToRefreshPhase.idle);
     });
 
+    test('a refresh that settles after disposal does not notify', () async {
+      final gate = Completer<void>();
+      final controller = PullToRefreshController(
+        enabled: true,
+        onRefresh: () => gate.future,
+      );
+      var notifications = 0;
+      controller.addListener(() => notifications++);
+
+      final running = controller.refresh();
+      controller.dispose();
+      gate.complete();
+      await running;
+
+      expect(notifications, 1);
+    });
+
     test('disabling mid-gesture resets the pull', () {
       final controller = build();
       controller.drag(80);

@@ -357,10 +357,11 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
         final map = entry.cast<Object?, Object?>();
         final path = map['path'];
         if (path is! String || path.isEmpty) continue;
+        final mime = map['mimeType'];
         files.add(
           DroppedFile.fromTrusted(
             path: path,
-            mimeType: map['mimeType'] as String? ?? '',
+            mimeType: mime is String ? mime : '',
           ),
         );
       }

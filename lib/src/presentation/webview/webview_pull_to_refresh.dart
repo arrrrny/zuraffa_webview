@@ -41,6 +41,22 @@ final class PullToRefreshController extends ChangeNotifier {
   double _dragOffset = 0;
   PullToRefreshPhase _phase = PullToRefreshPhase.idle;
   Future<void>? _running;
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
+  /// Notifies listeners unless this controller was already disposed.
+  ///
+  /// An in-flight [refresh] notifies when it settles, but the widget may have
+  /// disposed the controller by then (a parent rebuild during the refresh).
+  void _notify() {
+    if (_disposed) return;
+    notifyListeners();
+  }
 
   /// Whether the gesture is enabled at all.
   bool get enabled => _enabled;
@@ -53,7 +69,7 @@ final class PullToRefreshController extends ChangeNotifier {
         _phase = PullToRefreshPhase.idle;
       }
     }
-    notifyListeners();
+    _notify();
   }
 
   /// Whether the page is scrolled to its top; only then can a pull refresh.
@@ -64,7 +80,7 @@ final class PullToRefreshController extends ChangeNotifier {
     if (!value && _phase != PullToRefreshPhase.refreshing) {
       _dragOffset = 0;
       _phase = PullToRefreshPhase.idle;
-      notifyListeners();
+      _notify();
     }
   }
 
@@ -87,14 +103,14 @@ final class PullToRefreshController extends ChangeNotifier {
     _phase = _dragOffset >= triggerDistance
         ? PullToRefreshPhase.armed
         : PullToRefreshPhase.idle;
-    notifyListeners();
+    _notify();
   }
 
   /// Ends the drag. Starts a refresh when armed and returns whether it did.
   Future<bool> release() async {
     if (_phase != PullToRefreshPhase.armed) {
       _dragOffset = 0;
-      notifyListeners();
+      _notify();
       return false;
     }
     await refresh();
@@ -113,14 +129,14 @@ final class PullToRefreshController extends ChangeNotifier {
   Future<void> _refresh() async {
     _phase = PullToRefreshPhase.refreshing;
     _dragOffset = triggerDistance;
-    notifyListeners();
+    _notify();
     try {
       await onRefresh();
     } finally {
       _dragOffset = 0;
       _phase = PullToRefreshPhase.idle;
       _running = null;
-      notifyListeners();
+      _notify();
     }
   }
 }

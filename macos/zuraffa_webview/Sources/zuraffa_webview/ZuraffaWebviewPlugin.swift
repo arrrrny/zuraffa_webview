@@ -316,7 +316,7 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
       let store = area == "session" ? "sessionStorage" : "localStorage"
       var script = ""
       for (key, value) in entries {
-        script += "\(store).setItem('\(Self.escape(key))', '\(Self.escape(value))');"
+        script += "\(store).setItem(\(Self.literal(key)), \(Self.literal(value)));"
       }
       webView.evaluateJavaScript(script) { _, error in
         if let error = error {
@@ -378,7 +378,7 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
         let payloadJson = payload["payloadJson"] as? String
       else { return }
       let script =
-        "window.dispatchEvent(new CustomEvent('zuraffaWebview.reply', {detail: {handler: '\(Self.escape(handler))', reply: \(payloadJson)}}));"
+        "window.dispatchEvent(new CustomEvent('zuraffaWebview.reply', {detail: {handler: \(Self.literal(handler)), reply: \(payloadJson)}}));"
       webView.evaluateJavaScript(script) { _, error in
         if let error = error {
           result([
@@ -461,15 +461,19 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
         }
       }
     case "insertText":
-      guard let webView = view(payload, result),
-        let text = payload["text"] as? String
-      else { return }
+      guard let webView = view(payload, result) else { return }
+      guard let text = payload["text"] as? String else {
+        result([
+          "ok": false, "code": "invalidRequest", "message": "Missing text",
+        ])
+        return
+      }
       let script =
-        "document.execCommand('insertText', false, '\(Self.escape(text))');"
+        "document.execCommand('insertText', false, \(Self.literal(text)));"
       webView.evaluateJavaScript(script) { _, error in
         if let error = error {
           result([
-            "ok": false, "code": "input",
+            "ok": false, "code": "javascriptException",
             "message": error.localizedDescription,
           ])
         } else {
@@ -478,9 +482,17 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
       }
     case "reportViewSize":
       guard let webView = view(payload, result) else { return }
-      webView.evaluateJavaScript(
-        "window.dispatchEvent(new Event('resize'));"
-      ) { _, _ in
+      let width = (payload["width"] as? NSNumber)?.intValue ?? 0
+      let height = (payload["height"] as? NSNumber)?.intValue ?? 0
+      let ratio = (payload["devicePixelRatio"] as? NSNumber)?.doubleValue ?? 1
+      // The page reads the embedded size from the global (or the resize
+      // event's detail), so apply the values before nudging the layout.
+      let script = """
+        window.__zuraffaViewSize = {width: \(width), height: \(height), \
+        devicePixelRatio: \(ratio)};
+        window.dispatchEvent(new Event('resize'));
+        """
+      webView.evaluateJavaScript(script) { _, _ in
         result(Self.ok(NSNull()))
       }
     case "takeDroppedFiles":
@@ -767,12 +779,17 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
       ensureMessageHandler(
         on: configuration.userContentController, viewId: id)
     }
+    // Injected per document, so the shim survives every navigation instead of
+    // living only in the first document.
+    configuration.userContentController.addUserScript(
+      WKUserScript(
+        source: Self.pullToRefreshShim, injectionTime: .atDocumentStart,
+        forMainFrameOnly: false))
     let webView = DropWebView(frame: .zero, configuration: configuration)
     webView.navigationDelegate = self
     webView.onFilesDropped = { [weak self] urls in
       self?.droppedFiles[id, default: []].append(contentsOf: urls)
     }
-    webView.evaluateJavaScript(Self.pullToRefreshShim) { _, _ in }
     webViews[id] = webView
     progressObservers[id] = webView.observe(\.estimatedProgress, options: [.new]) {
       [weak self] view, _ in
@@ -856,13 +873,6 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
 
   private static func ok(_ value: Any) -> [String: Any] {
     ["ok": true, "value": value]
-  }
-
-  private static func escape(_ value: String) -> String {
-    value
-      .replacingOccurrences(of: "\\", with: "\\\\")
-      .replacingOccurrences(of: "'", with: "\\'")
-      .replacingOccurrences(of: "\n", with: "\\n")
   }
 
   /// A JavaScript string literal for [value], quoted by the JSON encoder.
@@ -990,6 +1000,12 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
 
   func webView(_ webView: WKWebView, didFinish: WKNavigation!) {
     guard let id = id(of: webView) else { return }
+    if pullToRefreshViews.contains(id) {
+      // A new document starts with the shim disabled; restore the state.
+      webView.evaluateJavaScript(
+        "window.__zuraffaPullToRefresh && window.__zuraffaPullToRefresh.set(true);",
+        completionHandler: nil)
+    }
     emit(
       id: id, type: "loadStopped",
       payload: [

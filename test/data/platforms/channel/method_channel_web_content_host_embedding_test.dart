@@ -96,6 +96,22 @@ void main() {
     expect(result.valueOrNull!.single.mimeType, '');
   });
 
+  test('takeDroppedFiles tolerates a non-string MIME type', () async {
+    messenger.setMockMethodCallHandler(
+      channel,
+      (call) async => {
+        'ok': true,
+        'value': [
+          {'path': '/a.bin', 'mimeType': 42},
+        ],
+      },
+    );
+
+    final result = await host().takeDroppedFiles('w1');
+
+    expect(result.valueOrNull!.single.mimeType, '');
+  });
+
   test('takeDroppedFiles answers a non-list as empty', () async {
     messenger.setMockMethodCallHandler(
       channel,

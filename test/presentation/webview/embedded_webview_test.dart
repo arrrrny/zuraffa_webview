@@ -198,10 +198,7 @@ void main() {
           ),
         ),
       );
-      tester
-          .widget<KeyboardListener>(find.byType(KeyboardListener))
-          .focusNode
-          .requestFocus();
+      // The listener autofocuses, so no manual focus request is needed.
       await tester.pump();
 
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
