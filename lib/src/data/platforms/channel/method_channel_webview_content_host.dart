@@ -7,6 +7,7 @@ import '../../../domain/entities/navigation_state/navigation_state.dart';
 import '../../../domain/entities/platform_capabilities/platform_capabilities.dart';
 import '../../../domain/entities/script_injection_time/script_injection_time.dart';
 import '../../../domain/entities/user_script/user_script.dart';
+import '../../../domain/entities/web_notification/web_notification.dart';
 import '../../../domain/entities/web_view_event/web_view_event.dart';
 import '../../datasources/web_view_channel_envelope.dart';
 import '../../datasources/webview_failure_mapper.dart';
@@ -335,6 +336,42 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
       _invoke('readPageInfo', {'webViewId': webViewId});
 
   @override
+  Future<Result<void, AppFailure>> respondToPasskey(
+    String webViewId,
+    String requestId,
+    Map<String, Object?> result,
+  ) => _void('respondToPasskey', {
+    'webViewId': webViewId,
+    'requestId': requestId,
+    'result': result,
+  });
+
+  @override
+  Future<Result<void, AppFailure>> respondToNotificationPermission(
+    String webViewId,
+    String requestId,
+    String permission,
+  ) => _void('respondToNotificationPermission', {
+    'webViewId': webViewId,
+    'requestId': requestId,
+    'permission': permission,
+  });
+
+  @override
+  Future<Result<void, AppFailure>> showNotification(
+    String webViewId,
+    WebNotification notification,
+  ) => _void('showNotification', {
+    'webViewId': webViewId,
+    'notification': {
+      'id': notification.id,
+      'title': notification.title,
+      'body': notification.body,
+      'dataJson': notification.dataJson,
+    },
+  });
+
+  @override
   Future<Result<NavigationState, AppFailure>> readNavigationState(
     String webViewId,
   ) async {
@@ -515,6 +552,43 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
           dataJson: stringOf(payload['dataJson']) ?? 'null',
           sourceOrigin: stringOf(payload['sourceOrigin']) ?? '',
           sourceFrameId: stringOf(payload['sourceFrameId']) ?? 'main',
+        );
+      case 'passkeyRequested':
+        final requestId = payload['requestId'];
+        final kind = payload['kind'];
+        final relyingParty = payload['relyingParty'];
+        final challenge = payload['challenge'];
+        if (requestId is! String ||
+            kind is! String ||
+            relyingParty is! String ||
+            challenge is! String) {
+          return null;
+        }
+        return PasskeyRequested.fromTrusted(
+          webViewId: webViewId,
+          requestId: requestId,
+          requestKind: kind,
+          relyingParty: relyingParty,
+          challenge: challenge,
+          userJson: stringOf(payload['userJson']),
+          optionsJson: stringOf(payload['optionsJson']) ?? '{}',
+        );
+      case 'notificationPermissionRequested':
+        final requestId = payload['requestId'];
+        if (requestId is! String) return null;
+        return NotificationPermissionRequested.fromTrusted(
+          webViewId: webViewId,
+          requestId: requestId,
+        );
+      case 'notificationClicked':
+        final notificationId = payload['notificationId'];
+        if (notificationId is! String) return null;
+        return NotificationClicked.fromTrusted(
+          webViewId: webViewId,
+          notificationId: notificationId,
+          title: stringOf(payload['title']) ?? '',
+          body: stringOf(payload['body']) ?? '',
+          dataJson: stringOf(payload['dataJson']) ?? '{}',
         );
       default:
         return null;

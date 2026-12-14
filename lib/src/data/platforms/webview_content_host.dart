@@ -3,6 +3,7 @@ import 'package:zuraffa_core/zuraffa_core.dart';
 import '../../domain/entities/navigation_state/navigation_state.dart';
 import '../../domain/entities/platform_capabilities/platform_capabilities.dart';
 import '../../domain/entities/user_script/user_script.dart';
+import '../../domain/entities/web_notification/web_notification.dart';
 import '../../domain/entities/web_view_event/web_view_event.dart';
 
 /// The browser-DOM edge of the Web adapter.
@@ -173,6 +174,30 @@ abstract interface class WebViewContentHost {
 
   /// Reads one atomic page snapshot of [webViewId] as a raw engine map.
   Future<Result<Object?, AppFailure>> readPageInfo(String webViewId);
+
+  /// Answers passkey ceremony [requestId] with the encoded [result].
+  ///
+  /// [result] carries `status` (`credential`, `cancelled`, `failed`) and the
+  /// status-specific fields the page receives.
+  Future<Result<void, AppFailure>> respondToPasskey(
+    String webViewId,
+    String requestId,
+    Map<String, Object?> result,
+  );
+
+  /// Answers notification permission request [requestId] with [permission]
+  /// (`granted`, `denied` or `default`).
+  Future<Result<void, AppFailure>> respondToNotificationPermission(
+    String webViewId,
+    String requestId,
+    String permission,
+  );
+
+  /// Displays [notification] in [webViewId].
+  Future<Result<void, AppFailure>> showNotification(
+    String webViewId,
+    WebNotification notification,
+  );
 
   /// The events of one browsing context, in engine order.
   Stream<WebViewEvent> eventsOf(String webViewId);

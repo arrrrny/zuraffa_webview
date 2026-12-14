@@ -11,7 +11,10 @@ import '../../domain/entities/cookie_collection/cookie_collection.dart';
 import '../../domain/entities/injection_content/injection_content.dart';
 import '../../domain/entities/java_script_result/java_script_result.dart';
 import '../../domain/entities/navigation_state/navigation_state.dart';
+import '../../domain/entities/notification_permission/notification_permission.dart';
 import '../../domain/entities/page_info/page_info.dart';
+import '../../domain/entities/passkey_request/passkey_request.dart';
+import '../../domain/entities/passkey_result/passkey_result.dart';
 import '../../domain/entities/web_history/web_history.dart';
 import '../../domain/entities/platform_capabilities/platform_capabilities.dart';
 import '../../domain/entities/script_injection_time/script_injection_time.dart';
@@ -20,6 +23,7 @@ import '../../domain/entities/user_script/user_script.dart';
 import '../../domain/entities/user_script_group/user_script_group.dart';
 import '../../domain/entities/web_message/web_message.dart';
 import '../../domain/entities/web_message_channel/web_message_channel.dart';
+import '../../domain/entities/web_notification/web_notification.dart';
 import '../../domain/entities/web_view_event/web_view_event.dart';
 import '../../domain/entities/web_view_handle/web_view_handle.dart';
 import '../../domain/intents/apply_settings_intent.dart';
@@ -139,6 +143,38 @@ final class WebViewController {
   ///
   /// The stream closes when the controller is disposed (FR-014).
   Stream<WebMessage> get webMessages => _webMessages.stream;
+
+  /// Passkey ceremonies the page asked for, as typed requests (FR-001).
+  Stream<PasskeyRequest> get passkeyRequests => events
+      .where((event) => event is PasskeyRequested)
+      .map((event) => event as PasskeyRequested)
+      .map(
+        (event) => PasskeyRequest.fromTrusted(
+          requestId: event.requestId,
+          kind: event.requestKind,
+          relyingParty: event.relyingParty,
+          challenge: event.challenge,
+          userJson: event.userJson,
+          optionsJson: event.optionsJson,
+        ),
+      );
+
+  /// Notification permission requests from the page (FR-004).
+  Stream<NotificationPermissionRequested> get notificationPermissionRequests =>
+      events.where((event) => event is NotificationPermissionRequested).cast();
+
+  /// Notification clicks delivered with their payload (FR-006).
+  Stream<WebNotification> get notificationClicks => events
+      .where((event) => event is NotificationClicked)
+      .map((event) => event as NotificationClicked)
+      .map(
+        (event) => WebNotification.fromTrusted(
+          id: event.notificationId,
+          title: event.title,
+          body: event.body,
+          dataJson: event.dataJson,
+        ),
+      );
 
   /// Whether [dispose] has run.
   bool get isDisposed => _disposed;
@@ -697,6 +733,44 @@ final class WebViewController {
     return closed;
   }
 
+  /// Answers the passkey ceremony [requestId] with [result] (FR-002).
+  ///
+  /// A cancelled flow answers [PasskeyCancelled]; the page's promise rejects
+  /// with a cancellation error instead of hanging (SC-002).
+  Future<Result<void, AppFailure>> respondToPasskey({
+    required String requestId,
+    required PasskeyResult result,
+  }) {
+    final refusal = _refuseIfDisposed<void>();
+    if (refusal != null) return Future.value(refusal);
+    return _port.respondToPasskey(handle.id, requestId, result);
+  }
+
+  /// Answers the notification permission request [requestId] (FR-004).
+  ///
+  /// The decision is remembered for the session (SC-003).
+  Future<Result<void, AppFailure>> respondToNotificationPermission({
+    required String requestId,
+    required NotificationPermission permission,
+  }) {
+    final refusal = _refuseIfDisposed<void>();
+    if (refusal != null) return Future.value(refusal);
+    return _port.respondToNotificationPermission(
+      handle.id,
+      requestId,
+      permission,
+    );
+  }
+
+  /// Displays [notification]; it must have been granted first (FR-005).
+  Future<Result<void, AppFailure>> showNotification(
+    WebNotification notification,
+  ) {
+    final refusal = _refuseIfDisposed<void>();
+    if (refusal != null) return Future.value(refusal);
+    return _port.showNotification(handle.id, notification);
+  }
+
   /// Starts capturing this view's traffic.
   Future<Result<CaptureLog, AppFailure>> startCapture({
     int? capacity,
@@ -984,7 +1058,12 @@ final class WebViewController {
             ),
           );
         }
-      case Created() || BridgeMessageReceived() || CaptureRecorded():
+      case Created() ||
+          BridgeMessageReceived() ||
+          CaptureRecorded() ||
+          PasskeyRequested() ||
+          NotificationPermissionRequested() ||
+          NotificationClicked():
         break;
     }
   }

@@ -60,6 +60,9 @@ abstract final class WebViewErrorCodes {
   /// The named resource does not exist.
   static const String notFound = 'webview.notFound';
 
+  /// Notification permission was not granted, so nothing was displayed.
+  static const String notificationDenied = 'webview.notificationDenied';
+
   /// The page is cross-origin, so the browser refuses access.
   static const String crossOrigin = 'webview.crossOrigin';
 
@@ -121,6 +124,7 @@ abstract final class WebViewErrorCodes {
     javascriptException,
     loadFailed,
     notFound,
+    notificationDenied,
     originMismatch,
     resultTooLarge,
     schemeDenied,

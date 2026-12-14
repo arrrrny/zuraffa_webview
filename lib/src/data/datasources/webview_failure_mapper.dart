@@ -40,6 +40,11 @@ final class WebViewFailureMapper {
           message: detail,
           code: 'webview.invalidRequest',
         );
+      case 'notificationdenied':
+        return AppFailure.policyDenied(
+          message: detail,
+          code: 'webview.notificationDenied',
+        );
       case 'capacity':
         return AppFailure.conflict(
           message: detail,

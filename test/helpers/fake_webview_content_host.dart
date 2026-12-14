@@ -5,6 +5,7 @@ import 'package:zuraffa_webview/src/data/platforms/webview_content_host.dart';
 import 'package:zuraffa_webview/src/domain/entities/navigation_state/navigation_state.dart';
 import 'package:zuraffa_webview/src/domain/entities/platform_capabilities/platform_capabilities.dart';
 import 'package:zuraffa_webview/src/domain/entities/user_script/user_script.dart';
+import 'package:zuraffa_webview/src/domain/entities/web_notification/web_notification.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
 
 /// A deterministic [WebViewContentHost] that records calls and lets tests script
@@ -418,6 +419,41 @@ final class FakeWebViewContentHost implements WebViewContentHost {
   @override
   Future<Result<Object?, AppFailure>> readPageInfo(String webViewId) async =>
       pageInfoResult;
+
+  final List<(String, String, Map<String, Object?>)> passkeyResponses =
+      <(String, String, Map<String, Object?>)>[];
+  final List<(String, String, String)> permissionResponses =
+      <(String, String, String)>[];
+  final List<WebNotification> shownNotifications = <WebNotification>[];
+
+  @override
+  Future<Result<void, AppFailure>> respondToPasskey(
+    String webViewId,
+    String requestId,
+    Map<String, Object?> result,
+  ) async {
+    passkeyResponses.add((webViewId, requestId, result));
+    return voidResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> respondToNotificationPermission(
+    String webViewId,
+    String requestId,
+    String permission,
+  ) async {
+    permissionResponses.add((webViewId, requestId, permission));
+    return voidResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> showNotification(
+    String webViewId,
+    WebNotification notification,
+  ) async {
+    shownNotifications.add(notification);
+    return voidResult;
+  }
 
   @override
   Stream<WebViewEvent> eventsOf(String webViewId) => _events.stream;

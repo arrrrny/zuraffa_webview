@@ -94,3 +94,29 @@ abstract class $WebMessageReceived implements $WebViewEvent {
   String get sourceOrigin;
   String get sourceFrameId;
 }
+
+@ZorphyUnion()
+abstract class $PasskeyRequested implements $WebViewEvent {
+  String get webViewId;
+  String get requestId;
+  String get requestKind;
+  String get relyingParty;
+  String get challenge;
+  String? get userJson;
+  String get optionsJson;
+}
+
+@ZorphyUnion()
+abstract class $NotificationPermissionRequested implements $WebViewEvent {
+  String get webViewId;
+  String get requestId;
+}
+
+@ZorphyUnion()
+abstract class $NotificationClicked implements $WebViewEvent {
+  String get webViewId;
+  String get notificationId;
+  String get title;
+  String get body;
+  String get dataJson;
+}
