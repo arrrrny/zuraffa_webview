@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
@@ -89,6 +91,48 @@ void main() {
     expect(applied.isOk, isTrue, reason: '${applied.errorOrNull}');
     expect(ops, contains('applySettings'));
   });
+
+  test(
+    'a creation-only change stays unapplied in the tracked profile',
+    () async {
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        final args = (call.arguments as Map).cast<Object?, Object?>();
+        return args['op'] == 'createView'
+            ? {'ok': true, 'value': 'w1'}
+            : {'ok': true, 'value': null};
+      });
+      final adapter = createMacosWebViewAdapter();
+      await adapter.createView(
+        CreateWebViewIntent(
+          profileId: 'default',
+          initialUrl: 'about:blank',
+          settingsJson: '{}',
+        ),
+        requestId: 'create',
+        context: ZfaContext.root(traceId: 'macos-test'),
+      );
+
+      Future<List<String>> ignoredByApplying() async {
+        final applied = await adapter.applySettings(
+          ApplySettingsIntent(
+            webViewId: 'w1',
+            settingsJson: '{"javaScriptEnabled":false}',
+            requestNonce: 'n',
+          ),
+          requestId: 'apply',
+          context: ZfaContext.root(traceId: 'macos-test'),
+        );
+        final report =
+            jsonDecode(applied.valueOrNull!.settingsReportJson!) as Map;
+        return (report['ignored'] as List).cast<String>();
+      }
+
+      // The host never receives a creation-only change, so the tracked profile
+      // must not record it: the same request is reported ignored again.
+      expect(await ignoredByApplying(), contains('javaScriptEnabled'));
+      expect(await ignoredByApplying(), contains('javaScriptEnabled'));
+    },
+  );
 
   test('the descriptor lists the history and page-info operations [U42]', () {
     final capabilities = createMacosWebViewAdapter().capabilities;

@@ -1099,7 +1099,15 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
         );
         if (applied.isErr) return Result.err(applied.errorOrNull!);
       }
-      _settingsById[intent.webViewId] = settings.effectiveJson;
+      // Track only what the host actually received: merge the applied values
+      // onto the previous profile. Storing the full effective profile would
+      // record ignored/unsupported changes the host never applied, so a repeat
+      // of one would look unchanged and stop being reported as ignored.
+      final tracked = <String, Object?>{
+        ...(jsonDecode(previous) as Map).cast<String, Object?>(),
+        ...settings.appliedSettings,
+      };
+      _settingsById[intent.webViewId] = jsonEncode(tracked);
       return Result.ok(
         WebViewHandle.fromTrusted(
           id: intent.webViewId,

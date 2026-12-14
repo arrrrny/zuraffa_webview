@@ -144,11 +144,19 @@ final class WebViewSettingsPolicy {
   Result<WebViewSettingsProfile, AppFailure> profile(String settingsJson) {
     final effective = _effective(settingsJson);
     if (effective.isErr) return Result.err(effective.errorOrNull!);
-    return Result.ok(
-      WebViewSettingsProfile.fromWire(
-        effective.valueOrNull!.values,
-        mode: ZorphyWireMode.tolerant,
-      ).getOrThrow(),
+    return WebViewSettingsProfile.fromWire(
+      effective.valueOrNull!.values,
+      mode: ZorphyWireMode.tolerant,
+    ).fold<Result<WebViewSettingsProfile, AppFailure>>(
+      Result.ok,
+      (error) => Result.err(
+        _invalid(
+          'settingsJson',
+          'does not match the settings profile '
+              '(${error.violations.length} violation(s): '
+              '${error.violations.map((violation) => violation.path).join(', ')})',
+        ),
+      ),
     );
   }
 
@@ -240,9 +248,13 @@ final class WebViewSettingsPolicy {
     for (final line in conflicts) {
       final loser = line.split(' ').first;
       if (!requested.contains(loser)) continue;
-      ignored.add(loser);
+      // The main pass already classified the loser: keep that single bucket
+      // (an unsupported setting stays unsupported, an ignored one ignored)
+      // instead of listing it twice or in two buckets at once.
+      if (unsupported.contains(loser) || ignored.contains(loser)) continue;
       applied.remove(loser);
       appliedSettings.remove(loser);
+      ignored.add(loser);
     }
 
     applied.sort();
@@ -336,11 +348,12 @@ final class WebViewSettingsPolicy {
       }
     }
 
+    final precedences = _precedences();
     final conflicts = <String>[
-      for (final rule in _precedences())
+      for (final rule in precedences)
         if (rule.when(values)) '${rule.loser} overridden by ${rule.winner}',
     ];
-    for (final rule in _precedences()) {
+    for (final rule in precedences) {
       if (!rule.when(values)) continue;
       // Only a field supplied in this request is rewritten. An unrequested
       // loser keeps its previous value here, because the host still has it:

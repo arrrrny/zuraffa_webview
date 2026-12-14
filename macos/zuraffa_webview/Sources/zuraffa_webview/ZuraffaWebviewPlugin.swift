@@ -1,6 +1,7 @@
 import Cocoa
 import CryptoKit
 import FlutterMacOS
+import ObjectiveC
 import WebKit
 
 /// Registers the `dev.zuraffa.webview/macos` channel.
@@ -867,17 +868,23 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
     }
   }
 
-  /// Sets a KVC value only when the receiver implements the setter.
+  /// Sets a KVC value only when the receiver can store it.
   ///
-  /// Private WebKit keys can disappear in an OS update, and
-  /// `setValue(_:forKey:)` raises an `NSUnknownKeyException` that Swift cannot
-  /// catch.
+  /// These keys (`allowUniversalAccessFromFileURLs`,
+  /// `allowFileAccessFromFileURLs`, `drawsBackground`) are private WebKit API
+  /// with no public route on `WKWebViewConfiguration`, `WKPreferences` or
+  /// `WKWebView`. They are set through KVC on purpose, which carries the App
+  /// Store-review risk noted in the PR; the runtime risk is that the ivar or
+  /// setter disappears in an OS update, and `setValue(_:forKey:)` raises an
+  /// `NSUnknownKeyException` that Swift cannot catch. Check both the setter
+  /// and the backing ivar before writing.
   private static func setIfAvailable(
     _ object: NSObject, _ value: Any, forKey key: String
   ) {
     let setter = NSSelectorFromString(
       "set\(key.prefix(1).uppercased())\(key.dropFirst()):")
-    guard object.responds(to: setter) else { return }
+    let ivar = class_getInstanceVariable(type(of: object), "_\(key)")
+    guard object.responds(to: setter) || ivar != nil else { return }
     object.setValue(value, forKey: key)
   }
 

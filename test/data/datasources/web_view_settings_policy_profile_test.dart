@@ -306,9 +306,51 @@ void main() {
             .valueOrNull!;
         expect(plan.conflicts, contains(entry.key));
         final loser = entry.key.split(' ').first;
-        expect(plan.ignored, contains(loser), reason: entry.key);
+        // The loser lands in exactly one bucket: an unsupported setting stays
+        // unsupported, everything else is reported ignored.
+        final buckets = <String>[
+          if (plan.unsupported.contains(loser)) 'unsupported',
+          if (plan.ignored.contains(loser)) 'ignored',
+        ];
+        expect(
+          buckets,
+          plan.unsupported.contains(loser)
+              ? <String>['unsupported']
+              : <String>['ignored'],
+          reason: entry.key,
+        );
         expect(plan.appliedSettings.containsKey(loser), isFalse);
       }
+    });
+
+    test('a conflict loser is never classified twice', () {
+      final windows = policy
+          .plan(
+            '{"javaScriptEnabled": false, '
+            '"javaScriptCanOpenWindowsAutomatically": true}',
+            platform: platform,
+            previousJson: '{"javaScriptCanOpenWindowsAutomatically": true}',
+          )
+          .valueOrNull!;
+      expect(
+        windows.ignored.where(
+          (name) => name == 'javaScriptCanOpenWindowsAutomatically',
+        ),
+        hasLength(1),
+      );
+
+      final bridge = policy
+          .plan(
+            '{"javaScriptEnabled": false, "bridgeEnabled": true, '
+            '"bridgeAllowedOrigins": ["https://a.test"]}',
+            platform: platform,
+            previousJson:
+                '{"bridgeEnabled": true, '
+                '"bridgeAllowedOrigins": ["https://a.test"]}',
+          )
+          .valueOrNull!;
+      expect(bridge.unsupported, contains('bridgeEnabled'));
+      expect(bridge.ignored, isNot(contains('bridgeEnabled')));
     });
 
     test('the effective profile is exposed for readback', () {
@@ -448,5 +490,15 @@ void main() {
         'webview.invalidRequest',
       );
     });
+
+    test(
+      'a map the profile decoder rejects is a typed failure, not a throw',
+      () {
+        final failure = policy.profile('{"schemaVersion": 2}').errorOrNull!;
+
+        expect(failure.code, 'webview.invalidRequest');
+        expect(failure.message, contains('schemaVersion'));
+      },
+    );
   });
 }
