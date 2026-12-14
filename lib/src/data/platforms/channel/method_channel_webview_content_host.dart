@@ -148,6 +148,7 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
       },
       'allowList': script.allowList,
       'blockList': script.blockList,
+      'forMainFrameOnly': script.forMainFrameOnly ?? true,
     },
   });
 
@@ -223,6 +224,46 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
     });
     return result.isErr ? Result.err(result.errorOrNull!) : Result.ok(null);
   }
+
+  @override
+  Future<Result<String, AppFailure>> createMessageChannel(
+    String webViewId,
+  ) async {
+    final result = await _invoke('createMessageChannel', {
+      'webViewId': webViewId,
+    });
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    final id = result.valueOrNull;
+    if (id is! String || id.isEmpty) {
+      return Result.err(
+        _mapper.map(
+          platformCode: 'unknown',
+          message: 'createMessageChannel returned no channel id',
+        ),
+      );
+    }
+    return Result.ok(id);
+  }
+
+  @override
+  Future<Result<void, AppFailure>> postWebMessage(
+    String webViewId,
+    String channelId,
+    String dataJson,
+  ) => _void('postWebMessage', {
+    'webViewId': webViewId,
+    'channelId': channelId,
+    'dataJson': dataJson,
+  });
+
+  @override
+  Future<Result<void, AppFailure>> closeMessageChannel(
+    String webViewId,
+    String channelId,
+  ) => _void('closeMessageChannel', {
+    'webViewId': webViewId,
+    'channelId': channelId,
+  });
 
   @override
   Future<Result<void, AppFailure>> deleteCookie(
@@ -426,6 +467,16 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
           webViewId: webViewId,
           canGoBack: payload['canGoBack'] == true,
           canGoForward: payload['canGoForward'] == true,
+        );
+      case 'webMessage':
+        final channelId = payload['channelId'];
+        if (channelId is! String) return null;
+        return WebMessageReceived.fromTrusted(
+          webViewId: webViewId,
+          channelId: channelId,
+          dataJson: payload['dataJson'] as String? ?? 'null',
+          sourceOrigin: payload['sourceOrigin'] as String? ?? '',
+          sourceFrameId: payload['sourceFrameId'] as String? ?? 'main',
         );
       default:
         return null;

@@ -36,6 +36,7 @@ final class FakeWebViewContentHost implements WebViewContentHost {
       'readWebHistory',
       'reloadFromOrigin',
       'readPageInfo',
+      'createWebMessageChannel',
     ],
     supportsEmbedded: true,
     supportsHeadless: false,
@@ -248,6 +249,39 @@ final class FakeWebViewContentHost implements WebViewContentHost {
     String payloadJson,
   ) async {
     bridgeMessages.add((webViewId, handler, payloadJson));
+    return voidResult;
+  }
+
+  Result<String, AppFailure> messageChannelResult = Result.ok('channel-1');
+  final List<String> createdChannels = <String>[];
+  final List<(String, String, String)> postedWebMessages =
+      <(String, String, String)>[];
+  final List<(String, String)> closedChannels = <(String, String)>[];
+
+  @override
+  Future<Result<String, AppFailure>> createMessageChannel(
+    String webViewId,
+  ) async {
+    createdChannels.add(webViewId);
+    return messageChannelResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> postWebMessage(
+    String webViewId,
+    String channelId,
+    String dataJson,
+  ) async {
+    postedWebMessages.add((webViewId, channelId, dataJson));
+    return voidResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> closeMessageChannel(
+    String webViewId,
+    String channelId,
+  ) async {
+    closedChannels.add((webViewId, channelId));
     return voidResult;
   }
 

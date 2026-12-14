@@ -7,13 +7,18 @@ import 'package:zuraffa_core/zuraffa_core.dart';
 import '../../domain/entities/capture_log/capture_log.dart';
 import '../../domain/entities/cookie/cookie.dart';
 import '../../domain/entities/cookie_collection/cookie_collection.dart';
+import '../../domain/entities/injection_content/injection_content.dart';
 import '../../domain/entities/java_script_result/java_script_result.dart';
 import '../../domain/entities/navigation_state/navigation_state.dart';
 import '../../domain/entities/page_info/page_info.dart';
 import '../../domain/entities/web_history/web_history.dart';
 import '../../domain/entities/platform_capabilities/platform_capabilities.dart';
+import '../../domain/entities/script_injection_time/script_injection_time.dart';
 import '../../domain/entities/storage_snapshot/storage_snapshot.dart';
 import '../../domain/entities/user_script/user_script.dart';
+import '../../domain/entities/user_script_group/user_script_group.dart';
+import '../../domain/entities/web_message/web_message.dart';
+import '../../domain/entities/web_message_channel/web_message_channel.dart';
 import '../../domain/entities/web_view_event/web_view_event.dart';
 import '../../domain/entities/web_view_handle/web_view_handle.dart';
 import '../../domain/intents/apply_settings_intent.dart';
@@ -43,6 +48,7 @@ import '../../domain/intents/write_storage_intent.dart';
 import '../../domain/intents/reload_intent.dart';
 import '../../domain/intents/stop_loading_intent.dart';
 import '../../domain/ports/webview_platform_port.dart';
+import 'javascript_evaluation.dart';
 import '../../domain/usecases/apply_settings.dart';
 import '../../domain/usecases/clear_storage.dart';
 import '../../domain/usecases/close_browser.dart';
@@ -113,6 +119,9 @@ final class WebViewController {
   static int _instanceCounter = 0;
   Stream<WebViewEvent>? _events;
   StreamSubscription<WebViewEvent>? _eventSubscription;
+  final StreamController<WebMessage> _webMessages =
+      StreamController<WebMessage>.broadcast();
+  final Set<String> _openChannels = <String>{};
   WebHistory? _history;
   bool _disposed = false;
 
@@ -124,6 +133,11 @@ final class WebViewController {
 
   /// The events of this view, in engine order.
   Stream<WebViewEvent> get events => _events ??= _port.eventsOf(handle.id);
+
+  /// Messages posted by the page on an open channel (FR-013).
+  ///
+  /// The stream closes when the controller is disposed (FR-014).
+  Stream<WebMessage> get webMessages => _webMessages.stream;
 
   /// Whether [dispose] has run.
   bool get isDisposed => _disposed;
@@ -264,13 +278,49 @@ final class WebViewController {
   }
 
   /// Evaluates [script] in the page and returns the typed result.
+  ///
+  /// The script's completion value is awaited; when it is a function it is
+  /// invoked with [arguments]. A thrown error comes back as the typed
+  /// exception leaf carrying the JS message and stack (FR-002), never as a
+  /// crash.
   Future<Result<JavaScriptResult, AppFailure>> evaluateJavaScript({
     required String script,
+    List<Object?> arguments = const <Object?>[],
   }) {
     final refusal = _refuseIfDisposed<JavaScriptResult>();
     if (refusal != null) return Future.value(refusal);
+    final String argumentsJson;
+    try {
+      argumentsJson = jsonEncode(arguments);
+    } on JsonUnsupportedObjectError {
+      return Future.value(
+        Result.err(
+          AppFailure.unexpected(
+            message: 'arguments are not JSON-serializable',
+            code: 'webview.invalidRequest',
+          ),
+        ),
+      );
+    }
+    if (utf8.encode(argumentsJson).length > maxEvaluationArgumentBytes) {
+      return Future.value(
+        Result.err(
+          AppFailure.boundaryViolation(
+            message: 'The arguments exceed $maxEvaluationArgumentBytes bytes',
+            violations: const [],
+            code: 'webview.resultTooLarge',
+          ),
+        ),
+      );
+    }
     return EvaluateJavaScriptUseCase(_runner, _port).call(
-      EvaluateJavaScriptIntent(webViewId: handle.id, script: script),
+      EvaluateJavaScriptIntent(
+        webViewId: handle.id,
+        script: composeJavaScriptEvaluation(
+          script,
+          argumentsJson: argumentsJson,
+        ),
+      ),
       _context,
     );
   }
@@ -469,6 +519,111 @@ final class WebViewController {
     final refusal = _refuseIfDisposed<void>();
     if (refusal != null) return Future.value(refusal);
     return _port.sendBridgeMessage(handle.id, handler, payloadJson);
+  }
+
+  /// Registers [onMessage] as the JavaScript handler named [name].
+  ///
+  /// The page payload is decoded from JSON before [onMessage] sees it, and its
+  /// return value is encoded as the JSON reply the page promise resolves
+  /// with (FR-005). A duplicate name is refused with
+  /// `webview.bridgeHandlerExists` (FR-006).
+  Future<Result<void, AppFailure>> registerJavaScriptHandler({
+    required String name,
+    required Future<Object?> Function(Object? payload) onMessage,
+  }) => registerBridgeHandler(
+    handler: name,
+    onCall: (payloadJson) async {
+      final decoded = payloadJson.isEmpty ? null : jsonDecode(payloadJson);
+      final reply = await onMessage(decoded);
+      return jsonEncode(reply);
+    },
+  );
+
+  /// Removes the JavaScript handler named [name] (FR-004).
+  Future<Result<void, AppFailure>> unregisterJavaScriptHandler({
+    required String name,
+  }) => unregisterBridgeHandler(handler: name);
+
+  /// Injects [content] as CSS at [injectionTime] (FR-008).
+  Future<Result<void, AppFailure>> injectStyleSheet({
+    required InjectionContent content,
+    ScriptInjectionTime injectionTime = const DocumentEnd(),
+  }) {
+    final refusal = _refuseIfDisposed<void>();
+    if (refusal != null) return Future.value(refusal);
+    return _port.injectStyle(handle.id, content, injectionTime: injectionTime);
+  }
+
+  /// Injects [content] as JavaScript at [injectionTime] (FR-009).
+  Future<Result<void, AppFailure>> injectJavaScript({
+    required InjectionContent content,
+    ScriptInjectionTime injectionTime = const DocumentEnd(),
+  }) {
+    final refusal = _refuseIfDisposed<void>();
+    if (refusal != null) return Future.value(refusal);
+    return _port.injectJavaScript(
+      handle.id,
+      content,
+      injectionTime: injectionTime,
+    );
+  }
+
+  /// Adds every script and style of [group] as one removable unit (FR-011).
+  Future<Result<void, AppFailure>> addUserScriptGroup(UserScriptGroup group) {
+    final refusal = _refuseIfDisposed<void>();
+    if (refusal != null) return Future.value(refusal);
+    return _port.addUserScriptGroup(handle.id, group);
+  }
+
+  /// Removes the whole group [groupId] and everything it injected.
+  Future<Result<void, AppFailure>> removeUserScriptGroup(String groupId) {
+    final refusal = _refuseIfDisposed<void>();
+    if (refusal != null) return Future.value(refusal);
+    return _port.removeUserScriptGroup(handle.id, groupId);
+  }
+
+  /// Opens a message channel to the page (FR-012).
+  Future<Result<WebMessageChannel, AppFailure>>
+  createWebMessageChannel() async {
+    final refusal = _refuseIfDisposed<WebMessageChannel>();
+    if (refusal != null) return refusal;
+    final created = await _port.createWebMessageChannel(handle.id);
+    if (created.isOk) _openChannels.add(created.valueOrNull!.id);
+    return created;
+  }
+
+  /// Posts [data] to [channelId]; the page must have a channel listener.
+  Future<Result<void, AppFailure>> postWebMessage({
+    required String channelId,
+    required Object? data,
+  }) {
+    final refusal = _refuseIfDisposed<void>();
+    if (refusal != null) return Future.value(refusal);
+    final String dataJson;
+    try {
+      dataJson = jsonEncode(data);
+    } on JsonUnsupportedObjectError {
+      return Future.value(
+        Result.err(
+          AppFailure.unexpected(
+            message: 'data is not JSON-serializable',
+            code: 'webview.invalidRequest',
+          ),
+        ),
+      );
+    }
+    return _port.postWebMessage(handle.id, channelId, dataJson);
+  }
+
+  /// Closes [channelId]; nothing is delivered on either side afterwards.
+  Future<Result<void, AppFailure>> closeWebMessageChannel({
+    required String channelId,
+  }) async {
+    final refusal = _refuseIfDisposed<void>();
+    if (refusal != null) return refusal;
+    final closed = await _port.closeWebMessageChannel(handle.id, channelId);
+    if (closed.isOk) _openChannels.remove(channelId);
+    return closed;
   }
 
   /// Starts capturing this view's traffic.
@@ -680,6 +835,8 @@ final class WebViewController {
     _disposed = true;
     await _eventSubscription?.cancel();
     _eventSubscription = null;
+    _openChannels.clear();
+    await _webMessages.close();
     _navigationState.dispose();
     return DisposeWebViewUseCase(
       _runner,
@@ -739,6 +896,23 @@ final class WebViewController {
           canGoBack: canGoBack,
           canGoForward: canGoForward,
         );
+      case WebMessageReceived(
+        :final channelId,
+        :final dataJson,
+        :final sourceOrigin,
+        :final sourceFrameId,
+      ):
+        // A message on a closed (or never opened) channel is dropped.
+        if (_openChannels.contains(channelId)) {
+          _webMessages.add(
+            WebMessage.fromTrusted(
+              channelId: channelId,
+              dataJson: dataJson,
+              sourceOrigin: sourceOrigin,
+              sourceFrameId: sourceFrameId,
+            ),
+          );
+        }
       case Created() || BridgeMessageReceived() || CaptureRecorded():
         break;
     }
