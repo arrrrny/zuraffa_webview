@@ -211,7 +211,7 @@ Each story ends green and independently demonstrable. The TDD loop (`/skill:spec
 One task per acceptance criterion: the outer-loop test must be green before the
 story counts as complete.
 
-- [ ] T049 [A1] Verify A1 through the controller: a custom user agent reaches the page
+- [X] T049 [A1] Verify A1 through the controller: a custom user agent reaches the page
 - [ ] T050 [A2] Verify A2 through the controller: JavaScript disabled blocks page scripts
 - [ ] T051 [A3] Verify A3 through the controller: an unsupported setting is reported by name
 - [ ] T052 [A4] Verify A4 through the controller: no profile applies the documented defaults
