@@ -232,7 +232,11 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
         switch (cookieFields["sameSite"] as? String)?.lowercased() {
         case "lax": properties[.sameSitePolicy] = HTTPCookieStringPolicy.sameSiteLax
         case "strict": properties[.sameSitePolicy] = HTTPCookieStringPolicy.sameSiteStrict
-        case "none": properties[.sameSitePolicy] = HTTPCookieStringPolicy.sameSiteNone
+        // HTTPCookieStringPolicy declares no `sameSiteNone` member on Apple SDKs;
+        // the raw value is how SameSite=None is expressed (WebKit maps any
+        // non-lax/strict policy to SameSite::None).
+        case "none":
+          properties[.sameSitePolicy] = HTTPCookieStringPolicy(rawValue: "None")
         default: break
         }
       }
@@ -274,7 +278,8 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
             switch cookie.sameSitePolicy {
             case HTTPCookieStringPolicy.sameSiteLax: map["sameSite"] = "lax"
             case HTTPCookieStringPolicy.sameSiteStrict: map["sameSite"] = "strict"
-            case HTTPCookieStringPolicy.sameSiteNone: map["sameSite"] = "none"
+            case let policy? where policy.rawValue.lowercased() == "none":
+              map["sameSite"] = "none"
             default: map["sameSite"] = "unspecified"
             }
           } else {
