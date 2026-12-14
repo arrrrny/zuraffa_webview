@@ -12,8 +12,12 @@ import '../../../domain/entities/platform_capabilities/platform_capabilities.dar
 import '../../../domain/entities/user_script/user_script.dart';
 import '../../../domain/entities/web_view_event/web_view_event.dart';
 import '../webview_content_host.dart';
+import 'webview2_scripts.dart';
 
 /// What the WebView2 host serves.
+///
+/// Every declared operation is implemented below; an operation the wrapper
+/// cannot serve is absent and the adapter answers `webview.unsupported`.
 PlatformCapabilities windowsWebViewCapabilities() =>
     PlatformCapabilities.fromTrusted(
       platform: 'windows',
@@ -32,6 +36,13 @@ PlatformCapabilities windowsWebViewCapabilities() =>
         'readStorage',
         'clearStorage',
         'clearCookies',
+        'applySettings',
+        'addUserScript',
+        'removeUserScript',
+        'sendBridgeMessage',
+        'goToHistoryEntry',
+        'readWebHistory',
+        'readPageInfo',
       ],
       supportsEmbedded: true,
       supportsHeadless: false,
@@ -42,7 +53,10 @@ PlatformCapabilities windowsWebViewCapabilities() =>
       supportsFileAccess: false,
       notes:
           'Cookie reads and writes are not exposed by the WebView2 wrapper; '
-          'storage is served through script evaluation.',
+          'only clearing is. History is recorded from the navigation stream, '
+          'so repeated URLs resolve to the nearest entry. Page progress is '
+          'derived (1 loaded, 0 loading). Storage is served through script '
+          'evaluation.',
     );
 
 /// The real WebView2-backed [WebViewContentHost] for Windows.
@@ -76,6 +90,21 @@ final class WebviewWindowsContentHost implements WebViewContentHost {
     String profileId = 'default',
   }) async {
     try {
+      // WebView2 is a system component on Windows: a missing runtime would
+      // otherwise surface as an opaque platform exception (FR-004).
+      final runtimeVersion = await ww.WebviewController.getWebViewVersion();
+      if (runtimeVersion == null) {
+        return Result.err(
+          AppFailure.unexpected(
+            message:
+                'The WebView2 Runtime is not installed. Install the Evergreen '
+                'WebView2 Runtime from '
+                'https://developer.microsoft.com/microsoft-edge/webview2/ '
+                'and retry.',
+            code: 'webview.unsupported',
+          ),
+        );
+      }
       final controller = ww.WebviewController();
       await controller.initialize();
       final id = 'windows-${_nextId++}';
@@ -96,16 +125,19 @@ final class WebviewWindowsContentHost implements WebViewContentHost {
     view.subscriptions
       ..add(
         controller.url.listen((url) {
-          view.url = Uri.tryParse(url);
+          final uri = Uri.tryParse(url);
+          view.url = uri;
+          view.record(uri, view.title);
           _emit(
             view,
-            LoadStarted.fromTrusted(webViewId: id, url: view.url ?? Uri()),
+            LoadStarted.fromTrusted(webViewId: id, url: uri ?? Uri()),
           );
         }),
       )
       ..add(
         controller.title.listen((title) {
           view.title = title;
+          view.updateCurrentTitle(title);
         }),
       )
       ..add(
@@ -487,19 +519,68 @@ final class WebviewWindowsContentHost implements WebViewContentHost {
   Future<Result<void, AppFailure>> goToHistoryEntry(
     String webViewId,
     int index,
-  ) => Future.value(Result.err(_unsupported('goToHistoryEntry')));
+  ) async {
+    final view = _views[webViewId];
+    if (view == null) return Result.err(_gone());
+    final delta = historyDelta(
+      currentIndex: view.historyIndex,
+      target: index,
+      length: view.history.length,
+    );
+    if (delta == null) {
+      return Result.err(
+        AppFailure.unexpected(
+          message: 'History index $index is out of range',
+          code: 'webview.invalidRequest',
+        ),
+      );
+    }
+    // history.go(0) reloads the page per the HTML spec, so selecting the
+    // current entry must do nothing.
+    if (delta == 0) return Result.ok(null);
+    try {
+      await view.controller.executeScript('history.go($delta)');
+      return Result.ok(null);
+    } on Object catch (error, stackTrace) {
+      return Result.err(AppFailure.from(error, stackTrace));
+    }
+  }
 
   @override
-  Future<Result<Object?, AppFailure>> readWebHistory(String webViewId) =>
-      Future.value(Result.err(_unsupported('readWebHistory')));
+  Future<Result<Object?, AppFailure>> readWebHistory(String webViewId) async {
+    final view = _views[webViewId];
+    if (view == null) return Result.err(_gone());
+    return Result.ok(<String, Object?>{
+      'currentIndex': view.historyIndex,
+      'entries': [
+        for (var index = 0; index < view.history.length; index++)
+          <String, Object?>{
+            'index': index,
+            'url': view.history[index].url?.toString(),
+            'title': view.history[index].title,
+            'isCurrent': index == view.historyIndex,
+          },
+      ],
+    });
+  }
 
   @override
   Future<Result<void, AppFailure>> reloadFromOrigin(String webViewId) =>
+      // WebView2's wrapper exposes no cache-bypassing reload, so the
+      // operation is not declared and the adapter refuses it.
       Future.value(Result.err(_unsupported('reloadFromOrigin')));
 
   @override
-  Future<Result<Object?, AppFailure>> readPageInfo(String webViewId) =>
-      Future.value(Result.err(_unsupported('readPageInfo')));
+  Future<Result<Object?, AppFailure>> readPageInfo(String webViewId) async {
+    final view = _views[webViewId];
+    if (view == null) return Result.err(_gone());
+    try {
+      final raw = await view.controller.executeScript(pageInfoScript);
+      return Result.ok(decodePageInfo(raw));
+    } on Object catch (error, stackTrace) {
+      return Result.err(AppFailure.from(error, stackTrace));
+    }
+  }
 
   static AppFailure _unsupported(String operation) => AppFailure.unexpected(
     message: 'The Windows host does not support $operation',
@@ -516,9 +597,60 @@ final class _WindowsView {
   final List<StreamSubscription<dynamic>> subscriptions =
       <StreamSubscription<dynamic>>[];
   final Map<String, ww.ScriptID> scripts = <String, ww.ScriptID>{};
+
+  /// The navigation history recorded from the engine's URL stream.
+  final List<_HistoryEntry> history = <_HistoryEntry>[];
+  int historyIndex = -1;
   Uri? url;
   String title = '';
   bool isLoading = false;
   bool canGoBack = false;
   bool canGoForward = false;
+
+  /// Records [uri] as a history entry, or moves to the existing one.
+  ///
+  /// The wrapper reports URL changes only, not the back-forward index, so a
+  /// URL already in the recorded history resolves to its nearest entry and a
+  /// new URL truncates the forward entries, exactly like a fresh push.
+  void record(Uri? uri, String title) {
+    if (uri == null) return;
+    final current = historyIndex >= 0 && historyIndex < history.length
+        ? history[historyIndex].url
+        : null;
+    if (current == uri) {
+      updateCurrentTitle(title);
+      return;
+    }
+    var nearest = -1;
+    var distance = history.length;
+    for (var index = 0; index < history.length; index++) {
+      final candidateDistance = (index - historyIndex).abs();
+      if (history[index].url == uri && candidateDistance < distance) {
+        nearest = index;
+        distance = candidateDistance;
+      }
+    }
+    if (nearest >= 0) {
+      historyIndex = nearest;
+      updateCurrentTitle(title);
+      return;
+    }
+    if (historyIndex < history.length - 1) {
+      history.removeRange(historyIndex + 1, history.length);
+    }
+    history.add(_HistoryEntry(uri, title));
+    historyIndex = history.length - 1;
+  }
+
+  void updateCurrentTitle(String value) {
+    if (historyIndex < 0 || historyIndex >= history.length) return;
+    history[historyIndex] = _HistoryEntry(history[historyIndex].url, value);
+  }
+}
+
+final class _HistoryEntry {
+  _HistoryEntry(this.url, this.title);
+
+  final Uri? url;
+  final String title;
 }

@@ -65,8 +65,8 @@ workarounds, and [AGENTS.md](AGENTS.md) for agent rules.
 | iOS | WKWebView | native host compiled |
 | Web | iframe | host implemented; blocked upstream for browser runs |
 | Android | Android WebView | native host implemented (Kotlin) |
-| Windows | WebView2 | Dart host over `webview_windows`; not yet run on a Windows machine |
-| Linux | WPE WebKit | Dart adapter over the channel; native host pending |
+| Windows | WebView2 | Dart host over `webview_windows`; shared port contract runs in CI on `windows-latest` |
+| Linux | WebKitGTK | native C++ host (`linux/webview_host.cc`); headless engine, embedded widget pending |
 
 ## License
 

@@ -32,12 +32,15 @@ void main() {
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 
-  MethodChannelWebViewContentHost host({Duration? timeout}) =>
-      MethodChannelWebViewContentHost(
-        channel: channel,
-        capabilities: capabilities(),
-        timeout: timeout ?? const Duration(seconds: 5),
-      );
+  MethodChannelWebViewContentHost host({
+    Duration? timeout,
+    bool decodesTaggedJson = false,
+  }) => MethodChannelWebViewContentHost(
+    channel: channel,
+    capabilities: capabilities(),
+    timeout: timeout ?? const Duration(seconds: 5),
+    decodesTaggedJson: decodesTaggedJson,
+  );
 
   tearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
@@ -197,6 +200,54 @@ void main() {
 
     expect(result.isErr, isTrue);
     expect(result.errorOrNull?.code, 'webview.resultTooLarge');
+  });
+
+  test('a tagged JSON answer keeps the container shape', () async {
+    messenger.setMockMethodCallHandler(
+      channel,
+      (call) async => {
+        'ok': true,
+        'value': {'__zuraffaJson': '{"a":1,"b":[true,null],"c":"s"}'},
+      },
+    );
+
+    final result = await host(decodesTaggedJson: true)
+        .evaluateJavaScript('w1', 'obj');
+
+    expect(result.valueOrNull, {
+      'a': 1,
+      'b': [true, null],
+      'c': 's',
+    });
+  });
+
+  test('the tagged JSON convention is left alone by default', () async {
+    messenger.setMockMethodCallHandler(
+      channel,
+      (call) async => {
+        'ok': true,
+        'value': {'__zuraffaJson': '{"a":1}'},
+      },
+    );
+
+    final result = await host().evaluateJavaScript('w1', 'obj');
+
+    expect(result.valueOrNull, {'__zuraffaJson': '{"a":1}'});
+  });
+
+  test('a malformed tagged answer falls back to its raw text', () async {
+    messenger.setMockMethodCallHandler(
+      channel,
+      (call) async => {
+        'ok': true,
+        'value': {'__zuraffaJson': 'not json'},
+      },
+    );
+
+    final result = await host(decodesTaggedJson: true)
+        .evaluateJavaScript('w1', 'obj');
+
+    expect(result.valueOrNull, 'not json');
   });
 
   test('a native bridge message is decoded into the event stream', () async {

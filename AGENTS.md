@@ -45,11 +45,12 @@ flutter analyze
 | iOS / macOS | Swift (SPM) | `ios/`, `macos/` |
 | Web | iframe DOM | `lib/src/data/platforms/web/` |
 | Windows | Dart over `webview_windows` (WebView2) | `lib/src/data/platforms/windows/` |
-| Linux | channel adapter (native host pending) | `lib/src/data/platforms/linux/` |
+| Linux | WebKitGTK (C++ host + Dart channel adapter) | `linux/webview_host.cc`, `lib/src/data/platforms/linux/` |
 
 The Windows and Linux Dart hosts and the platform surface cannot run on a macOS
 development machine: they are excluded from the coverage gate and must be
-validated on their own runner.
+validated on their own runner. The shared port contract for both runs in CI on
+`windows-latest` and `ubuntu-latest`.
 
 ## Hard rules
 
