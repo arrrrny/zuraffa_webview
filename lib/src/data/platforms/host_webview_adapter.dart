@@ -893,8 +893,10 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     final uri = Uri.tryParse(origin);
     if (uri == null || !uri.hasScheme || uri.host.isEmpty) return null;
     if (uri.hasQuery || uri.hasFragment) return null;
+    if (uri.userInfo.isNotEmpty) return null;
     if (uri.path.isNotEmpty && uri.path != '/') return null;
-    return '${uri.scheme}://${uri.authority}';
+    final port = uri.hasPort ? ':${uri.port}' : '';
+    return '${uri.scheme}://${uri.host}$port';
   }
 
   AppFailure _invalidStoragePayload() => AppFailure.unexpected(

@@ -189,6 +189,22 @@ void main() {
       },
     );
 
+    test(
+      'deleteOriginStorage refuses an origin carrying userinfo',
+      () async {
+        final host = FakeWebViewContentHost();
+        final adapter = await liveAdapter(host);
+
+        final result = await adapter.deleteOriginStorage(
+          'w1',
+          'https://user:pass@a.test',
+        );
+
+        expect(result.errorOrNull?.code, 'webview.invalidRequest');
+        expect(host.originStorageDeletes, isEmpty);
+      },
+    );
+
     test('deleteAllStorage clears every origin of the profile once', () async {
       final host = FakeWebViewContentHost();
       final adapter = await liveAdapter(host);
