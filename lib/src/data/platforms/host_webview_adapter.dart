@@ -177,7 +177,10 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     // The native host emits `created` while this call is still running, so no
     // caller can have subscribed yet: the adapter owns the event.
     _eventStream(id).inject(Created.fromTrusted(webViewId: id));
-    _settingsById[id] = settings.effectiveJson;
+    // Track only what the host actually received, like the runtime path
+    // below: the full effective profile would record ignored/unsupported
+    // values, so a repeat of one would compare equal and never be reported.
+    _settingsById[id] = jsonEncode(settings.appliedSettings);
     _attachBridge(id, settings.effectiveJson);
     return Result.ok(
       WebViewHandle.fromTrusted(

@@ -807,9 +807,6 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
     if let v = s["incognito"] as? Bool, v {
       configuration.websiteDataStore = .nonPersistent()
     }
-    if let v = s["selectionGranularity"] as? String {
-      configuration.selectionGranularity = v == "CHARACTER" ? .character : .dynamic
-    }
     if #available(macOS 11.0, *) {
       if let v = s["limitsNavigationsToAppBoundDomains"] as? Bool {
         configuration.limitsNavigationsToAppBoundDomains = v
@@ -861,9 +858,6 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
     if #available(macOS 14.0, *) {
       if let v = s["isInspectable"] as? Bool {
         webView.isInspectable = v
-      }
-      if let v = s["isFindInteractionEnabled"] as? Bool {
-        webView.isFindInteractionEnabled = v
       }
     }
   }

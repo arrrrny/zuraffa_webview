@@ -108,11 +108,12 @@ void main() {
           reason: field.name,
         );
       }
-      // The macOS Swift host reads 15 keys in `configure` and 9 in
-      // `applyLive`: keep the mapping pinned so a host edit must update it.
+      // The macOS Swift host reads 14 keys in `configure`, 8 in `applyLive`
+      // and `bridgeEnabled` in `createView`: keep the mapping pinned so a
+      // host edit must update it.
       expect(WebViewSettingsCatalog.macosCreationSettings, hasLength(15));
-      expect(runtime, hasLength(9));
-      expect(applied, hasLength(24));
+      expect(runtime, hasLength(8));
+      expect(applied, hasLength(23));
     });
 
     test('every precedence loser names a winner that declares its trigger', () {

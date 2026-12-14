@@ -8,7 +8,8 @@
 // honors it, and whether it may change after creation (FR-001..FR-014).
 //
 // The macOS support and mutability columns are derived from the keys the
-// macOS host actually reads (`configure` and `applyLive` in
+// macOS host actually reads (`configure`, `applyLive` and `createView`'s
+// bridge check in
 // macos/zuraffa_webview/Sources/zuraffa_webview/ZuraffaWebviewPlugin.swift):
 // a field the host applies is honored, and a field its runtime update path
 // applies is mutable. Everything else is creation-only or unsupported and
@@ -146,13 +147,13 @@ abstract final class WebViewSettingsCatalog {
     'pageZoom',
     'mediaType',
     'isInspectable',
-    'isFindInteractionEnabled',
   };
 
   /// The settings the macOS host applies only while creating the view.
   ///
   /// These are the keys `configure` reads in the same Swift file; they cannot
-  /// change on a live `WKWebView`.
+  /// change on a live `WKWebView`. `createView` also reads `bridgeEnabled` to
+  /// install the message handler, so it is creation-only as well.
   static const Set<String> macosCreationSettings = <String>{
     'javaScriptEnabled',
     'javaScriptCanOpenWindowsAutomatically',
@@ -164,7 +165,7 @@ abstract final class WebViewSettingsCatalog {
     'allowUniversalAccessFromFileURLs',
     'allowFileAccessFromFileURLs',
     'incognito',
-    'selectionGranularity',
+    'bridgeEnabled',
     'limitsNavigationsToAppBoundDomains',
     'isTextInteractionEnabled',
     'upgradeKnownHostsToHTTPS',

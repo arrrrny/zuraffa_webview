@@ -94,7 +94,7 @@ The model is platform-neutral (FR-015): the macOS columns are the one platform m
 | `webViewAssetLoader` | text | platform default | — | unsupported |
 | `insetsForWebContentToIgnore` | stringList | platform default | — | unsupported |
 | `debuggingEnabled` | boolean | `false` | — | unsupported |
-| `bridgeEnabled` | boolean | `false` | — | unsupported |
+| `bridgeEnabled` | boolean | `false` | — | creation-only |
 | `bridgeAllowedOrigins` | stringList | `[]` | — | unsupported |
 | `captureEnabled` | boolean | `false` | — | unsupported |
 
@@ -145,7 +145,7 @@ The model is platform-neutral (FR-015): the macOS columns are the one platform m
 | `forceDark` | text | platform default | AUTO, FORCE_DARK_ON, FORCE_DARK_OFF | unsupported |
 | `forceDarkStrategy` | text | platform default | WEB_CONTENT_ONLY, USER_AGENT_DARKENING_ONLY, ALL | unsupported |
 | `algorithmicDarkeningAllowed` | boolean | `false` | — | unsupported |
-| `selectionGranularity` | text | `DYNAMIC` | DYNAMIC, CHARACTER | creation-only |
+| `selectionGranularity` | text | `DYNAMIC` | DYNAMIC, CHARACTER | unsupported |
 | `dataDetectorTypes` | stringList | `[NONE]` | NONE, PHONE_NUMBER, LINK, ADDRESS, CALENDAR_EVENT, TRACKING_NUMBER, LOOKUP_SUGGESTION, ALL | unsupported |
 | `accessibilityIgnoresInvertColors` | boolean | `false` | — | unsupported |
 | `disableLongPressContextMenuOnLinks` | boolean | `false` | — | unsupported |
@@ -154,7 +154,7 @@ The model is platform-neutral (FR-015): the macOS columns are the one platform m
 | `isTextInteractionEnabled` | boolean | `true` | — | creation-only |
 | `isSiteSpecificQuirksModeEnabled` | boolean | `true` | — | unsupported |
 | `isElementFullscreenEnabled` | boolean | `true` | — | unsupported |
-| `isFindInteractionEnabled` | boolean | `false` | — | runtime-mutable |
+| `isFindInteractionEnabled` | boolean | `false` | — | unsupported |
 | `isInspectable` | boolean | `false` | — | runtime-mutable |
 | `shouldPrintBackgrounds` | boolean | `false` | — | creation-only |
 | `backgroundColor` | integer | `0` | — | unsupported |

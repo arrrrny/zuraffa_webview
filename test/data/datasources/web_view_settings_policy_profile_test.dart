@@ -349,8 +349,14 @@ void main() {
                 '"bridgeAllowedOrigins": ["https://a.test"]}',
           )
           .valueOrNull!;
-      expect(bridge.unsupported, contains('bridgeEnabled'));
-      expect(bridge.ignored, isNot(contains('bridgeEnabled')));
+      // `bridgeEnabled` is a creation-only macOS setting read by `createView`,
+      // so on an update it is ignored (never unsupported), exactly once even
+      // though it also loses its conflict with `javaScriptEnabled`.
+      expect(bridge.unsupported, isNot(contains('bridgeEnabled')));
+      expect(
+        bridge.ignored.where((name) => name == 'bridgeEnabled'),
+        hasLength(1),
+      );
     });
 
     test('the effective profile is exposed for readback', () {
