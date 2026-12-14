@@ -109,3 +109,13 @@ existed and failed before the implementation.
   (characterization of pre-existing code, allowed by constitution IV)
 - green: `flutter test --coverage --concurrency=2` -> 487 passed; `tool/check_coverage.sh`
   -> 1833/1833, PASS
+
+## Quickstart validation (T049)
+
+1. Unit and contract suite: `flutter test --concurrency=2` -> 487 passed, 26 skipped;
+   `flutter test --coverage --concurrency=2 && bash tool/check_coverage.sh` -> 1833/1833 PASS.
+2. History navigation against the fake port: A1-A5 and U14-U18, U21, U35-U39 green.
+3. Back-forward list round-trip: U22 green (index, URL, title, isCurrent in order).
+4. Page info snapshot: U25 and A6-A10 green (url != originalUrl, mixed content, progress clamp).
+5. Event ordering and post-disposal silence: A11-A14, U10-U13, U34 green.
+6. macOS example build: `cd example && flutter build macos --debug` -> succeeded.

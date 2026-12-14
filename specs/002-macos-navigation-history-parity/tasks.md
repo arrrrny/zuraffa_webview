@@ -22,8 +22,8 @@ description: "Task list for macOS navigation and history parity"
 
 **Purpose**: Confirm the baseline before any change.
 
-- [ ] T001 Run `flutter test --concurrency=2` on branch `002-macos-navigation-history-parity` and record the green baseline (439 passed, 22 skipped) in `specs/002-macos-navigation-history-parity/tdd/cycle-log.md`
-- [ ] T002 [P] Confirm the pinned `zfa`/`zorphy` toolchain per `TOOLCHAIN.md` (`PATH="$HOME/.pub-cache/bin:$PATH" zfa --version`)
+- [X] T001 Run `flutter test --concurrency=2` on branch `002-macos-navigation-history-parity` and record the green baseline (439 passed, 22 skipped) in `specs/002-macos-navigation-history-parity/tdd/cycle-log.md`
+- [X] T002 [P] Confirm the pinned `zfa`/`zorphy` toolchain per `TOOLCHAIN.md` (`PATH="$HOME/.pub-cache/bin:$PATH" zfa --version`)
 
 ---
 
@@ -38,9 +38,9 @@ description: "Task list for macOS navigation and history parity"
 - [X] T005 Generate `PageInfo` [U7] [U8] [U9] at `lib/src/domain/entities/page_info/page_info.dart`
 - [X] T006 Add `PageTitleChanged`, `PageUrlChanged`, `HistoryChanged` union variants at `lib/src/domain/entities/web_view_event/web_view_event.dart`
 - [X] T007 Generate `GoToHistoryEntryIntent` [U14] [U17] [U18] [U19], `ReadWebHistoryIntent`, `ReloadFromOriginIntent`, `ReadPageInfoIntent` under `lib/src/domain/intents/`
-- [ ] T008 Extend `WebViewPlatformPort` with the four operations at `lib/src/domain/ports/webview_platform_port.dart`
-- [ ] T009 Extend `WebViewContentHost` with the four operations at `lib/src/data/platforms/webview_content_host.dart`
-- [ ] T010 Export the new entities and intents from `lib/zuraffa_webview.dart`
+- [X] T008 Extend `WebViewPlatformPort` with the four operations at `lib/src/domain/ports/webview_platform_port.dart`
+- [X] T009 Extend `WebViewContentHost` with the four operations at `lib/src/data/platforms/webview_content_host.dart`
+- [X] T010 Export the new entities and intents from `lib/zuraffa_webview.dart`
 
 ---
 
@@ -81,9 +81,9 @@ description: "Task list for macOS navigation and history parity"
 **Independent Test**: A populated snapshot round-trips every field; an empty page yields documented defaults; a port failure stays typed.
 
 - [X] T025 [P] [US2] Write failing invariants test for `PageInfo` [U7] [U8] [U9] at `test/domain/entities/page_info/page_info_invariants_test.dart`
-- [ ] T026 [US2] Write failing use-case test `read_page_info` [U19] [U20] at `test/domain/usecases/read_page_info_test.dart`
+- [X] T026 [US2] Write failing use-case test `read_page_info` [U19] [U20] at `test/domain/usecases/read_page_info_test.dart`
 - [X] T027 [US2] Write failing controller and acceptance tests for page metadata [A6] [A7] [A8] [A9] [A10] [U40] at `test/presentation/webview/webview_controller_test.dart`
-- [ ] T028 [US2] Generate `ReadPageInfo` use case [U19] [U20] at `lib/src/domain/usecases/read_page_info.dart`
+- [X] T028 [US2] Generate `ReadPageInfo` use case [U19] [U20] at `lib/src/domain/usecases/read_page_info.dart`
 - [X] T029 [US2] Implement `readPageInfo` in `HostWebViewAdapter` [U25] at `lib/src/data/platforms/host_webview_adapter.dart`
 - [X] T030 [US2] Implement `readPageInfo` in `MethodChannelWebViewContentHost` [U32] at `lib/src/data/platforms/channel/method_channel_webview_content_host.dart`
 - [X] T031 [US2] Add `readPageInfo` to `WebViewController` [U40] at `lib/src/presentation/webview/webview_controller.dart`
@@ -116,12 +116,12 @@ description: "Task list for macOS navigation and history parity"
 
 **Independent Test**: The shared contract suite runs against all adapters; undeclared operations fail `unsupported`.
 
-- [ ] T039 [US4] Extend the shared adapter contract suite with the four operations [A15] [A16] at `test/helpers/platform_port_contract.dart`
-- [ ] T040 [US4] Write failing capability-descriptor test listing the four operations [U42] at `test/data/platforms/macos/macos_webview_adapter_test.dart`
-- [ ] T041 [US4] Declare the four operations in `macosWebViewCapabilities()` [U42] at `lib/src/data/platforms/macos/macos_webview_adapter.dart`
-- [ ] T042 [US4] Write failing unsupported-refusal test for adapters that do not declare an operation [A16] [U26] at `test/data/platforms/platform_adapter_selector_test.dart`
-- [ ] T043 [US4] Implement the typed `webview.unsupported` refusal in `HostWebViewAdapter` [U26] at `lib/src/data/platforms/host_webview_adapter.dart`
-- [ ] T044 [US4] Write failing native-failure mapping test [A18] [U27] at `test/data/platforms/native_error_mapping_test.dart`
+- [X] T039 [US4] Extend the shared adapter contract suite with the four operations [A15] [A16] at `test/helpers/platform_port_contract.dart`
+- [X] T040 [US4] Write failing capability-descriptor test listing the four operations [U42] at `test/data/platforms/macos/macos_webview_adapter_test.dart`
+- [X] T041 [US4] Declare the four operations in `macosWebViewCapabilities()` [U42] at `lib/src/data/platforms/macos/macos_webview_adapter.dart`
+- [X] T042 [US4] Write failing unsupported-refusal test for adapters that do not declare an operation [A16] [U26] at `test/data/platforms/platform_adapter_selector_test.dart`
+- [X] T043 [US4] Implement the typed `webview.unsupported` refusal in `HostWebViewAdapter` [U26] at `lib/src/data/platforms/host_webview_adapter.dart`
+- [X] T044 [US4] Write failing native-failure mapping test [A18] [U27] at `test/data/platforms/native_error_mapping_test.dart`
 - [X] T045 [US4] Validate the macOS example build with `cd example && flutter build macos --debug`
 
 **Checkpoint**: All four stories are independently complete and the macOS host is honest.
@@ -130,15 +130,15 @@ description: "Task list for macOS navigation and history parity"
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T046 Run `flutter test --coverage --concurrency=2 && bash tool/check_coverage.sh` and close every uncovered line
-- [ ] T047 Run `flutter analyze` with zero warnings and zero errors
-- [ ] T048 Run `bash tool/check_provenance.sh` and the dependency-rule test
-- [ ] T049 Execute the `quickstart.md` scenarios and record the results
+- [X] T046 Run `flutter test --coverage --concurrency=2 && bash tool/check_coverage.sh` and close every uncovered line
+- [X] T047 Run `flutter analyze` with zero warnings and zero errors
+- [X] T048 Run `bash tool/check_provenance.sh` and the dependency-rule test
+- [X] T049 Execute the `quickstart.md` scenarios and record the results
 - [ ] T050 Commit the feature and open the pull request
-- [ ] T051 Confirm every US1 acceptance behavior is green [A1] [A2] [A3] [A4] [A5] before closing US1
-- [ ] T052 Confirm every US2 acceptance behavior is green [A6] [A7] [A8] [A9] [A10] before closing US2
-- [ ] T053 Confirm every US3 acceptance behavior is green [A11] [A12] [A13] [A14] before closing US3
-- [ ] T054 Confirm every US4 acceptance behavior is green [A15] [A16] [A17] [A18] before closing US4
+- [X] T051 Confirm every US1 acceptance behavior is green [A1] [A2] [A3] [A4] [A5] before closing US1
+- [X] T052 Confirm every US2 acceptance behavior is green [A6] [A7] [A8] [A9] [A10] before closing US2
+- [X] T053 Confirm every US3 acceptance behavior is green [A11] [A12] [A13] [A14] before closing US3
+- [X] T054 Confirm every US4 acceptance behavior is green [A15] [A16] [A17] [A18] before closing US4
 
 ---
 

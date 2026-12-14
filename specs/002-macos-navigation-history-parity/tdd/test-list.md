@@ -125,7 +125,7 @@ Swift host is validated by `flutter build macos`; it has no Dart-observable unit
 | U30 | `readWebHistory` sends op `readWebHistory` with the view id | FR-003 | example | DONE | `test/data/platforms/channel/method_channel_web_content_host_test.dart` |
 | U31 | `reloadFromOrigin` sends op `reloadFromOrigin` with the view id | FR-004 | example | DONE | `test/data/platforms/channel/method_channel_web_content_host_test.dart` |
 | U32 | `readPageInfo` sends op `readPageInfo` with the view id | FR-006 | example | DONE | `test/data/platforms/channel/method_channel_web_content_host_test.dart` |
-| U33 | A malformed host reply becomes a typed failure | FR-016 | example | PENDING | |
+| U33 | A malformed host reply becomes a typed failure | FR-016 | example | DONE | `test/data/platforms/channel/method_channel_web_content_host_test.dart` |
 | U34 | The event envelope maps `pageTitleChanged`, `pageUrlChanged` and `historyChanged` | FR-009, FR-010, FR-011 | example | DONE | `test/data/platforms/channel/method_channel_web_content_host_test.dart` |
 
 ### `lib/src/presentation/webview/webview_controller.dart`
