@@ -67,8 +67,8 @@ description: "Task list for macOS navigation and history parity"
 - [X] T020 [US1] Implement the three operations in `HostWebViewAdapter` [U21] [U22] [U23] [U24] [U28] at `lib/src/data/platforms/host_webview_adapter.dart`
 - [X] T021 [US1] Implement the three channel ops in `MethodChannelWebViewContentHost` [U29] [U30] [U31] at `lib/src/data/platforms/channel/method_channel_webview_content_host.dart`
 - [X] T022 [US1] Add `goToHistoryEntry`, `readWebHistory`, `reloadFromOrigin` to `WebViewController` [U35] [U36] [U37] [U38] [U39] [U41] at `lib/src/presentation/webview/webview_controller.dart`
-- [ ] T023 [US1] Write failing adapter contract test for the three operations [A15] [A17] at `test/data/platforms/macos/macos_adapter_contract_test.dart`
-- [ ] T024 [US1] Implement `goToHistoryEntry`, `readWebHistory`, `reloadFromOrigin` in the macOS host at `macos/zuraffa_webview/Sources/zuraffa_webview/ZuraffaWebviewPlugin.swift`
+- [X] T023 [US1] Write failing adapter contract test for the three operations [A15] [A17] at `test/data/platforms/macos/macos_adapter_contract_test.dart`
+- [X] T024 [US1] Implement `goToHistoryEntry`, `readWebHistory`, `reloadFromOrigin` in the macOS host at `macos/zuraffa_webview/Sources/zuraffa_webview/ZuraffaWebviewPlugin.swift`
 
 **Checkpoint**: US1 is independently demonstrable against the fake port.
 
@@ -87,8 +87,8 @@ description: "Task list for macOS navigation and history parity"
 - [X] T029 [US2] Implement `readPageInfo` in `HostWebViewAdapter` [U25] at `lib/src/data/platforms/host_webview_adapter.dart`
 - [X] T030 [US2] Implement `readPageInfo` in `MethodChannelWebViewContentHost` [U32] at `lib/src/data/platforms/channel/method_channel_webview_content_host.dart`
 - [X] T031 [US2] Add `readPageInfo` to `WebViewController` [U40] at `lib/src/presentation/webview/webview_controller.dart`
-- [ ] T032 [US2] Extend the failing adapter contract test for `readPageInfo` [A15] [A17] at `test/data/platforms/macos/macos_adapter_contract_test.dart`
-- [ ] T033 [US2] Implement `readPageInfo` in the macOS host at `macos/zuraffa_webview/Sources/zuraffa_webview/ZuraffaWebviewPlugin.swift`
+- [X] T032 [US2] Extend the failing adapter contract test for `readPageInfo` [A15] [A17] at `test/data/platforms/macos/macos_adapter_contract_test.dart`
+- [X] T033 [US2] Implement `readPageInfo` in the macOS host at `macos/zuraffa_webview/Sources/zuraffa_webview/ZuraffaWebviewPlugin.swift`
 
 **Checkpoint**: US2 delivers the metadata surface independently.
 
@@ -104,7 +104,7 @@ description: "Task list for macOS navigation and history parity"
 - [X] T035 [US3] Write failing controller tests for event order and post-disposal silence [A11] [A12] [A13] [A14] at `test/presentation/webview/webview_controller_events_test.dart`
 - [X] T036 [US3] Handle the new variants in `WebViewController._onEvent` [U10] [U11] [U12] [U13] at `lib/src/presentation/webview/webview_controller.dart`
 - [X] T037 [US3] Map the new event names in the channel envelope [U34] at `lib/src/data/datasources/webview_event_stream.dart`
-- [ ] T038 [US3] Forward KVO `title`/`url` and `didUpdateVisitedHistory` as events in the macOS host at `macos/zuraffa_webview/Sources/zuraffa_webview/ZuraffaWebviewPlugin.swift`
+- [X] T038 [US3] Forward KVO `title`/`url` and `didUpdateVisitedHistory` as events in the macOS host at `macos/zuraffa_webview/Sources/zuraffa_webview/ZuraffaWebviewPlugin.swift`
 
 **Checkpoint**: US3 makes the UI live without polling.
 
@@ -122,7 +122,7 @@ description: "Task list for macOS navigation and history parity"
 - [ ] T042 [US4] Write failing unsupported-refusal test for adapters that do not declare an operation [A16] [U26] at `test/data/platforms/platform_adapter_selector_test.dart`
 - [ ] T043 [US4] Implement the typed `webview.unsupported` refusal in `HostWebViewAdapter` [U26] at `lib/src/data/platforms/host_webview_adapter.dart`
 - [ ] T044 [US4] Write failing native-failure mapping test [A18] [U27] at `test/data/platforms/native_error_mapping_test.dart`
-- [ ] T045 [US4] Validate the macOS example build with `cd example && flutter build macos --debug`
+- [X] T045 [US4] Validate the macOS example build with `cd example && flutter build macos --debug`
 
 **Checkpoint**: All four stories are independently complete and the macOS host is honest.
 

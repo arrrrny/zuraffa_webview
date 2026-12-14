@@ -37,10 +37,10 @@ Swift host is validated by `flutter build macos`; it has no Dart-observable unit
 | A12 | An engine URL change reaches the developer as a typed URL event carrying the new URL | US3-AC2 | example | DONE | `test/presentation/webview/webview_controller_events_test.dart` |
 | A13 | An engine visited-history update reaches the developer as an event with the updated back/forward availability | US3-AC3 | example | DONE | `test/presentation/webview/webview_controller_events_test.dart` |
 | A14 | No page-state event is delivered after the view is disposed | US3-AC4 | example | DONE | `test/presentation/webview/webview_controller_events_test.dart` |
-| A15 | The macOS adapter declares and passes the shared contract for all four operations | US4-AC1 | contract | PENDING | |
-| A16 | An adapter that does not support `goToHistoryEntry` fails typed with `webview.unsupported` naming the operation | US4-AC2 | contract | PENDING | |
-| A17 | The macOS adapter answers history and metadata ops from the host reply without fabricating values | US4-AC3 | contract | PENDING | |
-| A18 | A native failure surfaces as a typed domain error preserving the original code for diagnostics | US4-AC4 | example | PENDING | |
+| A15 | The macOS adapter declares and passes the shared contract for all four operations | US4-AC1 | contract | DONE | `test/data/platforms/macos/macos_webview_adapter_test.dart` |
+| A16 | An adapter that does not support `goToHistoryEntry` fails typed with `webview.unsupported` naming the operation | US4-AC2 | contract | DONE | `test/data/platforms/host_webview_adapter_test.dart` |
+| A17 | The macOS adapter answers history and metadata ops from the host reply without fabricating values | US4-AC3 | contract | DONE | `test/data/platforms/macos/macos_webview_adapter_test.dart` |
+| A18 | A native failure surfaces as a typed domain error preserving the original code for diagnostics | US4-AC4 | example | DONE | `test/data/platforms/host_webview_adapter_test.dart` |
 
 ## Inner loop: unit behaviors
 
@@ -144,8 +144,8 @@ Swift host is validated by `flutter build macos`; it has no Dart-observable unit
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
-| U42 | The capability descriptor lists all four operations | FR-013, FR-014 | contract | PENDING | |
-| U43 | The macOS adapter passes the shared contract suite for the four operations | FR-013 | contract | PENDING | |
+| U42 | The capability descriptor lists all four operations | FR-013, FR-014 | contract | DONE | `test/data/platforms/macos/macos_webview_adapter_test.dart` |
+| U43 | The macOS adapter passes the shared contract suite for the four operations | FR-013 | contract | DONE | `test/data/platforms/macos/macos_webview_adapter_test.dart` |
 
 ## Invariants and edge cases still to place
 
