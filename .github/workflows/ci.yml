@@ -51,6 +51,38 @@ jobs:
       - name: Browser suite (dart:js_interop)
         run: flutter test --platform chrome test/web/dom_web_content_host_browser.dart
 
+  contract-windows:
+    name: contract-windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Provide unzip for the Flutter SDK download
+        run: choco install unzip -y
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - name: Shared port contract and descriptor matrix (Windows)
+        run: >-
+          flutter test --concurrency=2
+          test/data/platforms/windows
+          test/data/platforms/platform_matrix_test.dart
+
+  contract-linux:
+    name: contract-linux
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - name: Shared port contract and descriptor drift (Linux)
+        run: >-
+          flutter test --concurrency=2
+          test/data/platforms/linux
+          test/data/platforms/platform_matrix_test.dart
+
   build-macos:
     name: build-macos
     runs-on: macos-15
@@ -119,7 +151,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-      - run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev
+      - run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev
       - run: flutter pub get
       - name: Compile the Linux host
         working-directory: example

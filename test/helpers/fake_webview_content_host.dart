@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/src/data/platforms/webview_content_host.dart';
 import 'package:zuraffa_webview/src/domain/entities/navigation_state/navigation_state.dart';
+import 'package:zuraffa_webview/src/domain/entities/context_menu_entry/context_menu_entry.dart';
+import 'package:zuraffa_webview/src/domain/entities/dropped_file/dropped_file.dart';
+import 'package:zuraffa_webview/src/domain/entities/embedded_view_size/embedded_view_size.dart';
 import 'package:zuraffa_webview/src/domain/entities/platform_capabilities/platform_capabilities.dart';
 import 'package:zuraffa_webview/src/domain/entities/user_script/user_script.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
@@ -418,6 +421,65 @@ final class FakeWebViewContentHost implements WebViewContentHost {
   Future<Result<Object?, AppFailure>> readPageInfo(String webViewId) async {
     readPageInfoCalls++;
     return pageInfoResult;
+  }
+
+  Result<void, AppFailure> setPullToRefreshResult = Result.ok(null);
+  final List<(String, bool)> pullToRefreshCalls = <(String, bool)>[];
+  Result<List<DroppedFile>, AppFailure> takeDroppedFilesResult = Result.ok(
+    const <DroppedFile>[],
+  );
+  int takeDroppedFilesCalls = 0;
+  Result<void, AppFailure> setContextMenuEntriesResult = Result.ok(null);
+  final List<(String, List<ContextMenuEntry>)> contextMenuCalls =
+      <(String, List<ContextMenuEntry>)>[];
+  Result<void, AppFailure> reportViewSizeResult = Result.ok(null);
+  final List<(String, EmbeddedViewSize)> reportedViewSizes =
+      <(String, EmbeddedViewSize)>[];
+  Result<void, AppFailure> insertTextResult = Result.ok(null);
+  final List<(String, String)> insertedTexts = <(String, String)>[];
+
+  @override
+  Future<Result<void, AppFailure>> setPullToRefresh(
+    String webViewId,
+    bool enabled,
+  ) async {
+    pullToRefreshCalls.add((webViewId, enabled));
+    return setPullToRefreshResult;
+  }
+
+  @override
+  Future<Result<List<DroppedFile>, AppFailure>> takeDroppedFiles(
+    String webViewId,
+  ) async {
+    takeDroppedFilesCalls++;
+    return takeDroppedFilesResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> setContextMenuEntries(
+    String webViewId,
+    List<ContextMenuEntry> entries,
+  ) async {
+    contextMenuCalls.add((webViewId, entries));
+    return setContextMenuEntriesResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> reportViewSize(
+    String webViewId,
+    EmbeddedViewSize size,
+  ) async {
+    reportedViewSizes.add((webViewId, size));
+    return reportViewSizeResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> insertText(
+    String webViewId,
+    String text,
+  ) async {
+    insertedTexts.add((webViewId, text));
+    return insertTextResult;
   }
 
   @override

@@ -6,6 +6,9 @@ import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:web/web.dart' as web;
 
 import '../../../domain/entities/navigation_state/navigation_state.dart';
+import '../../../domain/entities/context_menu_entry/context_menu_entry.dart';
+import '../../../domain/entities/dropped_file/dropped_file.dart';
+import '../../../domain/entities/embedded_view_size/embedded_view_size.dart';
 import '../../../domain/entities/platform_capabilities/platform_capabilities.dart';
 import '../../../domain/entities/user_script/user_script.dart';
 import '../../../domain/entities/web_view_event/web_view_event.dart';
@@ -449,6 +452,35 @@ final class DomWebViewContentHost implements WebViewContentHost {
       return Result.err(_crossOrigin());
     }
   }
+
+  @override
+  Future<Result<void, AppFailure>> setPullToRefresh(
+    String webViewId,
+    bool enabled,
+  ) async => Result.err(_unsupported('setPullToRefresh'));
+
+  @override
+  Future<Result<List<DroppedFile>, AppFailure>> takeDroppedFiles(
+    String webViewId,
+  ) async => Result.err(_unsupported('takeDroppedFiles'));
+
+  @override
+  Future<Result<void, AppFailure>> setContextMenuEntries(
+    String webViewId,
+    List<ContextMenuEntry> entries,
+  ) async => Result.err(_unsupported('setContextMenuEntries'));
+
+  @override
+  Future<Result<void, AppFailure>> reportViewSize(
+    String webViewId,
+    EmbeddedViewSize size,
+  ) async => Result.err(_unsupported('reportViewSize'));
+
+  @override
+  Future<Result<void, AppFailure>> insertText(
+    String webViewId,
+    String text,
+  ) async => Result.err(_unsupported('insertText'));
 
   @override
   Stream<WebViewEvent> eventsOf(String webViewId) =>

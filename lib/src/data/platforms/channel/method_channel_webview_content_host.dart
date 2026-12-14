@@ -1,8 +1,12 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 
+import '../../../domain/entities/context_menu_entry/context_menu_entry.dart';
+import '../../../domain/entities/dropped_file/dropped_file.dart';
+import '../../../domain/entities/embedded_view_size/embedded_view_size.dart';
 import '../../../domain/entities/navigation_state/navigation_state.dart';
 import '../../../domain/entities/platform_capabilities/platform_capabilities.dart';
 import '../../../domain/entities/script_injection_time/script_injection_time.dart';
@@ -25,13 +29,15 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
     required PlatformCapabilities capabilities,
     WebViewFailureMapper mapper = const WebViewFailureMapper(),
     Duration timeout = const Duration(seconds: 10),
-  }) : this._(channel, capabilities, mapper, timeout);
+    bool decodesTaggedJson = false,
+  }) : this._(channel, capabilities, mapper, timeout, decodesTaggedJson);
 
   MethodChannelWebViewContentHost._(
     this._channel,
     this._capabilities,
     this._mapper,
     this.timeout,
+    this._decodesTaggedJson,
   ) {
     _channel.setMethodCallHandler(_handleNativeCall);
   }
@@ -39,6 +45,13 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
   final MethodChannel _channel;
   final PlatformCapabilities _capabilities;
   final WebViewFailureMapper _mapper;
+
+  /// Whether a `__zuraffaJson` tagged result is decoded.
+  ///
+  /// Only the Linux native host emits the tag; the other adapters share this
+  /// host and must leave a JavaScript map that happens to carry the key
+  /// untouched.
+  final bool _decodesTaggedJson;
 
   /// Deadline for one command round-trip.
   final Duration timeout;
@@ -121,8 +134,27 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
   Future<Result<Object?, AppFailure>> evaluateJavaScript(
     String webViewId,
     String script,
-  ) =>
-      _invoke('evaluateJavaScript', {'webViewId': webViewId, 'script': script});
+  ) async {
+    final result = await _invoke('evaluateJavaScript', {
+      'webViewId': webViewId,
+      'script': script,
+    });
+    if (result.isErr) return result;
+    // The Linux host answers with a tagged JSON string so a JavaScript
+    // container keeps its shape across the channel (`__zuraffaJson`).
+    final value = result.valueOrNull;
+    if (_decodesTaggedJson &&
+        value is Map &&
+        value['__zuraffaJson'] is String) {
+      final raw = value['__zuraffaJson'] as String;
+      try {
+        return Result.ok(jsonDecode(raw));
+      } on FormatException {
+        return Result.ok(raw);
+      }
+    }
+    return result;
+  }
 
   @override
   Future<Result<void, AppFailure>> applySettings(
@@ -333,6 +365,64 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
   @override
   Future<Result<Object?, AppFailure>> readPageInfo(String webViewId) =>
       _invoke('readPageInfo', {'webViewId': webViewId});
+
+  @override
+  Future<Result<void, AppFailure>> setPullToRefresh(
+    String webViewId,
+    bool enabled,
+  ) => _void('setPullToRefresh', {'webViewId': webViewId, 'enabled': enabled});
+
+  @override
+  Future<Result<List<DroppedFile>, AppFailure>> takeDroppedFiles(
+    String webViewId,
+  ) async {
+    final result = await _invoke('takeDroppedFiles', {'webViewId': webViewId});
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    final raw = result.valueOrNull;
+    final files = <DroppedFile>[];
+    if (raw is List) {
+      for (final entry in raw) {
+        if (entry is! Map) continue;
+        final map = entry.cast<Object?, Object?>();
+        final path = map['path'];
+        if (path is! String || path.isEmpty) continue;
+        final mime = map['mimeType'];
+        files.add(
+          DroppedFile.fromTrusted(
+            path: path,
+            mimeType: mime is String ? mime : '',
+          ),
+        );
+      }
+    }
+    return Result.ok(files);
+  }
+
+  @override
+  Future<Result<void, AppFailure>> setContextMenuEntries(
+    String webViewId,
+    List<ContextMenuEntry> entries,
+  ) => _void('setContextMenuEntries', {
+    'webViewId': webViewId,
+    'entries': [
+      for (final entry in entries) {'id': entry.id, 'label': entry.label},
+    ],
+  });
+
+  @override
+  Future<Result<void, AppFailure>> reportViewSize(
+    String webViewId,
+    EmbeddedViewSize size,
+  ) => _void('reportViewSize', {
+    'webViewId': webViewId,
+    'width': size.width,
+    'height': size.height,
+    'devicePixelRatio': size.devicePixelRatio,
+  });
+
+  @override
+  Future<Result<void, AppFailure>> insertText(String webViewId, String text) =>
+      _void('insertText', {'webViewId': webViewId, 'text': text});
 
   @override
   Future<Result<NavigationState, AppFailure>> readNavigationState(

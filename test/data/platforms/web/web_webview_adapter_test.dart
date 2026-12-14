@@ -8,7 +8,9 @@ import 'package:zuraffa_webview/src/domain/intents/stop_capture_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/read_captured_exchanges_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/start_capture_intent.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zorphy_annotation/zorphy_annotation.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
+import 'package:zuraffa_webview/src/domain/entities/settings_report/settings_report.dart';
 import 'package:zuraffa_webview/src/data/platforms/host_webview_adapter.dart';
 import 'package:zuraffa_webview/src/data/datasources/headless_instance_registry.dart';
 import 'package:zuraffa_webview/src/domain/intents/create_headless_webview_intent.dart';
@@ -1248,6 +1250,103 @@ void main() {
     final settled = await inFlight;
     expect(settled.errorOrNull?.code, 'webview.disposed');
     gate.complete();
+  });
+
+  SettingsReport? reportOf(String? settingsReportJson) {
+    if (settingsReportJson == null) return null;
+    return SettingsReport.fromWire(
+      (jsonDecode(settingsReportJson) as Map).cast<String, Object?>(),
+      mode: ZorphyWireMode.tolerant,
+    ).getOrThrow();
+  }
+
+  test('create forwards settings the macOS matrix marks unsupported', () async {
+    final created = await adapter.createView(
+      create(
+        settingsJson: '{"javaScriptEnabled":false,"builtInZoomControls":true}',
+      ),
+      requestId: 'r1',
+      context: context,
+    );
+
+    final report = reportOf(created.valueOrNull?.settingsReportJson);
+    expect(report, isNotNull);
+    expect(report!.platform, 'web');
+    expect(
+      report.applied,
+      containsAll(<String>['javaScriptEnabled', 'builtInZoomControls']),
+    );
+    expect(report.unsupported, isEmpty);
+    expect(report.ignored, isEmpty);
+  });
+
+  test('an unknown setting is still reported by name', () async {
+    final created = await adapter.createView(
+      create(settingsJson: '{"futureSetting":true}'),
+      requestId: 'r1',
+      context: context,
+    );
+
+    final report = reportOf(created.valueOrNull?.settingsReportJson);
+    expect(report!.unsupported, contains('futureSetting'));
+  });
+
+  test('a runtime change is forwarded on a host without a matrix', () async {
+    await adapter.createView(create(), requestId: 'r0', context: context);
+    host.appliedSettings.clear();
+
+    final applied = await adapter.applySettings(
+      ApplySettingsIntent(
+        webViewId: 'w1',
+        settingsJson: '{"allowsInlineMediaPlayback":true}',
+        requestNonce: 'n1',
+      ),
+      requestId: 'r1',
+      context: context,
+    );
+
+    expect(applied.isOk, isTrue);
+    final report = reportOf(applied.valueOrNull?.settingsReportJson);
+    expect(report!.ignored, isEmpty);
+    expect(report.applied, contains('allowsInlineMediaPlayback'));
+    expect(host.appliedSettings, hasLength(1));
+  });
+
+  test('a settings change does not cancel an in-flight load', () async {
+    await adapter.createView(create(), requestId: 'r0', context: context);
+    final gate = Completer<void>();
+    host.navigateGate = gate;
+
+    final inFlight = adapter.loadRequest(
+      LoadRequestIntent(
+        webViewId: 'w1',
+        loadType: 'remote',
+        uri: 'https://a.test/slow',
+        method: 'get',
+        headersJson: '{}',
+        body: null,
+        html: null,
+        baseUri: null,
+      ),
+      requestId: 'r1',
+      context: context,
+    );
+    await Future<void>.delayed(Duration.zero);
+
+    final applied = await adapter.applySettings(
+      ApplySettingsIntent(
+        webViewId: 'w1',
+        settingsJson: '{"pageZoom":2.0}',
+        requestNonce: 'n1',
+      ),
+      requestId: 'r2',
+      context: context,
+    );
+    expect(applied.isOk, isTrue);
+    expect(host.calls.any((call) => call.startsWith('stop(')), isFalse);
+
+    gate.complete();
+    expect((await inFlight).isOk, isTrue);
   });
 
   test('a disposed headless view releases its cap slot', () async {
