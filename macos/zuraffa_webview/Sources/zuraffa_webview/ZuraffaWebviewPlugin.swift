@@ -1,7 +1,11 @@
+import AuthenticationServices
 import Cocoa
 import CryptoKit
 import FlutterMacOS
+import Network
+import UserNotifications
 import ObjectiveC
+import Security
 import WebKit
 import UniformTypeIdentifiers
 
@@ -53,7 +57,9 @@ public class ZuraffaWebviewPlugin: NSObject, FlutterPlugin {
 /// Views are created headless (not attached to a widget) so automation works
 /// without any UI; embedding is a presentation concern added later. Every
 /// failure crosses the channel as a typed envelope, never as a raw error.
-final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
+final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
+  UNUserNotificationCenterDelegate
+{
   private let channel: FlutterMethodChannel
   private var webViews: [String: WKWebView] = [:]
   /// The first URL of each view's current navigation (the redirect-chain origin).
@@ -67,6 +73,25 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
   private var messageChannels: [String: Set<String>] = [:]
   private var nextChannelId = 0
   private var dataStores: [String: WKWebsiteDataStore] = [:]
+  /// The process-wide proxy configuration, mirrored to every data store.
+  private var proxySettings: [String: Any] = [:]
+  /// The persistent HTTP-auth credentials database, keyed `realm@host`.
+  private var credentialStore: [String: [String: String]] = [:]
+  private var localhostServer: LocalhostServer?
+  private var tracingCategories: [String] = []
+  private var tracingDestination: String?
+  private var tracingActive = false
+  private var webAuthSession: ASWebAuthenticationSession?
+  /// Views carrying the passkey/notification page shim.
+  private var passkeyViews: Set<String> = []
+  /// Passkey ceremonies waiting for the app's answer: request id -> view id.
+  private var pendingPasskeys: [String: String] = [:]
+  /// Notification permission requests waiting for the app: request id -> view.
+  private var pendingPermissions: [String: String] = [:]
+  /// The session permission decision of a view (`granted`/`denied`/`default`).
+  private var notificationPermissions: [String: String] = [:]
+  /// Displayed notifications by identifier, for the click payload.
+  private var notificationPayloads: [String: [String: String]] = [:]
   /// Files dropped on each view, drained by `takeDroppedFiles`.
   private var droppedFiles: [String: [URL]] = [:]
   /// Views whose JS pull-to-refresh shim is enabled.
@@ -116,6 +141,8 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
   init(channel: FlutterMethodChannel) {
     self.channel = channel
     super.init()
+    loadCredentials()
+    UNUserNotificationCenter.current().delegate = self
   }
 
   func handle(
@@ -178,6 +205,12 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
           WKUserScript(
             source: Self.bridgeShim, injectionTime: .atDocumentStart,
             forMainFrameOnly: false))
+      }
+      if passkeyViews.contains(viewId) {
+        controller.addUserScript(
+          WKUserScript(
+            source: Self.passkeyShim, injectionTime: .atDocumentStart,
+            forMainFrameOnly: true))
       }
       for script in (userScripts[viewId] ?? [:]).values {
         controller.addUserScript(script)
@@ -563,6 +596,280 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
     case "readPageInfo":
       guard let webView = view(payload, result) else { return }
       result(Self.ok(pageInfo(webView)))
+    case "setProxy":
+      guard let host = payload["host"] as? String, let port = payload["port"] as? Int else {
+        proxySettings = [:]
+        applyProxy(nil)
+        result(Self.ok(["bypassList": [String]()]))
+        return
+      }
+      var settings: [String: Any] = ["host": host, "port": port]
+      if let username = payload["username"] as? String { settings["username"] = username }
+      if let password = payload["password"] as? String { settings["password"] = password }
+      settings["bypassList"] = payload["bypassList"] as? [String] ?? []
+      proxySettings = settings
+      applyProxy(settings)
+      result(Self.ok(settings))
+    case "readProxy":
+      result(Self.ok(proxySettings))
+    case "clearProxy":
+      proxySettings = [:]
+      applyProxy(nil)
+      result(Self.ok(["bypassList": [String]()]))
+    case "storeCredentials":
+      guard let host = payload["host"] as? String,
+        let realm = payload["realm"] as? String,
+        let username = payload["username"] as? String,
+        let password = payload["password"] as? String
+      else {
+        result(Self.invalid("Credentials need host, realm, username and password"))
+        return
+      }
+      let entry = [
+        "host": host, "realm": realm, "username": username, "password": password,
+      ]
+      let key = "\(realm)@\(host)"
+      credentialStore[key] = entry
+      persistCredential(entry, key: key)
+      result(Self.ok(entry))
+    case "readCredentials":
+      guard let host = payload["host"] as? String,
+        let realm = payload["realm"] as? String
+      else {
+        result(Self.invalid("Credentials need host and realm"))
+        return
+      }
+      result(
+        Self.ok(
+          credentialStore["\(realm)@\(host)"]
+            ?? ["host": host, "realm": realm, "username": "", "password": ""]))
+    case "deleteCredentials":
+      guard let host = payload["host"] as? String,
+        let realm = payload["realm"] as? String
+      else {
+        result(Self.invalid("Credentials need host and realm"))
+        return
+      }
+      let key = "\(realm)@\(host)"
+      credentialStore.removeValue(forKey: key)
+      persistCredential(nil, key: key)
+      result(Self.ok(NSNull()))
+    case "startLocalhostServer":
+      guard let root = payload["root"] as? String,
+        let port = payload["port"] as? Int,
+        let rawPort = UInt16(exactly: port)
+      else {
+        result(Self.invalid("The server needs a root and a port 1..65535"))
+        return
+      }
+      do {
+        let server = try LocalhostServer(root: root, port: rawPort)
+        try server.start()
+        localhostServer?.stop()
+        localhostServer = server
+        result(
+          Self.ok([
+            "root": root, "port": Int(server.port), "running": true,
+          ]))
+      } catch {
+        result(Self.platformFailure("server", error))
+      }
+    case "stopLocalhostServer":
+      let root = localhostServer?.root ?? ""
+      localhostServer?.stop()
+      localhostServer = nil
+      result(Self.ok(["root": root, "port": 0, "running": false]))
+    case "listServiceWorkers":
+      WKWebsiteDataStore.default().fetchDataRecords(
+        ofTypes: [WKWebsiteDataTypeServiceWorkerRegistrations]
+      ) { records in
+        result(
+          Self.ok(
+            records.map {
+              ["scope": $0.displayName, "state": "registered", "origin": $0.displayName]
+            }))
+      }
+    case "unregisterServiceWorker":
+      guard let scope = payload["scope"] as? String else {
+        result(Self.invalid("A service-worker scope is required"))
+        return
+      }
+      let store = WKWebsiteDataStore.default()
+      store.fetchDataRecords(ofTypes: [WKWebsiteDataTypeServiceWorkerRegistrations]) {
+        records in
+        let matching = records.filter { $0.displayName == scope }
+        store.removeData(
+          ofTypes: [WKWebsiteDataTypeServiceWorkerRegistrations], for: matching
+        ) {
+          // Dart decodes the remaining workers as a list, never a map.
+          result(
+            Self.ok(
+              records.filter { $0.displayName != scope }.map {
+                [
+                  "scope": $0.displayName, "state": "registered",
+                  "origin": $0.displayName,
+                ]
+              }))
+        }
+      }
+    case "configureTracing":
+      tracingCategories = payload["categories"] as? [String] ?? []
+      tracingDestination = payload["destination"] as? String
+      result(Self.ok(tracingSettings()))
+    case "startTracing":
+      tracingActive = true
+      result(Self.ok(tracingSettings()))
+    case "stopTracing":
+      tracingActive = false
+      result(Self.ok(tracingSettings()))
+    case "startWebAuthSession":
+      guard let urlString = payload["url"] as? String,
+        let callbackScheme = payload["callbackScheme"] as? String,
+        let url = URL(string: urlString)
+      else {
+        result(Self.invalid("The session needs an http(s) URL and callback scheme"))
+        return
+      }
+      let session = ASWebAuthenticationSession(
+        url: url, callbackURLScheme: callbackScheme
+      ) { [weak self] callbackURL, error in
+        self?.webAuthSession = nil
+        if let error = error {
+          if (error as NSError).code == ASWebAuthenticationSessionError.canceledLogin.rawValue {
+            result(Self.ok(["cancelled": true]))
+          } else {
+            result(
+              Self.ok([
+                "cancelled": false, "errorMessage": error.localizedDescription,
+              ]))
+          }
+          return
+        }
+        result(
+          Self.ok([
+            "cancelled": false, "callbackUrl": callbackURL?.absoluteString ?? NSNull(),
+          ]))
+      }
+      session.presentationContextProvider = self
+      session.prefersEphemeralWebBrowserSession = true
+      webAuthSession = session
+      session.start()
+    case "listPrintJobs":
+      // lpstat blocks until it exits: run it off the main thread and answer
+      // on the main thread.
+      DispatchQueue.global(qos: .userInitiated).async {
+        let jobs = Self.printJobs()
+        DispatchQueue.main.async { result(Self.ok(jobs)) }
+      }
+    case "cancelPrintJob":
+      guard let jobId = payload["jobId"] as? String else {
+        result(Self.invalid("A print job id is required"))
+        return
+      }
+      DispatchQueue.global(qos: .userInitiated).async {
+        Self.cancelPrintJob(jobId)
+        let jobs = Self.printJobs()
+        DispatchQueue.main.async { result(Self.ok(jobs)) }
+      }
+    case "respondToPasskey":
+      guard let webView = view(payload, result),
+        let viewId = self.id(of: webView),
+        let requestId = payload["requestId"] as? String,
+        let encoded = payload["result"] as? [String: Any]
+      else { return }
+      guard pendingPasskeys[requestId] == viewId else {
+        result([
+          "ok": false, "code": "invalidRequest",
+          "message": "Unknown passkey request",
+        ])
+        return
+      }
+      let status = encoded["status"] as? String ?? "failed"
+      let script: String
+      if status == "credential" {
+        let credentialJson = encoded["credentialJson"] as? String ?? "{}"
+        script =
+          "window.__zuraffaPasskeyResolve(\(Self.literal(requestId)), \(credentialJson));"
+      } else {
+        let code =
+          status == "cancelled"
+          ? "cancelled" : (encoded["code"] as? String ?? "failed")
+        let message =
+          encoded["message"] as? String
+          ?? (status == "cancelled"
+            ? "The user cancelled" : "The passkey ceremony failed")
+        script =
+          "window.__zuraffaPasskeyReject(\(Self.literal(requestId)), \(Self.literal(code)), \(Self.literal(message)));"
+      }
+      webView.evaluateJavaScript(script) { _, error in
+        if let error = error {
+          // The page is still waiting: the request stays answerable.
+          result([
+            "ok": false, "code": "unknown",
+            "message": error.localizedDescription,
+          ])
+        } else {
+          self.pendingPasskeys.removeValue(forKey: requestId)
+          result(Self.ok(NSNull()))
+        }
+      }
+    case "respondToNotificationPermission":
+      guard let webView = view(payload, result),
+        let viewId = self.id(of: webView),
+        let requestId = payload["requestId"] as? String,
+        let permission = payload["permission"] as? String
+      else { return }
+      guard pendingPermissions[requestId] == viewId else {
+        result([
+          "ok": false, "code": "invalidRequest",
+          "message": "Unknown notification request",
+        ])
+        return
+      }
+      let script =
+        "window.__zuraffaNotificationPermission(\(Self.literal(requestId)), \(Self.literal(permission)));"
+      webView.evaluateJavaScript(script) { _, error in
+        if let error = error {
+          // The page is still waiting: the request stays answerable and the
+          // decision is not recorded.
+          result([
+            "ok": false, "code": "unknown",
+            "message": error.localizedDescription,
+          ])
+        } else {
+          self.pendingPermissions.removeValue(forKey: requestId)
+          self.notificationPermissions[viewId] = permission
+          result(Self.ok(NSNull()))
+        }
+      }
+    case "showNotification":
+      guard let webView = view(payload, result),
+        let viewId = self.id(of: webView),
+        let notification = payload["notification"] as? [String: Any],
+        let notificationId = notification["id"] as? String
+      else { return }
+      guard notificationPermissions[viewId] == "granted" else {
+        result([
+          "ok": false, "code": "notificationDenied",
+          "message": "Notification permission is not granted",
+        ])
+        return
+      }
+      displayNotification(
+        identifier: notificationId, viewId: viewId,
+        title: notification["title"] as? String ?? "",
+        body: notification["body"] as? String ?? "",
+        dataJson: notification["dataJson"] as? String ?? "{}"
+      ) { error in
+        if let error = error {
+          result([
+            "ok": false, "code": "unknown",
+            "message": error.localizedDescription,
+          ])
+        } else {
+          result(Self.ok(NSNull()))
+        }
+      }
     default:
       result([
         "ok": false, "code": "unsupported",
@@ -774,6 +1081,8 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
     let configuration = WKWebViewConfiguration()
     configuration.websiteDataStore = dataStore(
       for: payload["profileId"] as? String ?? "default")
+    // A view created after setProxy must still receive the proxy.
+    applyProxy(to: configuration.websiteDataStore)
     let settings = settingsMap(payload)
     configure(configuration, settings)
     if settings["bridgeEnabled"] as? Bool == true {
@@ -781,6 +1090,8 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
       ensureMessageHandler(
         on: configuration.userContentController, viewId: id)
     }
+    installPasskeyShim(
+      on: configuration.userContentController, viewId: id)
     // Injected per document, so the shim survives every navigation instead of
     // living only in the first document.
     configuration.userContentController.addUserScript(
@@ -840,11 +1151,22 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
     bridgeEnabledViews.remove(id)
     messageHandlerViews.remove(id)
     messageChannels.removeValue(forKey: id)
+    passkeyViews.remove(id)
+    pendingPasskeys = pendingPasskeys.filter { $0.value != id }
+    pendingPermissions = pendingPermissions.filter { $0.value != id }
+    notificationPermissions.removeValue(forKey: id)
+    for key in notificationPayloads.filter({ $0.value["webViewId"] == id }).keys {
+      notificationPayloads.removeValue(forKey: key)
+    }
     droppedFiles.removeValue(forKey: id)
     pullToRefreshViews.remove(id)
     webView.stopLoading()
     webView.configuration.userContentController.removeScriptMessageHandler(
       forName: "zuraffaWebview")
+    webView.configuration.userContentController.removeScriptMessageHandler(
+      forName: "zuraffaPasskey")
+    webView.configuration.userContentController.removeScriptMessageHandler(
+      forName: "zuraffaNotifications")
     webView.navigationDelegate = nil
     emit(id: id, type: "disposed", payload: [:])
     result(Self.ok(NSNull()))
@@ -1015,6 +1337,198 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
     ["ok": true, "value": value]
   }
 
+  private static func invalid(_ message: String) -> [String: Any] {
+    ["ok": false, "code": "invalidRequest", "message": message]
+  }
+
+  private static func platformFailure(_ code: String, _ error: Error) -> [String: Any] {
+    ["ok": false, "code": code, "message": error.localizedDescription]
+  }
+
+  /// The defaults key holding only the non-secret index of stored credentials.
+  private static let credentialKeysDefaultsKey = "zuraffa_webview_credential_keys"
+  /// The Keychain service every credential item is filed under.
+  private static let credentialKeychainService = "dev.zuraffa.webview.credentials"
+
+  /// The Keychain query of one credential, keyed `realm@host`.
+  private static func credentialQuery(_ key: String) -> [String: Any] {
+    [
+      kSecClass as String: kSecClassInternetPassword,
+      kSecAttrServer as String: key,
+      kSecAttrAccount as String: credentialKeychainService,
+    ]
+  }
+
+  /// Loads the credentials index from defaults and each secret from Keychain.
+  private func loadCredentials() {
+    let keys =
+      UserDefaults.standard.stringArray(forKey: Self.credentialKeysDefaultsKey)
+      ?? []
+    for key in keys {
+      var query = Self.credentialQuery(key)
+      query[kSecReturnData as String] = true
+      query[kSecMatchLimit as String] = kSecMatchLimitOne
+      var item: CFTypeRef?
+      guard SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess,
+        let data = item as? Data,
+        let object = try? JSONSerialization.jsonObject(with: data),
+        let entry = object as? [String: String]
+      else { continue }
+      credentialStore[key] = entry
+    }
+  }
+
+  /// Writes one credential to Keychain (or removes it when [entry] is nil) and
+  /// keeps only its key in defaults.
+  private func persistCredential(_ entry: [String: String]?, key: String) {
+    var keys = Set(
+      UserDefaults.standard.stringArray(forKey: Self.credentialKeysDefaultsKey)
+        ?? [])
+    SecItemDelete(Self.credentialQuery(key) as CFDictionary)
+    if let entry = entry,
+      let data = try? JSONSerialization.data(withJSONObject: entry)
+    {
+      var add = Self.credentialQuery(key)
+      add[kSecValueData as String] = data
+      if SecItemAdd(add as CFDictionary, nil) == errSecSuccess {
+        keys.insert(key)
+      }
+    } else {
+      keys.remove(key)
+    }
+    UserDefaults.standard.set(
+      Array(keys), forKey: Self.credentialKeysDefaultsKey)
+  }
+
+  /// The tracing settings as the host currently knows them.
+  private func tracingSettings() -> [String: Any] {
+    [
+      "categories": tracingCategories,
+      "destination": tracingDestination ?? NSNull(),
+    ]
+  }
+
+  /// Forwards the page's performance entries while tracing is active.
+  ///
+  /// Entries are filtered by `tracingCategories` (all entries when empty). A
+  /// `tracingDestination` of `console` logs them, any other value appends JSON
+  /// lines to that file, and no destination streams them to the Dart channel.
+  private func collectTrace(_ entries: [[String: Any]]) {
+    guard tracingActive else { return }
+    let filtered =
+      tracingCategories.isEmpty
+      ? entries
+      : entries.filter {
+        tracingCategories.contains($0["category"] as? String ?? "")
+      }
+    guard !filtered.isEmpty else { return }
+    if let destination = tracingDestination, !destination.isEmpty {
+      if destination == "console" {
+        for entry in filtered {
+          NSLog("trace: %@", entry.description as NSString)
+        }
+      } else {
+        appendTrace(filtered, to: destination)
+      }
+      return
+    }
+    for entry in filtered {
+      channel.invokeMethod(
+        "event", arguments: ["type": "traceEvent", "payload": entry])
+    }
+  }
+
+  /// Appends [entries] as JSON lines to the file at [path].
+  private func appendTrace(_ entries: [[String: Any]], to path: String) {
+    var lines: [String] = []
+    for entry in entries {
+      guard let data = try? JSONSerialization.data(withJSONObject: entry),
+        let line = String(data: data, encoding: .utf8)
+      else { continue }
+      lines.append(line)
+    }
+    guard !lines.isEmpty else { return }
+    let text = lines.joined(separator: "\n") + "\n"
+    let url = URL(fileURLWithPath: path)
+    if let handle = try? FileHandle(forWritingTo: url) {
+      defer { try? handle.close() }
+      _ = try? handle.seekToEnd()
+      try? handle.write(contentsOf: Data(text.utf8))
+    } else {
+      try? text.write(to: url, atomically: true, encoding: .utf8)
+    }
+  }
+
+  /// Applies [settings] (or clears the proxy when nil) to every live view.
+  ///
+  /// `WKWebsiteDataStore.proxyConfigurations` is the process-wide WebKit proxy
+  /// API and needs macOS 14; older systems keep the stored configuration only.
+  /// WebKit's `ProxyConfiguration` carries only the CONNECT endpoint, so a
+  /// username, password or bypass list is kept for `readProxy` but cannot be
+  /// honored by the engine.
+  private func applyProxy(_ settings: [String: Any]?) {
+    guard #available(macOS 14.0, *) else { return }
+    let configurations = proxyConfigurations(settings)
+    for webView in webViews.values {
+      webView.configuration.websiteDataStore.proxyConfigurations = configurations
+    }
+  }
+
+  /// Applies the currently stored proxy to a data store created after the last
+  /// `setProxy` call (a new view or profile).
+  private func applyProxy(to store: WKWebsiteDataStore) {
+    guard #available(macOS 14.0, *) else { return }
+    store.proxyConfigurations = proxyConfigurations(proxySettings)
+  }
+
+  @available(macOS 14.0, *)
+  private func proxyConfigurations(
+    _ settings: [String: Any]?
+  ) -> [ProxyConfiguration] {
+    var configurations: [ProxyConfiguration] = []
+    if let settings = settings,
+      let host = settings["host"] as? String,
+      let port = settings["port"] as? Int,
+      let rawPort = UInt16(exactly: port)
+    {
+      let endpoint = NWEndpoint.hostPort(
+        host: NWEndpoint.Host(host), port: NWEndpoint.Port(rawValue: rawPort)!)
+      configurations = [ProxyConfiguration(httpCONNECTProxy: endpoint)]
+    }
+    return configurations
+  }
+
+  /// The platform's print queue as `id`/`name`/`state` entries.
+  private static func printJobs() -> [[String: Any]] {
+    let process = Process()
+    process.executableURL = URL(fileURLWithPath: "/usr/bin/lpstat")
+    process.arguments = ["-o"]
+    let pipe = Pipe()
+    process.standardOutput = pipe
+    guard (try? process.run()) != nil else { return [] }
+    process.waitUntilExit()
+    let output =
+      String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+    return output.split(separator: "\n").map { line in
+      let parts = line.split(separator: " ")
+      let id = parts.first.map(String.init) ?? ""
+      return [
+        "id": id,
+        "name": parts.count > 2 ? String(parts[2]) : id,
+        "state": "pending",
+      ]
+    }
+  }
+
+  /// Cancels one queued print job.
+  private static func cancelPrintJob(_ jobId: String) {
+    let process = Process()
+    process.executableURL = URL(fileURLWithPath: "/usr/bin/cancel")
+    process.arguments = [jobId]
+    guard (try? process.run()) != nil else { return }
+    process.waitUntilExit()
+  }
+
   /// A JavaScript string literal for [value], quoted by the JSON encoder.
   private static func literal(_ value: String) -> String {
     guard let data = try? JSONSerialization.data(withJSONObject: [value]),
@@ -1146,12 +1660,36 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
         "window.__zuraffaPullToRefresh && window.__zuraffaPullToRefresh.set(true);",
         completionHandler: nil)
     }
+    if passkeyViews.contains(id) {
+      // The page shim is re-created per document: restore the session decision
+      // so `Notification.permission` does not read `default` after a reload.
+      let permission = notificationPermissions[id] ?? "default"
+      webView.evaluateJavaScript(
+        "window.__zuraffaSeedNotificationPermission && window.__zuraffaSeedNotificationPermission(\(Self.literal(permission)));",
+        completionHandler: nil)
+    }
     emit(
       id: id, type: "loadStopped",
       payload: [
         "url": webView.url?.absoluteString ?? NSNull(),
         "title": webView.title ?? NSNull(),
       ])
+    if tracingActive {
+      let categories = tracingCategories
+      // The host reads both settings: categories filter the entries and the
+      // destination decides where collectTrace sends them.
+      let filter =
+        categories.isEmpty
+        ? "true"
+        : categories.map { "e.entryType === \(Self.literal($0))" }
+          .joined(separator: " || ")
+      webView.evaluateJavaScript(
+        "performance.getEntries().filter(function (e) { return \(filter); }).map(function (e) { return {name: e.name, category: e.entryType, timestampMicros: Math.round(e.startTime * 1000)}; })"
+      ) { value, _ in
+        guard let entries = value as? [[String: Any]] else { return }
+        self.collectTrace(entries)
+      }
+    }
   }
 
   func webView(
@@ -1227,6 +1765,480 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
   })();
   """#
 
+  /// The passkey and notification page shim.
+  ///
+  /// It wraps `navigator.credentials.create/get` and `Notification`, validates
+  /// a request before forwarding it (FR-003), and exposes the resolve/reject
+  /// hooks the native side drives when the app answers (FR-002, FR-004).
+  static let passkeyShim = #"""
+  (function () {
+    if (window.__zuraffaPasskeyBridge) return;
+    window.__zuraffaPasskeyBridge = true;
+
+    var passkeys = {};
+    var permissionRequests = {};
+    var shownNotifications = {};
+    var notificationObjects = {};
+    var sessionPermission = 'default';
+
+    function newId(prefix) {
+      return prefix + '-' + Math.random().toString(36).slice(2) + '-' + Date.now();
+    }
+
+    function toBase64(buffer) {
+      var bytes = new Uint8Array(buffer);
+      var binary = '';
+      for (var i = 0; i < bytes.length; i++) {
+        binary += String.fromCharCode(bytes[i]);
+      }
+      return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function fromBase64(value) {
+      var padded = String(value || '').replace(/-/g, '+').replace(/_/g, '/');
+      while (padded.length % 4) padded += '=';
+      var binary = atob(padded);
+      var bytes = new Uint8Array(binary.length);
+      for (var i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return bytes.buffer;
+    }
+
+    function encode(value) {
+      if (value === null || value === undefined) return value;
+      if (value instanceof ArrayBuffer) return { __buffer: toBase64(value) };
+      if (ArrayBuffer.isView(value)) {
+        return {
+          __buffer: toBase64(
+            value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength))
+        };
+      }
+      if (Array.isArray(value)) return value.map(encode);
+      if (typeof value === 'object') {
+        var out = {};
+        Object.keys(value).forEach(function (key) { out[key] = encode(value[key]); });
+        return out;
+      }
+      return value;
+    }
+
+    function post(message) {
+      window.webkit.messageHandlers.zuraffaPasskey.postMessage(message);
+    }
+
+    function postNotification(message) {
+      window.webkit.messageHandlers.zuraffaNotifications.postMessage(message);
+    }
+
+    function ceremony(kind) {
+      return function (options) {
+        return new Promise(function (resolve, reject) {
+          var publicKey = options && options.publicKey;
+          try {
+            if (!publicKey || typeof publicKey !== 'object') {
+              throw new TypeError('The options are malformed');
+            }
+            if (!publicKey.challenge) throw new TypeError('The challenge is missing');
+            if (kind === 'create' && (!publicKey.rp || !publicKey.user)) {
+              throw new TypeError('The relying party or user is missing');
+            }
+          } catch (error) {
+            reject(error);
+            return;
+          }
+          var requestId = newId('pk');
+          passkeys[requestId] = { resolve: resolve, reject: reject };
+          var relyingParty =
+            (publicKey.rp && publicKey.rp.id) || publicKey.rpId ||
+            window.location.hostname;
+          var user = kind === 'create' ? publicKey.user : null;
+          post({
+            kind: 'passkey',
+            ceremony: kind,
+            requestId: requestId,
+            relyingParty: relyingParty,
+            challenge: toBase64(publicKey.challenge),
+            userJson: user ? JSON.stringify(encode(user)) : null,
+            optionsJson: JSON.stringify(encode(publicKey))
+          });
+        });
+      };
+    }
+
+    if (navigator.credentials) {
+      var originalCreate = navigator.credentials.create
+        ? navigator.credentials.create.bind(navigator.credentials) : null;
+      var originalGet = navigator.credentials.get
+        ? navigator.credentials.get.bind(navigator.credentials) : null;
+      var createCeremony = ceremony('create');
+      var getCeremony = ceremony('get');
+      navigator.credentials.create = function (options) {
+        if (options && options.publicKey) return createCeremony(options);
+        return originalCreate
+          ? originalCreate(options)
+          : Promise.reject(new TypeError('Unsupported credential type'));
+      };
+      navigator.credentials.get = function (options) {
+        if (options && options.publicKey) return getCeremony(options);
+        return originalGet
+          ? originalGet(options)
+          : Promise.reject(new TypeError('Unsupported credential type'));
+      };
+    }
+
+    window.__zuraffaPasskeyResolve = function (requestId, credentialJson) {
+      var entry = passkeys[requestId];
+      if (!entry) return;
+      delete passkeys[requestId];
+      try {
+        var raw =
+          typeof credentialJson === 'string'
+            ? JSON.parse(credentialJson) : credentialJson;
+        var response = raw.response || {};
+        var credential = {
+          id: raw.id || '',
+          rawId: fromBase64(raw.rawId || raw.id || ''),
+          type: raw.type || 'public-key',
+          authenticatorAttachment: raw.authenticatorAttachment || 'platform',
+          getClientExtensionResults: function () { return {}; }
+        };
+        if (response.attestationObject) {
+          credential.response = {
+            clientDataJSON: fromBase64(response.clientDataJSON || ''),
+            attestationObject: fromBase64(response.attestationObject || ''),
+            transports: response.transports || [],
+            getTransports: function () { return response.transports || []; },
+            getPublicKey: function () { return null; },
+            getPublicKeyAlgorithm: function () {
+              return response.publicKeyAlgorithm || -7;
+            },
+            getAuthenticatorData: function () {
+              return fromBase64(response.authenticatorData || '');
+            }
+          };
+        } else {
+          credential.response = {
+            clientDataJSON: fromBase64(response.clientDataJSON || ''),
+            authenticatorData: fromBase64(response.authenticatorData || ''),
+            signature: fromBase64(response.signature || ''),
+            userHandle: response.userHandle
+              ? fromBase64(response.userHandle) : null
+          };
+        }
+        entry.resolve(credential);
+      } catch (error) {
+        entry.reject(error);
+      }
+    };
+
+    window.__zuraffaPasskeyReject = function (requestId, code, message) {
+      var entry = passkeys[requestId];
+      if (!entry) return;
+      delete passkeys[requestId];
+      var name = code === 'cancelled' ? 'AbortError' : 'NotAllowedError';
+      entry.reject(
+        new DOMException(message || code || 'The passkey ceremony failed', name));
+    };
+
+    window.__zuraffaSeedNotificationPermission = function (status) {
+      sessionPermission = status || 'default';
+      if (window.Notification) window.Notification.permission = sessionPermission;
+    };
+
+    window.__zuraffaNotificationPermission = function (requestId, status) {
+      var entry = permissionRequests[requestId];
+      if (!entry) return;
+      delete permissionRequests[requestId];
+      sessionPermission = status;
+      if (window.Notification) window.Notification.permission = status;
+      if (typeof entry.callback === 'function') {
+        try { entry.callback(status); } catch (error) {}
+      }
+      entry.resolve(status);
+    };
+
+    window.__zuraffaNotificationShown = function (requestId) {
+      var entry = shownNotifications[requestId];
+      if (!entry) return;
+      delete shownNotifications[requestId];
+      entry.resolve();
+    };
+
+    window.__zuraffaNotificationRejected = function (requestId, message) {
+      var entry = shownNotifications[requestId];
+      if (!entry) return;
+      delete shownNotifications[requestId];
+      entry.reject(new TypeError(message || 'Permission denied'));
+    };
+
+    window.__zuraffaNotificationClick = function (notificationId) {
+      var target = notificationObjects[notificationId];
+      if (target) target.dispatchEvent('click');
+    };
+
+    if (window.Notification) {
+      function ZuraffaNotification(title, options) {
+        options = options || {};
+        var self = this;
+        var requestId = newId('nt');
+        self.__id = requestId;
+        self.__listeners = {};
+        self.title = String(title);
+        self.body = options.body || '';
+        self.data = options.data;
+        self.tag = options.tag || '';
+        self.onclick = null;
+        self.onclose = null;
+        self.onerror = null;
+        self.onshow = null;
+        notificationObjects[requestId] = self;
+        shownNotifications[requestId] = {
+          resolve: function () { self.dispatchEvent('show'); },
+          reject: function (error) { self.dispatchEvent('error'); }
+        };
+        postNotification({
+          kind: 'show',
+          requestId: requestId,
+          title: self.title,
+          body: self.body,
+          dataJson: JSON.stringify(options.data === undefined ? null : options.data)
+        });
+      }
+      ZuraffaNotification.prototype.close = function () {
+        delete notificationObjects[this.__id];
+      };
+      ZuraffaNotification.prototype.addEventListener = function (type, listener) {
+        (this.__listeners[type] || (this.__listeners[type] = [])).push(listener);
+      };
+      ZuraffaNotification.prototype.removeEventListener = function (type, listener) {
+        this.__listeners[type] = (this.__listeners[type] || []).filter(
+          function (item) { return item !== listener; });
+      };
+      ZuraffaNotification.prototype.dispatchEvent = function (type) {
+        var event = { type: type, target: this };
+        this.__listeners = this.__listeners || {};
+        (this.__listeners[type] || []).forEach(function (listener) {
+          try { listener.call(this, event); } catch (error) {}
+        }, this);
+        var handler = this['on' + type];
+        if (typeof handler === 'function') {
+          try { handler.call(this, event); } catch (error) {}
+        }
+        return true;
+      };
+      ZuraffaNotification.requestPermission = function (callback) {
+        return new Promise(function (resolve, reject) {
+          var requestId = newId('perm');
+          permissionRequests[requestId] = {
+            resolve: resolve, reject: reject, callback: callback
+          };
+          postNotification({ kind: 'permission', requestId: requestId });
+        });
+      };
+      ZuraffaNotification.permission = sessionPermission;
+      if (window.Notification.maxActions) {
+        ZuraffaNotification.maxActions = window.Notification.maxActions;
+      }
+      window.Notification = ZuraffaNotification;
+    }
+  })();
+  """#
+
+  // MARK: - Passkeys and notifications
+
+  /// Installs the passkey/notification page shim and its message handlers.
+  private func installPasskeyShim(
+    on controller: WKUserContentController, viewId: String
+  ) {
+    guard !passkeyViews.contains(viewId) else { return }
+    controller.add(self, name: "zuraffaPasskey")
+    controller.add(self, name: "zuraffaNotifications")
+    controller.addUserScript(
+      WKUserScript(
+        source: Self.passkeyShim, injectionTime: .atDocumentStart,
+        forMainFrameOnly: true))
+    passkeyViews.insert(viewId)
+  }
+
+  /// The page asked for a WebAuthn ceremony: validate it, then hand it to the app.
+  private func handlePasskeyMessage(_ message: WKScriptMessage) {
+    guard message.frameInfo.isMainFrame,
+      let body = message.body as? [String: Any],
+      let webView = message.webView,
+      let viewId = id(of: webView)
+    else { return }
+    let requestId = body["requestId"] as? String ?? ""
+    // Validation happens before any UI: a malformed request is rejected in
+    // the page and never reaches the app (FR-003).
+    func reject(_ reason: String) {
+      guard !requestId.isEmpty else { return }
+      let script =
+        "window.__zuraffaPasskeyReject(\(Self.literal(requestId)), 'invalidRequest', \(Self.literal(reason)));"
+      webView.evaluateJavaScript(script, completionHandler: nil)
+    }
+    guard body["kind"] as? String == "passkey",
+      !requestId.isEmpty,
+      let ceremony = body["ceremony"] as? String,
+      ceremony == "create" || ceremony == "get",
+      let relyingParty = body["relyingParty"] as? String,
+      !relyingParty.isEmpty,
+      let challenge = body["challenge"] as? String,
+      !challenge.isEmpty,
+      let optionsJson = body["optionsJson"] as? String,
+      let optionsObject = try? JSONSerialization.jsonObject(
+        with: Data(optionsJson.utf8)),
+      optionsObject is [String: Any]
+    else {
+      reject("The passkey request is malformed")
+      return
+    }
+    pendingPasskeys[requestId] = viewId
+    emit(
+      id: viewId, type: "passkeyRequested",
+      payload: [
+        "requestId": requestId,
+        "kind": ceremony,
+        "relyingParty": relyingParty,
+        "challenge": challenge,
+        "userJson": body["userJson"] ?? NSNull(),
+        "optionsJson": optionsJson,
+      ])
+  }
+
+  /// The page asked for notification permission or to show a notification.
+  private func handleNotificationMessage(_ message: WKScriptMessage) {
+    guard message.frameInfo.isMainFrame,
+      let body = message.body as? [String: Any],
+      let webView = message.webView,
+      let viewId = id(of: webView),
+      let requestId = body["requestId"] as? String,
+      !requestId.isEmpty
+    else { return }
+    switch body["kind"] as? String {
+    case "permission":
+      // A decision already made this session is answered without the app
+      // (SC-003).
+      if let decided = notificationPermissions[viewId] {
+        let script =
+          "window.__zuraffaNotificationPermission(\(Self.literal(requestId)), \(Self.literal(decided)));"
+        webView.evaluateJavaScript(script, completionHandler: nil)
+        return
+      }
+      pendingPermissions[requestId] = viewId
+      emit(
+        id: viewId, type: "notificationPermissionRequested",
+        payload: ["requestId": requestId])
+    case "show":
+      guard notificationPermissions[viewId] == "granted" else {
+        let script =
+          "window.__zuraffaNotificationRejected(\(Self.literal(requestId)), 'Permission denied');"
+        webView.evaluateJavaScript(script, completionHandler: nil)
+        return
+      }
+      displayNotification(
+        identifier: requestId, viewId: viewId,
+        title: body["title"] as? String ?? "",
+        body: body["body"] as? String ?? "",
+        dataJson: body["dataJson"] as? String ?? "null"
+      ) { error in
+        let script: String
+        if let error = error {
+          script =
+            "window.__zuraffaNotificationRejected(\(Self.literal(requestId)), \(Self.literal(error.localizedDescription)));"
+        } else {
+          script =
+            "window.__zuraffaNotificationShown(\(Self.literal(requestId)));"
+        }
+        webView.evaluateJavaScript(script, completionHandler: nil)
+      }
+    default:
+      return
+    }
+  }
+
+  /// Schedules one local notification; [completion] runs on the main queue.
+  private func displayNotification(
+    identifier: String, viewId: String, title: String, body: String,
+    dataJson: String, completion: @escaping (Error?) -> Void
+  ) {
+    let center = UNUserNotificationCenter.current()
+    center.requestAuthorization(options: [.alert, .sound]) { granted, error in
+      if let error = error {
+        DispatchQueue.main.async { completion(error) }
+        return
+      }
+      guard granted else {
+        DispatchQueue.main.async {
+          completion(
+            NSError(
+              domain: "dev.zuraffa.webview", code: 1,
+              userInfo: [
+                NSLocalizedDescriptionKey: "Notifications are not authorized"
+              ]))
+        }
+        return
+      }
+      let content = UNMutableNotificationContent()
+      content.title = title
+      content.body = body
+      content.sound = .default
+      content.userInfo = [
+        "webViewId": viewId, "title": title, "body": body,
+        "dataJson": dataJson,
+      ]
+      let request = UNNotificationRequest(
+        identifier: identifier, content: content, trigger: nil)
+      center.add(request) { error in
+        DispatchQueue.main.async {
+          if error == nil {
+            self.notificationPayloads[identifier] = [
+              "webViewId": viewId, "title": title, "body": body,
+              "dataJson": dataJson,
+            ]
+          }
+          completion(error)
+        }
+      }
+    }
+  }
+
+  func userNotificationCenter(
+    _ center: UNUserNotificationCenter,
+    willPresent notification: UNNotification,
+    withCompletionHandler completionHandler:
+      @escaping (UNNotificationPresentationOptions) -> Void
+  ) {
+    completionHandler([.banner, .sound])
+  }
+
+  func userNotificationCenter(
+    _ center: UNUserNotificationCenter,
+    didReceive response: UNNotificationResponse,
+    withCompletionHandler completionHandler: @escaping () -> Void
+  ) {
+    let identifier = response.notification.request.identifier
+    DispatchQueue.main.async {
+      if let payload = self.notificationPayloads.removeValue(
+        forKey: identifier),
+        let viewId = payload["webViewId"]
+      {
+        self.emit(
+          id: viewId, type: "notificationClicked",
+          payload: [
+            "notificationId": identifier,
+            "title": payload["title"] ?? "",
+            "body": payload["body"] ?? "",
+            "dataJson": payload["dataJson"] ?? "{}",
+          ])
+        self.webViews[viewId]?.evaluateJavaScript(
+          "window.__zuraffaNotificationClick && window.__zuraffaNotificationClick(\(Self.literal(identifier)));",
+          completionHandler: nil)
+      }
+      completionHandler()
+    }
+  }
+
   /// A page-side pull-to-refresh: a downward wheel at the top reloads once.
   static let pullToRefreshShim = #"""
   (function () {
@@ -1251,6 +2263,14 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
     _ userContentController: WKUserContentController,
     didReceive message: WKScriptMessage
   ) {
+    if message.name == "zuraffaPasskey" {
+      handlePasskeyMessage(message)
+      return
+    }
+    if message.name == "zuraffaNotifications" {
+      handleNotificationMessage(message)
+      return
+    }
     guard message.name == "zuraffaWebview",
       let body = message.body as? [String: Any],
       let webView = message.webView,
@@ -1391,5 +2411,127 @@ final class NavigationOnce: NSObject, WKNavigationDelegate {
     if fired { return }
     fired = true
     completion(error)
+  }
+}
+
+
+extension WebViewHost: ASWebAuthenticationPresentationContextProviding {
+  public func presentationAnchor(for session: ASWebAuthenticationSession)
+    -> ASPresentationAnchor
+  {
+    NSApplication.shared.keyWindow ?? NSApplication.shared.windows.first ?? NSWindow()
+  }
+}
+
+/// A minimal localhost HTTP file server backed by Network.framework.
+///
+/// It serves files under `root` with a content type derived from the
+/// extension, answers 404 for a missing file, and releases its port on stop.
+final class LocalhostServer {
+  let root: String
+  private(set) var port: UInt16
+  private var listener: NWListener?
+  private var connections: [NWConnection] = []
+
+  init(root: String, port: UInt16) {
+    self.root = root
+    self.port = port
+  }
+
+  func start() throws {
+    let parameters = NWParameters.tcp
+    parameters.allowLocalEndpointReuse = true
+    parameters.requiredInterfaceType = .loopback
+    let listener = try NWListener(
+      using: parameters, on: NWEndpoint.Port(rawValue: port) ?? .any)
+    listener.newConnectionHandler = { [weak self] connection in
+      self?.accept(connection)
+    }
+    listener.start(queue: .main)
+    self.listener = listener
+    if let actual = listener.port?.rawValue { port = actual }
+  }
+
+  func stop() {
+    listener?.cancel()
+    listener = nil
+    connections.forEach { $0.cancel() }
+    connections.removeAll()
+  }
+
+  deinit { stop() }
+
+  private func accept(_ connection: NWConnection) {
+    connections.append(connection)
+    connection.start(queue: .main)
+    receive(on: connection, buffer: Data())
+  }
+
+  private func receive(on connection: NWConnection, buffer: Data) {
+    connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) {
+      [weak self] data, _, isComplete, error in
+      guard let self = self else { return }
+      var buffer = buffer
+      if let data = data { buffer.append(data) }
+      if let end = buffer.range(of: Data("\r\n\r\n".utf8)) {
+        self.respond(on: connection, request: buffer[..<end.lowerBound])
+        return
+      }
+      if isComplete || error != nil {
+        connection.cancel()
+        return
+      }
+      self.receive(on: connection, buffer: buffer)
+    }
+  }
+
+  private func respond(on connection: NWConnection, request: Data) {
+    let line = String(decoding: request, as: UTF8.self)
+      .split(separator: "\r\n").first ?? ""
+    let parts = line.split(separator: " ")
+    let target = parts.count > 1 ? String(parts[1]).split(separator: "?").first.map(String.init) ?? "/" : "/"
+    let relative =
+      String(target.drop(while: { $0 == "/" })).removingPercentEncoding ?? ""
+    // Containment: `..` segments and symlinks must never escape `root`.
+    // Both paths are standardized and symlink-resolved before the prefix
+    // check, so neither a traversal nor a link under root can read outside it.
+    let base = URL(fileURLWithPath: root).standardizedFileURL
+      .resolvingSymlinksInPath()
+    let file = base.appendingPathComponent(relative).standardizedFileURL
+      .resolvingSymlinksInPath()
+    var header: String
+    var body = Data()
+    if file.path == base.path || file.path.hasPrefix(base.path + "/") {
+      if FileManager.default.fileExists(atPath: file.path),
+        let contents = FileManager.default.contents(atPath: file.path)
+      {
+        body = contents
+        header = "HTTP/1.1 200 OK\r\nContent-Type: \(LocalhostServer.contentType(for: (file.path as NSString).pathExtension))\r\nContent-Length: \(body.count)\r\nConnection: close\r\n\r\n"
+      } else {
+        body = Data("Not Found".utf8)
+        header = "HTTP/1.1 404 Not Found\r\nContent-Type: text/plain\r\nContent-Length: \(body.count)\r\nConnection: close\r\n\r\n"
+      }
+    } else {
+      body = Data("Forbidden".utf8)
+      header = "HTTP/1.1 403 Forbidden\r\nContent-Type: text/plain\r\nContent-Length: \(body.count)\r\nConnection: close\r\n\r\n"
+    }
+    var outbound = Data(header.utf8)
+    outbound.append(body)
+    connection.send(
+      content: outbound,
+      completion: .contentProcessed { _ in connection.cancel() })
+  }
+
+  static func contentType(for pathExtension: String) -> String {
+    switch pathExtension.lowercased() {
+    case "html", "htm": return "text/html"
+    case "css": return "text/css"
+    case "js": return "text/javascript"
+    case "json": return "application/json"
+    case "png": return "image/png"
+    case "jpg", "jpeg": return "image/jpeg"
+    case "svg": return "image/svg+xml"
+    default: return "application/octet-stream"
+    }
   }
 }

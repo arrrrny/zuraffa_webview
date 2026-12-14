@@ -16,13 +16,16 @@ import 'package:zuraffa_webview/src/domain/entities/web_message/web_message.dart
 import 'package:zuraffa_webview/src/domain/entities/web_message_channel/web_message_channel.dart';
 import 'package:zuraffa_webview/src/domain/entities/java_script_result/java_script_result.dart';
 import 'package:zuraffa_webview/src/domain/entities/navigation_state/navigation_state.dart';
+import 'package:zuraffa_webview/src/domain/entities/notification_permission/notification_permission.dart';
 import 'package:zuraffa_webview/src/domain/entities/page_info/page_info.dart';
+import 'package:zuraffa_webview/src/domain/entities/passkey_result/passkey_result.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_history/web_history.dart';
 import 'package:zuraffa_webview/src/domain/entities/platform_capabilities/platform_capabilities.dart';
 import 'package:zuraffa_webview/src/domain/entities/same_site_policy/same_site_policy.dart';
 import 'package:zuraffa_webview/src/domain/entities/storage_snapshot/storage_snapshot.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_handle/web_view_handle.dart';
+import 'package:zuraffa_webview/src/domain/entities/web_notification/web_notification.dart';
 import 'package:zuraffa_webview/src/domain/intents/create_headless_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/close_browser_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/create_webview_intent.dart';
@@ -49,6 +52,30 @@ import 'package:zuraffa_webview/src/domain/intents/load_request_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/read_navigation_state_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/reload_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/stop_loading_intent.dart';
+import 'package:zuraffa_webview/src/domain/entities/auth_credentials/auth_credentials.dart';
+import 'package:zuraffa_webview/src/domain/entities/localhost_server/localhost_server.dart';
+import 'package:zuraffa_webview/src/domain/entities/print_job_list/print_job_list.dart';
+import 'package:zuraffa_webview/src/domain/entities/proxy_settings/proxy_settings.dart';
+import 'package:zuraffa_webview/src/domain/entities/service_worker_list/service_worker_list.dart';
+import 'package:zuraffa_webview/src/domain/entities/trace_event/trace_event.dart';
+import 'package:zuraffa_webview/src/domain/entities/tracing_settings/tracing_settings.dart';
+import 'package:zuraffa_webview/src/domain/entities/web_auth_session_result/web_auth_session_result.dart';
+import 'package:zuraffa_webview/src/domain/intents/cancel_print_job_intent/cancel_print_job_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/clear_proxy_intent/clear_proxy_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/configure_tracing_intent/configure_tracing_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/delete_credentials_intent/delete_credentials_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/list_print_jobs_intent/list_print_jobs_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/list_service_workers_intent/list_service_workers_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/read_credentials_intent/read_credentials_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/read_proxy_intent/read_proxy_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/set_proxy_intent/set_proxy_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/start_localhost_server_intent/start_localhost_server_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/start_tracing_intent/start_tracing_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/start_web_auth_session_intent/start_web_auth_session_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/stop_localhost_server_intent/stop_localhost_server_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/stop_tracing_intent/stop_tracing_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/store_credentials_intent/store_credentials_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/unregister_service_worker_intent/unregister_service_worker_intent.dart';
 import 'package:zuraffa_webview/src/domain/ports/webview_platform_port.dart';
 
 /// A deterministic [NavigationState] for assertions.
@@ -872,6 +899,234 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
     requestIds.add(requestId);
     lastContext = context;
     return readPageInfoResult;
+  }
+
+  /// Every platform-service intent received, in call order.
+  final List<Object> serviceIntents = <Object>[];
+
+  Future<Result<T, AppFailure>> _service<T>(Object intent, T value) async {
+    serviceIntents.add(intent);
+    return Result.ok(value);
+  }
+
+  @override
+  Stream<TraceEvent> get traceEvents => const Stream<TraceEvent>.empty();
+
+  @override
+  Future<Result<ProxySettings, AppFailure>> setProxy(
+    SetProxyIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => _service(
+    intent,
+    ProxySettings.fromTrusted(
+      host: intent.host,
+      port: intent.port,
+      username: intent.username,
+      password: intent.password,
+      bypassList: intent.bypassList,
+    ),
+  );
+
+  @override
+  Future<Result<ProxySettings, AppFailure>> readProxy(
+    ReadProxyIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => _service(intent, ProxySettings.fromTrusted(bypassList: const []));
+
+  @override
+  Future<Result<ProxySettings, AppFailure>> clearProxy(
+    ClearProxyIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => _service(intent, ProxySettings.fromTrusted(bypassList: const []));
+
+  @override
+  Future<Result<AuthCredentials, AppFailure>> storeCredentials(
+    StoreCredentialsIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => _service(
+    intent,
+    AuthCredentials.fromTrusted(
+      host: intent.host,
+      realm: intent.realm,
+      username: intent.username,
+      password: intent.password,
+    ),
+  );
+
+  @override
+  Future<Result<AuthCredentials, AppFailure>> readCredentials(
+    ReadCredentialsIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => _service(
+    intent,
+    AuthCredentials.fromTrusted(
+      host: intent.host,
+      realm: intent.realm,
+      username: '',
+      password: '',
+    ),
+  );
+
+  @override
+  Future<Result<AuthCredentials, AppFailure>> deleteCredentials(
+    DeleteCredentialsIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => _service(
+    intent,
+    AuthCredentials.fromTrusted(
+      host: intent.host,
+      realm: intent.realm,
+      username: '',
+      password: '',
+    ),
+  );
+
+  @override
+  Future<Result<LocalhostServer, AppFailure>> startLocalhostServer(
+    StartLocalhostServerIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => _service(
+    intent,
+    LocalhostServer.fromTrusted(
+      root: intent.root,
+      port: intent.port,
+      running: true,
+    ),
+  );
+
+  @override
+  Future<Result<LocalhostServer, AppFailure>> stopLocalhostServer(
+    StopLocalhostServerIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => _service(
+    intent,
+    LocalhostServer.fromTrusted(root: '', port: 0, running: false),
+  );
+
+  @override
+  Future<Result<ServiceWorkerList, AppFailure>> listServiceWorkers(
+    ListServiceWorkersIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => _service(intent, ServiceWorkerList.fromTrusted(workers: const []));
+
+  @override
+  Future<Result<ServiceWorkerList, AppFailure>> unregisterServiceWorker(
+    UnregisterServiceWorkerIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => _service(intent, ServiceWorkerList.fromTrusted(workers: const []));
+
+  @override
+  Future<Result<TracingSettings, AppFailure>> configureTracing(
+    ConfigureTracingIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => _service(
+    intent,
+    TracingSettings.fromTrusted(
+      categories: intent.categories,
+      destination: intent.destination,
+    ),
+  );
+
+  @override
+  Future<Result<TracingSettings, AppFailure>> startTracing(
+    StartTracingIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => _service(
+    intent,
+    TracingSettings.fromTrusted(categories: const [], destination: null),
+  );
+
+  @override
+  Future<Result<TracingSettings, AppFailure>> stopTracing(
+    StopTracingIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => _service(
+    intent,
+    TracingSettings.fromTrusted(categories: const [], destination: null),
+  );
+
+  @override
+  Future<Result<WebAuthSessionResult, AppFailure>> startWebAuthSession(
+    StartWebAuthSessionIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => _service(intent, WebAuthSessionResult.fromTrusted(cancelled: false));
+
+  @override
+  Future<Result<PrintJobList, AppFailure>> listPrintJobs(
+    ListPrintJobsIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => _service(intent, PrintJobList.fromTrusted(jobs: const []));
+
+  @override
+  Future<Result<PrintJobList, AppFailure>> cancelPrintJob(
+    CancelPrintJobIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) => _service(intent, PrintJobList.fromTrusted(jobs: const []));
+
+  int respondToPasskeyCalls = 0;
+  String? passkeyRequestId;
+  PasskeyResult? passkeyResult;
+  Result<void, AppFailure> respondToPasskeyResult = Result.ok(null);
+
+  @override
+  Future<Result<void, AppFailure>> respondToPasskey(
+    String webViewId,
+    String requestId,
+    PasskeyResult result,
+  ) async {
+    respondToPasskeyCalls++;
+    passkeyRequestId = requestId;
+    passkeyResult = result;
+    return respondToPasskeyResult;
+  }
+
+  int respondToNotificationPermissionCalls = 0;
+  String? permissionRequestId;
+  NotificationPermission? permission;
+  Result<void, AppFailure> respondToNotificationPermissionResult = Result.ok(
+    null,
+  );
+
+  @override
+  Future<Result<void, AppFailure>> respondToNotificationPermission(
+    String webViewId,
+    String requestId,
+    NotificationPermission permission,
+  ) async {
+    respondToNotificationPermissionCalls++;
+    permissionRequestId = requestId;
+    this.permission = permission;
+    return respondToNotificationPermissionResult;
+  }
+
+  int showNotificationCalls = 0;
+  WebNotification? shownNotification;
+  Result<void, AppFailure> showNotificationResult = Result.ok(null);
+
+  @override
+  Future<Result<void, AppFailure>> showNotification(
+    String webViewId,
+    WebNotification notification,
+  ) async {
+    showNotificationCalls++;
+    shownNotification = notification;
+    return showNotificationResult;
   }
 
   @override

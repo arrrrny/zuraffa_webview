@@ -5,7 +5,9 @@ import '../../domain/entities/dropped_file/dropped_file.dart';
 import '../../domain/entities/embedded_view_size/embedded_view_size.dart';
 import '../../domain/entities/navigation_state/navigation_state.dart';
 import '../../domain/entities/platform_capabilities/platform_capabilities.dart';
+import '../../domain/entities/trace_event/trace_event.dart';
 import '../../domain/entities/user_script/user_script.dart';
+import '../../domain/entities/web_notification/web_notification.dart';
 import '../../domain/entities/web_view_event/web_view_event.dart';
 
 /// The browser-DOM edge of the Web adapter.
@@ -177,6 +179,30 @@ abstract interface class WebViewContentHost {
   /// Reads one atomic page snapshot of [webViewId] as a raw engine map.
   Future<Result<Object?, AppFailure>> readPageInfo(String webViewId);
 
+  /// Answers passkey ceremony [requestId] with the encoded [result].
+  ///
+  /// [result] carries `status` (`credential`, `cancelled`, `failed`) and the
+  /// status-specific fields the page receives.
+  Future<Result<void, AppFailure>> respondToPasskey(
+    String webViewId,
+    String requestId,
+    Map<String, Object?> result,
+  );
+
+  /// Answers notification permission request [requestId] with [permission]
+  /// (`granted`, `denied` or `default`).
+  Future<Result<void, AppFailure>> respondToNotificationPermission(
+    String webViewId,
+    String requestId,
+    String permission,
+  );
+
+  /// Displays [notification] in [webViewId].
+  Future<Result<void, AppFailure>> showNotification(
+    String webViewId,
+    WebNotification notification,
+  );
+
   /// Enables or disables pull-to-refresh for [webViewId].
   Future<Result<void, AppFailure>> setPullToRefresh(
     String webViewId,
@@ -205,4 +231,69 @@ abstract interface class WebViewContentHost {
 
   /// The events of one browsing context, in engine order.
   Stream<WebViewEvent> eventsOf(String webViewId);
+
+  /// Sets the process-wide proxy from a raw settings map.
+  Future<Result<void, AppFailure>> setProxy(Map<String, Object?> settings);
+
+  /// Clears the process-wide proxy.
+  Future<Result<void, AppFailure>> clearProxy();
+
+  /// Reads the process-wide proxy as a raw engine map.
+  Future<Result<Object?, AppFailure>> readProxy();
+
+  /// Stores one credentials entry and returns it.
+  Future<Result<Object?, AppFailure>> storeCredentials(
+    Map<String, Object?> credentials,
+  );
+
+  /// Reads the credentials of [host] and [realm].
+  Future<Result<Object?, AppFailure>> readCredentials(
+    String host,
+    String realm,
+  );
+
+  /// Deletes the credentials of [host] and [realm].
+  Future<Result<void, AppFailure>> deleteCredentials(String host, String realm);
+
+  /// Starts the localhost server rooted at [root] on [port].
+  Future<Result<Object?, AppFailure>> startLocalhostServer(
+    String root,
+    int port,
+  );
+
+  /// Stops the localhost server.
+  Future<Result<Object?, AppFailure>> stopLocalhostServer();
+
+  /// Lists the profile's service workers as a raw engine list.
+  Future<Result<Object?, AppFailure>> listServiceWorkers();
+
+  /// Unregisters the service worker at [scope].
+  Future<Result<Object?, AppFailure>> unregisterServiceWorker(String scope);
+
+  /// Configures tracing from a raw settings map.
+  Future<Result<void, AppFailure>> configureTracing(
+    Map<String, Object?> settings,
+  );
+
+  /// Starts tracing; the reply carries the host's tracing settings when the
+  /// host reports them.
+  Future<Result<Object?, AppFailure>> startTracing();
+
+  /// Stops tracing; the reply carries the host's tracing settings.
+  Future<Result<Object?, AppFailure>> stopTracing();
+
+  /// The trace events of the running trace.
+  Stream<TraceEvent> get traceEvents;
+
+  /// Opens a web authentication session for [url] with [callbackScheme].
+  Future<Result<Object?, AppFailure>> startWebAuthSession(
+    String url,
+    String callbackScheme,
+  );
+
+  /// Lists print jobs as a raw engine list.
+  Future<Result<Object?, AppFailure>> listPrintJobs();
+
+  /// Cancels [jobId] and returns the remaining jobs.
+  Future<Result<Object?, AppFailure>> cancelPrintJob(String jobId);
 }

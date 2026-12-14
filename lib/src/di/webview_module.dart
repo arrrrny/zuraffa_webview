@@ -3,6 +3,13 @@ import 'package:zuraffa/zuraffa.dart';
 
 import '../data/platforms/platform_adapter_selector.dart';
 import '../domain/entities/capture_log/capture_log.dart';
+import '../domain/entities/auth_credentials/auth_credentials.dart';
+import '../domain/entities/localhost_server/localhost_server.dart';
+import '../domain/entities/print_job_list/print_job_list.dart';
+import '../domain/entities/proxy_settings/proxy_settings.dart';
+import '../domain/entities/service_worker_list/service_worker_list.dart';
+import '../domain/entities/tracing_settings/tracing_settings.dart';
+import '../domain/entities/web_auth_session_result/web_auth_session_result.dart';
 import '../domain/entities/cookie/cookie.dart';
 import '../domain/entities/cookie_collection/cookie_collection.dart';
 import '../domain/entities/java_script_result/java_script_result.dart';
@@ -10,6 +17,22 @@ import '../domain/entities/navigation_state/navigation_state.dart';
 import '../domain/entities/storage_snapshot/storage_snapshot.dart';
 import '../domain/entities/web_view_handle/web_view_handle.dart';
 import '../domain/intents/clear_storage_intent.dart';
+import '../domain/intents/cancel_print_job_intent/cancel_print_job_intent.dart';
+import '../domain/intents/clear_proxy_intent/clear_proxy_intent.dart';
+import '../domain/intents/configure_tracing_intent/configure_tracing_intent.dart';
+import '../domain/intents/delete_credentials_intent/delete_credentials_intent.dart';
+import '../domain/intents/list_print_jobs_intent/list_print_jobs_intent.dart';
+import '../domain/intents/list_service_workers_intent/list_service_workers_intent.dart';
+import '../domain/intents/read_credentials_intent/read_credentials_intent.dart';
+import '../domain/intents/read_proxy_intent/read_proxy_intent.dart';
+import '../domain/intents/set_proxy_intent/set_proxy_intent.dart';
+import '../domain/intents/start_localhost_server_intent/start_localhost_server_intent.dart';
+import '../domain/intents/start_tracing_intent/start_tracing_intent.dart';
+import '../domain/intents/start_web_auth_session_intent/start_web_auth_session_intent.dart';
+import '../domain/intents/stop_localhost_server_intent/stop_localhost_server_intent.dart';
+import '../domain/intents/stop_tracing_intent/stop_tracing_intent.dart';
+import '../domain/intents/store_credentials_intent/store_credentials_intent.dart';
+import '../domain/intents/unregister_service_worker_intent/unregister_service_worker_intent.dart';
 import '../domain/intents/close_browser_intent.dart';
 import '../domain/intents/create_headless_webview_intent.dart';
 import '../domain/intents/create_webview_intent.dart';
@@ -32,6 +55,22 @@ import '../domain/intents/stop_loading_intent.dart';
 import '../domain/intents/write_storage_intent.dart';
 import '../domain/ports/webview_platform_port.dart';
 import '../domain/usecases/clear_storage.dart';
+import '../domain/usecases/cancel_print_job.dart';
+import '../domain/usecases/clear_proxy.dart';
+import '../domain/usecases/configure_tracing.dart';
+import '../domain/usecases/delete_credentials.dart';
+import '../domain/usecases/list_print_jobs.dart';
+import '../domain/usecases/list_service_workers.dart';
+import '../domain/usecases/read_credentials.dart';
+import '../domain/usecases/read_proxy.dart';
+import '../domain/usecases/set_proxy.dart';
+import '../domain/usecases/start_localhost_server.dart';
+import '../domain/usecases/start_tracing.dart';
+import '../domain/usecases/start_web_auth_session.dart';
+import '../domain/usecases/stop_localhost_server.dart';
+import '../domain/usecases/stop_tracing.dart';
+import '../domain/usecases/store_credentials.dart';
+import '../domain/usecases/unregister_service_worker.dart';
 import '../domain/usecases/close_browser.dart';
 import '../domain/usecases/create_headless_web_view.dart';
 import '../domain/usecases/create_web_view.dart';
@@ -240,6 +279,102 @@ final class WebViewModule implements ZfaModule {
       'OpenBrowserIntent',
       OpenBrowserIntent.fromWire,
       OpenBrowserUseCase(runner, port),
+    );
+    _register<SetProxyIntent, ProxySettings>(
+      bootstrap,
+      'SetProxyIntent',
+      SetProxyIntent.fromWire,
+      SetProxyUseCase(runner, port),
+    );
+    _register<ReadProxyIntent, ProxySettings>(
+      bootstrap,
+      'ReadProxyIntent',
+      ReadProxyIntent.fromWire,
+      ReadProxyUseCase(runner, port),
+    );
+    _register<ClearProxyIntent, ProxySettings>(
+      bootstrap,
+      'ClearProxyIntent',
+      ClearProxyIntent.fromWire,
+      ClearProxyUseCase(runner, port),
+    );
+    _register<StoreCredentialsIntent, AuthCredentials>(
+      bootstrap,
+      'StoreCredentialsIntent',
+      StoreCredentialsIntent.fromWire,
+      StoreCredentialsUseCase(runner, port),
+    );
+    _register<ReadCredentialsIntent, AuthCredentials>(
+      bootstrap,
+      'ReadCredentialsIntent',
+      ReadCredentialsIntent.fromWire,
+      ReadCredentialsUseCase(runner, port),
+    );
+    _register<DeleteCredentialsIntent, AuthCredentials>(
+      bootstrap,
+      'DeleteCredentialsIntent',
+      DeleteCredentialsIntent.fromWire,
+      DeleteCredentialsUseCase(runner, port),
+    );
+    _register<StartLocalhostServerIntent, LocalhostServer>(
+      bootstrap,
+      'StartLocalhostServerIntent',
+      StartLocalhostServerIntent.fromWire,
+      StartLocalhostServerUseCase(runner, port),
+    );
+    _register<StopLocalhostServerIntent, LocalhostServer>(
+      bootstrap,
+      'StopLocalhostServerIntent',
+      StopLocalhostServerIntent.fromWire,
+      StopLocalhostServerUseCase(runner, port),
+    );
+    _register<ListServiceWorkersIntent, ServiceWorkerList>(
+      bootstrap,
+      'ListServiceWorkersIntent',
+      ListServiceWorkersIntent.fromWire,
+      ListServiceWorkersUseCase(runner, port),
+    );
+    _register<UnregisterServiceWorkerIntent, ServiceWorkerList>(
+      bootstrap,
+      'UnregisterServiceWorkerIntent',
+      UnregisterServiceWorkerIntent.fromWire,
+      UnregisterServiceWorkerUseCase(runner, port),
+    );
+    _register<ConfigureTracingIntent, TracingSettings>(
+      bootstrap,
+      'ConfigureTracingIntent',
+      ConfigureTracingIntent.fromWire,
+      ConfigureTracingUseCase(runner, port),
+    );
+    _register<StartTracingIntent, TracingSettings>(
+      bootstrap,
+      'StartTracingIntent',
+      StartTracingIntent.fromWire,
+      StartTracingUseCase(runner, port),
+    );
+    _register<StopTracingIntent, TracingSettings>(
+      bootstrap,
+      'StopTracingIntent',
+      StopTracingIntent.fromWire,
+      StopTracingUseCase(runner, port),
+    );
+    _register<StartWebAuthSessionIntent, WebAuthSessionResult>(
+      bootstrap,
+      'StartWebAuthSessionIntent',
+      StartWebAuthSessionIntent.fromWire,
+      StartWebAuthSessionUseCase(runner, port),
+    );
+    _register<ListPrintJobsIntent, PrintJobList>(
+      bootstrap,
+      'ListPrintJobsIntent',
+      ListPrintJobsIntent.fromWire,
+      ListPrintJobsUseCase(runner, port),
+    );
+    _register<CancelPrintJobIntent, PrintJobList>(
+      bootstrap,
+      'CancelPrintJobIntent',
+      CancelPrintJobIntent.fromWire,
+      CancelPrintJobUseCase(runner, port),
     );
     _register<CloseBrowserIntent, WebViewHandle>(
       bootstrap,
