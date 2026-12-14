@@ -100,6 +100,29 @@ abstract interface class WebViewContentHost {
   /// Clears [area] of the page of [webViewId].
   Future<Result<void, AppFailure>> clearStorage(String webViewId, String area);
 
+  /// Lists the origins holding [area] data in the profile of [webViewId].
+  Future<Result<Object?, AppFailure>> listStorageOrigins(
+    String webViewId,
+    String? area,
+  );
+
+  /// Reads [area] of [origin] in the profile of [webViewId].
+  Future<Result<Object?, AppFailure>> readOriginStorage(
+    String webViewId,
+    String origin,
+    String area,
+  );
+
+  /// Deletes [area] of [origin] (every area when null) in the profile.
+  Future<Result<void, AppFailure>> deleteOriginStorage(
+    String webViewId,
+    String origin,
+    String? area,
+  );
+
+  /// Deletes every storage origin of the profile of [webViewId].
+  Future<Result<void, AppFailure>> deleteAllStorage(String webViewId);
+
   /// Posts one bridge message to the page of [webViewId].
   Future<Result<void, AppFailure>> sendBridgeMessage(
     String webViewId,

@@ -203,6 +203,32 @@ abstract interface class WebViewPlatformPort {
     required ZfaContext context,
   });
 
+  /// Lists the origins holding [area] data in the profile of [webViewId].
+  ///
+  /// A null [area] asks for every area; each origin appears once (FR-009).
+  Future<Result<List<String>, AppFailure>> listStorageOrigins(
+    String webViewId, {
+    String? area,
+  });
+
+  /// Reads [area] of [origin] from the profile of [webViewId] (FR-010).
+  Future<Result<StorageSnapshot, AppFailure>> readOriginStorage(
+    String webViewId,
+    String origin,
+    String area,
+  );
+
+  /// Deletes [area] of [origin] (every area when null) from the profile
+  /// (FR-011).
+  Future<Result<void, AppFailure>> deleteOriginStorage(
+    String webViewId,
+    String origin, {
+    String? area,
+  });
+
+  /// Deletes every storage origin of the profile of [webViewId] (FR-011).
+  Future<Result<void, AppFailure>> deleteAllStorage(String webViewId);
+
   /// Creates a headless view under the process-wide live-instance cap.
   Future<Result<WebViewHandle, AppFailure>> createHeadlessView(
     CreateHeadlessWebViewIntent intent, {

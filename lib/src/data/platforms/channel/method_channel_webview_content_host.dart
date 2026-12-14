@@ -212,6 +212,41 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
   }
 
   @override
+  Future<Result<Object?, AppFailure>> listStorageOrigins(
+    String webViewId,
+    String? area,
+  ) => _invoke('listStorageOrigins', {'webViewId': webViewId, 'area': area});
+
+  @override
+  Future<Result<Object?, AppFailure>> readOriginStorage(
+    String webViewId,
+    String origin,
+    String area,
+  ) => _invoke('readOriginStorage', {
+    'webViewId': webViewId,
+    'origin': origin,
+    'area': area,
+  });
+
+  @override
+  Future<Result<void, AppFailure>> deleteOriginStorage(
+    String webViewId,
+    String origin,
+    String? area,
+  ) async {
+    final result = await _invoke('deleteOriginStorage', {
+      'webViewId': webViewId,
+      'origin': origin,
+      'area': area,
+    });
+    return result.isErr ? Result.err(result.errorOrNull!) : Result.ok(null);
+  }
+
+  @override
+  Future<Result<void, AppFailure>> deleteAllStorage(String webViewId) =>
+      _void('deleteAllStorage', {'webViewId': webViewId});
+
+  @override
   Future<Result<void, AppFailure>> sendBridgeMessage(
     String webViewId,
     String handler,

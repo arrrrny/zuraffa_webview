@@ -349,6 +349,30 @@ final class DomWebViewContentHost implements WebViewContentHost {
   }
 
   @override
+  Future<Result<Object?, AppFailure>> listStorageOrigins(
+    String webViewId,
+    String? area,
+  ) async => Result.err(_unsupported('listStorageOrigins'));
+
+  @override
+  Future<Result<Object?, AppFailure>> readOriginStorage(
+    String webViewId,
+    String origin,
+    String area,
+  ) async => Result.err(_unsupported('readOriginStorage'));
+
+  @override
+  Future<Result<void, AppFailure>> deleteOriginStorage(
+    String webViewId,
+    String origin,
+    String? area,
+  ) async => Result.err(_unsupported('deleteOriginStorage'));
+
+  @override
+  Future<Result<void, AppFailure>> deleteAllStorage(String webViewId) async =>
+      Result.err(_unsupported('deleteAllStorage'));
+
+  @override
   Future<Result<void, AppFailure>> sendBridgeMessage(
     String webViewId,
     String handler,
