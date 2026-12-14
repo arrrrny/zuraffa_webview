@@ -197,7 +197,7 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
         controller.addUserScript(
           WKUserScript(
             source: Self.passkeyShim, injectionTime: .atDocumentStart,
-            forMainFrameOnly: false))
+            forMainFrameOnly: true))
       }
       for script in (userScripts[viewId] ?? [:]).values {
         controller.addUserScript(script)
@@ -596,7 +596,6 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
         ])
         return
       }
-      pendingPasskeys.removeValue(forKey: requestId)
       let status = encoded["status"] as? String ?? "failed"
       let script: String
       if status == "credential" {
@@ -616,11 +615,13 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
       }
       webView.evaluateJavaScript(script) { _, error in
         if let error = error {
+          // The page is still waiting: the request stays answerable.
           result([
             "ok": false, "code": "unknown",
             "message": error.localizedDescription,
           ])
         } else {
+          self.pendingPasskeys.removeValue(forKey: requestId)
           result(Self.ok(NSNull()))
         }
       }
@@ -637,17 +638,19 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
         ])
         return
       }
-      pendingPermissions.removeValue(forKey: requestId)
-      notificationPermissions[viewId] = permission
       let script =
         "window.__zuraffaNotificationPermission(\(Self.literal(requestId)), \(Self.literal(permission)));"
       webView.evaluateJavaScript(script) { _, error in
         if let error = error {
+          // The page is still waiting: the request stays answerable and the
+          // decision is not recorded.
           result([
             "ok": false, "code": "unknown",
             "message": error.localizedDescription,
           ])
         } else {
+          self.pendingPermissions.removeValue(forKey: requestId)
+          self.notificationPermissions[viewId] = permission
           result(Self.ok(NSNull()))
         }
       }
@@ -1275,6 +1278,14 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
         "window.__zuraffaPullToRefresh && window.__zuraffaPullToRefresh.set(true);",
         completionHandler: nil)
     }
+    if passkeyViews.contains(id) {
+      // The page shim is re-created per document: restore the session decision
+      // so `Notification.permission` does not read `default` after a reload.
+      let permission = notificationPermissions[id] ?? "default"
+      webView.evaluateJavaScript(
+        "window.__zuraffaSeedNotificationPermission && window.__zuraffaSeedNotificationPermission(\(Self.literal(permission)));",
+        completionHandler: nil)
+    }
     emit(
       id: id, type: "loadStopped",
       payload: [
@@ -1458,8 +1469,24 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     }
 
     if (navigator.credentials) {
-      navigator.credentials.create = ceremony('create');
-      navigator.credentials.get = ceremony('get');
+      var originalCreate = navigator.credentials.create
+        ? navigator.credentials.create.bind(navigator.credentials) : null;
+      var originalGet = navigator.credentials.get
+        ? navigator.credentials.get.bind(navigator.credentials) : null;
+      var createCeremony = ceremony('create');
+      var getCeremony = ceremony('get');
+      navigator.credentials.create = function (options) {
+        if (options && options.publicKey) return createCeremony(options);
+        return originalCreate
+          ? originalCreate(options)
+          : Promise.reject(new TypeError('Unsupported credential type'));
+      };
+      navigator.credentials.get = function (options) {
+        if (options && options.publicKey) return getCeremony(options);
+        return originalGet
+          ? originalGet(options)
+          : Promise.reject(new TypeError('Unsupported credential type'));
+      };
     }
 
     window.__zuraffaPasskeyResolve = function (requestId, credentialJson) {
@@ -1514,6 +1541,11 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
       var name = code === 'cancelled' ? 'AbortError' : 'NotAllowedError';
       entry.reject(
         new DOMException(message || code || 'The passkey ceremony failed', name));
+    };
+
+    window.__zuraffaSeedNotificationPermission = function (status) {
+      sessionPermission = status || 'default';
+      if (window.Notification) window.Notification.permission = sessionPermission;
     };
 
     window.__zuraffaNotificationPermission = function (requestId, status) {
@@ -1627,7 +1659,7 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     controller.addUserScript(
       WKUserScript(
         source: Self.passkeyShim, injectionTime: .atDocumentStart,
-        forMainFrameOnly: false))
+        forMainFrameOnly: true))
     passkeyViews.insert(viewId)
   }
 

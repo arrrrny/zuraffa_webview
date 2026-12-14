@@ -162,6 +162,47 @@ void main() {
       expect(events.whereType<NotificationClicked>(), hasLength(1));
     });
 
+    test('a re-shown notification can be clicked again', () async {
+      final host = FakeWebViewContentHost();
+      final adapter = await live(host: host);
+      final events = <WebViewEvent>[];
+      adapter.eventsOf('w1').listen(events.add);
+      host.emit(
+        NotificationPermissionRequested.fromTrusted(
+          webViewId: 'w1',
+          requestId: 'p1',
+        ),
+      );
+      await settle();
+      await adapter.respondToNotificationPermission(
+        'w1',
+        'p1',
+        NotificationGranted.fromTrusted(),
+      );
+      final notification = WebNotification.fromTrusted(
+        id: 'n1',
+        title: 'T',
+        body: 'B',
+        dataJson: '{}',
+      );
+      NotificationClicked click() => NotificationClicked.fromTrusted(
+        webViewId: 'w1',
+        notificationId: 'n1',
+        title: 'T',
+        body: 'B',
+        dataJson: '{}',
+      );
+
+      await adapter.showNotification('w1', notification);
+      host.emit(click());
+      await settle();
+      await adapter.showNotification('w1', notification);
+      host.emit(click());
+      await settle();
+
+      expect(events.whereType<NotificationClicked>(), hasLength(2));
+    });
+
     test('an event of another view is not delivered', () async {
       final host = FakeWebViewContentHost();
       final adapter = await live(host: host);
@@ -471,6 +512,29 @@ void main() {
 
       expect(failed.isErr, isTrue);
       expect(shown.errorOrNull?.code, 'webview.notificationDenied');
+    });
+
+    test('a host failure keeps the permission request answerable', () async {
+      final (adapter, host) = await withRequest();
+      host.voidResult = Result.err(
+        AppFailure.unexpected(message: 'down', code: 'webview.timeout'),
+      );
+
+      final failed = await adapter.respondToNotificationPermission(
+        'w1',
+        'p1',
+        NotificationGranted.fromTrusted(),
+      );
+      host.voidResult = Result.ok(null);
+      final retried = await adapter.respondToNotificationPermission(
+        'w1',
+        'p1',
+        NotificationGranted.fromTrusted(),
+      );
+
+      expect(failed.isErr, isTrue);
+      expect(retried.isOk, isTrue);
+      expect(host.permissionResponses, hasLength(2));
     });
 
     test('an unknown request id is refused typed', () async {

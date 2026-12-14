@@ -175,9 +175,11 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
         (_pendingPermissionRequests[webViewId] ??= <String>{}).add(requestId);
         return event;
       case NotificationClicked(:final notificationId):
-        if (!(_deliveredClicks[webViewId] ??= <String>{}).add(notificationId)) {
-          return null;
-        }
+        final delivered = _deliveredClicks[webViewId] ??= <String>{};
+        if (!delivered.add(notificationId)) return null;
+        // A notification id is released once it is shown again; the bound
+        // keeps one-shot ids from growing for the life of the view.
+        if (delivered.length > 128) delivered.remove(delivered.first);
         return event;
       default:
         return event;
@@ -584,12 +586,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
           'message': message,
         };
     }
-    pending.remove(requestId);
     final sent = await _host.respondToPasskey(webViewId, requestId, encoded);
-    if (sent.isErr) {
-      // The page is still waiting: keep the request answerable for a retry.
-      pending.add(requestId);
-    }
+    if (sent.isOk) pending.remove(requestId);
     return sent;
   }
 
@@ -614,17 +612,15 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
       NotificationDenied() => 'denied',
       NotificationDefault() => 'default',
     };
-    pending.remove(requestId);
     final sent = await _host.respondToNotificationPermission(
       webViewId,
       requestId,
       status,
     );
-    if (sent.isErr) {
-      pending.add(requestId);
-      return sent;
-    }
-    // The decision persists for the session (SC-003).
+    if (sent.isErr) return sent;
+    pending.remove(requestId);
+    // The decision persists for the session (SC-003), recorded only once the
+    // host confirmed it.
     _notificationPermissions[webViewId] = status;
     return sent;
   }
@@ -656,7 +652,11 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
         ),
       );
     }
-    return _host.showNotification(webViewId, notification);
+    return _host.showNotification(webViewId, notification).then((shown) {
+      // Shown again means clickable again: release the click dedupe id.
+      if (shown.isOk) _deliveredClicks[webViewId]?.remove(notification.id);
+      return shown;
+    });
   }
 
   /// Parses [raw] as a JSON object, or null when it is anything else.
