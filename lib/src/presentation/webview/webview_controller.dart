@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:zorphy_annotation/zorphy_annotation.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 
 import '../../data/datasources/profile_store_registry.dart';
@@ -18,6 +19,7 @@ import '../../domain/entities/page_info/page_info.dart';
 import '../../domain/entities/web_history/web_history.dart';
 import '../../domain/entities/platform_capabilities/platform_capabilities.dart';
 import '../../domain/entities/script_injection_time/script_injection_time.dart';
+import '../../domain/entities/settings_report/settings_report.dart';
 import '../../domain/entities/storage_snapshot/storage_snapshot.dart';
 import '../../domain/entities/user_script/user_script.dart';
 import '../../domain/entities/user_script_group/user_script_group.dart';
@@ -104,6 +106,33 @@ final class WebViewController {
 
   /// The identity of the view this controller owns.
   final WebViewHandle handle;
+
+  /// The settings report of the latest settings call, when it carried one.
+  String? _settingsReportJson;
+
+  /// The effective settings report of this view (FR-007).
+  ///
+  /// It is the creation plan until a successful [applySettings] replaces it,
+  /// so a runtime change is visible here right after the call.
+  SettingsReport? get settingsReport {
+    final json = _settingsReportJson ?? handle.settingsReportJson;
+    if (json == null) return null;
+    try {
+      final decoded = jsonDecode(json);
+      if (decoded is! Map) return null;
+      return SettingsReport.fromWire(
+        decoded.cast<String, Object?>(),
+        mode: ZorphyWireMode.tolerant,
+      ).getOrThrow();
+    } on FormatException {
+      return null;
+    } on StateError {
+      // The generated decoder rejects the map: the report is unreadable, so
+      // the getter's nullable contract returns null instead of throwing.
+      return null;
+    }
+  }
+
   final WebViewPlatformPort _port;
   final ZfaTaskRunner _runner;
   final ZfaContext _context;
@@ -554,14 +583,20 @@ final class WebViewController {
   }) {
     final refusal = _refuseIfDisposed<WebViewHandle>();
     if (refusal != null) return Future.value(refusal);
-    return ApplySettingsUseCase(_runner, _port).call(
-      ApplySettingsIntent(
-        webViewId: handle.id,
-        settingsJson: settingsJson,
-        requestNonce: 'apply-settings-${_instanceCounter++}',
-      ),
-      _context,
-    );
+    return ApplySettingsUseCase(_runner, _port)
+        .call(
+          ApplySettingsIntent(
+            webViewId: handle.id,
+            settingsJson: settingsJson,
+            requestNonce: 'apply-settings-${_instanceCounter++}',
+          ),
+          _context,
+        )
+        .then((result) {
+          final updated = result.valueOrNull;
+          if (updated != null) _settingsReportJson = updated.settingsReportJson;
+          return result;
+        });
   }
 
   /// Injects [script] into this view.

@@ -1,6 +1,7 @@
 import Cocoa
 import CryptoKit
 import FlutterMacOS
+import ObjectiveC
 import WebKit
 import UniformTypeIdentifiers
 
@@ -124,6 +125,8 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
     switch op {
     case "createView":
       createView(payload: payload, result: result)
+    case "applySettings":
+      applySettings(payload: payload, result: result)
     case "disposeView":
       disposeView(payload: payload, result: result)
     case "loadRequest":
@@ -771,9 +774,8 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
     let configuration = WKWebViewConfiguration()
     configuration.websiteDataStore = dataStore(
       for: payload["profileId"] as? String ?? "default")
-    let settingsData = Data((payload["settingsJson"] as? String ?? "{}").utf8)
-    let settings =
-      (try? JSONSerialization.jsonObject(with: settingsData)) as? [String: Any] ?? [:]
+    let settings = settingsMap(payload)
+    configure(configuration, settings)
     if settings["bridgeEnabled"] as? Bool == true {
       bridgeEnabledViews.insert(id)
       ensureMessageHandler(
@@ -790,6 +792,7 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
     webView.onFilesDropped = { [weak self] urls in
       self?.droppedFiles[id, default: []].append(contentsOf: urls)
     }
+    applyLive(webView, settings)
     webViews[id] = webView
     progressObservers[id] = webView.observe(\.estimatedProgress, options: [.new]) {
       [weak self] view, _ in
@@ -844,6 +847,143 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
       forName: "zuraffaWebview")
     webView.navigationDelegate = nil
     emit(id: id, type: "disposed", payload: [:])
+    result(Self.ok(NSNull()))
+  }
+
+  /// The settings map carried by a payload.
+  private func settingsMap(_ payload: [String: Any]) -> [String: Any] {
+    let data = Data((payload["settingsJson"] as? String ?? "{}").utf8)
+    return
+      (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
+  }
+
+  /// Applies the settings `WKWebViewConfiguration` accepts before the view
+  /// exists. The Dart settings plan decides what is honored or reported.
+  private func configure(
+    _ configuration: WKWebViewConfiguration, _ s: [String: Any]
+  ) {
+    if let v = s["javaScriptEnabled"] as? Bool {
+      configuration.defaultWebpagePreferences.allowsContentJavaScript = v
+    }
+    if let v = s["javaScriptCanOpenWindowsAutomatically"] as? Bool {
+      configuration.preferences.javaScriptCanOpenWindowsAutomatically = v
+    }
+    if let v = s["mediaPlaybackRequiresUserGesture"] as? Bool {
+      configuration.mediaTypesRequiringUserActionForPlayback = v ? .all : []
+    }
+    if let v = s["allowsAirPlayForMediaPlayback"] as? Bool {
+      configuration.allowsAirPlayForMediaPlayback = v
+    }
+    if let v = s["suppressesIncrementalRendering"] as? Bool {
+      configuration.suppressesIncrementalRendering = v
+    }
+    if let v = s["minimumFontSize"] as? Int {
+      configuration.preferences.minimumFontSize = CGFloat(v)
+    }
+    if let v = s["applicationNameForUserAgent"] as? String, !v.isEmpty {
+      configuration.applicationNameForUserAgent = v
+    }
+    if let v = s["allowUniversalAccessFromFileURLs"] as? Bool {
+      Self.setIfAvailable(
+        configuration, v, forKey: "allowUniversalAccessFromFileURLs")
+    }
+    if let v = s["allowFileAccessFromFileURLs"] as? Bool {
+      Self.setIfAvailable(
+        configuration.preferences, v, forKey: "allowFileAccessFromFileURLs")
+    }
+    if let v = s["incognito"] as? Bool, v {
+      configuration.websiteDataStore = .nonPersistent()
+    }
+    if #available(macOS 11.0, *) {
+      if let v = s["limitsNavigationsToAppBoundDomains"] as? Bool {
+        configuration.limitsNavigationsToAppBoundDomains = v
+      }
+    }
+    if #available(macOS 13.3, *) {
+      if let v = s["isTextInteractionEnabled"] as? Bool {
+        configuration.preferences.isTextInteractionEnabled = v
+      }
+      if let v = s["upgradeKnownHostsToHTTPS"] as? Bool {
+        configuration.upgradeKnownHostsToHTTPS = v
+      }
+    }
+    if #available(macOS 14.0, *) {
+      if let v = s["shouldPrintBackgrounds"] as? Bool {
+        configuration.preferences.shouldPrintBackgrounds = v
+      }
+    }
+  }
+
+  /// Applies the settings a live `WKWebView` accepts.
+  private func applyLive(_ webView: WKWebView, _ s: [String: Any]) {
+    if let v = s["userAgent"] as? String, !v.isEmpty {
+      webView.customUserAgent = v
+    }
+    if let v = s["allowsBackForwardNavigationGestures"] as? Bool {
+      webView.allowsBackForwardNavigationGestures = v
+    }
+    if let v = s["allowsLinkPreview"] as? Bool {
+      webView.allowsLinkPreview = v
+    }
+    if let v = s["transparentBackground"] as? Bool {
+      Self.setIfAvailable(webView, !v, forKey: "drawsBackground")
+      webView.layer?.backgroundColor = v ? NSColor.clear.cgColor : nil
+    }
+    if let v = s["underPageBackgroundColor"] as? Int {
+      if #available(macOS 13.3, *) {
+        webView.underPageBackgroundColor = Self.color(argb: v)
+      }
+    }
+    if #available(macOS 11.0, *) {
+      if let v = s["pageZoom"] as? Double {
+        webView.pageZoom = CGFloat(v)
+      }
+      if let v = s["mediaType"] as? String {
+        webView.mediaType = v
+      }
+    }
+    if #available(macOS 14.0, *) {
+      if let v = s["isInspectable"] as? Bool {
+        webView.isInspectable = v
+      }
+    }
+  }
+
+  /// Sets a KVC value only when the receiver can store it.
+  ///
+  /// These keys (`allowUniversalAccessFromFileURLs`,
+  /// `allowFileAccessFromFileURLs`, `drawsBackground`) are private WebKit API
+  /// with no public route on `WKWebViewConfiguration`, `WKPreferences` or
+  /// `WKWebView`. They are set through KVC on purpose, which carries the App
+  /// Store-review risk noted in the PR; the runtime risk is that the ivar or
+  /// setter disappears in an OS update, and `setValue(_:forKey:)` raises an
+  /// `NSUnknownKeyException` that Swift cannot catch. Check both the setter
+  /// and the backing ivar before writing.
+  private static func setIfAvailable(
+    _ object: NSObject, _ value: Any, forKey key: String
+  ) {
+    let setter = NSSelectorFromString(
+      "set\(key.prefix(1).uppercased())\(key.dropFirst()):")
+    let ivar = class_getInstanceVariable(type(of: object), "_\(key)")
+    guard object.responds(to: setter) || ivar != nil else { return }
+    object.setValue(value, forKey: key)
+  }
+
+  /// An sRGB color from a 32-bit ARGB value.
+  private static func color(argb: Int) -> NSColor {
+    let a = CGFloat((argb >> 24) & 0xFF) / 255
+    let r = CGFloat((argb >> 16) & 0xFF) / 255
+    let g = CGFloat((argb >> 8) & 0xFF) / 255
+    let b = CGFloat(argb & 0xFF) / 255
+    return NSColor(srgbRed: r, green: g, blue: b, alpha: a)
+  }
+
+  /// Applies a runtime settings change to a live view.
+  private func applySettings(
+    payload: [String: Any], result: @escaping FlutterResult
+  ) {
+    guard let webView = view(payload, result) else { return }
+    applyLive(webView, settingsMap(payload))
     result(Self.ok(NSNull()))
   }
 
