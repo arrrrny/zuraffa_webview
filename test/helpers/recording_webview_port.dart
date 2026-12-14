@@ -81,7 +81,9 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
            goToHistoryEntryResult ?? Result.ok(sampleNavigationState()),
        readWebHistoryResult =
            readWebHistoryResult ??
-           Result.ok(WebHistory.fromTrusted(currentIndex: -1, entries: const [])),
+           Result.ok(
+             WebHistory.fromTrusted(currentIndex: -1, entries: const []),
+           ),
        reloadFromOriginResult =
            reloadFromOriginResult ?? Result.ok(sampleNavigationState()),
        readPageInfoResult =
@@ -415,6 +417,60 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
     requestIds.add(requestId);
     lastContext = context;
     return clearStorageResult;
+  }
+
+  int listStorageOriginsCalls = 0;
+  int readOriginStorageCalls = 0;
+  int deleteOriginStorageCalls = 0;
+  int deleteAllStorageCalls = 0;
+  (String, String?)? listStorageOriginsArgs;
+  (String, String, String)? readOriginStorageArgs;
+  (String, String, String?)? deleteOriginStorageArgs;
+  Result<List<String>, AppFailure> listStorageOriginsResult = Result.ok(
+    <String>[],
+  );
+  Result<StorageSnapshot, AppFailure> readOriginStorageResult = Result.ok(
+    StorageSnapshot.fromTrusted(area: 'local', entries: const {'k': 'v'}),
+  );
+  Result<void, AppFailure> deleteOriginStorageResult = Result.ok(null);
+  Result<void, AppFailure> deleteAllStorageResult = Result.ok(null);
+
+  @override
+  Future<Result<List<String>, AppFailure>> listStorageOrigins(
+    String webViewId, {
+    String? area,
+  }) async {
+    listStorageOriginsCalls++;
+    listStorageOriginsArgs = (webViewId, area);
+    return listStorageOriginsResult;
+  }
+
+  @override
+  Future<Result<StorageSnapshot, AppFailure>> readOriginStorage(
+    String webViewId,
+    String origin,
+    String area,
+  ) async {
+    readOriginStorageCalls++;
+    readOriginStorageArgs = (webViewId, origin, area);
+    return readOriginStorageResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> deleteOriginStorage(
+    String webViewId,
+    String origin, {
+    String? area,
+  }) async {
+    deleteOriginStorageCalls++;
+    deleteOriginStorageArgs = (webViewId, origin, area);
+    return deleteOriginStorageResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> deleteAllStorage(String webViewId) async {
+    deleteAllStorageCalls++;
+    return deleteAllStorageResult;
   }
 
   @override

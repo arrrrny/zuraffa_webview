@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 
+import '../../data/datasources/profile_store_registry.dart';
 import '../../domain/entities/capture_log/capture_log.dart';
 import '../../domain/entities/cookie/cookie.dart';
 import '../../domain/entities/cookie_collection/cookie_collection.dart';
@@ -128,18 +129,46 @@ final class WebViewController {
   /// Whether [dispose] has run.
   bool get isDisposed => _disposed;
 
+  /// The store key of a profile, or null when its name is empty.
+  static String? _storeKey(
+    String profileId,
+    bool incognito,
+    ProfileStoreRegistry? profiles,
+  ) {
+    if (profileId.isEmpty) return null;
+    return (profiles ?? ProfileStoreRegistry.shared).storeKey(
+      profileId,
+      incognito: incognito,
+    );
+  }
+
+  static Result<WebViewController, AppFailure> _invalidProfile() => Result.err(
+    AppFailure.unexpected(
+      message: 'profileId must not be empty',
+      code: 'webview.invalidRequest',
+    ),
+  );
+
   /// Creates a view and returns its controller, or the typed failure.
+  ///
+  /// [incognito] resolves the profile to an ephemeral store key: views of the
+  /// same profile share it in this process, and nothing survives a restart
+  /// (FR-008). A named profile keeps its name as the store key (FR-007).
   static Future<Result<WebViewController, AppFailure>> create({
     required WebViewPlatformPort port,
     required ZfaTaskRunner runner,
     String profileId = 'default',
+    bool incognito = false,
+    ProfileStoreRegistry? profiles,
     String? initialUrl,
     String settingsJson = '{}',
     ZfaContext? context,
   }) async {
+    final storeKey = _storeKey(profileId, incognito, profiles);
+    if (storeKey == null) return _invalidProfile();
     final result = await CreateWebViewUseCase(runner, port).call(
       CreateWebViewIntent(
-        profileId: profileId,
+        profileId: storeKey,
         initialUrl: initialUrl,
         settingsJson: settingsJson,
         // Each call is a distinct view: without a discriminator the durable
@@ -167,14 +196,18 @@ final class WebViewController {
     required WebViewPlatformPort port,
     required ZfaTaskRunner runner,
     String profileId = 'default',
+    bool incognito = false,
+    ProfileStoreRegistry? profiles,
     String? initialUrl,
     String settingsJson = '{}',
     int? maxLiveInstances,
     ZfaContext? context,
   }) async {
+    final storeKey = _storeKey(profileId, incognito, profiles);
+    if (storeKey == null) return _invalidProfile();
     final result = await CreateHeadlessWebViewUseCase(runner, port).call(
       CreateHeadlessWebViewIntent(
-        profileId: profileId,
+        profileId: storeKey,
         initialUrl: initialUrl,
         settingsJson: settingsJson,
         maxLiveInstances: maxLiveInstances,
@@ -400,6 +433,44 @@ final class WebViewController {
       ),
       _context,
     );
+  }
+
+  /// Lists the origins holding storage data in this view's profile.
+  ///
+  /// A null [area] asks for every area; each origin appears exactly once
+  /// (FR-009).
+  Future<Result<List<String>, AppFailure>> listStorageOrigins({String? area}) {
+    final refusal = _refuseIfDisposed<List<String>>();
+    if (refusal != null) return Future.value(refusal);
+    return _port.listStorageOrigins(handle.id, area: area);
+  }
+
+  /// Reads [area] of [origin] from this view's profile (FR-010).
+  Future<Result<StorageSnapshot, AppFailure>> readOriginStorage({
+    required String origin,
+    required String area,
+  }) {
+    final refusal = _refuseIfDisposed<StorageSnapshot>();
+    if (refusal != null) return Future.value(refusal);
+    return _port.readOriginStorage(handle.id, origin, area);
+  }
+
+  /// Deletes [area] of [origin] (every area when null) from this view's
+  /// profile (FR-011).
+  Future<Result<void, AppFailure>> deleteOriginStorage({
+    required String origin,
+    String? area,
+  }) {
+    final refusal = _refuseIfDisposed<void>();
+    if (refusal != null) return Future.value(refusal);
+    return _port.deleteOriginStorage(handle.id, origin, area: area);
+  }
+
+  /// Deletes every storage origin of this view's profile (FR-011).
+  Future<Result<void, AppFailure>> deleteAllStorage() {
+    final refusal = _refuseIfDisposed<void>();
+    if (refusal != null) return Future.value(refusal);
+    return _port.deleteAllStorage(handle.id);
   }
 
   /// Registers [onCall] as the page bridge handler named [handler].

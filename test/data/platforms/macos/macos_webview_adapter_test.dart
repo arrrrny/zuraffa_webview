@@ -60,88 +60,120 @@ void main() {
     }
   });
 
-  test('the four operations reach the macOS channel and decode [U43]', () async {
-    final ops = <String>[];
-    messenger.setMockMethodCallHandler(channel, (call) async {
-      final args = (call.arguments as Map).cast<Object?, Object?>();
-      final op = args['op'] as String;
-      ops.add(op);
-      return switch (op) {
-        'createView' => {'ok': true, 'value': 'w1'},
-        'readNavigationState' => {
-          'ok': true,
-          'value': {
-            'url': 'https://a.test/',
-            'title': 'A',
-            'isLoading': false,
-            'progress': 1.0,
-            'canGoBack': false,
-            'canGoForward': false,
-          },
-        },
-        'readWebHistory' => {
-          'ok': true,
-          'value': {
-            'currentIndex': 0,
-            'entries': [
-              {'index': 0, 'url': 'https://a.test/', 'title': 'A', 'isCurrent': true},
-            ],
-          },
-        },
-        'readPageInfo' => {
-          'ok': true,
-          'value': {
-            'url': 'https://a.test/',
-            'originalUrl': 'https://a.test/',
-            'title': 'A',
-            'progress': 1.0,
-            'isLoading': false,
-            'hasOnlySecureContent': true,
-          },
-        },
-        _ => {'ok': true, 'value': null},
-      };
-    });
-    final adapter = createMacosWebViewAdapter();
-    await adapter.createView(
-      CreateWebViewIntent(
-        profileId: 'default',
-        initialUrl: 'about:blank',
-        settingsJson: '{}',
-      ),
-      requestId: 'create',
-      context: ZfaContext.root(traceId: 'macos-test'),
-    );
+  test('the descriptor lists the storage manager operations [A17]', () {
+    final capabilities = createMacosWebViewAdapter().capabilities;
 
-    final context = ZfaContext.root(traceId: 'macos-test');
-    expect(
-      (await adapter.goToHistoryEntry(
-        GoToHistoryEntryIntent(webViewId: 'w1', index: 0),
-        requestId: 'g',
-        context: context,
-      )).isOk,
-      isTrue,
-    );
-    final history = await adapter.readWebHistory(
-      ReadWebHistoryIntent(webViewId: 'w1'),
-      requestId: 'h',
-      context: context,
-    );
-    expect(history.valueOrNull!.entries.single.url, Uri.parse('https://a.test/'));
-    expect(
-      (await adapter.reloadFromOrigin(
-        ReloadFromOriginIntent(webViewId: 'w1'),
-        requestId: 'o',
-        context: context,
-      )).isOk,
-      isTrue,
-    );
-    final page = await adapter.readPageInfo(
-      ReadPageInfoIntent(webViewId: 'w1'),
-      requestId: 'p',
-      context: context,
-    );
-    expect(page.valueOrNull!.hasOnlySecureContent, isTrue);
-    expect(ops, containsAll(['goToHistoryEntry', 'readWebHistory', 'reloadFromOrigin', 'readPageInfo']));
+    for (final operation in [
+      'listStorageOrigins',
+      'readOriginStorage',
+      'deleteOriginStorage',
+      'deleteAllStorage',
+    ]) {
+      expect(capabilities.supportedOperations, contains(operation));
+    }
   });
+
+  test(
+    'the four operations reach the macOS channel and decode [U43]',
+    () async {
+      final ops = <String>[];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        final args = (call.arguments as Map).cast<Object?, Object?>();
+        final op = args['op'] as String;
+        ops.add(op);
+        return switch (op) {
+          'createView' => {'ok': true, 'value': 'w1'},
+          'readNavigationState' => {
+            'ok': true,
+            'value': {
+              'url': 'https://a.test/',
+              'title': 'A',
+              'isLoading': false,
+              'progress': 1.0,
+              'canGoBack': false,
+              'canGoForward': false,
+            },
+          },
+          'readWebHistory' => {
+            'ok': true,
+            'value': {
+              'currentIndex': 0,
+              'entries': [
+                {
+                  'index': 0,
+                  'url': 'https://a.test/',
+                  'title': 'A',
+                  'isCurrent': true,
+                },
+              ],
+            },
+          },
+          'readPageInfo' => {
+            'ok': true,
+            'value': {
+              'url': 'https://a.test/',
+              'originalUrl': 'https://a.test/',
+              'title': 'A',
+              'progress': 1.0,
+              'isLoading': false,
+              'hasOnlySecureContent': true,
+            },
+          },
+          _ => {'ok': true, 'value': null},
+        };
+      });
+      final adapter = createMacosWebViewAdapter();
+      await adapter.createView(
+        CreateWebViewIntent(
+          profileId: 'default',
+          initialUrl: 'about:blank',
+          settingsJson: '{}',
+        ),
+        requestId: 'create',
+        context: ZfaContext.root(traceId: 'macos-test'),
+      );
+
+      final context = ZfaContext.root(traceId: 'macos-test');
+      expect(
+        (await adapter.goToHistoryEntry(
+          GoToHistoryEntryIntent(webViewId: 'w1', index: 0),
+          requestId: 'g',
+          context: context,
+        )).isOk,
+        isTrue,
+      );
+      final history = await adapter.readWebHistory(
+        ReadWebHistoryIntent(webViewId: 'w1'),
+        requestId: 'h',
+        context: context,
+      );
+      expect(
+        history.valueOrNull!.entries.single.url,
+        Uri.parse('https://a.test/'),
+      );
+      expect(
+        (await adapter.reloadFromOrigin(
+          ReloadFromOriginIntent(webViewId: 'w1'),
+          requestId: 'o',
+          context: context,
+        )).isOk,
+        isTrue,
+      );
+      final page = await adapter.readPageInfo(
+        ReadPageInfoIntent(webViewId: 'w1'),
+        requestId: 'p',
+        context: context,
+      );
+      expect(page.valueOrNull!.hasOnlySecureContent, isTrue);
+      expect(
+        ops,
+        containsAll([
+          'goToHistoryEntry',
+          'readWebHistory',
+          'reloadFromOrigin',
+          'readPageInfo',
+        ]),
+      );
+    },
+  );
 }
