@@ -56,6 +56,14 @@ export 'src/domain/usecases/load_request.dart';
 export 'src/domain/usecases/read_navigation_state.dart';
 export 'src/domain/usecases/reload.dart';
 export 'src/domain/usecases/stop_loading.dart';
+export 'src/domain/intents/go_to_history_entry_intent.dart';
+export 'src/domain/intents/read_page_info_intent.dart';
+export 'src/domain/intents/read_web_history_intent.dart';
+export 'src/domain/intents/reload_from_origin_intent.dart';
+export 'src/domain/usecases/go_to_history_entry.dart';
+export 'src/domain/usecases/read_page_info.dart';
+export 'src/domain/usecases/read_web_history.dart';
+export 'src/domain/usecases/reload_from_origin.dart';
 
 // Presentation facade.
 export 'src/presentation/webview/webview_controller.dart';

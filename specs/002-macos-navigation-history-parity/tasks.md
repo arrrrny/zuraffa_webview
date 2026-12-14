@@ -37,7 +37,7 @@ description: "Task list for macOS navigation and history parity"
 - [X] T004 Generate `WebHistory` [U4] [U5] [U6] with `zfa entity create` at `lib/src/domain/entities/web_history/web_history.dart`
 - [X] T005 Generate `PageInfo` [U7] [U8] [U9] at `lib/src/domain/entities/page_info/page_info.dart`
 - [ ] T006 Add `PageTitleChanged`, `PageUrlChanged`, `HistoryChanged` union variants at `lib/src/domain/entities/web_view_event/web_view_event.dart`
-- [ ] T007 Generate `GoToHistoryEntryIntent`, `ReadWebHistoryIntent`, `ReloadFromOriginIntent`, `ReadPageInfoIntent` under `lib/src/domain/intents/`
+- [X] T007 Generate `GoToHistoryEntryIntent` [U14] [U17] [U18] [U19], `ReadWebHistoryIntent`, `ReloadFromOriginIntent`, `ReadPageInfoIntent` under `lib/src/domain/intents/`
 - [ ] T008 Extend `WebViewPlatformPort` with the four operations at `lib/src/domain/ports/webview_platform_port.dart`
 - [ ] T009 Extend `WebViewContentHost` with the four operations at `lib/src/data/platforms/webview_content_host.dart`
 - [ ] T010 Export the new entities and intents from `lib/zuraffa_webview.dart`
@@ -54,16 +54,16 @@ description: "Task list for macOS navigation and history parity"
 
 - [X] T011 [P] [US1] Write failing invariants test for `WebHistoryEntry` [U1] [U2] [U3] at `test/domain/entities/web_history_entry/web_history_entry_invariants_test.dart`
 - [X] T012 [P] [US1] Write failing invariants test for `WebHistory` [U4] [U5] [U6] at `test/domain/entities/web_history/web_history_invariants_test.dart`
-- [ ] T013 [US1] Write failing use-case test `go_to_history_entry` [U14] [U15] [U16] at `test/domain/usecases/go_to_history_entry_test.dart`
-- [ ] T014 [US1] Write failing use-case test `read_web_history` [U17] at `test/domain/usecases/read_web_history_test.dart`
-- [ ] T015 [US1] Write failing use-case test `reload_from_origin` [U18] at `test/domain/usecases/reload_from_origin_test.dart`
+- [X] T013 [US1] Write failing use-case test `go_to_history_entry` [U14] [U15] [U16] at `test/domain/usecases/go_to_history_entry_test.dart`
+- [X] T014 [US1] Write failing use-case test `read_web_history` [U17] at `test/domain/usecases/read_web_history_test.dart`
+- [X] T015 [US1] Write failing use-case test `reload_from_origin` [U18] at `test/domain/usecases/reload_from_origin_test.dart`
 - [ ] T016 [US1] Write failing controller and acceptance tests for history navigation [A1] [A2] [A3] [A4] [A5] [U35] [U36] [U37] [U38] [U39] [U41] at `test/presentation/webview/webview_controller_test.dart`
 
 ### Implementation (only after the tests above are red)
 
-- [ ] T017 [US1] Generate `GoToHistoryEntry` use case [U14] [U15] [U16] at `lib/src/domain/usecases/go_to_history_entry.dart`
-- [ ] T018 [US1] Generate `ReadWebHistory` use case [U17] at `lib/src/domain/usecases/read_web_history.dart`
-- [ ] T019 [US1] Generate `ReloadFromOrigin` use case [U18] at `lib/src/domain/usecases/reload_from_origin.dart`
+- [X] T017 [US1] Generate `GoToHistoryEntry` use case [U14] [U15] [U16] at `lib/src/domain/usecases/go_to_history_entry.dart`
+- [X] T018 [US1] Generate `ReadWebHistory` use case [U17] at `lib/src/domain/usecases/read_web_history.dart`
+- [X] T019 [US1] Generate `ReloadFromOrigin` use case [U18] at `lib/src/domain/usecases/reload_from_origin.dart`
 - [ ] T020 [US1] Implement the three operations in `HostWebViewAdapter` [U21] [U22] [U23] [U24] [U28] at `lib/src/data/platforms/host_webview_adapter.dart`
 - [ ] T021 [US1] Implement the three channel ops in `MethodChannelWebViewContentHost` [U29] [U30] [U31] at `lib/src/data/platforms/channel/method_channel_webview_content_host.dart`
 - [ ] T022 [US1] Add `goToHistoryEntry`, `readWebHistory`, `reloadFromOrigin` to `WebViewController` [U35] [U36] [U37] [U38] [U39] [U41] at `lib/src/presentation/webview/webview_controller.dart`

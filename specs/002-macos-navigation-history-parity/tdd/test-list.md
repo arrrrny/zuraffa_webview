@@ -81,28 +81,28 @@ Swift host is validated by `flutter build macos`; it has no Dart-observable unit
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
-| U14 | Dispatches exactly one `GoToHistoryEntryIntent` to the port | FR-001 | example | PENDING | |
-| U15 | Returns the port's typed failure unchanged | FR-016 | example | PENDING | |
-| U16 | Two identical calls do not replay (fresh request nonce each time) | FR-001 | example | PENDING | |
+| U14 | Dispatches exactly one `GoToHistoryEntryIntent` to the port | FR-001 | example | DONE | `test/domain/usecases/go_to_history_entry_usecase_test.dart` |
+| U15 | Returns the port's typed failure unchanged | FR-016 | example | DONE | `test/domain/usecases/go_to_history_entry_usecase_test.dart` |
+| U16 | Two calls with distinct nonces reach the port twice | FR-001 | example | DONE | `test/domain/usecases/go_to_history_entry_usecase_test.dart` |
 
 ### `lib/src/domain/usecases/read_web_history.dart`
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
-| U17 | Returns the port's `WebHistory` unchanged | FR-003 | example | PENDING | |
+| U17 | Returns the port's `WebHistory` unchanged | FR-003 | example | DONE | `test/domain/usecases/read_web_history_usecase_test.dart` |
 
 ### `lib/src/domain/usecases/reload_from_origin.dart`
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
-| U18 | Dispatches `ReloadFromOriginIntent`, distinct from `ReloadIntent` | FR-004 | example | PENDING | |
+| U18 | Dispatches `ReloadFromOriginIntent`, distinct from `ReloadIntent` | FR-004 | example | DONE | `test/domain/usecases/reload_from_origin_usecase_test.dart` |
 
 ### `lib/src/domain/usecases/read_page_info.dart`
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
-| U19 | Returns the port's `PageInfo` unchanged | FR-006 | example | PENDING | |
-| U20 | Returns a typed failure when the port fails | FR-016 | example | PENDING | |
+| U19 | Returns the port's `PageInfo` unchanged | FR-006 | example | DONE | `test/domain/usecases/read_page_info_usecase_test.dart` |
+| U20 | Returns a typed failure when the port fails | FR-016 | example | DONE | `test/domain/usecases/read_page_info_usecase_test.dart` |
 
 ### `lib/src/data/platforms/host_webview_adapter.dart`
 

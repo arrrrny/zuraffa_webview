@@ -8,6 +8,8 @@ import 'package:zuraffa_webview/src/domain/entities/interception_rule/intercepti
 import 'package:zuraffa_webview/src/domain/entities/user_script/user_script.dart';
 import 'package:zuraffa_webview/src/domain/entities/java_script_result/java_script_result.dart';
 import 'package:zuraffa_webview/src/domain/entities/navigation_state/navigation_state.dart';
+import 'package:zuraffa_webview/src/domain/entities/page_info/page_info.dart';
+import 'package:zuraffa_webview/src/domain/entities/web_history/web_history.dart';
 import 'package:zuraffa_webview/src/domain/entities/platform_capabilities/platform_capabilities.dart';
 import 'package:zuraffa_webview/src/domain/entities/same_site_policy/same_site_policy.dart';
 import 'package:zuraffa_webview/src/domain/entities/storage_snapshot/storage_snapshot.dart';
@@ -31,6 +33,10 @@ import 'package:zuraffa_webview/src/domain/intents/read_storage_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/write_storage_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/go_back_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/go_forward_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/go_to_history_entry_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/read_page_info_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/read_web_history_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/reload_from_origin_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/load_request_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/read_navigation_state_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/reload_intent.dart';
@@ -67,7 +73,30 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
     Result<NavigationState, AppFailure>? goForwardResult,
     Result<WebViewHandle, AppFailure>? disposeResult,
     Result<WebViewHandle, AppFailure>? createResult,
-  }) : readResult = readResult ?? Result.ok(sampleNavigationState()),
+    Result<NavigationState, AppFailure>? goToHistoryEntryResult,
+    Result<WebHistory, AppFailure>? readWebHistoryResult,
+    Result<NavigationState, AppFailure>? reloadFromOriginResult,
+    Result<PageInfo, AppFailure>? readPageInfoResult,
+  }) : goToHistoryEntryResult =
+           goToHistoryEntryResult ?? Result.ok(sampleNavigationState()),
+       readWebHistoryResult =
+           readWebHistoryResult ??
+           Result.ok(WebHistory.fromTrusted(currentIndex: -1, entries: const [])),
+       reloadFromOriginResult =
+           reloadFromOriginResult ?? Result.ok(sampleNavigationState()),
+       readPageInfoResult =
+           readPageInfoResult ??
+           Result.ok(
+             PageInfo.fromTrusted(
+               url: null,
+               originalUrl: null,
+               title: null,
+               progress: 0,
+               isLoading: false,
+               hasOnlySecureContent: false,
+             ),
+           ),
+       readResult = readResult ?? Result.ok(sampleNavigationState()),
        loadResult = loadResult ?? Result.ok(sampleNavigationState()),
        reloadResult = reloadResult ?? Result.ok(sampleNavigationState()),
        stopResult = stopResult ?? Result.ok(sampleNavigationState()),
@@ -86,6 +115,18 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
   Result<NavigationState, AppFailure> goForwardResult;
   Result<WebViewHandle, AppFailure> disposeResult;
   Result<WebViewHandle, AppFailure> createResult;
+  Result<NavigationState, AppFailure> goToHistoryEntryResult;
+  GoToHistoryEntryIntent? goToHistoryEntryIntent;
+  int goToHistoryEntryCalls = 0;
+  Result<WebHistory, AppFailure> readWebHistoryResult;
+  ReadWebHistoryIntent? readWebHistoryIntent;
+  int readWebHistoryCalls = 0;
+  Result<NavigationState, AppFailure> reloadFromOriginResult;
+  ReloadFromOriginIntent? reloadFromOriginIntent;
+  int reloadFromOriginCalls = 0;
+  Result<PageInfo, AppFailure> readPageInfoResult;
+  ReadPageInfoIntent? readPageInfoIntent;
+  int readPageInfoCalls = 0;
 
   int readCalls = 0;
   int loadCalls = 0;
@@ -587,6 +628,58 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
     requestIds.add(requestId);
     lastContext = context;
     return createResult;
+  }
+
+  @override
+  Future<Result<NavigationState, AppFailure>> goToHistoryEntry(
+    GoToHistoryEntryIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    goToHistoryEntryCalls++;
+    goToHistoryEntryIntent = intent;
+    requestIds.add(requestId);
+    lastContext = context;
+    return goToHistoryEntryResult;
+  }
+
+  @override
+  Future<Result<WebHistory, AppFailure>> readWebHistory(
+    ReadWebHistoryIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    readWebHistoryCalls++;
+    readWebHistoryIntent = intent;
+    requestIds.add(requestId);
+    lastContext = context;
+    return readWebHistoryResult;
+  }
+
+  @override
+  Future<Result<NavigationState, AppFailure>> reloadFromOrigin(
+    ReloadFromOriginIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    reloadFromOriginCalls++;
+    reloadFromOriginIntent = intent;
+    requestIds.add(requestId);
+    lastContext = context;
+    return reloadFromOriginResult;
+  }
+
+  @override
+  Future<Result<PageInfo, AppFailure>> readPageInfo(
+    ReadPageInfoIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    readPageInfoCalls++;
+    readPageInfoIntent = intent;
+    requestIds.add(requestId);
+    lastContext = context;
+    return readPageInfoResult;
   }
 }
 

@@ -7,7 +7,9 @@ import '../entities/user_script/user_script.dart';
 import '../entities/cookie_collection/cookie_collection.dart';
 import '../entities/java_script_result/java_script_result.dart';
 import '../entities/navigation_state/navigation_state.dart';
+import '../entities/page_info/page_info.dart';
 import '../entities/storage_snapshot/storage_snapshot.dart';
+import '../entities/web_history/web_history.dart';
 import '../entities/platform_capabilities/platform_capabilities.dart';
 import '../entities/web_view_event/web_view_event.dart';
 import '../entities/web_view_handle/web_view_handle.dart';
@@ -21,6 +23,10 @@ import '../intents/dispose_webview_intent.dart';
 import '../intents/evaluate_javascript_intent.dart';
 import '../intents/go_back_intent.dart';
 import '../intents/go_forward_intent.dart';
+import '../intents/go_to_history_entry_intent.dart';
+import '../intents/read_page_info_intent.dart';
+import '../intents/read_web_history_intent.dart';
+import '../intents/reload_from_origin_intent.dart';
 import '../intents/load_request_intent.dart';
 import '../intents/open_browser_intent.dart';
 import '../intents/read_captured_exchanges_intent.dart';
@@ -262,6 +268,34 @@ abstract interface class WebViewPlatformPort {
   /// Closes the browser of [CloseBrowserIntent.webViewId].
   Future<Result<WebViewHandle, AppFailure>> closeBrowser(
     CloseBrowserIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Navigates [GoToHistoryEntryIntent.webViewId] to a history entry.
+  Future<Result<NavigationState, AppFailure>> goToHistoryEntry(
+    GoToHistoryEntryIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Reads the back-forward list of [ReadWebHistoryIntent.webViewId].
+  Future<Result<WebHistory, AppFailure>> readWebHistory(
+    ReadWebHistoryIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Reloads [ReloadFromOriginIntent.webViewId] bypassing the cache.
+  Future<Result<NavigationState, AppFailure>> reloadFromOrigin(
+    ReloadFromOriginIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Reads one atomic page snapshot of [ReadPageInfoIntent.webViewId].
+  Future<Result<PageInfo, AppFailure>> readPageInfo(
+    ReadPageInfoIntent intent, {
     required String requestId,
     required ZfaContext context,
   });
