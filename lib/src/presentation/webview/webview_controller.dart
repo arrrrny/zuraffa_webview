@@ -9,6 +9,9 @@ import '../../domain/entities/capture_log/capture_log.dart';
 import '../../domain/entities/cookie/cookie.dart';
 import '../../domain/entities/cookie_collection/cookie_collection.dart';
 import '../../domain/entities/injection_content/injection_content.dart';
+import '../../domain/entities/context_menu_entry/context_menu_entry.dart';
+import '../../domain/entities/dropped_file/dropped_file.dart';
+import '../../domain/entities/embedded_view_size/embedded_view_size.dart';
 import '../../domain/entities/java_script_result/java_script_result.dart';
 import '../../domain/entities/navigation_state/navigation_state.dart';
 import '../../domain/entities/page_info/page_info.dart';
@@ -895,6 +898,43 @@ final class WebViewController {
       ),
       _context,
     );
+  }
+
+  /// Enables or disables pull-to-refresh on this view.
+  Future<Result<void, AppFailure>> setPullToRefresh(bool enabled) {
+    final refusal = _refuseIfDisposed<void>();
+    if (refusal != null) return Future.value(refusal);
+    return _port.setPullToRefresh(handle.id, enabled);
+  }
+
+  /// Takes the files dropped on this view since the previous call.
+  Future<Result<List<DroppedFile>, AppFailure>> takeDroppedFiles() {
+    final refusal = _refuseIfDisposed<List<DroppedFile>>();
+    if (refusal != null) return Future.value(refusal);
+    return _port.takeDroppedFiles(handle.id);
+  }
+
+  /// Sets the app-defined context-menu entries of this view.
+  Future<Result<void, AppFailure>> setContextMenuEntries(
+    List<ContextMenuEntry> entries,
+  ) {
+    final refusal = _refuseIfDisposed<void>();
+    if (refusal != null) return Future.value(refusal);
+    return _port.setContextMenuEntries(handle.id, entries);
+  }
+
+  /// Reports the embedded view's logical size to the page.
+  Future<Result<void, AppFailure>> reportViewSize(EmbeddedViewSize size) {
+    final refusal = _refuseIfDisposed<void>();
+    if (refusal != null) return Future.value(refusal);
+    return _port.reportViewSize(handle.id, size);
+  }
+
+  /// Inserts [text] into the focused page element.
+  Future<Result<void, AppFailure>> insertText(String text) {
+    final refusal = _refuseIfDisposed<void>();
+    if (refusal != null) return Future.value(refusal);
+    return _port.insertText(handle.id, text);
   }
 
   /// Disposes the view exactly once.

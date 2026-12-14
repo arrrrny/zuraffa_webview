@@ -2,6 +2,7 @@ import Cocoa
 import CryptoKit
 import FlutterMacOS
 import WebKit
+import UniformTypeIdentifiers
 
 /// Registers the `dev.zuraffa.webview/macos` channel.
 ///
@@ -65,6 +66,10 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
   private var messageChannels: [String: Set<String>] = [:]
   private var nextChannelId = 0
   private var dataStores: [String: WKWebsiteDataStore] = [:]
+  /// Files dropped on each view, drained by `takeDroppedFiles`.
+  private var droppedFiles: [String: [URL]] = [:]
+  /// Views whose JS pull-to-refresh shim is enabled.
+  private var pullToRefreshViews: Set<String> = []
 
   /// The data store of a profile: `default` is the app default, every other
   /// profile gets its own persistent store (non-persistent before iOS 17 /
@@ -455,6 +460,65 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
           result(["ok": true, "value": NSNull()])
         }
       }
+    case "insertText":
+      guard let webView = view(payload, result),
+        let text = payload["text"] as? String
+      else { return }
+      let script =
+        "document.execCommand('insertText', false, '\(Self.escape(text))');"
+      webView.evaluateJavaScript(script) { _, error in
+        if let error = error {
+          result([
+            "ok": false, "code": "input",
+            "message": error.localizedDescription,
+          ])
+        } else {
+          result(Self.ok(NSNull()))
+        }
+      }
+    case "reportViewSize":
+      guard let webView = view(payload, result) else { return }
+      webView.evaluateJavaScript(
+        "window.dispatchEvent(new Event('resize'));"
+      ) { _, _ in
+        result(Self.ok(NSNull()))
+      }
+    case "takeDroppedFiles":
+      guard let id = payload["webViewId"] as? String else {
+        result([
+          "ok": false, "code": "invalidRequest", "message": "Missing webViewId",
+        ])
+        return
+      }
+      let urls = droppedFiles.removeValue(forKey: id) ?? []
+      result(
+        Self.ok(
+          urls.map { url -> [String: Any] in
+            let type =
+              (try? url.resourceValues(forKeys: [.contentTypeKey]).contentType)
+              ?? UTType(filenameExtension: url.pathExtension)
+            return [
+              "path": url.path, "mimeType": type?.preferredMIMEType ?? "",
+            ]
+          }))
+    case "setPullToRefresh":
+      guard let id = payload["webViewId"] as? String,
+        webViews[id] != nil
+      else {
+        result([
+          "ok": false, "code": "disposed", "message": "Unknown WebView",
+        ])
+        return
+      }
+      let enabled = payload["enabled"] as? Bool ?? false
+      if enabled { pullToRefreshViews.insert(id) } else {
+        pullToRefreshViews.remove(id)
+      }
+      webViews[id]?.evaluateJavaScript(
+        "window.__zuraffaPullToRefresh && window.__zuraffaPullToRefresh.set(\(enabled));"
+      ) { _, _ in
+        result(Self.ok(NSNull()))
+      }
     case "readNavigationState":
       guard let webView = view(payload, result) else { return }
       result(Self.ok(Self.snapshot(webView)))
@@ -703,8 +767,12 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
       ensureMessageHandler(
         on: configuration.userContentController, viewId: id)
     }
-    let webView = WKWebView(frame: .zero, configuration: configuration)
+    let webView = DropWebView(frame: .zero, configuration: configuration)
     webView.navigationDelegate = self
+    webView.onFilesDropped = { [weak self] urls in
+      self?.droppedFiles[id, default: []].append(contentsOf: urls)
+    }
+    webView.evaluateJavaScript(Self.pullToRefreshShim) { _, _ in }
     webViews[id] = webView
     progressObservers[id] = webView.observe(\.estimatedProgress, options: [.new]) {
       [weak self] view, _ in
@@ -752,6 +820,8 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
     bridgeEnabledViews.remove(id)
     messageHandlerViews.remove(id)
     messageChannels.removeValue(forKey: id)
+    droppedFiles.removeValue(forKey: id)
+    pullToRefreshViews.remove(id)
     webView.stopLoading()
     webView.configuration.userContentController.removeScriptMessageHandler(
       forName: "zuraffaWebview")
@@ -1001,6 +1071,26 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
   })();
   """#
 
+  /// A page-side pull-to-refresh: a downward wheel at the top reloads once.
+  static let pullToRefreshShim = #"""
+  (function () {
+    if (window.__zuraffaPullToRefresh) return;
+    var enabled = false;
+    var pulled = 0;
+    window.__zuraffaPullToRefresh = {
+      set: function (value) { enabled = value; pulled = 0; }
+    };
+    window.addEventListener('wheel', function (event) {
+      if (!enabled || window.scrollY > 0) { pulled = 0; return; }
+      if (event.deltaY > 0) { pulled = 0; return; }
+      pulled += -event.deltaY;
+      if (pulled < 80) return;
+      pulled = 0;
+      location.reload();
+    }, { passive: true });
+  })();
+  """#
+
   func userContentController(
     _ userContentController: WKUserContentController,
     didReceive message: WKScriptMessage
@@ -1053,6 +1143,39 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
   }
 }
 
+
+/// A [WKWebView] that accepts file drops and reports them to its owner.
+final class DropWebView: WKWebView {
+  var onFilesDropped: (([URL]) -> Void)?
+
+  override init(frame: CGRect, configuration: WKWebViewConfiguration) {
+    super.init(frame: frame, configuration: configuration)
+    registerForDraggedTypes([.fileURL])
+  }
+
+  required init?(coder: NSCoder) {
+    super.init(coder: coder)
+    registerForDraggedTypes([.fileURL])
+  }
+
+  private func fileURLs(_ info: NSDraggingInfo) -> [URL] {
+    let objects = info.draggingPasteboard.readObjects(
+      forClasses: [NSURL.self],
+      options: [.urlReadingFileURLsOnly: true])
+    return objects as? [URL] ?? []
+  }
+
+  override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+    fileURLs(sender).isEmpty ? [] : .copy
+  }
+
+  override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+    let urls = fileURLs(sender)
+    guard !urls.isEmpty else { return false }
+    onFilesDropped?(urls)
+    return true
+  }
+}
 
 /// Embeds an existing [WKWebView] in the Flutter widget tree.
 ///

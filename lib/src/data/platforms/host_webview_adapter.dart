@@ -6,6 +6,9 @@ import 'package:zuraffa_core/zuraffa_core.dart';
 import '../../domain/entities/capture_log/capture_log.dart';
 import '../../domain/entities/cookie/cookie.dart';
 import '../../domain/entities/cookie_collection/cookie_collection.dart';
+import '../../domain/entities/context_menu_entry/context_menu_entry.dart';
+import '../../domain/entities/dropped_file/dropped_file.dart';
+import '../../domain/entities/embedded_view_size/embedded_view_size.dart';
 import '../../domain/entities/interception_action/interception_action.dart';
 import '../../domain/entities/interception_rule/interception_rule.dart';
 import '../../domain/entities/injection_content/injection_content.dart';
@@ -1512,6 +1515,80 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
       return Result.err(result.errorOrNull!);
     }
     return _host.readNavigationState(webViewId);
+  }
+
+  @override
+  Future<Result<void, AppFailure>> setPullToRefresh(
+    String webViewId,
+    bool enabled,
+  ) => _run('setPullToRefresh', webViewId, () async {
+    final result = await _host.setPullToRefresh(webViewId, enabled);
+    return result.isErr ? Result.err(result.errorOrNull!) : Result.ok(null);
+  });
+
+  @override
+  Future<Result<List<DroppedFile>, AppFailure>> takeDroppedFiles(
+    String webViewId,
+  ) => _run('takeDroppedFiles', webViewId, () async {
+    final result = await _host.takeDroppedFiles(webViewId);
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    final files = <DroppedFile>[];
+    for (final file in result.valueOrNull!) {
+      if (file.path.isEmpty) continue;
+      files.add(file);
+    }
+    return Result.ok(List<DroppedFile>.unmodifiable(files));
+  });
+
+  @override
+  Future<Result<void, AppFailure>> setContextMenuEntries(
+    String webViewId,
+    List<ContextMenuEntry> entries,
+  ) => _run('setContextMenuEntries', webViewId, () async {
+    final ids = <String>{};
+    for (final entry in entries) {
+      if (entry.id.isEmpty || entry.label.isEmpty) {
+        return Result.err(
+          _invalidRequest('a context-menu entry needs an id and a label'),
+        );
+      }
+      if (!ids.add(entry.id)) {
+        return Result.err(
+          AppFailure.conflict(
+            message: 'Duplicate context-menu entry ${entry.id}',
+            code: 'webview.conflict',
+          ),
+        );
+      }
+    }
+    final result = await _host.setContextMenuEntries(webViewId, entries);
+    return result.isErr ? Result.err(result.errorOrNull!) : Result.ok(null);
+  });
+
+  @override
+  Future<Result<void, AppFailure>> reportViewSize(
+    String webViewId,
+    EmbeddedViewSize size,
+  ) => _run('reportViewSize', webViewId, () async {
+    if (size.width < 0 || size.height < 0) {
+      return Result.err(_invalidRequest('a view size cannot be negative'));
+    }
+    if (!size.devicePixelRatio.isFinite || size.devicePixelRatio <= 0) {
+      return Result.err(
+        _invalidRequest('devicePixelRatio must be a positive number'),
+      );
+    }
+    final result = await _host.reportViewSize(webViewId, size);
+    return result.isErr ? Result.err(result.errorOrNull!) : Result.ok(null);
+  });
+
+  @override
+  Future<Result<void, AppFailure>> insertText(String webViewId, String text) {
+    if (text.isEmpty) return Future.value(Result.ok(null));
+    return _run('insertText', webViewId, () async {
+      final result = await _host.insertText(webViewId, text);
+      return result.isErr ? Result.err(result.errorOrNull!) : Result.ok(null);
+    });
   }
 
   AppFailure _disposedFailure() => AppFailure.conflict(

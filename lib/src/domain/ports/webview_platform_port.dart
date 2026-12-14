@@ -10,6 +10,9 @@ import '../entities/user_script_group/user_script_group.dart';
 import '../entities/web_message/web_message.dart';
 import '../entities/web_message_channel/web_message_channel.dart';
 import '../entities/cookie_collection/cookie_collection.dart';
+import '../entities/context_menu_entry/context_menu_entry.dart';
+import '../entities/dropped_file/dropped_file.dart';
+import '../entities/embedded_view_size/embedded_view_size.dart';
 import '../entities/java_script_result/java_script_result.dart';
 import '../entities/navigation_state/navigation_state.dart';
 import '../entities/page_info/page_info.dart';
@@ -381,4 +384,39 @@ abstract interface class WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   });
+
+  /// Enables or disables pull-to-refresh for [webViewId].
+  ///
+  /// Platforms without a native refresh gesture answer `webview.unsupported`.
+  Future<Result<void, AppFailure>> setPullToRefresh(
+    String webViewId,
+    bool enabled,
+  );
+
+  /// Takes the files dropped on [webViewId] since the previous call.
+  ///
+  /// A platform that cannot accept drops answers `webview.unsupported`; an
+  /// unsupported file type is rejected with `webview.unsupportedFileType`.
+  Future<Result<List<DroppedFile>, AppFailure>> takeDroppedFiles(
+    String webViewId,
+  );
+
+  /// Sets the app-defined [entries] of [webViewId]'s context menu.
+  ///
+  /// They are additive to the standard browser entries (FR-009).
+  Future<Result<void, AppFailure>> setContextMenuEntries(
+    String webViewId,
+    List<ContextMenuEntry> entries,
+  );
+
+  /// Reports the embedded view's logical [size] so the page sees a resize.
+  Future<Result<void, AppFailure>> reportViewSize(
+    String webViewId,
+    EmbeddedViewSize size,
+  );
+
+  /// Inserts [text] into the focused element of [webViewId]'s page.
+  ///
+  /// An IME composition is committed exactly once (SC-001).
+  Future<Result<void, AppFailure>> insertText(String webViewId, String text);
 }
