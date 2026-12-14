@@ -20,3 +20,12 @@ existed and failed before the implementation.
   `host_webview_adapter.dart:137-141` delivers the user agent. Suite baseline stays green.
 - refactor: none
 - commit: pending
+
+## Cycle 2: A2 a created view with JavaScript disabled sends it to the host
+
+- test: `test/acceptance/settings_acceptance_test.dart::A2 ...` (new)
+- red: passed on first run; deliberate mutant at `host_webview_adapter.dart:141`
+  (`settingsJson: '{}'`) -> A2 failed. Mutant restored exactly; diff empty.
+- green: no production change; existing passthrough delivers the flag.
+- refactor: none
+- commit: pending

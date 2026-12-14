@@ -26,5 +26,17 @@ void main() {
       final create = host.calls.singleWhere((call) => call.startsWith('create('));
       expect(create, contains('ZuraffaTest/1.0'));
     });
+
+    test('A2 a created view with JavaScript disabled sends it to the host', () async {
+      host = FakeWebViewContentHost();
+      controller = (await WebViewController.create(
+        port: HostWebViewAdapter(host),
+        runner: testTaskRunner(),
+        settingsJson: '{"javaScriptEnabled":false}',
+      )).valueOrNull!;
+
+      final create = host.calls.singleWhere((call) => call.startsWith('create('));
+      expect(create, contains('"javaScriptEnabled":false'));
+    });
   });
 }

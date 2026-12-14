@@ -212,7 +212,7 @@ One task per acceptance criterion: the outer-loop test must be green before the
 story counts as complete.
 
 - [X] T049 [A1] Verify A1 through the controller: a custom user agent reaches the page
-- [ ] T050 [A2] Verify A2 through the controller: JavaScript disabled blocks page scripts
+- [X] T050 [A2] Verify A2 through the controller: JavaScript disabled blocks page scripts
 - [ ] T051 [A3] Verify A3 through the controller: an unsupported setting is reported by name
 - [ ] T052 [A4] Verify A4 through the controller: no profile applies the documented defaults
 - [ ] T053 [A5] Verify A5 through the controller: a runtime user-agent change takes effect
