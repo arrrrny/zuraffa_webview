@@ -32,6 +32,7 @@ PlatformCapabilities macosWebViewCapabilities() =>
         'readWebHistory',
         'reloadFromOrigin',
         'readPageInfo',
+        'applySettings',
       ],
       supportsEmbedded: true,
       supportsHeadless: true,

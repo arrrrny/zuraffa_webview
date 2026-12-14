@@ -487,10 +487,12 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
       configuration.applicationNameForUserAgent = v
     }
     if let v = s["allowUniversalAccessFromFileURLs"] as? Bool {
-      configuration.setValue(v, forKey: "allowUniversalAccessFromFileURLs")
+      Self.setIfAvailable(
+        configuration, v, forKey: "allowUniversalAccessFromFileURLs")
     }
     if let v = s["allowFileAccessFromFileURLs"] as? Bool {
-      configuration.preferences.setValue(v, forKey: "allowFileAccessFromFileURLs")
+      Self.setIfAvailable(
+        configuration.preferences, v, forKey: "allowFileAccessFromFileURLs")
     }
     if let v = s["incognito"] as? Bool, v {
       configuration.websiteDataStore = .nonPersistent()
@@ -530,7 +532,7 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
       webView.allowsLinkPreview = v
     }
     if let v = s["transparentBackground"] as? Bool {
-      webView.setValue(!v, forKey: "drawsBackground")
+      Self.setIfAvailable(webView, !v, forKey: "drawsBackground")
       webView.layer?.backgroundColor = v ? NSColor.clear.cgColor : nil
     }
     if let v = s["underPageBackgroundColor"] as? Int {
@@ -554,6 +556,20 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
         webView.isFindInteractionEnabled = v
       }
     }
+  }
+
+  /// Sets a KVC value only when the receiver implements the setter.
+  ///
+  /// Private WebKit keys can disappear in an OS update, and
+  /// `setValue(_:forKey:)` raises an `NSUnknownKeyException` that Swift cannot
+  /// catch.
+  private static func setIfAvailable(
+    _ object: NSObject, _ value: Any, forKey key: String
+  ) {
+    let setter = NSSelectorFromString(
+      "set\(key.prefix(1).uppercased())\(key.dropFirst()):")
+    guard object.responds(to: setter) else { return }
+    object.setValue(value, forKey: key)
   }
 
   /// An sRGB color from a 32-bit ARGB value.

@@ -70,51 +70,27 @@ final class _Precedence {
   final bool Function(Map<String, Object?> values) when;
 }
 
+/// Every precedence rule, derived from the catalog's [SettingDescriptor]
+/// metadata: a loser declares [SettingDescriptor.overriddenBy], and the
+/// winner declares the [SettingDescriptor.dominatesWhen] value that triggers
+/// the override.
 List<_Precedence> _precedences() => <_Precedence>[
-  _Precedence(
-    'javaScriptEnabled',
-    'bridgeEnabled',
-    (v) => v['javaScriptEnabled'] == false && v['bridgeEnabled'] == true,
-  ),
-  _Precedence(
-    'javaScriptEnabled',
-    'javaScriptCanOpenWindowsAutomatically',
-    (v) =>
-        v['javaScriptEnabled'] == false &&
-        v['javaScriptCanOpenWindowsAutomatically'] == true,
-  ),
-  _Precedence(
-    'mixedContentMode',
-    'allowUniversalAccessFromFileURLs',
-    (v) =>
-        v['mixedContentMode'] == 'neverAllow' &&
-        v['allowUniversalAccessFromFileURLs'] == true,
-  ),
-  _Precedence(
-    'mixedContentMode',
-    'allowFileAccessFromFileURLs',
-    (v) =>
-        v['mixedContentMode'] == 'neverAllow' &&
-        v['allowFileAccessFromFileURLs'] == true,
-  ),
-  _Precedence(
-    'incognito',
-    'persistentStoreIdentifier',
-    (v) => v['incognito'] == true && v['persistentStoreIdentifier'] != null,
-  ),
-  _Precedence(
-    'cacheEnabled',
-    'cacheMode',
-    (v) => v['cacheEnabled'] == false && v['cacheMode'] != 'LOAD_DEFAULT',
-  ),
-  _Precedence(
-    'limitsNavigationsToAppBoundDomains',
-    'allowingReadAccessTo',
-    (v) =>
-        v['limitsNavigationsToAppBoundDomains'] == true &&
-        v['allowingReadAccessTo'] != null,
-  ),
+  for (final loser in WebViewSettingsCatalog.fields)
+    if (loser.overriddenBy case final winner?)
+      _Precedence(winner, loser.name, _overrides(winner, loser)),
 ];
+
+/// The condition under which [winner] overrides [loser]: the winner carries
+/// its dominating value and the loser is off its documented default.
+bool Function(Map<String, Object?> values) _overrides(
+  String winner,
+  SettingDescriptor loser,
+) {
+  final descriptor = WebViewSettingsCatalog.byName[winner]!;
+  return (values) =>
+      jsonEncode(values[winner]) == jsonEncode(descriptor.dominatesWhen) &&
+      jsonEncode(values[loser.name]) != jsonEncode(loser.defaultValue);
+}
 
 /// Resolves and validates the settings payload a view is created or updated
 /// with.
@@ -213,6 +189,10 @@ final class WebViewSettingsPolicy {
           name,
     };
 
+    // The catalog's support and mutability matrix describes the macOS host
+    // only. Every other platform forwards the payload to its own host, so it
+    // is never filtered by another platform's limits.
+    final hasMatrix = platform == 'macos';
     final applied = <String>[];
     final unsupported = <String>[];
     final ignored = <String>[];
@@ -228,11 +208,12 @@ final class WebViewSettingsPolicy {
         if (value != null) appliedSettings[name] = value;
         continue;
       }
-      if (descriptor.support == SettingSupport.unsupported) {
+      if (hasMatrix && descriptor.support == SettingSupport.unsupported) {
         unsupported.add(name);
         continue;
       }
-      if (previousJson != null &&
+      if (hasMatrix &&
+          previousJson != null &&
           descriptor.mutability == SettingMutability.creationOnly) {
         ignored.add(name);
         continue;
@@ -245,7 +226,9 @@ final class WebViewSettingsPolicy {
     // is configured identically whichever fields the caller supplied.
     if (previousJson == null) {
       for (final descriptor in WebViewSettingsCatalog.fields) {
-        if (descriptor.support != SettingSupport.honored) continue;
+        if (hasMatrix && descriptor.support != SettingSupport.honored) {
+          continue;
+        }
         if (!requested.contains(descriptor.name)) {
           final value = values[descriptor.name];
           if (value != null) appliedSettings[descriptor.name] = value;
@@ -359,6 +342,11 @@ final class WebViewSettingsPolicy {
     ];
     for (final rule in _precedences()) {
       if (!rule.when(values)) continue;
+      // Only a field supplied in this request is rewritten. An unrequested
+      // loser keeps its previous value here, because the host still has it:
+      // resetting it would make the tracked profile claim a change that was
+      // never sent.
+      if (!supplied.containsKey(rule.loser)) continue;
       final descriptor = WebViewSettingsCatalog.byName[rule.loser];
       if (descriptor == null || descriptor.defaultValue == null) {
         values.remove(rule.loser);

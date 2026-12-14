@@ -61,7 +61,7 @@ void main() {
       }
     });
 
-    test('the default profile round-trips through the wire with no loss', () {
+    test('the default profile is exactly the catalog defaults', () {
       final profile = WebViewSettingsCatalog.defaultProfile;
       final wire = profile.toWire();
 
@@ -71,17 +71,36 @@ void main() {
       ).getOrThrow();
 
       expect(decoded, equals(profile));
-      expect(
-        wire.keys.toSet(),
-        WebViewSettingsCatalog.defaults.entries
-            .where((entry) => entry.value != null)
-            .map((entry) => entry.key)
-            .toSet(),
-      );
+      expect(wire, <String, Object?>{
+        for (final entry in WebViewSettingsCatalog.defaults.entries)
+          if (entry.value != null) entry.key: entry.value,
+      });
     });
 
-    test('macOS support and mutability stay consistent per setting', () {
+    test('macOS support and mutability derive from the host mapping', () {
+      final applied = WebViewSettingsCatalog.macosAppliedSettings;
+      final runtime = WebViewSettingsCatalog.macosRuntimeSettings;
+
+      expect(
+        WebViewSettingsCatalog.macosCreationSettings.intersection(runtime),
+        isEmpty,
+      );
+      expect(applied.difference(WebViewSettingsCatalog.names.toSet()), isEmpty);
       for (final field in WebViewSettingsCatalog.fields) {
+        expect(
+          field.support,
+          applied.contains(field.name)
+              ? SettingSupport.honored
+              : SettingSupport.unsupported,
+          reason: field.name,
+        );
+        expect(
+          field.mutability,
+          runtime.contains(field.name)
+              ? SettingMutability.runtime
+              : SettingMutability.creationOnly,
+          reason: field.name,
+        );
         expect(
           field.mutableOnMacos,
           field.support == SettingSupport.honored &&
@@ -89,18 +108,21 @@ void main() {
           reason: field.name,
         );
       }
-      expect(
-        WebViewSettingsCatalog.fields.where(
-          (f) => f.support == SettingSupport.honored,
-        ),
-        isNotEmpty,
-      );
-      expect(
-        WebViewSettingsCatalog.fields.where(
-          (f) => f.support == SettingSupport.unsupported,
-        ),
-        isNotEmpty,
-      );
+      // The macOS Swift host reads 15 keys in `configure` and 9 in
+      // `applyLive`: keep the mapping pinned so a host edit must update it.
+      expect(WebViewSettingsCatalog.macosCreationSettings, hasLength(15));
+      expect(runtime, hasLength(9));
+      expect(applied, hasLength(24));
+    });
+
+    test('every precedence loser names a winner that declares its trigger', () {
+      for (final field in WebViewSettingsCatalog.fields) {
+        final winner = field.overriddenBy;
+        if (winner == null) continue;
+        final descriptor = WebViewSettingsCatalog.byName[winner];
+        expect(descriptor, isNotNull, reason: field.name);
+        expect(descriptor!.dominatesWhen, isNotNull, reason: winner);
+      }
     });
   });
 

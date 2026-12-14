@@ -107,12 +107,20 @@ final class WebViewController {
   SettingsReport? get settingsReport {
     final json = _settingsReportJson ?? handle.settingsReportJson;
     if (json == null) return null;
-    final decoded = jsonDecode(json);
-    if (decoded is! Map) return null;
-    return SettingsReport.fromWire(
-      decoded.cast<String, Object?>(),
-      mode: ZorphyWireMode.tolerant,
-    ).getOrThrow();
+    try {
+      final decoded = jsonDecode(json);
+      if (decoded is! Map) return null;
+      return SettingsReport.fromWire(
+        decoded.cast<String, Object?>(),
+        mode: ZorphyWireMode.tolerant,
+      ).getOrThrow();
+    } on FormatException {
+      return null;
+    } on StateError {
+      // The generated decoder rejects the map: the report is unreadable, so
+      // the getter's nullable contract returns null instead of throwing.
+      return null;
+    }
   }
 
   final WebViewPlatformPort _port;

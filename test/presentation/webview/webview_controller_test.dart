@@ -580,6 +580,28 @@ void main() {
         context: ZfaContext.root(traceId: 'report'),
       );
       expect(malformed.settingsReport, isNull);
+
+      final notJson = WebViewController(
+        handle: WebViewHandle.fromTrusted(
+          id: 'w4',
+          settingsReportJson: 'not json',
+        ),
+        port: port,
+        runner: testTaskRunner(),
+        context: ZfaContext.root(traceId: 'report'),
+      );
+      expect(notJson.settingsReport, isNull);
+
+      final rejectedMap = WebViewController(
+        handle: WebViewHandle.fromTrusted(
+          id: 'w5',
+          settingsReportJson: '{"platform":"macos"}',
+        ),
+        port: port,
+        runner: testTaskRunner(),
+        context: ZfaContext.root(traceId: 'report'),
+      );
+      expect(rejectedMap.settingsReport, isNull);
     });
 
     test('applySettings reaches the port once', () async {

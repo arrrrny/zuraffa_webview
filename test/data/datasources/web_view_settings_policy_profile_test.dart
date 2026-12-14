@@ -79,8 +79,16 @@ void main() {
           expect(buckets, <String>['unsupported'], reason: field.name);
         }
       }
-      expect(result.applied.toSet(), hasLength(70));
-      expect(result.unsupported.toSet(), hasLength(88));
+      expect(
+        result.applied.toSet(),
+        WebViewSettingsCatalog.macosAppliedSettings,
+      );
+      expect(
+        result.unsupported.toSet(),
+        WebViewSettingsCatalog.names.toSet().difference(
+          WebViewSettingsCatalog.macosAppliedSettings,
+        ),
+      );
     });
 
     test('the creation payload carries the honored defaults', () {
@@ -141,6 +149,74 @@ void main() {
           );
         }
       }
+    });
+
+    test('another platform is not filtered by the macOS matrix', () {
+      final plan = policy
+          .plan('{"builtInZoomControls":true}', platform: 'android')
+          .valueOrNull!;
+
+      expect(plan.unsupported, isEmpty);
+      expect(plan.applied, contains('builtInZoomControls'));
+      expect(plan.appliedSettings['builtInZoomControls'], isTrue);
+    });
+
+    test('another platform receives runtime changes the macOS host cannot', () {
+      final created = policy.plan('{}', platform: 'android').valueOrNull!;
+      final updated = policy
+          .plan(
+            '{"incognito":true}',
+            platform: 'android',
+            previousJson: created.effectiveJson,
+          )
+          .valueOrNull!;
+
+      expect(updated.ignored, isEmpty);
+      expect(updated.applied, contains('incognito'));
+    });
+
+    test('precedence does not rewrite a field this request did not supply', () {
+      final created = policy
+          .plan(
+            '{"mixedContentMode":"alwaysAllow",'
+            '"allowUniversalAccessFromFileURLs":true}',
+            platform: platform,
+          )
+          .valueOrNull!;
+      expect(created.effective['allowUniversalAccessFromFileURLs'], isTrue);
+
+      final updated = policy
+          .plan(
+            '{"mixedContentMode":"neverAllow"}',
+            platform: platform,
+            previousJson: created.effectiveJson,
+          )
+          .valueOrNull!;
+
+      expect(
+        updated.conflicts,
+        contains(
+          'allowUniversalAccessFromFileURLs overridden by mixedContentMode',
+        ),
+      );
+      expect(updated.effective['allowUniversalAccessFromFileURLs'], isTrue);
+      expect(
+        updated.ignored,
+        isNot(contains('allowUniversalAccessFromFileURLs')),
+      );
+    });
+
+    test('precedence still resets a field this request supplied', () {
+      final plan = policy
+          .plan(
+            '{"mixedContentMode":"neverAllow",'
+            '"allowUniversalAccessFromFileURLs":true}',
+            platform: platform,
+          )
+          .valueOrNull!;
+
+      expect(plan.effective['allowUniversalAccessFromFileURLs'], isFalse);
+      expect(plan.ignored, contains('allowUniversalAccessFromFileURLs'));
     });
 
     test('a runtime change merges onto the previous profile', () {

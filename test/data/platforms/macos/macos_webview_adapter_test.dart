@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/src/data/platforms/macos/macos_webview_adapter.dart';
+import 'package:zuraffa_webview/src/domain/intents/apply_settings_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/create_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/go_to_history_entry_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/read_page_info_intent.dart';
@@ -45,6 +46,48 @@ void main() {
     expect(capabilities.platform, 'macos');
     expect(capabilities.supportedOperations, contains('createView'));
     expect(capabilities.supportsEmbedded, isTrue);
+  });
+
+  test('the descriptor lists applySettings', () {
+    expect(
+      createMacosWebViewAdapter().capabilities.supportedOperations,
+      contains('applySettings'),
+    );
+  });
+
+  test('applySettings reaches the macOS channel', () async {
+    final ops = <String>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      final args = (call.arguments as Map).cast<Object?, Object?>();
+      final op = args['op'] as String;
+      ops.add(op);
+      return op == 'createView'
+          ? {'ok': true, 'value': 'w1'}
+          : {'ok': true, 'value': null};
+    });
+    final adapter = createMacosWebViewAdapter();
+    await adapter.createView(
+      CreateWebViewIntent(
+        profileId: 'default',
+        initialUrl: 'about:blank',
+        settingsJson: '{}',
+      ),
+      requestId: 'create',
+      context: ZfaContext.root(traceId: 'macos-test'),
+    );
+
+    final applied = await adapter.applySettings(
+      ApplySettingsIntent(
+        webViewId: 'w1',
+        settingsJson: '{"pageZoom":2.0}',
+        requestNonce: 'n',
+      ),
+      requestId: 'apply',
+      context: ZfaContext.root(traceId: 'macos-test'),
+    );
+
+    expect(applied.isOk, isTrue, reason: '${applied.errorOrNull}');
+    expect(ops, contains('applySettings'));
   });
 
   test('the descriptor lists the history and page-info operations [U42]', () {

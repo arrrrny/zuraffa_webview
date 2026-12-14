@@ -1256,7 +1256,7 @@ void main() {
     ).getOrThrow();
   }
 
-  test('create reports applied and unsupported settings by name', () async {
+  test('create forwards settings the macOS matrix marks unsupported', () async {
     final created = await adapter.createView(
       create(
         settingsJson: '{"javaScriptEnabled":false,"builtInZoomControls":true}',
@@ -1268,33 +1268,45 @@ void main() {
     final report = reportOf(created.valueOrNull?.settingsReportJson);
     expect(report, isNotNull);
     expect(report!.platform, 'web');
-    expect(report.applied, contains('javaScriptEnabled'));
-    expect(report.unsupported, contains('builtInZoomControls'));
+    expect(
+      report.applied,
+      containsAll(<String>['javaScriptEnabled', 'builtInZoomControls']),
+    );
+    expect(report.unsupported, isEmpty);
     expect(report.ignored, isEmpty);
   });
 
-  test(
-    'a creation-only setting changed at runtime is reported, not sent',
-    () async {
-      await adapter.createView(create(), requestId: 'r0', context: context);
-      host.appliedSettings.clear();
+  test('an unknown setting is still reported by name', () async {
+    final created = await adapter.createView(
+      create(settingsJson: '{"futureSetting":true}'),
+      requestId: 'r1',
+      context: context,
+    );
 
-      final applied = await adapter.applySettings(
-        ApplySettingsIntent(
-          webViewId: 'w1',
-          settingsJson: '{"allowsInlineMediaPlayback":true}',
-          requestNonce: 'n1',
-        ),
-        requestId: 'r1',
-        context: context,
-      );
+    final report = reportOf(created.valueOrNull?.settingsReportJson);
+    expect(report!.unsupported, contains('futureSetting'));
+  });
 
-      expect(applied.isOk, isTrue);
-      final report = reportOf(applied.valueOrNull?.settingsReportJson);
-      expect(report!.ignored, contains('allowsInlineMediaPlayback'));
-      expect(host.appliedSettings, isEmpty);
-    },
-  );
+  test('a runtime change is forwarded on a host without a matrix', () async {
+    await adapter.createView(create(), requestId: 'r0', context: context);
+    host.appliedSettings.clear();
+
+    final applied = await adapter.applySettings(
+      ApplySettingsIntent(
+        webViewId: 'w1',
+        settingsJson: '{"allowsInlineMediaPlayback":true}',
+        requestNonce: 'n1',
+      ),
+      requestId: 'r1',
+      context: context,
+    );
+
+    expect(applied.isOk, isTrue);
+    final report = reportOf(applied.valueOrNull?.settingsReportJson);
+    expect(report!.ignored, isEmpty);
+    expect(report.applied, contains('allowsInlineMediaPlayback'));
+    expect(host.appliedSettings, hasLength(1));
+  });
 
   test('a settings change does not cancel an in-flight load', () async {
     await adapter.createView(create(), requestId: 'r0', context: context);
