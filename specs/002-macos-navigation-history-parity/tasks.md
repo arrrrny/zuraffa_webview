@@ -134,7 +134,7 @@ description: "Task list for macOS navigation and history parity"
 - [X] T047 Run `flutter analyze` with zero warnings and zero errors
 - [X] T048 Run `bash tool/check_provenance.sh` and the dependency-rule test
 - [X] T049 Execute the `quickstart.md` scenarios and record the results
-- [ ] T050 Commit the feature and open the pull request
+- [X] T050 Commit the feature and open the pull request
 - [X] T051 Confirm every US1 acceptance behavior is green [A1] [A2] [A3] [A4] [A5] before closing US1
 - [X] T052 Confirm every US2 acceptance behavior is green [A6] [A7] [A8] [A9] [A10] before closing US2
 - [X] T053 Confirm every US3 acceptance behavior is green [A11] [A12] [A13] [A14] before closing US3
