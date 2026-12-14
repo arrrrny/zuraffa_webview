@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zuraffa_webview/src/domain/entities/media_capture_state/media_capture_state.dart';
+import 'package:zuraffa_webview/src/domain/entities/print_job_state/print_job_state.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
 
 /// Exhaustive, default-free switch over the lifecycle union.
@@ -16,6 +18,8 @@ String describe(WebViewEvent event) => switch (event) {
   PageUrlChanged() => 'pageUrlChanged',
   HistoryChanged() => 'historyChanged',
   WebMessageReceived() => 'webMessageReceived',
+  PrintJobStateChanged() => 'printJobStateChanged',
+  MediaCaptureStateChanged() => 'mediaCaptureStateChanged',
   PasskeyRequested() => 'passkeyRequested',
   NotificationPermissionRequested() => 'notificationPermissionRequested',
   NotificationClicked() => 'notificationClicked',
@@ -63,6 +67,30 @@ void main() {
           ),
         ),
         'historyChanged',
+      );
+    });
+    test('the print and media leaves carry their payloads', () {
+      expect(
+        describe(
+          PrintJobStateChanged.fromTrusted(
+            webViewId: 'w1',
+            jobId: 'j1',
+            state: PrintJobCompleted(),
+          ),
+        ),
+        'printJobStateChanged',
+      );
+      expect(
+        describe(
+          MediaCaptureStateChanged.fromTrusted(
+            webViewId: 'w1',
+            state: MediaCaptureStarted.fromTrusted(
+              camera: true,
+              microphone: false,
+            ),
+          ),
+        ),
+        'mediaCaptureStateChanged',
       );
     });
   });

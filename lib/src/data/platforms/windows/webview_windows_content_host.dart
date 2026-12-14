@@ -497,6 +497,63 @@ final class WebviewWindowsContentHost implements WebViewContentHost {
   ) async => Result.err(_unsupported('insertText'));
 
   @override
+  Future<Result<Object?, AppFailure>> printPage(
+    String webViewId,
+    String jobName,
+    String? frameName,
+    String settingsJson,
+  ) async => Result.err(_unsupported('printPage'));
+
+  @override
+  Future<Result<Object?, AppFailure>> createPdf(
+    String webViewId,
+    String optionsJson,
+  ) async => Result.err(_unsupported('createPdf'));
+
+  @override
+  Future<Result<Object?, AppFailure>> captureScreenshot(
+    String webViewId, {
+    int? x,
+    int? y,
+    int? width,
+    int? height,
+  }) async => Result.err(_unsupported('captureScreenshot'));
+
+  @override
+  Future<Result<Object?, AppFailure>> saveWebArchive(String webViewId) async =>
+      Result.err(_unsupported('saveWebArchive'));
+
+  @override
+  Future<Result<void, AppFailure>> openWebArchive(
+    String webViewId,
+    String base64Data,
+    String mimeType,
+  ) async => Result.err(_unsupported('openWebArchive'));
+
+  @override
+  Future<Result<Object?, AppFailure>> findInPage(
+    String webViewId,
+    String query,
+  ) async => Result.err(_unsupported('findInPage'));
+
+  @override
+  Future<Result<Object?, AppFailure>> findNext(String webViewId) async =>
+      Result.err(_unsupported('findNext'));
+
+  @override
+  Future<Result<Object?, AppFailure>> findPrevious(String webViewId) async =>
+      Result.err(_unsupported('findPrevious'));
+
+  @override
+  Future<Result<Object?, AppFailure>> clearFind(String webViewId) async =>
+      Result.err(_unsupported('clearFind'));
+
+  @override
+  Future<Result<Object?, AppFailure>> stopMediaCapture(
+    String webViewId,
+  ) async => Result.err(_unsupported('stopMediaCapture'));
+
+  @override
   Stream<WebViewEvent> eventsOf(String webViewId) =>
       _views[webViewId]?.events.stream ?? const Stream<WebViewEvent>.empty();
 

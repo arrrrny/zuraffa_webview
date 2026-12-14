@@ -1,4 +1,6 @@
 import 'package:zorphy_annotation/zorphy_annotation.dart';
+import 'package:zuraffa_webview/src/domain/entities/media_capture_state/media_capture_state.dart';
+import 'package:zuraffa_webview/src/domain/entities/print_job_state/print_job_state.dart';
 
 part 'web_view_event.zorphy.dart';
 
@@ -93,6 +95,19 @@ abstract class $WebMessageReceived implements $WebViewEvent {
   String get dataJson;
   String get sourceOrigin;
   String get sourceFrameId;
+}
+
+@ZorphyUnion()
+abstract class $PrintJobStateChanged implements $WebViewEvent {
+  String get webViewId;
+  String get jobId;
+  PrintJobState get state;
+}
+
+@ZorphyUnion()
+abstract class $MediaCaptureStateChanged implements $WebViewEvent {
+  String get webViewId;
+  MediaCaptureState get state;
 }
 
 @ZorphyUnion()
