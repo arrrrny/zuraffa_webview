@@ -4,7 +4,17 @@ import 'dart:convert';
 import 'package:zuraffa_core/zuraffa_core.dart';
 
 import '../../domain/entities/capture_log/capture_log.dart';
+import '../../domain/entities/auth_credentials/auth_credentials.dart';
 import '../../domain/entities/cookie/cookie.dart';
+import '../../domain/entities/localhost_server/localhost_server.dart';
+import '../../domain/entities/print_job_info/print_job_info.dart';
+import '../../domain/entities/print_job_list/print_job_list.dart';
+import '../../domain/entities/proxy_settings/proxy_settings.dart';
+import '../../domain/entities/service_worker_info/service_worker_info.dart';
+import '../../domain/entities/service_worker_list/service_worker_list.dart';
+import '../../domain/entities/trace_event/trace_event.dart';
+import '../../domain/entities/tracing_settings/tracing_settings.dart';
+import '../../domain/entities/web_auth_session_result/web_auth_session_result.dart';
 import '../../domain/entities/cookie_collection/cookie_collection.dart';
 import '../../domain/entities/interception_action/interception_action.dart';
 import '../../domain/entities/interception_rule/interception_rule.dart';
@@ -25,6 +35,22 @@ import '../../domain/entities/platform_capabilities/platform_capabilities.dart';
 import '../../domain/entities/web_view_event/web_view_event.dart';
 import '../../domain/entities/web_view_handle/web_view_handle.dart';
 import '../../domain/intents/apply_settings_intent.dart';
+import '../../domain/intents/cancel_print_job_intent/cancel_print_job_intent.dart';
+import '../../domain/intents/clear_proxy_intent/clear_proxy_intent.dart';
+import '../../domain/intents/configure_tracing_intent/configure_tracing_intent.dart';
+import '../../domain/intents/delete_credentials_intent/delete_credentials_intent.dart';
+import '../../domain/intents/list_print_jobs_intent/list_print_jobs_intent.dart';
+import '../../domain/intents/list_service_workers_intent/list_service_workers_intent.dart';
+import '../../domain/intents/read_credentials_intent/read_credentials_intent.dart';
+import '../../domain/intents/read_proxy_intent/read_proxy_intent.dart';
+import '../../domain/intents/set_proxy_intent/set_proxy_intent.dart';
+import '../../domain/intents/start_localhost_server_intent/start_localhost_server_intent.dart';
+import '../../domain/intents/start_tracing_intent/start_tracing_intent.dart';
+import '../../domain/intents/start_web_auth_session_intent/start_web_auth_session_intent.dart';
+import '../../domain/intents/stop_localhost_server_intent/stop_localhost_server_intent.dart';
+import '../../domain/intents/stop_tracing_intent/stop_tracing_intent.dart';
+import '../../domain/intents/store_credentials_intent/store_credentials_intent.dart';
+import '../../domain/intents/unregister_service_worker_intent/unregister_service_worker_intent.dart';
 import '../../domain/intents/create_headless_webview_intent.dart';
 import '../../domain/intents/create_webview_intent.dart';
 import '../../domain/intents/clear_storage_intent.dart';
@@ -1512,6 +1538,391 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
       return Result.err(result.errorOrNull!);
     }
     return _host.readNavigationState(webViewId);
+  }
+
+  // ---- Platform services (proxy, credentials, server, workers, tracing,
+  // web-auth, print) ----
+
+  TracingSettings _tracing = TracingSettings.fromTrusted(
+    categories: const <String>[],
+    destination: null,
+  );
+
+  @override
+  Stream<TraceEvent> get traceEvents => _host.traceEvents;
+
+  @override
+  Future<Result<ProxySettings, AppFailure>> setProxy(
+    SetProxyIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    final problem = _proxyProblem(intent.host, intent.port);
+    if (problem != null) return Result.err(problem);
+    final result = await _host.setProxy(<String, Object?>{
+      'host': intent.host,
+      'port': intent.port,
+      'username': intent.username,
+      'password': intent.password,
+      'bypassList': intent.bypassList,
+    });
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    return Result.ok(_appliedProxy(intent));
+  }
+
+  @override
+  Future<Result<ProxySettings, AppFailure>> readProxy(
+    ReadProxyIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    final result = await _host.readProxy();
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    return Result.ok(_proxyOf(result.valueOrNull));
+  }
+
+  @override
+  Future<Result<ProxySettings, AppFailure>> clearProxy(
+    ClearProxyIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    final result = await _host.clearProxy();
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    return Result.ok(ProxySettings.fromTrusted(bypassList: const <String>[]));
+  }
+
+  @override
+  Future<Result<AuthCredentials, AppFailure>> storeCredentials(
+    StoreCredentialsIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    final problem = _credentialsProblem(
+      intent.host,
+      intent.realm,
+      intent.username,
+    );
+    if (problem != null) return Result.err(problem);
+    final result = await _host.storeCredentials(<String, Object?>{
+      'host': intent.host,
+      'realm': intent.realm,
+      'username': intent.username,
+      'password': intent.password,
+    });
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    return Result.ok(_credentialsOf(result.valueOrNull, intent));
+  }
+
+  @override
+  Future<Result<AuthCredentials, AppFailure>> readCredentials(
+    ReadCredentialsIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    final problem = _credentialsProblem(intent.host, intent.realm, null);
+    if (problem != null) return Result.err(problem);
+    final result = await _host.readCredentials(intent.host, intent.realm);
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    return Result.ok(
+      _credentialsOf(
+        result.valueOrNull,
+        StoreCredentialsIntent(
+          host: intent.host,
+          realm: intent.realm,
+          username: '',
+          password: '',
+        ),
+      ),
+    );
+  }
+
+  @override
+  Future<Result<AuthCredentials, AppFailure>> deleteCredentials(
+    DeleteCredentialsIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    final problem = _credentialsProblem(intent.host, intent.realm, null);
+    if (problem != null) return Result.err(problem);
+    final result = await _host.deleteCredentials(intent.host, intent.realm);
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    return Result.ok(
+      AuthCredentials.fromTrusted(
+        host: intent.host,
+        realm: intent.realm,
+        username: '',
+        password: '',
+      ),
+    );
+  }
+
+  @override
+  Future<Result<LocalhostServer, AppFailure>> startLocalhostServer(
+    StartLocalhostServerIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    if (intent.root.isEmpty) {
+      return Result.err(_invalid('The server root must not be empty'));
+    }
+    if (intent.port < 1 || intent.port > 65535) {
+      return Result.err(_invalid('The server port must be 1..65535'));
+    }
+    final result = await _host.startLocalhostServer(intent.root, intent.port);
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    return Result.ok(
+      _serverOf(
+        result.valueOrNull,
+        root: intent.root,
+        port: intent.port,
+        running: true,
+      ),
+    );
+  }
+
+  @override
+  Future<Result<LocalhostServer, AppFailure>> stopLocalhostServer(
+    StopLocalhostServerIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    final result = await _host.stopLocalhostServer();
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    return Result.ok(
+      _serverOf(result.valueOrNull, root: '', port: 0, running: false),
+    );
+  }
+
+  @override
+  Future<Result<ServiceWorkerList, AppFailure>> listServiceWorkers(
+    ListServiceWorkersIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    final result = await _host.listServiceWorkers();
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    return Result.ok(_workersOf(result.valueOrNull));
+  }
+
+  @override
+  Future<Result<ServiceWorkerList, AppFailure>> unregisterServiceWorker(
+    UnregisterServiceWorkerIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    if (intent.scope.isEmpty) {
+      return Result.err(_invalid('A service-worker scope must not be empty'));
+    }
+    final result = await _host.unregisterServiceWorker(intent.scope);
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    return Result.ok(_workersOf(result.valueOrNull));
+  }
+
+  @override
+  Future<Result<TracingSettings, AppFailure>> configureTracing(
+    ConfigureTracingIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    if (intent.categories.isEmpty) {
+      return Result.err(_invalid('At least one tracing category is required'));
+    }
+    final result = await _host.configureTracing(<String, Object?>{
+      'categories': intent.categories,
+      'destination': intent.destination,
+    });
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    _tracing = TracingSettings.fromTrusted(
+      categories: intent.categories,
+      destination: intent.destination,
+    );
+    return Result.ok(_tracing);
+  }
+
+  @override
+  Future<Result<TracingSettings, AppFailure>> startTracing(
+    StartTracingIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    final result = await _host.startTracing();
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    return Result.ok(_tracing);
+  }
+
+  @override
+  Future<Result<TracingSettings, AppFailure>> stopTracing(
+    StopTracingIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    final result = await _host.stopTracing();
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    return Result.ok(_tracing);
+  }
+
+  @override
+  Future<Result<WebAuthSessionResult, AppFailure>> startWebAuthSession(
+    StartWebAuthSessionIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    final uri = Uri.tryParse(intent.url);
+    if (uri == null || (uri.scheme != 'http' && uri.scheme != 'https')) {
+      return Result.err(_invalid('The session URL must be http or https'));
+    }
+    if (intent.callbackScheme.isEmpty) {
+      return Result.err(_invalid('A callback scheme is required'));
+    }
+    final result = await _host.startWebAuthSession(
+      intent.url,
+      intent.callbackScheme,
+    );
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    return Result.ok(_webAuthOf(result.valueOrNull));
+  }
+
+  @override
+  Future<Result<PrintJobList, AppFailure>> listPrintJobs(
+    ListPrintJobsIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    final result = await _host.listPrintJobs();
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    return Result.ok(_printJobsOf(result.valueOrNull));
+  }
+
+  @override
+  Future<Result<PrintJobList, AppFailure>> cancelPrintJob(
+    CancelPrintJobIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    if (intent.jobId.isEmpty) {
+      return Result.err(_invalid('A print job id must not be empty'));
+    }
+    final result = await _host.cancelPrintJob(intent.jobId);
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    return Result.ok(_printJobsOf(result.valueOrNull));
+  }
+
+  static Map<Object?, Object?> _rawMap(Object? raw) =>
+      raw is Map ? raw.cast<Object?, Object?>() : const <Object?, Object?>{};
+
+  static String? _stringOf(Object? value) => value is String ? value : null;
+
+  static List<String> _stringsOf(Object? value) => <String>[
+    for (final entry in value is List ? value : const <Object?>[])
+      if (entry is String) entry,
+  ];
+
+  AppFailure _invalid(String message) =>
+      AppFailure.unexpected(message: message, code: 'webview.invalidRequest');
+
+  AppFailure? _proxyProblem(String? host, int? port) {
+    if (host != null && host.isEmpty) {
+      return _invalid('A proxy host must not be empty');
+    }
+    if (port != null && (port < 1 || port > 65535)) {
+      return _invalid('A proxy port must be 1..65535');
+    }
+    return null;
+  }
+
+  AppFailure? _credentialsProblem(String host, String realm, String? username) {
+    if (host.isEmpty) return _invalid('A credentials host is required');
+    if (realm.isEmpty) return _invalid('A credentials realm is required');
+    if (username != null && username.isEmpty) {
+      return _invalid('A credentials username is required');
+    }
+    return null;
+  }
+
+  ProxySettings _appliedProxy(SetProxyIntent intent) =>
+      ProxySettings.fromTrusted(
+        host: intent.host,
+        port: intent.port,
+        username: intent.username,
+        password: intent.password,
+        bypassList: intent.bypassList,
+      );
+
+  ProxySettings _proxyOf(Object? raw) {
+    final map = _rawMap(raw);
+    final port = map['port'];
+    return ProxySettings.fromTrusted(
+      host: _stringOf(map['host']),
+      port: port is int ? port : null,
+      username: _stringOf(map['username']),
+      password: _stringOf(map['password']),
+      bypassList: _stringsOf(map['bypassList']),
+    );
+  }
+
+  AuthCredentials _credentialsOf(Object? raw, StoreCredentialsIntent query) {
+    final map = _rawMap(raw);
+    return AuthCredentials.fromTrusted(
+      host: _stringOf(map['host']) ?? query.host,
+      realm: _stringOf(map['realm']) ?? query.realm,
+      username: _stringOf(map['username']) ?? query.username,
+      password: _stringOf(map['password']) ?? query.password,
+    );
+  }
+
+  LocalhostServer _serverOf(
+    Object? raw, {
+    required String root,
+    required int port,
+    required bool running,
+  }) {
+    final map = _rawMap(raw);
+    final rawPort = map['port'];
+    return LocalhostServer.fromTrusted(
+      root: _stringOf(map['root']) ?? root,
+      port: rawPort is int ? rawPort : port,
+      running: map['running'] is bool ? map['running']! as bool : running,
+    );
+  }
+
+  ServiceWorkerList _workersOf(Object? raw) {
+    final entries = raw is List ? raw : const <Object?>[];
+    return ServiceWorkerList.fromTrusted(
+      workers: <ServiceWorkerInfo>[
+        for (final entry in entries)
+          if (entry is Map)
+            ServiceWorkerInfo.fromTrusted(
+              scope: _stringOf(entry['scope']) ?? '',
+              state: _stringOf(entry['state']) ?? '',
+              origin: _stringOf(entry['origin']) ?? '',
+            ),
+      ],
+    );
+  }
+
+  WebAuthSessionResult _webAuthOf(Object? raw) {
+    final map = _rawMap(raw);
+    return WebAuthSessionResult.fromTrusted(
+      callbackUrl: _stringOf(map['callbackUrl']),
+      cancelled: map['cancelled'] == true,
+      errorMessage: _stringOf(map['errorMessage']),
+    );
+  }
+
+  PrintJobList _printJobsOf(Object? raw) {
+    final entries = raw is List ? raw : const <Object?>[];
+    return PrintJobList.fromTrusted(
+      jobs: <PrintJobInfo>[
+        for (final entry in entries)
+          if (entry is Map)
+            PrintJobInfo.fromTrusted(
+              id: _stringOf(entry['id']) ?? '',
+              name: _stringOf(entry['name']) ?? '',
+              state: _stringOf(entry['state']) ?? '',
+            ),
+      ],
+    );
   }
 
   AppFailure _disposedFailure() => AppFailure.conflict(

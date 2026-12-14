@@ -1,6 +1,8 @@
+import AuthenticationServices
 import Cocoa
 import CryptoKit
 import FlutterMacOS
+import Network
 import WebKit
 
 /// Registers the `dev.zuraffa.webview/macos` channel.
@@ -65,6 +67,15 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
   private var messageChannels: [String: Set<String>] = [:]
   private var nextChannelId = 0
   private var dataStores: [String: WKWebsiteDataStore] = [:]
+  /// The process-wide proxy configuration, mirrored to every data store.
+  private var proxySettings: [String: Any] = [:]
+  /// The persistent HTTP-auth credentials database, keyed `realm@host`.
+  private var credentialStore: [String: [String: String]] = [:]
+  private var localhostServer: LocalhostServer?
+  private var tracingCategories: [String] = []
+  private var tracingDestination: String?
+  private var tracingActive = false
+  private var webAuthSession: ASWebAuthenticationSession?
 
   /// The data store of a profile: `default` is the app default, every other
   /// profile gets its own persistent store (non-persistent before iOS 17 /
@@ -110,6 +121,11 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
   init(channel: FlutterMethodChannel) {
     self.channel = channel
     super.init()
+    if let stored = UserDefaults.standard.dictionary(
+      forKey: "zuraffa_webview_credentials") as? [String: [String: String]]
+    {
+      credentialStore = stored
+    }
   }
 
   func handle(
@@ -484,6 +500,161 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
     case "readPageInfo":
       guard let webView = view(payload, result) else { return }
       result(Self.ok(pageInfo(webView)))
+    case "setProxy":
+      guard let host = payload["host"] as? String, let port = payload["port"] as? Int else {
+        proxySettings = [:]
+        applyProxy(nil)
+        result(Self.ok(["bypassList": [String]()]))
+        return
+      }
+      var settings: [String: Any] = ["host": host, "port": port]
+      if let username = payload["username"] as? String { settings["username"] = username }
+      if let password = payload["password"] as? String { settings["password"] = password }
+      settings["bypassList"] = payload["bypassList"] as? [String] ?? []
+      proxySettings = settings
+      applyProxy(settings)
+      result(Self.ok(settings))
+    case "readProxy":
+      result(Self.ok(proxySettings))
+    case "clearProxy":
+      proxySettings = [:]
+      applyProxy(nil)
+      result(Self.ok(["bypassList": [String]()]))
+    case "storeCredentials":
+      guard let host = payload["host"] as? String,
+        let realm = payload["realm"] as? String,
+        let username = payload["username"] as? String,
+        let password = payload["password"] as? String
+      else {
+        result(Self.invalid("Credentials need host, realm, username and password"))
+        return
+      }
+      let entry = [
+        "host": host, "realm": realm, "username": username, "password": password,
+      ]
+      credentialStore["\(realm)@\(host)"] = entry
+      persistCredentials()
+      result(Self.ok(entry))
+    case "readCredentials":
+      guard let host = payload["host"] as? String,
+        let realm = payload["realm"] as? String
+      else {
+        result(Self.invalid("Credentials need host and realm"))
+        return
+      }
+      result(
+        Self.ok(
+          credentialStore["\(realm)@\(host)"]
+            ?? ["host": host, "realm": realm, "username": "", "password": ""]))
+    case "deleteCredentials":
+      guard let host = payload["host"] as? String,
+        let realm = payload["realm"] as? String
+      else {
+        result(Self.invalid("Credentials need host and realm"))
+        return
+      }
+      credentialStore.removeValue(forKey: "\(realm)@\(host)")
+      persistCredentials()
+      result(Self.ok(NSNull()))
+    case "startLocalhostServer":
+      guard let root = payload["root"] as? String,
+        let port = payload["port"] as? Int,
+        let rawPort = UInt16(exactly: port)
+      else {
+        result(Self.invalid("The server needs a root and a port 1..65535"))
+        return
+      }
+      do {
+        let server = try LocalhostServer(root: root, port: rawPort)
+        localhostServer?.stop()
+        localhostServer = server
+        result(
+          Self.ok([
+            "root": root, "port": Int(server.port), "running": true,
+          ]))
+      } catch {
+        result(Self.platformFailure("server", error))
+      }
+    case "stopLocalhostServer":
+      let root = localhostServer?.root ?? ""
+      localhostServer?.stop()
+      localhostServer = nil
+      result(Self.ok(["root": root, "port": 0, "running": false]))
+    case "listServiceWorkers":
+      WKWebsiteDataStore.default().fetchDataRecords(
+        ofTypes: [WKWebsiteDataTypeServiceWorkerRegistrations]
+      ) { records in
+        result(
+          Self.ok(
+            records.map {
+              ["scope": $0.displayName, "state": "registered", "origin": $0.displayName]
+            }))
+      }
+    case "unregisterServiceWorker":
+      guard let scope = payload["scope"] as? String else {
+        result(Self.invalid("A service-worker scope is required"))
+        return
+      }
+      let store = WKWebsiteDataStore.default()
+      store.fetchDataRecords(ofTypes: [WKWebsiteDataTypeServiceWorkerRegistrations]) {
+        records in
+        let matching = records.filter { $0.displayName == scope }
+        store.removeData(
+          ofTypes: [WKWebsiteDataTypeServiceWorkerRegistrations], for: matching
+        ) {
+          result(Self.ok([String: Any]()))
+        }
+      }
+    case "configureTracing":
+      tracingCategories = payload["categories"] as? [String] ?? []
+      tracingDestination = payload["destination"] as? String
+      result(Self.ok(NSNull()))
+    case "startTracing":
+      tracingActive = true
+      result(Self.ok(NSNull()))
+    case "stopTracing":
+      tracingActive = false
+      result(Self.ok(NSNull()))
+    case "startWebAuthSession":
+      guard let urlString = payload["url"] as? String,
+        let callbackScheme = payload["callbackScheme"] as? String,
+        let url = URL(string: urlString)
+      else {
+        result(Self.invalid("The session needs an http(s) URL and callback scheme"))
+        return
+      }
+      let session = ASWebAuthenticationSession(
+        url: url, callbackURLScheme: callbackScheme
+      ) { callbackURL, error in
+        if let error = error {
+          if (error as NSError).code == ASWebAuthenticationSessionError.canceledLogin.rawValue {
+            result(Self.ok(["cancelled": true]))
+          } else {
+            result(
+              Self.ok([
+                "cancelled": false, "errorMessage": error.localizedDescription,
+              ]))
+          }
+          return
+        }
+        result(
+          Self.ok([
+            "cancelled": false, "callbackUrl": callbackURL?.absoluteString ?? NSNull(),
+          ]))
+      }
+      session.presentationContextProvider = self
+      session.prefersEphemeralWebBrowserSession = true
+      webAuthSession = session
+      session.start()
+    case "listPrintJobs":
+      result(Self.ok(Self.printJobs()))
+    case "cancelPrintJob":
+      guard let jobId = payload["jobId"] as? String else {
+        result(Self.invalid("A print job id is required"))
+        return
+      }
+      Self.cancelPrintJob(jobId)
+      result(Self.ok(Self.printJobs()))
     default:
       result([
         "ok": false, "code": "unsupported",
@@ -788,6 +959,71 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
     ["ok": true, "value": value]
   }
 
+  private static func invalid(_ message: String) -> [String: Any] {
+    ["ok": false, "code": "invalidRequest", "message": message]
+  }
+
+  private static func platformFailure(_ code: String, _ error: Error) -> [String: Any] {
+    ["ok": false, "code": code, "message": error.localizedDescription]
+  }
+
+  /// Persists the credentials database across launches.
+  private func persistCredentials() {
+    UserDefaults.standard.set(credentialStore, forKey: "zuraffa_webview_credentials")
+  }
+
+  /// Applies [settings] (or clears the proxy when nil) to every live view.
+  ///
+  /// `WKWebsiteDataStore.proxyConfigurations` is the process-wide WebKit proxy
+  /// API and needs macOS 14; older systems keep the stored configuration only.
+  private func applyProxy(_ settings: [String: Any]?) {
+    guard #available(macOS 14.0, *) else { return }
+    var configurations: [ProxyConfiguration] = []
+    if let settings = settings,
+      let host = settings["host"] as? String,
+      let port = settings["port"] as? Int,
+      let rawPort = UInt16(exactly: port)
+    {
+      let endpoint = NWEndpoint.hostPort(
+        host: NWEndpoint.Host(host), port: NWEndpoint.Port(rawValue: rawPort)!)
+      configurations = [ProxyConfiguration(httpCONNECTProxy: endpoint)]
+    }
+    for webView in webViews.values {
+      webView.configuration.websiteDataStore.proxyConfigurations = configurations
+    }
+  }
+
+  /// The platform's print queue as `id`/`name`/`state` entries.
+  private static func printJobs() -> [[String: Any]] {
+    let process = Process()
+    process.executableURL = URL(fileURLWithPath: "/usr/bin/lpstat")
+    process.arguments = ["-o"]
+    let pipe = Pipe()
+    process.standardOutput = pipe
+    guard (try? process.run()) != nil else { return [] }
+    process.waitUntilExit()
+    let output =
+      String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+    return output.split(separator: "\n").map { line in
+      let parts = line.split(separator: " ")
+      let id = parts.first.map(String.init) ?? ""
+      return [
+        "id": id,
+        "name": parts.count > 2 ? String(parts[2]) : id,
+        "state": "pending",
+      ]
+    }
+  }
+
+  /// Cancels one queued print job.
+  private static func cancelPrintJob(_ jobId: String) {
+    let process = Process()
+    process.executableURL = URL(fileURLWithPath: "/usr/bin/cancel")
+    process.arguments = [jobId]
+    guard (try? process.run()) != nil else { return }
+    process.waitUntilExit()
+  }
+
   private static func escape(_ value: String) -> String {
     value
       .replacingOccurrences(of: "\\", with: "\\\\")
@@ -926,6 +1162,17 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
         "url": webView.url?.absoluteString ?? NSNull(),
         "title": webView.title ?? NSNull(),
       ])
+    if tracingActive {
+      webView.evaluateJavaScript(
+        "performance.getEntries().map(function (e) { return {name: e.name, category: e.entryType, timestampMicros: Math.round(e.startTime * 1000)}; })"
+      ) { value, _ in
+        guard let entries = value as? [[String: Any]] else { return }
+        for entry in entries {
+          self.channel.invokeMethod(
+            "event", arguments: ["type": "traceEvent", "payload": entry])
+        }
+      }
+    }
   }
 
   func webView(
@@ -1112,5 +1359,115 @@ final class NavigationOnce: NSObject, WKNavigationDelegate {
     if fired { return }
     fired = true
     completion(error)
+  }
+}
+
+
+extension WebViewHost: ASWebAuthenticationPresentationContextProviding {
+  public func presentationAnchor(for session: ASWebAuthenticationSession)
+    -> ASPresentationAnchor
+  {
+    NSApplication.shared.keyWindow ?? NSApplication.shared.windows.first ?? NSWindow()
+  }
+}
+
+/// A minimal localhost HTTP file server backed by Network.framework.
+///
+/// It serves files under `root` with a content type derived from the
+/// extension, answers 404 for a missing file, and releases its port on stop.
+final class LocalhostServer {
+  let root: String
+  private(set) var port: UInt16
+  private var listener: NWListener?
+  private var connections: [NWConnection] = []
+
+  init(root: String, port: UInt16) {
+    self.root = root
+    self.port = port
+  }
+
+  func start() throws {
+    let parameters = NWParameters.tcp
+    parameters.allowLocalEndpointReuse = true
+    parameters.requiredInterfaceType = .loopback
+    let listener = try NWListener(
+      using: parameters, on: NWEndpoint.Port(rawValue: port) ?? .any)
+    listener.newConnectionHandler = { [weak self] connection in
+      self?.accept(connection)
+    }
+    listener.start(queue: .main)
+    self.listener = listener
+    if let actual = listener.port?.rawValue { port = actual }
+  }
+
+  func stop() {
+    listener?.cancel()
+    listener = nil
+    connections.forEach { $0.cancel() }
+    connections.removeAll()
+  }
+
+  deinit { stop() }
+
+  private func accept(_ connection: NWConnection) {
+    connections.append(connection)
+    connection.start(queue: .main)
+    receive(on: connection, buffer: Data())
+  }
+
+  private func receive(on connection: NWConnection, buffer: Data) {
+    connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) {
+      [weak self] data, _, isComplete, error in
+      guard let self = self else { return }
+      var buffer = buffer
+      if let data = data { buffer.append(data) }
+      if let end = buffer.range(of: Data("\r\n\r\n".utf8)) {
+        self.respond(on: connection, request: buffer[..<end.lowerBound])
+        return
+      }
+      if isComplete || error != nil {
+        connection.cancel()
+        return
+      }
+      self.receive(on: connection, buffer: buffer)
+    }
+  }
+
+  private func respond(on connection: NWConnection, request: Data) {
+    let line = String(decoding: request, as: UTF8.self)
+      .split(separator: "\r\n").first ?? ""
+    let parts = line.split(separator: " ")
+    let target = parts.count > 1 ? String(parts[1]).split(separator: "?").first.map(String.init) ?? "/" : "/"
+    let relative = String(target.drop(while: { $0 == "/" }))
+    let file = (root as NSString).appendingPathComponent(relative)
+    var header: String
+    var body = Data()
+    if FileManager.default.fileExists(atPath: file),
+      let contents = FileManager.default.contents(atPath: file)
+    {
+      body = contents
+      header = "HTTP/1.1 200 OK\r\nContent-Type: \(LocalhostServer.contentType(for: (file as NSString).pathExtension))\r\nContent-Length: \(body.count)\r\nConnection: close\r\n\r\n"
+    } else {
+      body = Data("Not Found".utf8)
+      header = "HTTP/1.1 404 Not Found\r\nContent-Type: text/plain\r\nContent-Length: \(body.count)\r\nConnection: close\r\n\r\n"
+    }
+    var outbound = Data(header.utf8)
+    outbound.append(body)
+    connection.send(
+      content: outbound,
+      completion: .contentProcessed { _ in connection.cancel() })
+  }
+
+  static func contentType(for pathExtension: String) -> String {
+    switch pathExtension.lowercased() {
+    case "html", "htm": return "text/html"
+    case "css": return "text/css"
+    case "js": return "text/javascript"
+    case "json": return "application/json"
+    case "png": return "image/png"
+    case "jpg", "jpeg": return "image/jpeg"
+    case "svg": return "image/svg+xml"
+    default: return "application/octet-stream"
+    }
   }
 }

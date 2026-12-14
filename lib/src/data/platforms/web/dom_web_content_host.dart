@@ -7,6 +7,7 @@ import 'package:web/web.dart' as web;
 
 import '../../../domain/entities/navigation_state/navigation_state.dart';
 import '../../../domain/entities/platform_capabilities/platform_capabilities.dart';
+import '../../../domain/entities/trace_event/trace_event.dart';
 import '../../../domain/entities/user_script/user_script.dart';
 import '../../../domain/entities/web_view_event/web_view_event.dart';
 import '../webview_content_host.dart';
@@ -516,6 +517,83 @@ final class DomWebViewContentHost implements WebViewContentHost {
       return Result.err(_crossOrigin());
     }
   }
+
+  @override
+  Stream<TraceEvent> get traceEvents => const Stream<TraceEvent>.empty();
+
+  @override
+  Future<Result<void, AppFailure>> setProxy(Map<String, Object?> settings) =>
+      Future.value(Result.err(_unsupported('setProxy')));
+
+  @override
+  Future<Result<void, AppFailure>> clearProxy() =>
+      Future.value(Result.err(_unsupported('clearProxy')));
+
+  @override
+  Future<Result<Object?, AppFailure>> readProxy() =>
+      Future.value(Result.err(_unsupported('readProxy')));
+
+  @override
+  Future<Result<Object?, AppFailure>> storeCredentials(
+    Map<String, Object?> credentials,
+  ) => Future.value(Result.err(_unsupported('storeCredentials')));
+
+  @override
+  Future<Result<Object?, AppFailure>> readCredentials(
+    String host,
+    String realm,
+  ) => Future.value(Result.err(_unsupported('readCredentials')));
+
+  @override
+  Future<Result<void, AppFailure>> deleteCredentials(
+    String host,
+    String realm,
+  ) => Future.value(Result.err(_unsupported('deleteCredentials')));
+
+  @override
+  Future<Result<Object?, AppFailure>> startLocalhostServer(
+    String root,
+    int port,
+  ) => Future.value(Result.err(_unsupported('startLocalhostServer')));
+
+  @override
+  Future<Result<Object?, AppFailure>> stopLocalhostServer() =>
+      Future.value(Result.err(_unsupported('stopLocalhostServer')));
+
+  @override
+  Future<Result<Object?, AppFailure>> listServiceWorkers() =>
+      Future.value(Result.err(_unsupported('listServiceWorkers')));
+
+  @override
+  Future<Result<Object?, AppFailure>> unregisterServiceWorker(String scope) =>
+      Future.value(Result.err(_unsupported('unregisterServiceWorker')));
+
+  @override
+  Future<Result<void, AppFailure>> configureTracing(
+    Map<String, Object?> settings,
+  ) => Future.value(Result.err(_unsupported('configureTracing')));
+
+  @override
+  Future<Result<void, AppFailure>> startTracing() =>
+      Future.value(Result.err(_unsupported('startTracing')));
+
+  @override
+  Future<Result<void, AppFailure>> stopTracing() =>
+      Future.value(Result.err(_unsupported('stopTracing')));
+
+  @override
+  Future<Result<Object?, AppFailure>> startWebAuthSession(
+    String url,
+    String callbackScheme,
+  ) => Future.value(Result.err(_unsupported('startWebAuthSession')));
+
+  @override
+  Future<Result<Object?, AppFailure>> listPrintJobs() =>
+      Future.value(Result.err(_unsupported('listPrintJobs')));
+
+  @override
+  Future<Result<Object?, AppFailure>> cancelPrintJob(String jobId) =>
+      Future.value(Result.err(_unsupported('cancelPrintJob')));
 
   AppFailure _crossOrigin() => AppFailure.policyDenied(
     message: 'The page is cross-origin: the browser sandbox denies this access',

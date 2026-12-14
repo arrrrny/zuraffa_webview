@@ -4,6 +4,7 @@ import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/src/data/platforms/webview_content_host.dart';
 import 'package:zuraffa_webview/src/domain/entities/navigation_state/navigation_state.dart';
 import 'package:zuraffa_webview/src/domain/entities/platform_capabilities/platform_capabilities.dart';
+import 'package:zuraffa_webview/src/domain/entities/trace_event/trace_event.dart';
 import 'package:zuraffa_webview/src/domain/entities/user_script/user_script.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
 
@@ -422,9 +423,158 @@ final class FakeWebViewContentHost implements WebViewContentHost {
   @override
   Stream<WebViewEvent> eventsOf(String webViewId) => _events.stream;
 
+  // ---- Platform services ----
+
+  Result<void, AppFailure> serviceVoidResult = Result.ok(null);
+  Result<Object?, AppFailure> serviceReadResult = Result.ok(
+    const <Object?, Object?>{},
+  );
+  final Map<String, Object?> appliedProxy = <String, Object?>{};
+  int clearProxyCalls = 0;
+  final List<Map<String, Object?>> storedCredentials = <Map<String, Object?>>[];
+  final List<(String, String)> readCredentialQueries = <(String, String)>[];
+  final List<(String, String)> deletedCredentialQueries = <(String, String)>[];
+  final List<(String, int)> startedServers = <(String, int)>[];
+  int stopServerCalls = 0;
+  int listServiceWorkerCalls = 0;
+  final List<String> unregisteredScopes = <String>[];
+  final List<Map<String, Object?>> tracingConfigs = <Map<String, Object?>>[];
+  int startTracingCalls = 0;
+  int stopTracingCalls = 0;
+  final List<(String, String)> webAuthCalls = <(String, String)>[];
+  int listPrintJobCalls = 0;
+  final List<String> cancelledJobs = <String>[];
+  final StreamController<TraceEvent> _traceEvents =
+      StreamController<TraceEvent>.broadcast();
+
+  /// Emits [event] on the trace stream.
+  void emitTrace(TraceEvent event) => _traceEvents.add(event);
+
+  @override
+  Stream<TraceEvent> get traceEvents => _traceEvents.stream;
+
+  @override
+  Future<Result<void, AppFailure>> setProxy(
+    Map<String, Object?> settings,
+  ) async {
+    appliedProxy
+      ..clear()
+      ..addAll(settings);
+    return serviceVoidResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> clearProxy() async {
+    clearProxyCalls++;
+    appliedProxy.clear();
+    return serviceVoidResult;
+  }
+
+  @override
+  Future<Result<Object?, AppFailure>> readProxy() async => serviceReadResult;
+
+  @override
+  Future<Result<Object?, AppFailure>> storeCredentials(
+    Map<String, Object?> credentials,
+  ) async {
+    storedCredentials.add(credentials);
+    return serviceReadResult;
+  }
+
+  @override
+  Future<Result<Object?, AppFailure>> readCredentials(
+    String host,
+    String realm,
+  ) async {
+    readCredentialQueries.add((host, realm));
+    return serviceReadResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> deleteCredentials(
+    String host,
+    String realm,
+  ) async {
+    deletedCredentialQueries.add((host, realm));
+    return serviceVoidResult;
+  }
+
+  @override
+  Future<Result<Object?, AppFailure>> startLocalhostServer(
+    String root,
+    int port,
+  ) async {
+    startedServers.add((root, port));
+    return serviceReadResult;
+  }
+
+  @override
+  Future<Result<Object?, AppFailure>> stopLocalhostServer() async {
+    stopServerCalls++;
+    return serviceReadResult;
+  }
+
+  @override
+  Future<Result<Object?, AppFailure>> listServiceWorkers() async {
+    listServiceWorkerCalls++;
+    return serviceReadResult;
+  }
+
+  @override
+  Future<Result<Object?, AppFailure>> unregisterServiceWorker(
+    String scope,
+  ) async {
+    unregisteredScopes.add(scope);
+    return serviceReadResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> configureTracing(
+    Map<String, Object?> settings,
+  ) async {
+    tracingConfigs.add(settings);
+    return serviceVoidResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> startTracing() async {
+    startTracingCalls++;
+    return serviceVoidResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> stopTracing() async {
+    stopTracingCalls++;
+    return serviceVoidResult;
+  }
+
+  @override
+  Future<Result<Object?, AppFailure>> startWebAuthSession(
+    String url,
+    String callbackScheme,
+  ) async {
+    webAuthCalls.add((url, callbackScheme));
+    return serviceReadResult;
+  }
+
+  @override
+  Future<Result<Object?, AppFailure>> listPrintJobs() async {
+    listPrintJobCalls++;
+    return serviceReadResult;
+  }
+
+  @override
+  Future<Result<Object?, AppFailure>> cancelPrintJob(String jobId) async {
+    cancelledJobs.add(jobId);
+    return serviceReadResult;
+  }
+
   /// Emits [event] on the host event stream.
   void emit(WebViewEvent event) => _events.add(event);
 
   /// Closes the host event stream.
-  Future<void> close() => _events.close();
+  Future<void> close() async {
+    await _events.close();
+    await _traceEvents.close();
+  }
 }
