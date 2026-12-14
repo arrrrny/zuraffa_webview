@@ -16,6 +16,9 @@ import '../../domain/entities/trace_event/trace_event.dart';
 import '../../domain/entities/tracing_settings/tracing_settings.dart';
 import '../../domain/entities/web_auth_session_result/web_auth_session_result.dart';
 import '../../domain/entities/cookie_collection/cookie_collection.dart';
+import '../../domain/entities/context_menu_entry/context_menu_entry.dart';
+import '../../domain/entities/dropped_file/dropped_file.dart';
+import '../../domain/entities/embedded_view_size/embedded_view_size.dart';
 import '../../domain/entities/interception_action/interception_action.dart';
 import '../../domain/entities/interception_rule/interception_rule.dart';
 import '../../domain/entities/injection_content/injection_content.dart';
@@ -182,11 +185,16 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) async {
-    final settings = const WebViewSettingsPolicy().resolve(intent.settingsJson);
-    if (settings.isErr) return Result.err(settings.errorOrNull!);
+    const policy = WebViewSettingsPolicy();
+    final plan = policy.plan(
+      intent.settingsJson,
+      platform: _host.capabilities.platform,
+    );
+    if (plan.isErr) return Result.err(plan.errorOrNull!);
+    final settings = plan.valueOrNull!;
     final created = await _host.createView(
       initialUrl: intent.initialUrl ?? 'about:blank',
-      settingsJson: settings.valueOrNull!,
+      settingsJson: jsonEncode(settings.appliedSettings),
       profileId: intent.profileId,
     );
     if (created.isErr) return Result.err(created.errorOrNull!);
@@ -198,9 +206,17 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     // The native host emits `created` while this call is still running, so no
     // caller can have subscribed yet: the adapter owns the event.
     _eventStream(id).inject(Created.fromTrusted(webViewId: id));
-    _settingsById[id] = settings.valueOrNull!;
-    _attachBridge(id, settings.valueOrNull!);
-    return Result.ok(WebViewHandle.fromTrusted(id: id));
+    // Track only what the host actually received, like the runtime path
+    // below: the full effective profile would record ignored/unsupported
+    // values, so a repeat of one would compare equal and never be reported.
+    _settingsById[id] = jsonEncode(settings.appliedSettings);
+    _attachBridge(id, settings.effectiveJson);
+    return Result.ok(
+      WebViewHandle.fromTrusted(
+        id: id,
+        settingsReportJson: jsonEncode(settings.toReport().toWire()),
+      ),
+    );
   }
 
   @override
@@ -1100,19 +1116,36 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   }) async {
     return _run('applySettings', intent.webViewId, () async {
       const policy = WebViewSettingsPolicy();
-      final resolved = policy.resolve(intent.settingsJson);
-      if (resolved.isErr) return Result.err(resolved.errorOrNull!);
       final previous = _settingsById[intent.webViewId] ?? '{}';
-      final changed = policy.diff(previous, resolved.valueOrNull!);
-      if (changed.isNotEmpty) {
+      final plan = policy.plan(
+        intent.settingsJson,
+        platform: _host.capabilities.platform,
+        previousJson: previous,
+      );
+      if (plan.isErr) return Result.err(plan.errorOrNull!);
+      final settings = plan.valueOrNull!;
+      if (settings.appliedSettings.isNotEmpty) {
         final applied = await _host.applySettings(
           intent.webViewId,
-          jsonEncode(changed),
+          jsonEncode(settings.appliedSettings),
         );
         if (applied.isErr) return Result.err(applied.errorOrNull!);
-        _settingsById[intent.webViewId] = resolved.valueOrNull!;
       }
-      return Result.ok(WebViewHandle.fromTrusted(id: intent.webViewId));
+      // Track only what the host actually received: merge the applied values
+      // onto the previous profile. Storing the full effective profile would
+      // record ignored/unsupported changes the host never applied, so a repeat
+      // of one would look unchanged and stop being reported as ignored.
+      final tracked = <String, Object?>{
+        ...(jsonDecode(previous) as Map).cast<String, Object?>(),
+        ...settings.appliedSettings,
+      };
+      _settingsById[intent.webViewId] = jsonEncode(tracked);
+      return Result.ok(
+        WebViewHandle.fromTrusted(
+          id: intent.webViewId,
+          settingsReportJson: jsonEncode(settings.toReport().toWire()),
+        ),
+      );
     });
   }
 
@@ -1923,6 +1956,80 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
             ),
       ],
     );
+  }
+
+  @override
+  Future<Result<void, AppFailure>> setPullToRefresh(
+    String webViewId,
+    bool enabled,
+  ) => _run('setPullToRefresh', webViewId, () async {
+    final result = await _host.setPullToRefresh(webViewId, enabled);
+    return result.isErr ? Result.err(result.errorOrNull!) : Result.ok(null);
+  });
+
+  @override
+  Future<Result<List<DroppedFile>, AppFailure>> takeDroppedFiles(
+    String webViewId,
+  ) => _run('takeDroppedFiles', webViewId, () async {
+    final result = await _host.takeDroppedFiles(webViewId);
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    final files = <DroppedFile>[];
+    for (final file in result.valueOrNull!) {
+      if (file.path.isEmpty) continue;
+      files.add(file);
+    }
+    return Result.ok(List<DroppedFile>.unmodifiable(files));
+  });
+
+  @override
+  Future<Result<void, AppFailure>> setContextMenuEntries(
+    String webViewId,
+    List<ContextMenuEntry> entries,
+  ) => _run('setContextMenuEntries', webViewId, () async {
+    final ids = <String>{};
+    for (final entry in entries) {
+      if (entry.id.isEmpty || entry.label.isEmpty) {
+        return Result.err(
+          _invalidRequest('a context-menu entry needs an id and a label'),
+        );
+      }
+      if (!ids.add(entry.id)) {
+        return Result.err(
+          AppFailure.conflict(
+            message: 'Duplicate context-menu entry ${entry.id}',
+            code: 'webview.conflict',
+          ),
+        );
+      }
+    }
+    final result = await _host.setContextMenuEntries(webViewId, entries);
+    return result.isErr ? Result.err(result.errorOrNull!) : Result.ok(null);
+  });
+
+  @override
+  Future<Result<void, AppFailure>> reportViewSize(
+    String webViewId,
+    EmbeddedViewSize size,
+  ) => _run('reportViewSize', webViewId, () async {
+    if (size.width < 0 || size.height < 0) {
+      return Result.err(_invalidRequest('a view size cannot be negative'));
+    }
+    if (!size.devicePixelRatio.isFinite || size.devicePixelRatio <= 0) {
+      return Result.err(
+        _invalidRequest('devicePixelRatio must be a positive number'),
+      );
+    }
+    final result = await _host.reportViewSize(webViewId, size);
+    return result.isErr ? Result.err(result.errorOrNull!) : Result.ok(null);
+  });
+
+  @override
+  Future<Result<void, AppFailure>> insertText(String webViewId, String text) {
+    if (text.isEmpty) return Future.value(Result.ok(null));
+    return _run('insertText', webViewId, () async {
+      final result = await _host.insertText(webViewId, text);
+      return result.isErr ? Result.err(result.errorOrNull!) : Result.ok(null);
+    });
   }
 
   AppFailure _disposedFailure() => AppFailure.conflict(

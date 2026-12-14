@@ -1,4 +1,4 @@
-import 'package:test/test.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_handle/web_view_handle.dart';
 
 void main() {
@@ -36,13 +36,19 @@ void main() {
     test('a lens gets and sets one field', () {
       final baseline = WebViewHandleMockData.single();
       final other = WebViewHandleMockData.single(seed: 1);
-      final lens = WebViewHandle.lenses.id;
-      expect(lens.path, '/id');
-      expect(lens.get(baseline), baseline.id);
-      final updated = lens.set(baseline, other.id);
-      expect(updated, baseline.copyWith(id: other.id));
-      expect(WebViewHandleFields.id.pointer, '/id');
-      expect(WebViewHandle.resolvePath('/id'), isNotNull);
+      final lens = WebViewHandle.lenses.settingsReportJson;
+      expect(lens.path, '/settingsReportJson');
+      expect(lens.get(baseline), baseline.settingsReportJson);
+      final updated = lens.set(baseline, other.settingsReportJson);
+      expect(
+        updated,
+        baseline.copyWith(settingsReportJson: other.settingsReportJson),
+      );
+      expect(
+        WebViewHandleFields.settingsReportJson.pointer,
+        '/settingsReportJson',
+      );
+      expect(WebViewHandle.resolvePath('/settingsReportJson'), isNotNull);
     });
     test('fromWire(toWire()) round-trips', () {
       final baseline = WebViewHandleMockData.single();
