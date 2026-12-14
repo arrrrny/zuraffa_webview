@@ -21,3 +21,80 @@ existed and failed before the implementation.
   [U7][U8][U9] and ticked together with T025 so `/skill:speckit-implement` cannot regenerate the
   entity over the loop's work.
 - commit: 552f8bd
+
+## Cycle 2: U1-U6 history value objects
+
+- test: `test/domain/entities/web_history_entry/web_history_entry_invariants_test.dart`,
+  `test/domain/entities/web_history/web_history_invariants_test.dart` (new, 6 tests)
+- red: `flutter test test/domain/entities/web_history_entry test/domain/entities/web_history`
+  -> `Error: Undefined name 'WebHistory'` / `'WebHistoryEntry'` (2 files failed)
+- green: `zfa make entity:WebHistoryEntry`, `zfa make entity:WebHistory`,
+  `dart run build_runner build`; the generated `WebHistory` library could not see its sibling
+  type, fixed with the documented import workaround (`zuraffa_codegen#498`) -> 6 passed
+- refactor: none
+- commit: e4fad82
+
+## Cycle 3: U14-U20 intents and use cases
+
+- test: `test/domain/usecases/{go_to_history_entry,read_web_history,reload_from_origin,read_page_info}_usecase_test.dart`
+- red: the four intent and use-case libraries did not exist; the recording port had no recorders
+- green: `zfa make usecase:<Name> --only --spec '{"intentType":...,"outputType":...,"dependencies":["WebViewPlatformPort"],"identityFields":["webViewId","requestNonce"],"phases":[{"name":"run","inputType":...,"outputType":...,"serviceField":"_webViewPlatformPort","executeMethod":...}]}'`
+  for all four + `dart run build_runner build` -> 8 passed
+- refactor: the fake port grew the four recorders; hand tests renamed `*_usecase_test.dart` so the
+  generator's seed tests cannot overwrite them
+- deviation: the generator emits `@ZorphyIntent` sources under `domain/entities/`; they were moved
+  to `domain/intents/` to match the existing architecture
+- commit: a932e23
+
+## Cycle 4: U21-U28 host adapter mapping
+
+- test: `test/data/platforms/host_webview_adapter_test.dart` (new, 8 tests)
+- red: `HostWebViewAdapter` was missing the four port members; the fake host lacked the recorders
+- green: extended `WebViewContentHost`, the fake, and `HostWebViewAdapter` (raw-map decoding for
+  history and page info, capability gating through `_run`) -> 8 passed
+- refactor: none
+- commit: b02dc7a
+
+## Cycle 5: U29-U32 channel host envelopes
+
+- test: envelope assertions appended to `test/data/platforms/channel/method_channel_web_content_host_test.dart`
+- red: the four channel implementations were missing (the file did not compile)
+- green: restored the four `_invoke`/`_void` operations -> 20 passed in the file
+- admission: the channel ops were first written together with the interface in cycle 4
+  (test-after). They were reverted, the test was written and observed red, then restored.
+- commit: b02dc7a
+
+## Cycle 6: U35-U41 and A1-A10 controller surface
+
+- test: history/page-info group appended to `test/presentation/webview/webview_controller_test.dart`
+- red: `The method 'goToHistoryEntry' isn't defined for the type 'WebViewController'` (and the other three)
+- green: added `readWebHistory` (with caching), `goToHistoryEntry` (index validated before dispatch),
+  `reloadFromOrigin`, `readPageInfo` -> 40 passed
+- refactor: none
+- commit: fbfb947
+
+## Cycle 7: U10-U13, U34 and A11-A14 live events
+
+- test: `test/domain/entities/web_view_event/web_view_event_exhaustive_test.dart`,
+  `test/presentation/webview/webview_controller_events_test.dart`,
+  `test/data/platforms/channel/method_channel_web_content_host_test.dart`
+- red: `'PageTitleChanged' isn't a type`; after the union change, the controller switch was
+  non-exhaustive (`doesn't match 'PageTitleChanged()'`)
+- green: regenerated `WebViewEvent` with the full 12-leaf hierarchy (backup diff showed only the
+  three new leaves added), `dart run build_runner build`, folded title/URL/history into
+  `_onEvent`, mapped the native event names -> 34 passed across the three files
+- refactor: none
+- commit: fd482e7
+
+## Cycle 8: U42-U43 and A15-A18 macOS adapter host parity
+
+- test: capability and channel round-trip tests appended to
+  `test/data/platforms/macos/macos_webview_adapter_test.dart`
+- red: the macOS descriptor did not contain `goToHistoryEntry`; the operation was refused
+  `webview.unsupported`
+- green: declared the four operations; implemented `goToHistoryEntry`, `readWebHistory`,
+  `reloadFromOrigin`, `readPageInfo`, KVO `title`/`url` events and `didUpdateVisitedHistory`
+  in the Swift host; `cd example && flutter build macos --debug` succeeded
+- blocker during the cycle: `WKWebView.originalURL` does not exist on macOS; replaced with a
+  per-navigation tracked original URL in the host
+- commit: 49d3d90
