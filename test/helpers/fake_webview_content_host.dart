@@ -32,6 +32,10 @@ final class FakeWebViewContentHost implements WebViewContentHost {
       'readStorage',
       'clearStorage',
       'applySettings',
+      'goToHistoryEntry',
+      'readWebHistory',
+      'reloadFromOrigin',
+      'readPageInfo',
     ],
     supportsEmbedded: true,
     supportsHeadless: false,
@@ -72,7 +76,47 @@ final class FakeWebViewContentHost implements WebViewContentHost {
     ),
   );
 
+  final List<int> goToHistoryIndexes = <int>[];
+  Result<Object?, AppFailure> historyResult = Result.ok({
+    'currentIndex': -1,
+    'entries': <Object?>[],
+  });
+  int reloadFromOriginCalls = 0;
+  Result<Object?, AppFailure> pageInfoResult = Result.ok(<String, Object?>{});
+
   final List<String> calls = <String>[];
+
+  /// The standard capabilities with [operations] removed.
+  static PlatformCapabilities capabilitiesWithout(List<String> operations) {
+    const all = [
+      'createView',
+      'disposeView',
+      'readNavigationState',
+      'loadRequest',
+      'reload',
+      'stopLoading',
+      'goBack',
+      'goForward',
+      'readWebHistory',
+      'goToHistoryEntry',
+      'reloadFromOrigin',
+      'readPageInfo',
+    ];
+    return PlatformCapabilities.fromTrusted(
+      platform: 'web',
+      supportedOperations: all
+          .where((operation) => !operations.contains(operation))
+          .toList(),
+      supportsEmbedded: true,
+      supportsHeadless: false,
+      supportsBrowser: true,
+      supportsBridge: false,
+      supportsCapture: false,
+      supportsInterception: false,
+      supportsFileAccess: false,
+      notes: null,
+    );
+  }
 
   /// When set, [navigate] waits for it before answering.
   Completer<void>? navigateGate;
@@ -266,6 +310,29 @@ final class FakeWebViewContentHost implements WebViewContentHost {
     clearCookiesCalls++;
     return voidResult;
   }
+
+  @override
+  Future<Result<void, AppFailure>> goToHistoryEntry(
+    String webViewId,
+    int index,
+  ) async {
+    goToHistoryIndexes.add(index);
+    return voidResult;
+  }
+
+  @override
+  Future<Result<Object?, AppFailure>> readWebHistory(String webViewId) async =>
+      historyResult;
+
+  @override
+  Future<Result<void, AppFailure>> reloadFromOrigin(String webViewId) async {
+    reloadFromOriginCalls++;
+    return voidResult;
+  }
+
+  @override
+  Future<Result<Object?, AppFailure>> readPageInfo(String webViewId) async =>
+      pageInfoResult;
 
   @override
   Stream<WebViewEvent> eventsOf(String webViewId) => _events.stream;

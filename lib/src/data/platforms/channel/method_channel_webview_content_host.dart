@@ -241,6 +241,24 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
   }
 
   @override
+  Future<Result<void, AppFailure>> goToHistoryEntry(
+    String webViewId,
+    int index,
+  ) => _void('goToHistoryEntry', {'webViewId': webViewId, 'index': index});
+
+  @override
+  Future<Result<Object?, AppFailure>> readWebHistory(String webViewId) =>
+      _invoke('readWebHistory', {'webViewId': webViewId});
+
+  @override
+  Future<Result<void, AppFailure>> reloadFromOrigin(String webViewId) =>
+      _void('reloadFromOrigin', {'webViewId': webViewId});
+
+  @override
+  Future<Result<Object?, AppFailure>> readPageInfo(String webViewId) =>
+      _invoke('readPageInfo', {'webViewId': webViewId});
+
+  @override
   Future<Result<NavigationState, AppFailure>> readNavigationState(
     String webViewId,
   ) async {

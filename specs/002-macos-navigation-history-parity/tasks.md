@@ -64,8 +64,8 @@ description: "Task list for macOS navigation and history parity"
 - [X] T017 [US1] Generate `GoToHistoryEntry` use case [U14] [U15] [U16] at `lib/src/domain/usecases/go_to_history_entry.dart`
 - [X] T018 [US1] Generate `ReadWebHistory` use case [U17] at `lib/src/domain/usecases/read_web_history.dart`
 - [X] T019 [US1] Generate `ReloadFromOrigin` use case [U18] at `lib/src/domain/usecases/reload_from_origin.dart`
-- [ ] T020 [US1] Implement the three operations in `HostWebViewAdapter` [U21] [U22] [U23] [U24] [U28] at `lib/src/data/platforms/host_webview_adapter.dart`
-- [ ] T021 [US1] Implement the three channel ops in `MethodChannelWebViewContentHost` [U29] [U30] [U31] at `lib/src/data/platforms/channel/method_channel_webview_content_host.dart`
+- [X] T020 [US1] Implement the three operations in `HostWebViewAdapter` [U21] [U22] [U23] [U24] [U28] at `lib/src/data/platforms/host_webview_adapter.dart`
+- [X] T021 [US1] Implement the three channel ops in `MethodChannelWebViewContentHost` [U29] [U30] [U31] at `lib/src/data/platforms/channel/method_channel_webview_content_host.dart`
 - [ ] T022 [US1] Add `goToHistoryEntry`, `readWebHistory`, `reloadFromOrigin` to `WebViewController` [U35] [U36] [U37] [U38] [U39] [U41] at `lib/src/presentation/webview/webview_controller.dart`
 - [ ] T023 [US1] Write failing adapter contract test for the three operations [A15] [A17] at `test/data/platforms/macos/macos_adapter_contract_test.dart`
 - [ ] T024 [US1] Implement `goToHistoryEntry`, `readWebHistory`, `reloadFromOrigin` in the macOS host at `macos/zuraffa_webview/Sources/zuraffa_webview/ZuraffaWebviewPlugin.swift`
@@ -84,8 +84,8 @@ description: "Task list for macOS navigation and history parity"
 - [ ] T026 [US2] Write failing use-case test `read_page_info` [U19] [U20] at `test/domain/usecases/read_page_info_test.dart`
 - [ ] T027 [US2] Write failing controller and acceptance tests for page metadata [A6] [A7] [A8] [A9] [A10] [U40] at `test/presentation/webview/webview_controller_test.dart`
 - [ ] T028 [US2] Generate `ReadPageInfo` use case [U19] [U20] at `lib/src/domain/usecases/read_page_info.dart`
-- [ ] T029 [US2] Implement `readPageInfo` in `HostWebViewAdapter` [U25] at `lib/src/data/platforms/host_webview_adapter.dart`
-- [ ] T030 [US2] Implement `readPageInfo` in `MethodChannelWebViewContentHost` [U32] at `lib/src/data/platforms/channel/method_channel_webview_content_host.dart`
+- [X] T029 [US2] Implement `readPageInfo` in `HostWebViewAdapter` [U25] at `lib/src/data/platforms/host_webview_adapter.dart`
+- [X] T030 [US2] Implement `readPageInfo` in `MethodChannelWebViewContentHost` [U32] at `lib/src/data/platforms/channel/method_channel_webview_content_host.dart`
 - [ ] T031 [US2] Add `readPageInfo` to `WebViewController` [U40] at `lib/src/presentation/webview/webview_controller.dart`
 - [ ] T032 [US2] Extend the failing adapter contract test for `readPageInfo` [A15] [A17] at `test/data/platforms/macos/macos_adapter_contract_test.dart`
 - [ ] T033 [US2] Implement `readPageInfo` in the macOS host at `macos/zuraffa_webview/Sources/zuraffa_webview/ZuraffaWebviewPlugin.swift`

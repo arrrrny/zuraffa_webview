@@ -108,23 +108,23 @@ Swift host is validated by `flutter build macos`; it has no Dart-observable unit
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
-| U21 | `goToHistoryEntry` forwards the index to the content host exactly once | FR-001 | example | PENDING | |
-| U22 | `readWebHistory` maps the host reply preserving entry order and current index | FR-003 | example | PENDING | |
-| U23 | `readWebHistory` maps an empty host reply to an empty history | FR-003 | example | PENDING | |
-| U24 | `reloadFromOrigin` forwards exactly once | FR-004 | example | PENDING | |
-| U25 | `readPageInfo` maps every field including original URL and secure content | FR-006 | example | PENDING | |
-| U26 | An operation absent from the capability descriptor fails `webview.unsupported` and never reaches the host | FR-015 | example | PENDING | |
-| U27 | A host failure surfaces as a typed `AppFailure` preserving its code | FR-016 | example | PENDING | |
-| U28 | A disposed view fails `webview.disposed` for all four operations | FR-017 | example | PENDING | |
+| U21 | `goToHistoryEntry` forwards the index to the content host exactly once | FR-001 | example | DONE | `test/data/platforms/host_webview_adapter_test.dart` |
+| U22 | `readWebHistory` maps the host reply preserving entry order and current index | FR-003 | example | DONE | `test/data/platforms/host_webview_adapter_test.dart` |
+| U23 | `readWebHistory` maps an empty host reply to an empty history | FR-003 | example | DONE | `test/data/platforms/host_webview_adapter_test.dart` |
+| U24 | `reloadFromOrigin` forwards exactly once | FR-004 | example | DONE | `test/data/platforms/host_webview_adapter_test.dart` |
+| U25 | `readPageInfo` maps every field including original URL and secure content | FR-006 | example | DONE | `test/data/platforms/host_webview_adapter_test.dart` |
+| U26 | An operation absent from the capability descriptor fails `webview.unsupported` and never reaches the host | FR-015 | example | DONE | `test/data/platforms/host_webview_adapter_test.dart` |
+| U27 | A host failure surfaces as a typed `AppFailure` preserving its code | FR-016 | example | DONE | `test/data/platforms/host_webview_adapter_test.dart` |
+| U28 | A disposed view fails `webview.disposed` for all four operations | FR-017 | example | DONE | `test/data/platforms/host_webview_adapter_test.dart` |
 
 ### `lib/src/data/platforms/channel/method_channel_webview_content_host.dart`
 
 | id | behavior | traces | kind | state | test |
 | --- | --- | --- | --- | --- | --- |
-| U29 | `goToHistoryEntry` sends op `goToHistoryEntry` with the view id and index | FR-001 | example | PENDING | |
-| U30 | `readWebHistory` sends op `readWebHistory` with the view id | FR-003 | example | PENDING | |
-| U31 | `reloadFromOrigin` sends op `reloadFromOrigin` with the view id | FR-004 | example | PENDING | |
-| U32 | `readPageInfo` sends op `readPageInfo` with the view id | FR-006 | example | PENDING | |
+| U29 | `goToHistoryEntry` sends op `goToHistoryEntry` with the view id and index | FR-001 | example | DONE | `test/data/platforms/channel/method_channel_web_content_host_test.dart` |
+| U30 | `readWebHistory` sends op `readWebHistory` with the view id | FR-003 | example | DONE | `test/data/platforms/channel/method_channel_web_content_host_test.dart` |
+| U31 | `reloadFromOrigin` sends op `reloadFromOrigin` with the view id | FR-004 | example | DONE | `test/data/platforms/channel/method_channel_web_content_host_test.dart` |
+| U32 | `readPageInfo` sends op `readPageInfo` with the view id | FR-006 | example | DONE | `test/data/platforms/channel/method_channel_web_content_host_test.dart` |
 | U33 | A malformed host reply becomes a typed failure | FR-016 | example | PENDING | |
 | U34 | The event envelope maps `pageTitleChanged`, `pageUrlChanged` and `historyChanged` | FR-009, FR-010, FR-011 | example | PENDING | |
 

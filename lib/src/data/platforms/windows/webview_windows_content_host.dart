@@ -397,6 +397,24 @@ final class WebviewWindowsContentHost implements WebViewContentHost {
   static AppFailure _gone() =>
       AppFailure.notFound(message: 'Unknown WebView', code: 'webview.disposed');
 
+  @override
+  Future<Result<void, AppFailure>> goToHistoryEntry(
+    String webViewId,
+    int index,
+  ) => Future.value(Result.err(_unsupported('goToHistoryEntry')));
+
+  @override
+  Future<Result<Object?, AppFailure>> readWebHistory(String webViewId) =>
+      Future.value(Result.err(_unsupported('readWebHistory')));
+
+  @override
+  Future<Result<void, AppFailure>> reloadFromOrigin(String webViewId) =>
+      Future.value(Result.err(_unsupported('reloadFromOrigin')));
+
+  @override
+  Future<Result<Object?, AppFailure>> readPageInfo(String webViewId) =>
+      Future.value(Result.err(_unsupported('readPageInfo')));
+
   static AppFailure _unsupported(String operation) => AppFailure.unexpected(
     message: 'The Windows host does not support $operation',
     code: 'webview.unsupported',

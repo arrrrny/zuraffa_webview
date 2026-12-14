@@ -1,0 +1,196 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zuraffa_core/zuraffa_core.dart';
+import 'package:zuraffa_webview/src/data/platforms/host_webview_adapter.dart';
+import 'package:zuraffa_webview/src/domain/entities/page_info/page_info.dart';
+import 'package:zuraffa_webview/src/domain/entities/web_history/web_history.dart';
+import 'package:zuraffa_webview/src/domain/intents/create_webview_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/dispose_webview_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/go_to_history_entry_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/read_page_info_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/read_web_history_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/reload_from_origin_intent.dart';
+
+import '../../helpers/fake_webview_content_host.dart';
+
+final context = ZfaContext.root(traceId: 't');
+
+Future<HostWebViewAdapter> liveAdapter({FakeWebViewContentHost? host}) async {
+  final adapter = HostWebViewAdapter(host ?? FakeWebViewContentHost());
+  final created = await adapter.createView(
+    CreateWebViewIntent(
+      profileId: 'default',
+      initialUrl: 'about:blank',
+      settingsJson: '{}',
+    ),
+    requestId: 'create',
+    context: context,
+  );
+  expect(created.isOk, isTrue, reason: '${created.errorOrNull}');
+  return adapter;
+}
+
+void main() {
+  group('HostWebViewAdapter history and page info (FR-001, FR-003, FR-004, FR-006)', () {
+    test('goToHistoryEntry forwards the index exactly once [U21]', () async {
+      final host = FakeWebViewContentHost();
+      final adapter = await liveAdapter(host: host);
+
+      final result = await adapter.goToHistoryEntry(
+        GoToHistoryEntryIntent(webViewId: 'w1', index: 2, requestNonce: 'n'),
+        requestId: 'r',
+        context: context,
+      );
+
+      expect(result.isOk, isTrue);
+      expect(host.goToHistoryIndexes, [2]);
+    });
+
+    test('readWebHistory maps order and the current index [U22]', () async {
+      final host = FakeWebViewContentHost()
+        ..historyResult = Result.ok({
+          'currentIndex': 1,
+          'entries': [
+            {'index': 0, 'url': 'https://a.test/', 'title': 'A', 'isCurrent': false},
+            {'index': 1, 'url': 'https://b.test/', 'title': 'B', 'isCurrent': true},
+          ],
+        });
+      final adapter = await liveAdapter(host: host);
+
+      final result = await adapter.readWebHistory(
+        ReadWebHistoryIntent(webViewId: 'w1', requestNonce: 'n'),
+        requestId: 'r',
+        context: context,
+      );
+
+      final WebHistory history = result.valueOrNull!;
+      expect(history.currentIndex, 1);
+      expect(history.entries.map((e) => e.index), [0, 1]);
+      expect(history.entries.map((e) => e.url), [
+        Uri.parse('https://a.test/'),
+        Uri.parse('https://b.test/'),
+      ]);
+      expect(history.entries.map((e) => e.isCurrent), [false, true]);
+    });
+
+    test('readWebHistory maps an empty reply to an empty history [U23]', () async {
+      final host = FakeWebViewContentHost()
+        ..historyResult = Result.ok({'currentIndex': -1, 'entries': <Object?>[]});
+      final adapter = await liveAdapter(host: host);
+
+      final result = await adapter.readWebHistory(
+        ReadWebHistoryIntent(webViewId: 'w1'),
+        requestId: 'r',
+        context: context,
+      );
+
+      expect(result.valueOrNull!.entries, isEmpty);
+      expect(result.valueOrNull!.currentIndex, -1);
+    });
+
+    test('reloadFromOrigin forwards exactly once [U24]', () async {
+      final host = FakeWebViewContentHost();
+      final adapter = await liveAdapter(host: host);
+
+      await adapter.reloadFromOrigin(
+        ReloadFromOriginIntent(webViewId: 'w1', requestNonce: 'n'),
+        requestId: 'r',
+        context: context,
+      );
+
+      expect(host.reloadFromOriginCalls, 1);
+    });
+
+    test('readPageInfo maps every field [U25]', () async {
+      final host = FakeWebViewContentHost()
+        ..pageInfoResult = Result.ok({
+          'url': 'https://b.test/after',
+          'originalUrl': 'https://b.test/before',
+          'title': 'After',
+          'progress': 0.5,
+          'isLoading': true,
+          'hasOnlySecureContent': false,
+        });
+      final adapter = await liveAdapter(host: host);
+
+      final result = await adapter.readPageInfo(
+        ReadPageInfoIntent(webViewId: 'w1'),
+        requestId: 'r',
+        context: context,
+      );
+
+      final PageInfo page = result.valueOrNull!;
+      expect(page.url, Uri.parse('https://b.test/after'));
+      expect(page.originalUrl, Uri.parse('https://b.test/before'));
+      expect(page.title, 'After');
+      expect(page.progress, 0.5);
+      expect(page.isLoading, isTrue);
+      expect(page.hasOnlySecureContent, isFalse);
+    });
+
+    test('an undeclared operation refuses typed and never reaches the host [U26]', () async {
+      final host = FakeWebViewContentHost()
+        ..capabilities = FakeWebViewContentHost.capabilitiesWithout([
+          'goToHistoryEntry',
+        ]);
+      final adapter = await liveAdapter(host: host);
+
+      final result = await adapter.goToHistoryEntry(
+        GoToHistoryEntryIntent(webViewId: 'w1', index: 0),
+        requestId: 'r',
+        context: context,
+      );
+
+      expect(result.errorOrNull?.code, 'webview.unsupported');
+      expect(host.goToHistoryIndexes, isEmpty);
+    });
+
+    test('a host failure surfaces typed with its code [U27]', () async {
+      final failure = AppFailure.network(message: 'offline');
+      final host = FakeWebViewContentHost()
+        ..historyResult = Result.err(failure);
+      final adapter = await liveAdapter(host: host);
+
+      final result = await adapter.readWebHistory(
+        ReadWebHistoryIntent(webViewId: 'w1'),
+        requestId: 'r',
+        context: context,
+      );
+
+      expect(result.errorOrNull?.code, failure.code);
+    });
+
+    test('a disposed view refuses all four operations [U28]', () async {
+      final adapter = await liveAdapter();
+      await adapter.disposeView(
+        DisposeWebViewIntent(webViewId: 'w1'),
+        requestId: 'd',
+        context: context,
+      );
+
+      for (final result in [
+        await adapter.goToHistoryEntry(
+          GoToHistoryEntryIntent(webViewId: 'w1', index: 0),
+          requestId: 'r',
+          context: context,
+        ),
+        await adapter.readWebHistory(
+          ReadWebHistoryIntent(webViewId: 'w1'),
+          requestId: 'r',
+          context: context,
+        ),
+        await adapter.reloadFromOrigin(
+          ReloadFromOriginIntent(webViewId: 'w1'),
+          requestId: 'r',
+          context: context,
+        ),
+        await adapter.readPageInfo(
+          ReadPageInfoIntent(webViewId: 'w1'),
+          requestId: 'r',
+          context: context,
+        ),
+      ]) {
+        expect(result.errorOrNull?.code, 'webview.disposed');
+      }
+    });
+  });
+}
