@@ -1117,7 +1117,10 @@ final class WebViewController {
           _context,
         )
         .then((result) {
-          if (result.isOk) _printJobs.register(result.valueOrNull!);
+          if (result.isOk) {
+            final tracked = _printJobs.register(result.valueOrNull!);
+            if (tracked.isErr) return Result.err(tracked.errorOrNull!);
+          }
           return result;
         });
   }

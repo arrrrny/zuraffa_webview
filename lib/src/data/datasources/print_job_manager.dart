@@ -7,12 +7,21 @@ import '../../domain/entities/print_job_state/print_job_state.dart';
 
 /// Tracks the lifecycle of the print jobs a view started.
 ///
-/// A job is born `queued` and only moves forward: `printing` before a terminal
-/// `completed` or `failed`. A terminal job never moves again, and an unknown id
-/// is refused typed instead of silently registered, so the manager's view can
+/// A job is born `queued` and only moves forward or to a terminal state:
+/// `printing` before a terminal `completed` or `failed`, and never back to an
+/// earlier state. A terminal job never moves again, and an unknown id is
+/// refused typed instead of silently registered, so the manager's view can
 /// never disagree with the host's report.
 final class PrintJobManager {
-  PrintJobManager({this.maxRetainedJobs = 20});
+  PrintJobManager({this.maxRetainedJobs = 20}) {
+    if (maxRetainedJobs < 1) {
+      throw ArgumentError.value(
+        maxRetainedJobs,
+        'maxRetainedJobs',
+        'must keep at least one job',
+      );
+    }
+  }
 
   /// The number of jobs kept before the oldest one is evicted.
   final int maxRetainedJobs;
@@ -63,9 +72,19 @@ final class PrintJobManager {
     if (isTerminal(current.state)) {
       return Result.err(_conflict('Print job $id already finished'));
     }
+    if (_rank(next) < _rank(current.state)) {
+      return Result.err(_conflict('Print job $id cannot move backwards'));
+    }
     final updated = current.copyWith(state: next);
     _record(updated);
     return Result.ok(updated);
+  }
+
+  /// How far [state] is along the forward-only lifecycle.
+  static int _rank(PrintJobState state) {
+    if (state is PrintJobQueued) return 0;
+    if (state is PrintJobPrinting) return 1;
+    return 2;
   }
 
   void _record(PrintJob job) {

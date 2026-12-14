@@ -606,13 +606,34 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
       }
       let printInfo = (NSPrintInfo.shared.copy() as? NSPrintInfo) ?? NSPrintInfo()
       printInfo.jobDisposition = .spool
-      if let options = Self.json(payload["settingsJson"]),
-        let page = options["options"] as? [String: Any],
-        let size = page["pageSize"] as? [String: Any],
-        let width = (size["width"] as? NSNumber)?.doubleValue,
-        let height = (size["height"] as? NSNumber)?.doubleValue
-      {
-        printInfo.paperSize = NSSize(width: width, height: height)
+      if let options = Self.json(payload["settingsJson"]) {
+        if let copies = (options["copies"] as? NSNumber)?.intValue,
+          copies > 0
+        {
+          printInfo.copies = copies
+        }
+        if let page = options["options"] as? [String: Any] {
+          if let size = page["pageSize"] as? [String: Any],
+            let width = (size["width"] as? NSNumber)?.doubleValue,
+            let height = (size["height"] as? NSNumber)?.doubleValue
+          {
+            printInfo.paperSize = NSSize(width: width, height: height)
+          }
+          if let margins = page["margins"] as? [String: Any] {
+            if let top = (margins["top"] as? NSNumber)?.doubleValue {
+              printInfo.topMargin = CGFloat(top)
+            }
+            if let right = (margins["right"] as? NSNumber)?.doubleValue {
+              printInfo.rightMargin = CGFloat(right)
+            }
+            if let bottom = (margins["bottom"] as? NSNumber)?.doubleValue {
+              printInfo.bottomMargin = CGFloat(bottom)
+            }
+            if let left = (margins["left"] as? NSNumber)?.doubleValue {
+              printInfo.leftMargin = CGFloat(left)
+            }
+          }
+        }
       }
       let operation = webView.printOperation(with: printInfo)
       Self.setIfAvailable(operation, jobName, forKey: "jobTitle")
@@ -639,7 +660,6 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
       guard let webView = view(payload, result) else { return }
       let options = Self.json(payload["optionsJson"])
       let configuration = WKPDFConfiguration()
-      configuration.rect = webView.bounds
       if #available(macOS 14.0, *) {
         configuration.allowTransparentBackground =
           (options?["background"] as? Bool) == false
@@ -934,11 +954,21 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
         ])
         return
       }
-      let mimeType =
-        payload["mimeType"] as? String ?? "application/x-webarchive"
-      webView.load(
-        data, mimeType: mimeType, characterEncodingName: "UTF-8",
-        baseURL: URL(string: "about:blank")!)
+      // A saved webarchive is a binary plist: the text loader would mangle it,
+      // so it is written out and reopened as a file URL (FR-005).
+      let archiveURL = FileManager.default.temporaryDirectory
+        .appendingPathComponent("zuraffa-archive-\(UUID().uuidString).webarchive")
+      do {
+        try data.write(to: archiveURL, options: .atomic)
+      } catch {
+        result([
+          "ok": false, "code": "unknown",
+          "message": error.localizedDescription,
+        ])
+        return
+      }
+      webView.loadFileURL(
+        archiveURL, allowingReadAccessTo: archiveURL.deletingLastPathComponent())
       result(Self.ok(NSNull()))
     case "findInPage":
       guard let webView = view(payload, result) else { return }
@@ -1763,13 +1793,21 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
         var action = \(Self.literal(action));
         var query = \(query.map(Self.literal) ?? "null");
         if (action === 'find') {
+          var haystack = document.body.innerText.toLowerCase();
+          var needle = query ? query.toLowerCase() : '';
+          var count = 0, index = 0;
+          while (needle && (index = haystack.indexOf(needle, index)) !== -1) {
+            count += 1;
+            index += needle.length;
+          }
           if (query !== state.query) {
             state.query = query;
-            state.count = query
-              ? document.body.innerText.split(query).length - 1 : 0;
-            state.active = state.count > 0 ? 0 : -1;
+            state.active = count > 0 ? 0 : -1;
             if (query) window.find(query, false, false, true);
+          } else if (state.active >= count) {
+            state.active = count > 0 ? 0 : -1;
           }
+          state.count = count;
         } else if (action === 'next') {
           if (state.count > 0) {
             state.active = (state.active + 1) % state.count;
@@ -1805,17 +1843,20 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     }
   }
 
-  /// Stops every active page media stream and reports what was capturing.
+  /// Stops every active page media stream and reports what still captures.
   static let stopMediaScript = """
     (function () {
       var streams = (window.__zuraffaMedia && window.__zuraffaMedia.streams) \
     || [];
+      streams.forEach(function (stream) {
+        stream.getTracks().forEach(function (track) { track.stop(); });
+      });
       var camera = false, microphone = false;
       streams.forEach(function (stream) {
         stream.getTracks().forEach(function (track) {
+          if (track.readyState !== 'live') return;
           if (track.kind === 'video') camera = true;
           if (track.kind === 'audio') microphone = true;
-          track.stop();
         });
       });
       if (window.__zuraffaMedia) window.__zuraffaMedia.streams = [];
@@ -1850,8 +1891,12 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
             });
             send({
               state: 'stopped',
-              camera: stream.getVideoTracks().length > 0,
-              microphone: stream.getAudioTracks().length > 0
+              camera: stream.getVideoTracks().some(function (track) {
+                return track.readyState === 'live';
+              }),
+              microphone: stream.getAudioTracks().some(function (track) {
+                return track.readyState === 'live';
+              })
             });
           });
         });
