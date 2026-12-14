@@ -39,7 +39,6 @@ PlatformCapabilities windowsWebViewCapabilities() =>
         'sendBridgeMessage',
         'goToHistoryEntry',
         'readWebHistory',
-        'reloadFromOrigin',
         'readPageInfo',
       ],
       supportsEmbedded: true,
@@ -450,6 +449,9 @@ final class WebviewWindowsContentHost implements WebViewContentHost {
         ),
       );
     }
+    // history.go(0) reloads the page per the HTML spec, so selecting the
+    // current entry must do nothing.
+    if (delta == 0) return Result.ok(null);
     try {
       await view.controller.executeScript('history.go($delta)');
       return Result.ok(null);
@@ -478,9 +480,9 @@ final class WebviewWindowsContentHost implements WebViewContentHost {
 
   @override
   Future<Result<void, AppFailure>> reloadFromOrigin(String webViewId) =>
-      // WebView2's wrapper exposes no cache-bypassing reload; a plain reload
-      // is the closest served operation (declared in the descriptor notes).
-      _run(webViewId, (view) => view.controller.reload());
+      // WebView2's wrapper exposes no cache-bypassing reload, so the
+      // operation is not declared and the adapter refuses it.
+      Future.value(Result.err(_unsupported('reloadFromOrigin')));
 
   @override
   Future<Result<Object?, AppFailure>> readPageInfo(String webViewId) async {

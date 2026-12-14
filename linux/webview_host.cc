@@ -5,8 +5,11 @@
 #include <libsoup/soup.h>
 
 #include <cctype>
+#include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <utility>
+#include <vector>
 
 namespace {
 
@@ -82,6 +85,24 @@ int64_t IntField(FlValue* map, const gchar* key, int64_t fallback) {
   return fl_value_get_int(value);
 }
 
+std::vector<std::string> StringListField(FlValue* map, const gchar* key) {
+  std::vector<std::string> out;
+  if (map == nullptr || fl_value_get_type(map) != FL_VALUE_TYPE_MAP) {
+    return out;
+  }
+  FlValue* value = fl_value_lookup_string(map, key);
+  if (value == nullptr || fl_value_get_type(value) != FL_VALUE_TYPE_LIST) {
+    return out;
+  }
+  for (size_t index = 0; index < fl_value_get_length(value); index++) {
+    FlValue* item = fl_value_get_list_value(value, index);
+    if (item != nullptr && fl_value_get_type(item) == FL_VALUE_TYPE_STRING) {
+      out.push_back(fl_value_get_string(item));
+    }
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------------------
 // A minimal JSON field reader for the settings payload
 // ---------------------------------------------------------------------------
@@ -131,33 +152,110 @@ bool JsonBool(const std::string& json, const std::string& key, bool fallback) {
   return fallback;
 }
 
-std::string JsonString(const std::string& json, const std::string& key) {
+/// An integer field, or [fallback] when absent or not an integer.
+int64_t JsonInt(const std::string& json, const std::string& key,
+                int64_t fallback) {
   const std::string token = JsonToken(json, key);
+  if (token.empty()) return fallback;
+  char* end = nullptr;
+  const long long value = std::strtoll(token.c_str(), &end, 10);
+  if (end == token.c_str() || *end != '\0') return fallback;
+  return value;
+}
+
+unsigned int ReadHex4(const std::string& token, size_t at) {
+  unsigned int value = 0;
+  for (size_t k = 0; k < 4; k++) {
+    if (at + k >= token.size()) return 0xFFFFFFFFu;
+    const char c = token[at + k];
+    value <<= 4;
+    if (c >= '0' && c <= '9') {
+      value |= static_cast<unsigned int>(c - '0');
+    } else if (c >= 'a' && c <= 'f') {
+      value |= static_cast<unsigned int>(c - 'a' + 10);
+    } else if (c >= 'A' && c <= 'F') {
+      value |= static_cast<unsigned int>(c - 'A' + 10);
+    } else {
+      return 0xFFFFFFFFu;
+    }
+  }
+  return value;
+}
+
+void AppendUtf8(std::string* out, unsigned int code) {
+  if (code <= 0x7F) {
+    *out += static_cast<char>(code);
+  } else if (code <= 0x7FF) {
+    *out += static_cast<char>(0xC0 | (code >> 6));
+    *out += static_cast<char>(0x80 | (code & 0x3F));
+  } else if (code <= 0xFFFF) {
+    *out += static_cast<char>(0xE0 | (code >> 12));
+    *out += static_cast<char>(0x80 | ((code >> 6) & 0x3F));
+    *out += static_cast<char>(0x80 | (code & 0x3F));
+  } else {
+    *out += static_cast<char>(0xF0 | (code >> 18));
+    *out += static_cast<char>(0x80 | ((code >> 12) & 0x3F));
+    *out += static_cast<char>(0x80 | ((code >> 6) & 0x3F));
+    *out += static_cast<char>(0x80 | (code & 0x3F));
+  }
+}
+
+/// Decodes a quoted JSON string token, including `\uXXXX` escapes.
+std::string JsonUnquote(const std::string& token) {
   if (token.size() < 2 || token.front() != '"' || token.back() != '"') {
     return std::string();
   }
   std::string out;
   for (size_t i = 1; i + 1 < token.size(); i++) {
-    if (token[i] == '\\' && i + 2 < token.size()) {
-      const char next = token[++i];
-      switch (next) {
-        case 'n':
-          out += '\n';
-          break;
-        case 'r':
-          out += '\r';
-          break;
-        case 't':
-          out += '\t';
-          break;
-        default:
-          out += next;
-      }
-    } else {
+    if (token[i] != '\\' || i + 2 >= token.size()) {
       out += token[i];
+      continue;
+    }
+    const char next = token[++i];
+    switch (next) {
+      case 'n':
+        out += '\n';
+        break;
+      case 'r':
+        out += '\r';
+        break;
+      case 't':
+        out += '\t';
+        break;
+      case 'b':
+        out += '\b';
+        break;
+      case 'f':
+        out += '\f';
+        break;
+      case 'u': {
+        const unsigned int high = ReadHex4(token, i + 1);
+        if (high == 0xFFFFFFFFu) {
+          out += 'u';
+          break;
+        }
+        i += 4;
+        unsigned int code = high;
+        if (high >= 0xD800 && high <= 0xDBFF && i + 6 < token.size() &&
+            token[i + 1] == '\\' && token[i + 2] == 'u') {
+          const unsigned int low = ReadHex4(token, i + 3);
+          if (low >= 0xDC00 && low <= 0xDFFF) {
+            code = 0x10000 + ((high - 0xD800) << 10) + (low - 0xDC00);
+            i += 6;
+          }
+        }
+        AppendUtf8(&out, code);
+        break;
+      }
+      default:
+        out += next;
     }
   }
   return out;
+}
+
+std::string JsonString(const std::string& json, const std::string& key) {
+  return JsonUnquote(JsonToken(json, key));
 }
 
 /// A double-quoted JavaScript string literal.
@@ -212,10 +310,6 @@ void ApplySettings(WebKitWebView* web, const std::string& json) {
     webkit_settings_set_media_playback_requires_user_gesture(
         settings, JsonBool(json, "mediaPlaybackRequiresUserGesture", true));
   }
-  if (!JsonToken(json, "supportZoom").empty()) {
-    webkit_settings_set_zoom_text_only(
-        settings, !JsonBool(json, "supportZoom", true));
-  }
   if (!JsonToken(json, "debuggingEnabled").empty()) {
     webkit_settings_set_enable_developer_extras(
         settings, JsonBool(json, "debuggingEnabled", false));
@@ -224,12 +318,15 @@ void ApplySettings(WebKitWebView* web, const std::string& json) {
   if (!user_agent.empty()) {
     webkit_settings_set_user_agent(settings, user_agent.c_str());
   }
-  const std::string background = JsonString(json, "backgroundColor");
-  if (background.size() == 7 && background[0] == '#') {
+  // WebViewSettings.backgroundColor is a Flutter Color (0xAARRGGBB).
+  const int64_t argb = JsonInt(json, "backgroundColor", -1);
+  if (argb >= 0) {
     GdkRGBA color{};
-    if (gdk_rgba_parse(&color, background.c_str())) {
-      webkit_web_view_set_background_color(web, &color);
-    }
+    color.alpha = static_cast<float>((argb >> 24) & 0xFF) / 255.0f;
+    color.red = static_cast<float>((argb >> 16) & 0xFF) / 255.0f;
+    color.green = static_cast<float>((argb >> 8) & 0xFF) / 255.0f;
+    color.blue = static_cast<float>(argb & 0xFF) / 255.0f;
+    webkit_web_view_set_background_color(web, &color);
   }
 }
 
@@ -367,6 +464,8 @@ struct WebViewHost::View {
   struct Script {
     std::string source;
     WebKitUserScriptInjectionTime time;
+    std::vector<std::string> allow_list;
+    std::vector<std::string> block_list;
   };
 
   WebViewHost* host = nullptr;
@@ -488,18 +587,21 @@ void OnNotifyProgress(GObject* object, GParamSpec* pspec, gpointer user_data) {
 GPtrArray* HistoryItems(WebKitWebView* web, int* current_index) {
   WebKitBackForwardList* list = webkit_web_view_get_back_forward_list(web);
   GPtrArray* items = g_ptr_array_new();
-  for (GList* item = webkit_back_forward_list_get_back_list(list);
-       item != nullptr; item = item->next) {
+  // The list containers are owned by the caller; their items are borrowed.
+  GList* back = webkit_back_forward_list_get_back_list(list);
+  for (GList* item = back; item != nullptr; item = item->next) {
     g_ptr_array_add(items, item->data);
   }
+  g_list_free(back);
   WebKitBackForwardListItem* current =
       webkit_back_forward_list_get_current_item(list);
   *current_index = current != nullptr ? static_cast<int>(items->len) : -1;
   if (current != nullptr) g_ptr_array_add(items, current);
-  for (GList* item = webkit_back_forward_list_get_forward_list(list);
-       item != nullptr; item = item->next) {
+  GList* forward = webkit_back_forward_list_get_forward_list(list);
+  for (GList* item = forward; item != nullptr; item = item->next) {
     g_ptr_array_add(items, item->data);
   }
+  g_list_free(forward);
   return items;
 }
 
@@ -953,7 +1055,9 @@ void WebViewHost::HandleMethodCall(FlMethodCall* method_call) {
       view->scripts[id] = View::Script{
           source, time == "documentStart"
                       ? WEBKIT_USER_SCRIPT_INJECT_AT_DOCUMENT_START
-                      : WEBKIT_USER_SCRIPT_INJECT_AT_DOCUMENT_END};
+                      : WEBKIT_USER_SCRIPT_INJECT_AT_DOCUMENT_END,
+          StringListField(script, "allowList"),
+          StringListField(script, "blockList")};
     } else {
       view->scripts.erase(StringField(payload, "scriptId"));
     }
@@ -961,9 +1065,21 @@ void WebViewHost::HandleMethodCall(FlMethodCall* method_call) {
         webkit_web_view_get_user_content_manager(web);
     webkit_user_content_manager_remove_all_scripts(manager);
     for (const auto& entry : view->scripts) {
+      std::vector<const gchar*> allow_list;
+      for (const auto& pattern : entry.second.allow_list) {
+        allow_list.push_back(pattern.c_str());
+      }
+      allow_list.push_back(nullptr);
+      std::vector<const gchar*> block_list;
+      for (const auto& pattern : entry.second.block_list) {
+        block_list.push_back(pattern.c_str());
+      }
+      block_list.push_back(nullptr);
       WebKitUserScript* script = webkit_user_script_new(
           entry.second.source.c_str(), WEBKIT_USER_CONTENT_INJECT_ALL_FRAMES,
-          entry.second.time, nullptr, nullptr);
+          entry.second.time,
+          entry.second.allow_list.empty() ? nullptr : allow_list.data(),
+          entry.second.block_list.empty() ? nullptr : block_list.data());
       webkit_user_content_manager_add_script(manager, script);
       webkit_user_script_unref(script);
     }

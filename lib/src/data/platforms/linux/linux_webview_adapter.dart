@@ -52,7 +52,8 @@ PlatformCapabilities linuxWebViewCapabilities() =>
       supportsFileAccess: false,
       notes:
           'The WebKitGTK host runs headless; the embedded widget surface is '
-          'not wired yet. Capture and interception are not implemented.',
+          'not wired yet. Capture and interception are not implemented. '
+          'supportZoom and mixedContentMode are not applied.',
     );
 
 /// Builds the Linux adapter over its method channel.
@@ -61,5 +62,6 @@ WebViewPlatformPort createLinuxWebViewAdapter({MethodChannel? channel}) =>
       MethodChannelWebViewContentHost(
         channel: channel ?? const MethodChannel(linuxWebViewChannelName),
         capabilities: linuxWebViewCapabilities(),
+        decodesTaggedJson: true,
       ),
     );

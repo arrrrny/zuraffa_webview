@@ -26,13 +26,15 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
     required PlatformCapabilities capabilities,
     WebViewFailureMapper mapper = const WebViewFailureMapper(),
     Duration timeout = const Duration(seconds: 10),
-  }) : this._(channel, capabilities, mapper, timeout);
+    bool decodesTaggedJson = false,
+  }) : this._(channel, capabilities, mapper, timeout, decodesTaggedJson);
 
   MethodChannelWebViewContentHost._(
     this._channel,
     this._capabilities,
     this._mapper,
     this.timeout,
+    this._decodesTaggedJson,
   ) {
     _channel.setMethodCallHandler(_handleNativeCall);
   }
@@ -40,6 +42,13 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
   final MethodChannel _channel;
   final PlatformCapabilities _capabilities;
   final WebViewFailureMapper _mapper;
+
+  /// Whether a `__zuraffaJson` tagged result is decoded.
+  ///
+  /// Only the Linux native host emits the tag; the other adapters share this
+  /// host and must leave a JavaScript map that happens to carry the key
+  /// untouched.
+  final bool _decodesTaggedJson;
 
   /// Deadline for one command round-trip.
   final Duration timeout;
@@ -131,7 +140,9 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
     // The Linux host answers with a tagged JSON string so a JavaScript
     // container keeps its shape across the channel (`__zuraffaJson`).
     final value = result.valueOrNull;
-    if (value is Map && value['__zuraffaJson'] is String) {
+    if (_decodesTaggedJson &&
+        value is Map &&
+        value['__zuraffaJson'] is String) {
       final raw = value['__zuraffaJson'] as String;
       try {
         return Result.ok(jsonDecode(raw));
