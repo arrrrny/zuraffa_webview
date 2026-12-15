@@ -1386,7 +1386,11 @@ extension WebViewHost {
   }
 
   static func downloadsDirectory() -> URL {
-    FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0]
+    // `.downloadsDirectory` is not served on iOS: downloads live under the
+    // app's Documents container.
+    FileManager.default.urls(
+      for: .documentDirectory, in: .userDomainMask
+    )[0].appendingPathComponent("Downloads", isDirectory: true)
   }
 }
 

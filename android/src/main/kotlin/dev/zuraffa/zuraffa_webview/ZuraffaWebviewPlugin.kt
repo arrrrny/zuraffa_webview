@@ -406,7 +406,6 @@ private class WebViewHost {
                     val area = payload["area"] as? String
                     val origins = sortedSetOf<String>()
                     if (area == null || area == "local") {
-                        @Suppress("DEPRECATION")
                         WebStorage.getInstance().origins.forEach {
                             origins.add(it.origin)
                         }
@@ -446,7 +445,6 @@ private class WebViewHost {
                             "message" to
                                 "Session storage is only deletable from the view's current origin"))
                     } else {
-                        @Suppress("DEPRECATION")
                         WebStorage.getInstance().deleteOrigin(origin)
                         if ((area == null || area == "session") &&
                             originOfUrl(webView.url) == origin
@@ -461,7 +459,6 @@ private class WebViewHost {
                 }
             "deleteAllStorage" ->
                 withView(payload, result) { webView, _ ->
-                    @Suppress("DEPRECATION")
                     WebStorage.getInstance().deleteAllData()
                     webView.evaluateJavascript(
                         "localStorage.clear(); sessionStorage.clear()",
@@ -508,7 +505,7 @@ private class WebViewHost {
                     reject(result, "invalidRequest", "Unknown permission request")
                 } else {
                     if (payload["granted"] as? Boolean == true) {
-                        request.grant(request.resources)
+                        request.grant(*request.resources)
                     } else {
                         request.deny()
                     }
@@ -610,7 +607,7 @@ private class WebViewHost {
                         parsed.add(parseBlockerRule(identifier, triggerJson, actionJson))
                     }
                     if (failure != null) {
-                        reject(result, "invalidRequest", failure)
+                        reject(result, "invalidRequest", failure ?: "Invalid rule")
                     } else {
                         synchronized(contentBlockers) {
                             val installed =
@@ -813,7 +810,7 @@ private class WebViewHost {
                             "acceptTypesJson" to JSONArray(accept).toString(),
                             "allowsMultiple" to
                                 (fileChooserParams?.mode ==
-                                    FileChooserParams.MODE_OPEN_MULTIPLE),
+                                    WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE),
                         ))
                         return true
                     }
@@ -1176,8 +1173,9 @@ private class WebViewHost {
     /** Holds a popup until the app answers; an allowed popup loads in place. */
     private fun openWindow(id: String, resultMsg: android.os.Message?): Boolean {
         val ctx = context ?: return false
+        val message = resultMsg ?: return false
         val transport =
-            resultMsg?.obj as? WebView.WebViewTransport ?: return false
+            message.obj as? WebView.WebViewTransport ?: return false
         nextRequestId += 1
         val requestId = "window-$nextRequestId"
         val temp = WebView(ctx)
@@ -1199,7 +1197,7 @@ private class WebViewHost {
             }
         }
         transport.webView = temp
-        resultMsg.sendToTarget()
+        message.sendToTarget()
         return true
     }
 
@@ -1243,8 +1241,8 @@ private class WebViewHost {
                 connection.connectTimeout = 15000
                 connection.readTimeout = 15000
                 connection.connect()
-                val total = connection.contentLengthLong
-                    .takeIf { it >= 0 } ?: (request.contentLength ?: -1L)
+                val total = connection.contentLength
+                    .takeIf { it >= 0 }?.toLong() ?: (request.contentLength ?: -1L)
                 var received = 0L
                 var lastEmit = 0L
                 connection.inputStream.use { input ->

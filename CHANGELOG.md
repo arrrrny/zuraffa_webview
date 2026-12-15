@@ -1,5 +1,12 @@
 ## Unreleased
 
+* Mobile interactive parity (#47): the iOS and Android hosts now serve page
+  info, history navigation, origin-storage enumeration, content blockers,
+  pull-to-refresh, screenshots and the interactive delegates (JS dialogs, new
+  windows, HTTP auth, downloads, media permissions, file choosers), and
+  `doc/platform-parity.md` is regenerated from the widened descriptors.
+  `WebViewSessionService`/`PortableSession` bridge cookies and DOM storage
+  through `zuraffa_core`'s `SessionService`.
 * Align the package on the Zuraffa 8 lockstep train: `zuraffa_core`
   `^8.0.0-dev.40`, `zuraffa`/`zuraffa_flutter` `^8.0.0-dev.38`, `zorphy`
   `^3.9.1`, `zuraffa_codegen` `^8.0.0-dev.42`. Drop the unused
