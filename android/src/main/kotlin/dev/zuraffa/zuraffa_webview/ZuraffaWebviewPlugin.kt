@@ -1182,18 +1182,33 @@ private class WebViewHost {
         val pending = PendingWindow(id, temp)
         pendingWindows[requestId] = pending
         temp.webViewClient = object : WebViewClient() {
-            override fun shouldOverrideUrlLoading(
-                view: WebView?,
-                request: WebResourceRequest?,
-            ): Boolean {
-                val target = request?.url?.toString() ?: ""
+            private var announced = false
+
+            private fun announce(target: String?) {
+                if (announced || target.isNullOrEmpty()) return
+                announced = true
                 pending.url = target
                 emit(id, "windowRequested", mapOf(
                     "requestId" to requestId,
                     "targetUrl" to target,
                     "windowFeaturesJson" to "{}",
                 ))
+            }
+
+            override fun shouldOverrideUrlLoading(
+                view: WebView?,
+                request: WebResourceRequest?,
+            ): Boolean {
+                announce(request?.url?.toString())
                 return true
+            }
+
+            override fun onPageStarted(
+                view: WebView?,
+                url: String?,
+                favicon: Bitmap?,
+            ) {
+                announce(url)
             }
         }
         transport.webView = temp

@@ -1505,6 +1505,7 @@ extension WebViewHost {
 
   /// iOS 18.4 added the open-panel hook; older systems keep WebKit's own
   /// picker (the documented fallback).
+  @available(iOS 18.4, *)
   func webView(
     _ webView: WKWebView,
     runOpenPanelWith parameters: WKOpenPanelParameters,
