@@ -1,9 +1,19 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zorphy_annotation/zorphy_annotation.dart';
+import 'package:zuraffa_core/testing.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/src/domain/entities/navigation_state/navigation_state.dart';
+import 'package:zuraffa_webview/src/domain/entities/page_info/page_info.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
+import 'package:zuraffa_webview/src/domain/intents/go_back_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/go_forward_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/go_to_history_entry_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/load_request_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/read_navigation_state_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/read_page_info_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/reload_from_origin_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/reload_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/stop_loading_intent.dart';
 import 'package:zuraffa_webview/src/presentation/webview/webview_controller.dart';
 
 import '../../helpers/recording_webview_port.dart';
@@ -94,6 +104,58 @@ void main() {
       expect(controller.isLoading.value, isTrue);
     });
 
+    test('every MockScenarioPolicy drives a typed outcome', () async {
+      Result<PageInfo, AppFailure> scenario(MockScenarioPolicy policy) {
+        final info = PageInfo.fromTrusted(
+          url: Uri.parse('https://a.test/'),
+          originalUrl: Uri.parse('https://a.test/'),
+          title: 'A',
+          progress: 1,
+          isLoading: false,
+          hasOnlySecureContent: true,
+        );
+        return switch (policy) {
+          MockScenarioPolicy.happyPath => Result.ok(info),
+          // An empty result is still a successful read: the platform answered
+          // with an entity carrying no page data.
+          MockScenarioPolicy.empty => Result.ok(
+            PageInfo.fromTrusted(
+              url: null,
+              originalUrl: null,
+              title: null,
+              progress: 0,
+              isLoading: false,
+              hasOnlySecureContent: false,
+            ),
+          ),
+          MockScenarioPolicy.failure => Result.err(
+            AppFailure.unexpected(message: 'boom', code: 'webview.failed'),
+          ),
+          MockScenarioPolicy.timeout => Result.err(
+            AppFailure.timeout(message: 'readPageInfo timed out'),
+          ),
+          MockScenarioPolicy.cancelled => Result.err(
+            AppFailure.cancelled(message: 'readPageInfo cancelled'),
+          ),
+        };
+      }
+
+      for (final policy in MockScenarioPolicy.values) {
+        port.readPageInfoResult = scenario(policy);
+        final before = controller.pageInfo.value;
+        final result = await controller.readPageInfo();
+        final succeeded =
+            policy == MockScenarioPolicy.happyPath ||
+            policy == MockScenarioPolicy.empty;
+        expect(result.isOk, succeeded, reason: '$policy');
+        expect(
+          controller.pageInfo.value,
+          succeeded ? isNotNull : equals(before),
+          reason: 'a refused read never poisons the cached signal ($policy)',
+        );
+      }
+    });
+
     test('page info and history reads fill their signals', () async {
       expect(controller.pageInfo.value, isNull);
       expect(controller.webHistory.value, isNull);
@@ -105,20 +167,85 @@ void main() {
       expect(controller.webHistory.value, isNotNull);
     });
 
-    test('dispatch routes a navigation intent and mirrors the slice', () async {
-      final ctx = ZfaContext.root(traceId: 'reactive-test');
-      final result = await controller.dispatch(
-        ReloadIntent(webViewId: 'w1'),
-        ctx,
-      );
+    test(
+      'dispatch routes every navigation intent and mirrors the slice',
+      () async {
+        final ctx = ZfaContext.root(traceId: 'reactive-test');
 
-      expect(result.isOk, isTrue);
-      expect(port.reloadCalls, 1);
-      expect(
-        controller.navigationSlice.value,
-        isA<AsyncSliceReady<NavigationState>>(),
-      );
-    });
+        Future<Result<NavigationState?, AppFailure>> dispatch(
+          ZorphyIntentBase intent,
+        ) => controller.dispatch(intent, ctx);
+
+        expect(
+          (await dispatch(
+            LoadRequestIntent(
+              webViewId: 'w1',
+              loadType: 'remote',
+              method: 'get',
+              headersJson: '{}',
+              uri: 'https://a.test/',
+            ),
+          )).isOk,
+          isTrue,
+        );
+        expect(port.loadCalls, 1);
+
+        expect((await dispatch(ReloadIntent(webViewId: 'w1'))).isOk, isTrue);
+        expect(port.reloadCalls, 1);
+
+        expect(
+          (await dispatch(ReloadFromOriginIntent(webViewId: 'w1'))).isOk,
+          isTrue,
+        );
+        expect(port.reloadFromOriginCalls, 1);
+
+        // Back/forward short-circuit on the state's flags, so the engine must
+        // report history before the dispatch can reach the port.
+        port.emit(
+          NavigationStateChanged.fromTrusted(
+            webViewId: 'w1',
+            url: Uri.parse('https://a.test/'),
+            title: 'A',
+            progress: 1,
+            canGoBack: true,
+            canGoForward: true,
+          ),
+        );
+        await Future<void>.delayed(Duration.zero);
+
+        expect((await dispatch(GoBackIntent(webViewId: 'w1'))).isOk, isTrue);
+        expect(port.goBackCalls, 1);
+
+        expect((await dispatch(GoForwardIntent(webViewId: 'w1'))).isOk, isTrue);
+        expect(port.goForwardCalls, 1);
+
+        expect(
+          (await dispatch(StopLoadingIntent(webViewId: 'w1'))).isOk,
+          isTrue,
+        );
+        expect(port.stopCalls, 1);
+
+        expect(
+          (await dispatch(ReadNavigationStateIntent(webViewId: 'w1'))).isOk,
+          isTrue,
+        );
+        expect(port.readCalls, 1);
+
+        // The cached history is empty, so index 0 is out of range: the arm is
+        // exercised and its typed refusal is the documented outcome.
+        expect(
+          (await dispatch(GoToHistoryEntryIntent(webViewId: 'w1', index: 0)))
+              .isErr,
+          isTrue,
+        );
+        expect(port.readWebHistoryCalls, 1);
+
+        expect(
+          controller.navigationSlice.value,
+          isA<AsyncSliceFailed<NavigationState>>(),
+        );
+      },
+    );
 
     test(
       'dispatch rejects an unsupported intent with a typed failure',
