@@ -125,9 +125,10 @@ final class FakeWebViewContentHost implements WebViewContentHost {
   static PlatformCapabilities capabilitiesWithout(List<String> operations) {
     return PlatformCapabilities.fromTrusted(
       platform: 'web',
-      supportedOperations: [...portOperations, ...mediaOperations]
-          .where((operation) => !operations.contains(operation))
-          .toList(),
+      supportedOperations: [
+        ...portOperations,
+        ...mediaOperations,
+      ].where((operation) => !operations.contains(operation)).toList(),
       supportsEmbedded: true,
       supportsHeadless: false,
       supportsBrowser: true,
