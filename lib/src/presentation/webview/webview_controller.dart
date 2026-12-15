@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 
+import '../../domain/entities/effective_settings/effective_settings.dart';
 import '../../data/datasources/print_job_manager.dart';
 import '../../data/datasources/profile_store_registry.dart';
 import '../../domain/entities/capture_log/capture_log.dart';
@@ -42,6 +43,7 @@ import '../../domain/entities/web_message_channel/web_message_channel.dart';
 import '../../domain/entities/web_notification/web_notification.dart';
 import '../../domain/entities/web_view_event/web_view_event.dart';
 import '../../domain/entities/web_view_handle/web_view_handle.dart';
+import '../../domain/intents/read_effective_settings_intent.dart';
 import '../../domain/intents/apply_settings_intent.dart';
 import '../../domain/intents/capture_screenshot_intent.dart';
 import '../../domain/intents/clear_find_intent.dart';
@@ -79,6 +81,7 @@ import '../../domain/intents/write_storage_intent.dart';
 import '../../domain/intents/reload_intent.dart';
 import '../../domain/intents/stop_loading_intent.dart';
 import '../../domain/ports/webview_platform_port.dart';
+import '../../domain/usecases/read_effective_settings.dart';
 import 'javascript_evaluation.dart';
 import '../../domain/usecases/apply_settings.dart';
 import '../../domain/usecases/capture_screenshot.dart';
@@ -1152,6 +1155,19 @@ final class WebViewController {
         marginBottom: options.margins.bottom,
         marginLeft: options.margins.left,
         background: options.background,
+      ),
+      _context,
+    );
+  }
+
+  /// Reads the effective settings and the last apply report.
+  Future<Result<EffectiveSettings, AppFailure>> readEffectiveSettings() {
+    final refusal = _refuseIfDisposed<EffectiveSettings>();
+    if (refusal != null) return Future.value(refusal);
+    return ReadEffectiveSettingsUseCase(_port).call(
+      ReadEffectiveSettingsIntent(
+        webViewId: handle.id,
+        requestNonce: 'effective-settings-${_instanceCounter++}',
       ),
       _context,
     );

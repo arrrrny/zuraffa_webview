@@ -39,6 +39,7 @@ import 'package:zuraffa_webview/src/domain/intents/read_captured_exchanges_inten
 import 'package:zuraffa_webview/src/domain/intents/read_cookies_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/read_navigation_state_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/read_page_info_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/read_effective_settings_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/read_proxy_intent/read_proxy_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/read_credentials_intent/read_credentials_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/delete_credentials_intent/delete_credentials_intent.dart';
@@ -360,6 +361,14 @@ List<PortOperationCase> portOperationCases() => [
     'reloadFromOrigin',
     (port, id, context) => port.reloadFromOrigin(
       ReloadFromOriginIntent(webViewId: id),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'readEffectiveSettings',
+    (port, id, context) => port.readEffectiveSettings(
+      ReadEffectiveSettingsIntent(webViewId: id),
       requestId: 'op',
       context: context,
     ),

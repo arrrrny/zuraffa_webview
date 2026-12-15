@@ -373,6 +373,8 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
       _invoke('readPageInfo', {'webViewId': webViewId});
 
   @override
+  Future<Result<Object?, AppFailure>> readEffectiveSettings(String webViewId) =>
+      _invoke('readEffectiveSettings', {'webViewId': webViewId});
   Future<Result<void, AppFailure>> respondToPasskey(
     String webViewId,
     String requestId,

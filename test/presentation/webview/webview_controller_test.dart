@@ -632,6 +632,7 @@ void main() {
         'forward': await controller.goForward(),
         'closeBrowser': await controller.closeBrowser(),
         'applySettings': await controller.applySettings(settingsJson: '{}'),
+        'readEffectiveSettings': await controller.readEffectiveSettings(),
         'clearCookies': await controller.clearCookies(),
       };
 

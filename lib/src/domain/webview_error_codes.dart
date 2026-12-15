@@ -81,6 +81,9 @@ abstract final class WebViewErrorCodes {
   /// A storage operation named a different origin than the page's.
   static const String originMismatch = 'webview.originMismatch';
 
+  /// The platform host's reply could not be read as the expected shape.
+  static const String platformFailure = 'webview.platformFailure';
+
   /// The headless view is queued until a live slot frees.
   static const String queued = 'webview.queued';
 
@@ -135,6 +138,7 @@ abstract final class WebViewErrorCodes {
     notFound,
     notificationDenied,
     originMismatch,
+    platformFailure,
     queued,
     resultTooLarge,
     schemeDenied,

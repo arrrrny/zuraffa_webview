@@ -839,6 +839,19 @@ final class FakeWebViewContentHost implements WebViewContentHost {
     return stopMediaCaptureResult;
   }
 
+  Result<Object?, AppFailure> effectiveSettingsResult = Result.ok(
+    <String, Object?>{},
+  );
+  final List<String> effectiveSettingsReads = <String>[];
+
+  @override
+  Future<Result<Object?, AppFailure>> readEffectiveSettings(
+    String webViewId,
+  ) async {
+    effectiveSettingsReads.add(webViewId);
+    return effectiveSettingsResult;
+  }
+
   @override
   Stream<WebViewEvent> eventsOf(String webViewId) => _events.stream;
 
