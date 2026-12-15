@@ -127,6 +127,47 @@ private class WebViewHost {
     private val pullToRefresh = mutableSetOf<String>()
     /** Content blocker rules installed per view. */
     private val contentBlockers = mutableMapOf<String, MutableList<BlockerRule>>()
+    /** The view each pending request belongs to, so dispose can clear them. */
+    private val pendingOwners = mutableMapOf<String, String>()
+    /** The latest origin reload generation per view. */
+    private val reloadGenerations = mutableMapOf<String, Int>()
+    /** The cache mode to restore after an origin reload, per view. */
+    private val reloadCacheModes =
+        mutableMapOf<String, android.webkit.WebSettings.CacheMode>()
+
+    /** Registers a pending request and the view that has to answer it. */
+    private fun <T> putPending(
+        requests: MutableMap<String, T>,
+        requestId: String,
+        viewId: String,
+        request: T,
+    ) {
+        requests[requestId] = request
+        pendingOwners[requestId] = viewId
+    }
+
+    /** Takes a pending request back, dropping its view ownership too. */
+    private fun <T> takePending(
+        requests: MutableMap<String, T>,
+        requestId: String,
+    ): T? {
+        pendingOwners.remove(requestId)
+        return requests.remove(requestId)
+    }
+
+    /** Drops every pending request that belongs to [id]. */
+    private fun clearPendingRequests(id: String) {
+        val owned = pendingOwners.filterValues { it == id }.keys.toList()
+        for (requestId in owned) {
+            pendingOwners.remove(requestId)
+            pendingDialogs.remove(requestId)
+            pendingPermissions.remove(requestId)
+            pendingWindows.remove(requestId)?.temp?.destroy()
+            pendingFileChoosers.remove(requestId)
+            pendingAuth.remove(requestId)
+            pendingDownloads.remove(requestId)
+        }
+    }
 
     fun handle(op: String, payload: Map<String, Any?>, result: MethodChannel.Result) {
         when (op) {
@@ -392,13 +433,24 @@ private class WebViewHost {
                     }
                 }
             "reloadFromOrigin" ->
-                withView(payload, result) { webView, _ ->
-                    val previous = webView.settings.cacheMode
+                withView(payload, result) { webView, id ->
+                    val generation = (reloadGenerations[id] ?: 0) + 1
+                    reloadGenerations[id] = generation
+                    val previous = reloadCacheModes
+                        .getOrPut(id) { webView.settings.cacheMode }
                     webView.settings.cacheMode =
                         android.webkit.WebSettings.LOAD_NO_CACHE
                     webView.reload()
-                    main.postDelayed(
-                        { webView.settings.cacheMode = previous }, 1000)
+                    main.postDelayed({
+                        // Only the latest reload restores the mode: an
+                        // overlapping earlier call must not put a stale
+                        // value back and leave the view uncached.
+                        if (reloadGenerations[id] == generation) {
+                            webView.settings.cacheMode = previous
+                            reloadGenerations.remove(id)
+                            reloadCacheModes.remove(id)
+                        }
+                    }, 1000)
                     result.success(ok(null))
                 }
             "listStorageOrigins" ->
@@ -480,7 +532,8 @@ private class WebViewHost {
                 }
             "respondToJavaScriptDialog" -> {
                 val requestId = payload["requestId"] as? String
-                val pending = requestId?.let { pendingDialogs.remove(it) }
+                val pending =
+                    requestId?.let { takePending(pendingDialogs, it) }
                 if (pending == null) {
                     reject(result, "invalidRequest", "Unknown dialog request")
                 } else {
@@ -500,7 +553,8 @@ private class WebViewHost {
             }
             "respondToPermission" -> {
                 val requestId = payload["requestId"] as? String
-                val request = requestId?.let { pendingPermissions.remove(it) }
+                val request =
+                    requestId?.let { takePending(pendingPermissions, it) }
                 if (request == null) {
                     reject(result, "invalidRequest", "Unknown permission request")
                 } else {
@@ -514,7 +568,7 @@ private class WebViewHost {
             }
             "respondToWindow" -> {
                 val requestId = payload["requestId"] as? String
-                val pending = requestId?.let { pendingWindows.remove(it) }
+                val pending = requestId?.let { takePending(pendingWindows, it) }
                 if (pending == null) {
                     reject(result, "invalidRequest", "Unknown window request")
                 } else {
@@ -527,7 +581,8 @@ private class WebViewHost {
             }
             "respondToFileChooser" -> {
                 val requestId = payload["requestId"] as? String
-                val callback = requestId?.let { pendingFileChoosers.remove(it) }
+                val callback =
+                    requestId?.let { takePending(pendingFileChoosers, it) }
                 if (callback == null) {
                     reject(result, "invalidRequest", "Unknown file chooser request")
                 } else {
@@ -544,7 +599,7 @@ private class WebViewHost {
             }
             "respondToDownload" -> {
                 val requestId = payload["requestId"] as? String
-                val request = requestId?.let { pendingDownloads.remove(it) }
+                val request = requestId?.let { takePending(pendingDownloads, it) }
                 if (request == null) {
                     reject(result, "invalidRequest", "Unknown download request")
                 } else {
@@ -552,12 +607,17 @@ private class WebViewHost {
                         val requested =
                             (payload["destinationPath"] as? String)
                                 ?.takeIf { it.isNotEmpty() }
+                        val safeName = File(request.filename).name
+                            .takeIf {
+                                it.isNotEmpty() && it != "." && it != ".."
+                            }
+                            ?: "download"
                         val target = if (requested == null) {
-                            File(defaultDownloadPath(request.filename))
+                            File(defaultDownloadPath(safeName))
                         } else {
                             val file = File(requested)
                             if (file.isDirectory) {
-                                File(file, request.filename)
+                                File(file, safeName)
                             } else {
                                 file
                             }
@@ -569,7 +629,7 @@ private class WebViewHost {
             }
             "respondToAuthChallenge" -> {
                 val challengeId = payload["challengeId"] as? String
-                val handler = challengeId?.let { pendingAuth.remove(it) }
+                val handler = challengeId?.let { takePending(pendingAuth, it) }
                 if (handler == null) {
                     result.success(mapOf(
                         "ok" to false, "code" to "staleChallenge",
@@ -630,14 +690,7 @@ private class WebViewHost {
                             it.identifier in identifiers
                         }
                     }
-                    for (identifier in identifiers) {
-                        webView.evaluateJavascript(
-                            "document.getElementById(" +
-                                "${JSONObject.quote("zuraffa-blocker-$identifier")})" +
-                                "?.remove();",
-                            null,
-                        )
-                    }
+                    applyBlockerStyles(webView, id)
                     result.success(ok(null))
                 }
             "captureScreenshot" ->
@@ -704,6 +757,9 @@ private class WebViewHost {
                                 null,
                             )
                         }
+                        // The injected stylesheet lives in the document, so
+                        // it is gone after every navigation: re-apply it.
+                        view?.let { applyBlockerStyles(it, id) }
                         emit(id, "loadStopped", mapOf("url" to url, "title" to view?.title))
                     }
 
@@ -727,7 +783,7 @@ private class WebViewHost {
                         if (handler == null) return
                         nextRequestId += 1
                         val challengeId = "auth-$nextRequestId"
-                        pendingAuth[challengeId] = handler
+                        putPending(pendingAuth, challengeId, id, handler)
                         emit(id, "httpAuthRequested", mapOf(
                             "challengeId" to challengeId,
                             "host" to (host ?: ""),
@@ -786,7 +842,7 @@ private class WebViewHost {
                         if (request == null) return
                         nextRequestId += 1
                         val requestId = "permission-$nextRequestId"
-                        pendingPermissions[requestId] = request
+                        putPending(pendingPermissions, requestId, id, request)
                         emit(id, "permissionRequested", mapOf(
                             "requestId" to requestId,
                             "resource" to permissionResource(request.resources),
@@ -802,7 +858,8 @@ private class WebViewHost {
                         if (filePathCallback == null) return false
                         nextRequestId += 1
                         val requestId = "fileChooser-$nextRequestId"
-                        pendingFileChoosers[requestId] = filePathCallback
+                        putPending(
+                            pendingFileChoosers, requestId, id, filePathCallback)
                         val accept = fileChooserParams?.acceptTypes?.toList()
                             ?: emptyList()
                         emit(id, "fileChooserRequested", mapOf(
@@ -827,9 +884,11 @@ private class WebViewHost {
                     nextRequestId += 1
                     val requestId = "download-$nextRequestId"
                     val filename = downloadFilename(url, contentDisposition)
-                    pendingDownloads[requestId] = DownloadRequest(
-                        requestId, id, url, mimeType ?: "", filename,
-                        contentLength.takeIf { it >= 0 })
+                    putPending(
+                        pendingDownloads, requestId, id,
+                        DownloadRequest(
+                            requestId, id, url, mimeType ?: "", filename,
+                            contentLength.takeIf { it >= 0 }))
                     emit(id, "downloadRequested", mapOf(
                         "requestId" to requestId,
                         "url" to url,
@@ -859,6 +918,9 @@ private class WebViewHost {
                 bridgeNonces.remove(id)
                 pullToRefresh.remove(id)
                 synchronized(contentBlockers) { contentBlockers.remove(id) }
+                clearPendingRequests(id)
+                reloadGenerations.remove(id)
+                reloadCacheModes.remove(id)
             }
             webView?.stopLoading()
             webView?.destroy()
@@ -1130,6 +1192,8 @@ private class WebViewHost {
             return
         }
         val page = WebView(ctx)
+        page.settings.javaScriptEnabled = true
+        page.settings.domStorageEnabled = true
         var settled = false
         val settle: (Any?, String?) -> Unit = { value, error ->
             if (!settled) {
@@ -1160,7 +1224,7 @@ private class WebViewHost {
         if (jsResult == null) return false
         nextRequestId += 1
         val requestId = "dialog-$nextRequestId"
-        pendingDialogs[requestId] = PendingDialog(jsResult, kind)
+        putPending(pendingDialogs, requestId, id, PendingDialog(jsResult, kind))
         emit(id, "javaScriptDialog", mapOf(
             "requestId" to requestId,
             "dialogKind" to kind,
@@ -1179,8 +1243,10 @@ private class WebViewHost {
         nextRequestId += 1
         val requestId = "window-$nextRequestId"
         val temp = WebView(ctx)
+        temp.settings.javaScriptEnabled = true
+        temp.settings.domStorageEnabled = true
         val pending = PendingWindow(id, temp)
-        pendingWindows[requestId] = pending
+        putPending(pendingWindows, requestId, id, pending)
         temp.webViewClient = object : WebViewClient() {
             private var announced = false
 

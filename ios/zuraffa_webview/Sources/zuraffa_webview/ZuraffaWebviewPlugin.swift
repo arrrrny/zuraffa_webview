@@ -522,14 +522,12 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
           answer(nil)
         } else if let requested = requested {
           answer(
-            requested.hasDirectoryPath
-              ? requested.appendingPathComponent(suggestedFilename)
-              : requested)
+            Self.downloadDestination(
+              requested, suggestedFilename: suggestedFilename))
         } else {
           answer(
-            FileManager.default.urls(
-              for: .downloadsDirectory, in: .userDomainMask
-            )[0].appendingPathComponent(suggestedFilename))
+            Self.downloadsDirectory()
+              .appendingPathComponent(suggestedFilename))
         }
       } else {
         downloadAnswers[requestId] = allow
@@ -678,6 +676,37 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     progressObservers.removeValue(forKey: id)?.invalidate()
     userScripts.removeValue(forKey: id)
     bridgeEnabledViews.remove(id)
+    // Every pending request holds a completion owned by this view: clear
+    // them so a disposed view does not leak them for the process lifetime.
+    for requestId in dialogViews.filter({ $0.value == id }).map({ $0.key }) {
+      dialogViews.removeValue(forKey: requestId)
+      pendingDialogs.removeValue(forKey: requestId)
+    }
+    for requestId in permissionDecisionViews
+      .filter({ $0.value == id }).map({ $0.key }) {
+      permissionDecisionViews.removeValue(forKey: requestId)
+      pendingPermissionDecisions.removeValue(forKey: requestId)
+    }
+    for requestId in fileChooserViews
+      .filter({ $0.value == id }).map({ $0.key }) {
+      fileChooserViews.removeValue(forKey: requestId)
+      pendingFileChoosers.removeValue(forKey: requestId)
+    }
+    for requestId in pendingWindows
+      .filter({ $0.value.0 == id }).map({ $0.key }) {
+      pendingWindows.removeValue(forKey: requestId)
+    }
+    for requestId in downloadViews.filter({ $0.value == id }).map({ $0.key }) {
+      downloadViews.removeValue(forKey: requestId)
+      downloadObservers.removeValue(forKey: requestId)?.invalidate()
+      pendingDownloads.removeValue(forKey: requestId)
+      downloadAnswers.removeValue(forKey: requestId)
+      downloadDestinations.removeValue(forKey: requestId)
+    }
+    for challengeId in pendingAuthChallenges
+      .filter({ $0.value.viewId == id }).map({ $0.key }) {
+      pendingAuthChallenges.removeValue(forKey: challengeId)
+    }
     webView.stopLoading()
     webView.configuration.userContentController.removeScriptMessageHandler(
       forName: "zuraffaWebview")
@@ -1392,6 +1421,22 @@ extension WebViewHost {
       for: .documentDirectory, in: .userDomainMask
     )[0].appendingPathComponent("Downloads", isDirectory: true)
   }
+
+  /// The file to write: [requested] itself when it is a file, or
+  /// `requested/<suggestedFilename>` when it is a directory.
+  ///
+  /// `URL.hasDirectoryPath` is lexical, so an existing directory without a
+  /// trailing slash would be mistaken for a file; the resource value stats
+  /// the path instead.
+  static func downloadDestination(
+    _ requested: URL, suggestedFilename: String
+  ) -> URL {
+    let values = try? requested.resourceValues(forKeys: [.isDirectoryKey])
+    let isDirectory = values?.isDirectory ?? false
+    return isDirectory
+      ? requested.appendingPathComponent(suggestedFilename)
+      : requested
+  }
 }
 
 // MARK: - WKUIDelegate / WKDownloadDelegate / WKNavigationDelegate conformance
@@ -1605,9 +1650,8 @@ extension WebViewHost {
       }
       let destination = requested ?? Self.downloadsDirectory()
       completionHandler(
-        destination.hasDirectoryPath
-          ? destination.appendingPathComponent(suggestedFilename)
-          : destination)
+        Self.downloadDestination(
+          destination, suggestedFilename: suggestedFilename))
       return
     }
     pendingDownloads[requestId] = (suggestedFilename, completionHandler)
