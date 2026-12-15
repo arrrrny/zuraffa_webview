@@ -149,10 +149,7 @@ void main() {
     test('an empty profile name is refused typed, not thrown', () async {
       final port = RecordingWebViewPort();
 
-      final created = await WebViewController.create(
-        port: port,
-        profileId: '',
-      );
+      final created = await WebViewController.create(port: port, profileId: '');
 
       expect(created.isErr, isTrue);
       expect(created.errorOrNull?.code, 'webview.invalidRequest');

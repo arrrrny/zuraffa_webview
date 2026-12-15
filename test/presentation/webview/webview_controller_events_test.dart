@@ -11,9 +11,7 @@ void main() {
 
     setUp(() async {
       port = RecordingWebViewPort();
-      controller = (await WebViewController.create(
-        port: port,
-      )).valueOrNull!;
+      controller = (await WebViewController.create(port: port)).valueOrNull!;
     });
 
     test('navigation state starts idle and follows engine events', () async {

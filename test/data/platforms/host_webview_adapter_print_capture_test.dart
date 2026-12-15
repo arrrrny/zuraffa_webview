@@ -730,11 +730,7 @@ void main() {
       final adapter = await liveAdapter();
 
       final result = await adapter.openWebArchive(
-        OpenWebArchiveIntent(
-          webViewId: 'w1',
-          data: <int>[1],
-          mimeType: ' ',
-        ),
+        OpenWebArchiveIntent(webViewId: 'w1', data: <int>[1], mimeType: ' '),
         requestId: 'r',
         context: context,
       );

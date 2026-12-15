@@ -12,9 +12,7 @@ import 'package:zuraffa_webview/src/presentation/webview/webview_controller.dart
 import '../../helpers/recording_webview_port.dart';
 
 Future<WebViewController> liveController(RecordingWebViewPort port) async {
-  final created = await WebViewController.create(
-    port: port,
-  );
+  final created = await WebViewController.create(port: port);
   expect(created.isOk, isTrue, reason: '${created.errorOrNull}');
   return created.valueOrNull!;
 }

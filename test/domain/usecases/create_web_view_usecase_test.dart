@@ -36,9 +36,7 @@ void main() {
       'an invalid configuration fails typed and never reaches the host',
       () async {
         final host = FakeWebViewContentHost();
-        final useCase = CreateWebViewUseCase(
-          HostWebViewAdapter(host),
-        );
+        final useCase = CreateWebViewUseCase(HostWebViewAdapter(host));
 
         final result = await useCase.call(
           intent(settingsJson: 'not json'),

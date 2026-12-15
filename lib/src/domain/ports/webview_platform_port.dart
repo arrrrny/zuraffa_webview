@@ -108,6 +108,14 @@ import '../intents/unregister_service_worker_intent/unregister_service_worker_in
 /// before a dispose: a dialog is dismissed, a permission and a window are
 /// denied, a file chooser and a download are cancelled, and a context menu is
 /// dismissed. Each request is answered exactly once.
+///
+/// Every operation returns its outcome as a [Result] and MUST NOT throw: a
+/// platform error is mapped to `AppFailure.from(error, stackTrace)`, so the
+/// generated use cases can rely on the result contract.
+///
+/// `requestId` is a correlation id, not an idempotency key. One [ZfaContext]
+/// is shared by every call on a controller, so distinct operations may carry
+/// the same value; adapters MUST NOT deduplicate or collapse requests on it.
 abstract interface class WebViewPlatformPort {
   /// The event stream of [webViewId], in engine order.
   ///

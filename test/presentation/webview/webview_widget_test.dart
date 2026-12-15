@@ -76,9 +76,8 @@ void main() {
 
     testWidgets('a caller-owned controller is never disposed', (tester) async {
       final port = RecordingWebViewPort();
-      final controller = (await WebViewController.create(
-        port: port,
-      )).valueOrNull!;
+      final controller = (await WebViewController.create(port: port))
+          .valueOrNull!;
 
       await tester.pumpWidget(
         wrap(
@@ -124,9 +123,7 @@ void main() {
     debugDefaultTargetPlatformOverride = TargetPlatform.fuchsia;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
 
-    await tester.pumpWidget(
-      wrap(WebView(port: RecordingWebViewPort())),
-    );
+    await tester.pumpWidget(wrap(WebView(port: RecordingWebViewPort())));
     await pumpFrames(tester);
 
     expect(find.textContaining('not available on fuchsia'), findsOneWidget);

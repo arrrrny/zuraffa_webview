@@ -911,10 +911,7 @@ void main() {
     ]);
 
     final read = await adapter.readCookies(
-      ReadCookiesIntent(
-        webViewId: 'w1',
-        url: 'https://a.test/',
-      ),
+      ReadCookiesIntent(webViewId: 'w1', url: 'https://a.test/'),
       requestId: 'r1',
       context: context,
     );
@@ -1035,10 +1032,7 @@ void main() {
       context: context,
     );
     final invalid = await adapter.applySettings(
-      ApplySettingsIntent(
-        webViewId: 'w1',
-        settingsJson: 'not json',
-      ),
+      ApplySettingsIntent(webViewId: 'w1', settingsJson: 'not json'),
       requestId: 'r3',
       context: context,
     );
@@ -1334,10 +1328,7 @@ void main() {
     await Future<void>.delayed(Duration.zero);
 
     final applied = await adapter.applySettings(
-      ApplySettingsIntent(
-        webViewId: 'w1',
-        settingsJson: '{"pageZoom":2.0}',
-      ),
+      ApplySettingsIntent(webViewId: 'w1', settingsJson: '{"pageZoom":2.0}'),
       requestId: 'r2',
       context: context,
     );

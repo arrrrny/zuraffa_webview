@@ -48,11 +48,9 @@ void main() {
   ) async {
     final first = (await WebViewController.create(
       port: RecordingWebViewPort(),
-      runner: testTaskRunner(),
     )).valueOrNull!;
     final second = (await WebViewController.create(
       port: RecordingWebViewPort(),
-      runner: testTaskRunner(),
     )).valueOrNull!;
     addTearDown(first.dispose);
     addTearDown(second.dispose);

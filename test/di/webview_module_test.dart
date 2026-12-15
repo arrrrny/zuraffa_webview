@@ -15,9 +15,7 @@ void main() {
       descriptors: const [],
       persistence: InMemoryPersistenceDescriptor(),
     )).valueOrNull!;
-    final module = WebViewModule(
-      port: RecordingWebViewPort(),
-    );
+    final module = WebViewModule(port: RecordingWebViewPort());
 
     expect(() => module.register(bootstrap), returnsNormally);
   });
@@ -35,16 +33,11 @@ void main() {
     debugDefaultTargetPlatformOverride = TargetPlatform.fuchsia;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
 
-    expect(
-      () => WebViewModule.forPlatform(),
-      throwsStateError,
-    );
+    expect(() => WebViewModule.forPlatform(), throwsStateError);
   });
 
   test('is a ZfaModule with a stable identity and no dependencies', () {
-    final module = WebViewModule(
-      port: RecordingWebViewPort(),
-    );
+    final module = WebViewModule(port: RecordingWebViewPort());
 
     expect(module, isA<ZfaModule>());
     expect(module.id, 'zuraffa_webview');
@@ -53,9 +46,7 @@ void main() {
 
   test('registerDescriptors registers the persisted WebViewHandle', () {
     final registry = ZfaTypeRegistry();
-    final module = WebViewModule(
-      port: RecordingWebViewPort(),
-    );
+    final module = WebViewModule(port: RecordingWebViewPort());
 
     module.registerDescriptors(registry);
 
@@ -64,9 +55,7 @@ void main() {
 
   test('configure leaves the bootstrap builder unchanged', () {
     final builder = ZfaBootstrapBuilder();
-    final module = WebViewModule(
-      port: RecordingWebViewPort(),
-    );
+    final module = WebViewModule(port: RecordingWebViewPort());
 
     module.configure(builder);
 
@@ -76,9 +65,7 @@ void main() {
   });
 
   test('start and stop are idempotent', () async {
-    final module = WebViewModule(
-      port: RecordingWebViewPort(),
-    );
+    final module = WebViewModule(port: RecordingWebViewPort());
     final context = ZfaContext.root();
 
     expect(module.isStarted, isFalse);
@@ -95,9 +82,7 @@ void main() {
   test(
     'start refuses an aborted context and stop before start is a no-op',
     () async {
-      final module = WebViewModule(
-        port: RecordingWebViewPort(),
-      );
+      final module = WebViewModule(port: RecordingWebViewPort());
       final aborted = ZfaContext.root(
         deadline: DateTime.now().subtract(const Duration(seconds: 1)),
       );

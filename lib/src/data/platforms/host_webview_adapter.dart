@@ -1780,7 +1780,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     if (!_bridgeProtocols.containsKey(webViewId)) {
       return Result.err(
         AppFailure.policyDenied(
-          message: 'Capture posts through the page bridge; enable bridgeEnabled',
+          message:
+              'Capture posts through the page bridge; enable bridgeEnabled',
           code: 'webview.bridgeDisabled',
         ),
       );
@@ -2337,7 +2338,14 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
       if (!completer.isCompleted) completer.complete(Result.err(failure));
     });
     (_pending[webViewId] ??= <_PendingOperation>{}).add(pending);
-    body().then(
+    final Future<Result<T, AppFailure>> outcome;
+    try {
+      outcome = body();
+    } catch (error, stackTrace) {
+      _pending[webViewId]?.remove(pending);
+      return Future.value(Result.err(AppFailure.from(error, stackTrace)));
+    }
+    outcome.then(
       (result) {
         _pending[webViewId]?.remove(pending);
         if (!completer.isCompleted) completer.complete(result);
