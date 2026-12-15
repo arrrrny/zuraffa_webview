@@ -134,15 +134,14 @@ import '../domain/usecases/stop_media_capture.dart';
 /// Registers every WebView use case on a bootstrapped Zuraffa application.
 ///
 /// It is also the package's [ZfaModule]: it owns the persisted
-/// [WebViewHandle] descriptor, contributes the failure classifier and cleanup
-/// reactions to the bootstrap, and owns the [ZfaPool] that bounds headless
-/// views. Every capability arrives through the constructor-injected [port] and
-/// [runner].
+/// [WebViewHandle] descriptor and contributes the failure classifier and
+/// cleanup reactions to the bootstrap. Headless admission belongs to the
+/// platform adapter's own pool. Every capability arrives through the
+/// constructor-injected [port] and [runner].
 final class WebViewModule extends ZfaModule {
   WebViewModule({
     required this.port,
     required this.runner,
-    int maxHeadlessInstances = 3,
     this.failureMapper = const WebViewFailureMapper(),
     ZfaTaskRetryPolicy? retryPolicy,
     this.onTelemetry,
@@ -153,13 +152,9 @@ final class WebViewModule extends ZfaModule {
              maxAttempts: 2,
              retryBackoff: const Duration(milliseconds: 50),
            ),
-       _pool = ZfaPool(maxHeadlessInstances),
        _onDisposed = onDisposed;
 
   bool _started = false;
-
-  /// The pool bounding live headless WebViews; closed by [stop].
-  final ZfaPool _pool;
 
   /// Runs after a disposed view's handle is produced, so a host can tear down
   /// the view's capture session, pending dialogs and auth challenges.
@@ -174,9 +169,6 @@ final class WebViewModule extends ZfaModule {
   /// Receives the pipeline's `start` / `ok` / `error` events, or `null` for
   /// no telemetry.
   final void Function(String event, ZfaContext context)? onTelemetry;
-
-  /// The pool bounding live headless WebViews (FIFO, bounded slots).
-  ZfaPool get headlessPool => _pool;
 
   /// Whether [start] has completed and [stop] has not run since.
   bool get isStarted => _started;
@@ -229,7 +221,6 @@ final class WebViewModule extends ZfaModule {
   @override
   Future<void> stop() async {
     _started = false;
-    await _pool.close();
   }
 
   /// Binds the one adapter installed for the running platform.
@@ -583,27 +574,59 @@ final class WebViewModule extends ZfaModule {
 
   /// Wraps [useCase] in the runtime onion every registered use case runs
   /// through: telemetry outermost, then in-flight dedupe of identical intents,
-  /// then the bounded retry schedule ([retryPolicy]).
+  /// then the bounded retry schedule ([retryPolicy]) when [idempotent].
+  ///
+  /// Retrying a non-idempotent intent repeats its side effect (a timed-out
+  /// print or capture runs twice), so [register] only enables it for the
+  /// intents that are safe to repeat.
   ///
   /// The onion is composed once per registration and its middleware list is
   /// frozen, so every call of one use case intercepts in the same order.
   @visibleForTesting
   ZfaUseCase<I, O> compose<I extends ZorphyIntentBase, O>(
-    ZfaDurableUseCase<I, O> useCase,
-  ) {
+    ZfaDurableUseCase<I, O> useCase, {
+    bool idempotent = true,
+  }) {
     final pipeline = ZfaPipeline<I, O>(
       middlewares: <ZfaMiddleware<I, O>>[
         TelemetryMiddleware<I, O>(onEvent: onTelemetry),
         DedupeMiddleware<I, O>(),
-        RetryMiddleware<I, O>(
-          maxAttempts: retryPolicy.maxAttempts,
-          backoff: retryPolicy.backoff,
-          jitter: retryPolicy.jitter,
-        ),
+        if (idempotent)
+          RetryMiddleware<I, O>(
+            maxAttempts: retryPolicy.maxAttempts,
+            backoff: retryPolicy.backoff,
+            jitter: retryPolicy.jitter,
+          ),
       ],
     );
     return _PipelineUseCase<I, O>(pipeline, useCase.toUseCase());
   }
+
+  /// The intent names whose effect is safe to repeat on a retryable failure:
+  /// reads, listings and the idempotent stops. Anything that creates,
+  /// captures, prints, saves or writes is deliberately absent.
+  static const Set<String> _idempotentIntentNames = <String>{
+    'ClearFindIntent',
+    'CloseBrowserIntent',
+    'FindInPageIntent',
+    'FindNextIntent',
+    'FindPreviousIntent',
+    'ListPrintJobsIntent',
+    'ListServiceWorkersIntent',
+    'ReadCapturedExchangesIntent',
+    'ReadCookiesIntent',
+    'ReadCredentialsIntent',
+    'ReadNavigationStateIntent',
+    'ReadPageInfoIntent',
+    'ReadProxyIntent',
+    'ReadStorageIntent',
+    'ReadWebHistoryIntent',
+    'StopCaptureIntent',
+    'StopLoadingIntent',
+    'StopLocalhostServerIntent',
+    'StopMediaCaptureIntent',
+    'StopTracingIntent',
+  };
 
   void _register<I extends ZorphyIntentBase, O>(
     ZuraffaBootstrap bootstrap,
@@ -611,11 +634,16 @@ final class WebViewModule extends ZfaModule {
     ZorphyBoundaryResult<I> Function(Map<String, Object?>) fromWire,
     ZfaDurableUseCase<I, O> useCase,
   ) {
-    _registeredIntentNames.add(intentName);
+    if (!_registeredIntentNames.contains(intentName)) {
+      _registeredIntentNames.add(intentName);
+    }
     bootstrap.registerUseCase<I, O>(
       intentName: intentName,
       decodeIntent: codec(fromWire),
-      useCase: compose(useCase),
+      useCase: compose(
+        useCase,
+        idempotent: _idempotentIntentNames.contains(intentName),
+      ),
     );
   }
 }

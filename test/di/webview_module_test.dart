@@ -96,7 +96,7 @@ void main() {
     expect(bootstrap.container.registry.typeNames, contains('WebViewHandle'));
 
     await module.stop();
-    expect(module.headlessPool.isClosed, isTrue);
+    expect(module.isStarted, isFalse);
   });
 
   test('registers every use case on a bootstrap', () async {
@@ -216,16 +216,13 @@ void main() {
     expect(disposed, <String>['w1']);
   });
 
-  test('start and stop are idempotent, and stop closes the headless pool',
-      () async {
+  test('start and stop are idempotent', () async {
     final module = WebViewModule(
       port: RecordingWebViewPort(),
       runner: testTaskRunner(),
-      maxHeadlessInstances: 2,
     );
     final context = ZfaContext.root();
 
-    expect(module.headlessPool.stats.maxAllocated, 2);
     expect(module.isStarted, isFalse);
     expect((await module.start(context)).isOk, isTrue);
     expect(module.isStarted, isTrue);
@@ -233,33 +230,25 @@ void main() {
 
     await module.stop();
     expect(module.isStarted, isFalse);
-    expect(module.headlessPool.isClosed, isTrue);
     await module.stop();
     expect(module.isStarted, isFalse);
-
-    final admitted = await module.headlessPool.withResource(() => 1);
-    expect(admitted.isErr, isTrue);
-    expect(admitted.errorOrNull!.code, 'pool.closed');
   });
 
-  test('the headless pool admits its bound and queues the excess', () async {
+  test('a second register does not duplicate the intent names', () async {
+    final bootstrap = (await ZuraffaBootstrap.run(
+      descriptors: const [],
+      persistence: InMemoryPersistenceDescriptor(),
+    )).valueOrNull!;
     final module = WebViewModule(
       port: RecordingWebViewPort(),
       runner: testTaskRunner(),
-      maxHeadlessInstances: 1,
     );
-    addTearDown(module.stop);
 
-    final first = module.headlessPool.withResource(() async {
-      await Future<void>.delayed(Duration.zero);
-      return 'first';
-    });
-    final second = module.headlessPool.withResource(() async => 'second');
-
-    expect(module.headlessPool.stats.allocated, 1);
-    expect(module.headlessPool.stats.queued, 1);
-    expect((await first).valueOrNull, 'first');
-    expect((await second).valueOrNull, 'second');
+    module.register(bootstrap);
+    // The core registry refuses a duplicate intent name, but the names list
+    // must not have grown before that refusal.
+    expect(() => module.register(bootstrap), throwsArgumentError);
+    expect(module.registeredIntentNames, hasLength(_allIntentNames.length));
   });
 
   test(

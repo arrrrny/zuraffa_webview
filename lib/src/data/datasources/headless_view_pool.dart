@@ -13,12 +13,19 @@ enum HeadlessViewState { live, queued }
 /// a view whose context was cancelled (or whose deadline passed) while it
 /// waited is reported to `onAbandoned` and never goes live.
 final class HeadlessViewPool {
+  /// Creates a pool bounded to [maxLiveInstances].
+  ///
+  /// When [pool] is supplied it is adopted: admission runs through it, the
+  /// cap is its own `maxAllocated` (so [maxLiveInstances] is ignored), and
+  /// [dispose] leaves it open because its owner still holds it.
   HeadlessViewPool({int maxLiveInstances = 3, ZfaPool? pool})
-    : _maxLive = _checkCap(maxLiveInstances),
+    : _ownsPool = pool == null,
+      _maxLive = _checkCap(pool?.stats.maxAllocated ?? maxLiveInstances),
       _pool = pool ?? ZfaPool(_checkCap(maxLiveInstances));
 
   int _maxLive;
   ZfaPool _pool;
+  bool _ownsPool;
   final Set<String> _live = <String>{};
   final Set<String> _queued = <String>{};
   final Set<String> _releasedWhileQueued = <String>{};
@@ -45,9 +52,13 @@ final class HeadlessViewPool {
       );
     }
     final previous = _pool;
+    final previousOwned = _ownsPool;
     _maxLive = next;
     _pool = ZfaPool(next);
-    unawaited(previous.close());
+    _ownsPool = true;
+    // An adopted pool belongs to its caller; replacing our bound must not
+    // close it behind their back.
+    if (previousOwned) unawaited(previous.close());
   }
 
   /// Number of live instances.
@@ -120,7 +131,13 @@ final class HeadlessViewPool {
           if (abort != null) {
             _queued.remove(id);
             _holds.remove(id);
-            if (!admittedNow) _pending--;
+            if (admittedNow) {
+              // The id was admitted before this callback ran, so its live
+              // slot is ours to give back; release() never touches _live.
+              _live.remove(id);
+            } else {
+              _pending--;
+            }
             onAbandoned?.call(id);
             return;
           }
@@ -156,10 +173,14 @@ final class HeadlessViewPool {
     }
     _holds.clear();
     _queued.clear();
+    _releasedWhileQueued.clear();
+    _live.clear();
+    _pending = 0;
     final controller = _resumed;
     _resumed = null;
     await controller?.close();
-    await _pool.close();
+    // An adopted pool outlives this wrapper: its owner closes it.
+    if (_ownsPool) await _pool.close();
   }
 
   void _checkActive() {

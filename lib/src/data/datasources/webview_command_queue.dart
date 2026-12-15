@@ -28,9 +28,10 @@ final class WebViewCommandQueue {
   /// later supersedable command settles it early with a cancelled failure.
   /// When [context] is given, its cancellation, deadline and budget are
   /// enforced on this command: an already-done context answers its typed
-  /// failure without running anything, a context that ends while the command
-  /// waits settles it early, and a context that ends while the command runs
-  /// rejects an otherwise successful answer.
+  /// failure without running anything, a context that ended while the command
+  /// waited is rejected when its turn comes (the wait itself is not
+  /// interrupted), and a context that ends while the command runs rejects an
+  /// otherwise successful answer.
   Future<Result<T, AppFailure>> run<T>(
     Future<Result<T, AppFailure>> Function() command, {
     bool supersedable = false,
