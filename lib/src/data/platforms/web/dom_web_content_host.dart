@@ -7,8 +7,10 @@ import 'package:web/web.dart' as web;
 
 import '../../../domain/entities/navigation_state/navigation_state.dart';
 import '../../../domain/entities/context_menu_entry/context_menu_entry.dart';
+import '../../../domain/entities/content_blocker_rule/content_blocker_rule.dart';
 import '../../../domain/entities/dropped_file/dropped_file.dart';
 import '../../../domain/entities/embedded_view_size/embedded_view_size.dart';
+import '../../../domain/entities/java_script_dialog_response/java_script_dialog_response.dart';
 import '../../../domain/entities/platform_capabilities/platform_capabilities.dart';
 import '../../../domain/entities/trace_event/trace_event.dart';
 import '../../../domain/entities/user_script/user_script.dart';
@@ -567,6 +569,60 @@ final class DomWebViewContentHost implements WebViewContentHost {
     String webViewId,
     String text,
   ) async => Result.err(_unsupported('insertText'));
+
+  @override
+  Future<Result<void, AppFailure>> respondToJavaScriptDialog(
+    String webViewId,
+    String requestId,
+    JavaScriptDialogResponse response,
+  ) async => Result.err(_unsupported('respondToJavaScriptDialog'));
+
+  @override
+  Future<Result<void, AppFailure>> respondToPermission(
+    String webViewId,
+    String requestId,
+    bool granted,
+  ) async => Result.err(_unsupported('respondToPermission'));
+
+  @override
+  Future<Result<void, AppFailure>> respondToWindow(
+    String webViewId,
+    String requestId,
+    bool allow,
+  ) async => Result.err(_unsupported('respondToWindow'));
+
+  @override
+  Future<Result<void, AppFailure>> respondToFileChooser(
+    String webViewId,
+    String requestId,
+    List<String> paths,
+  ) async => Result.err(_unsupported('respondToFileChooser'));
+
+  @override
+  Future<Result<void, AppFailure>> respondToDownload(
+    String webViewId,
+    String requestId,
+    bool allow,
+    String? destinationPath,
+  ) async => Result.err(_unsupported('respondToDownload'));
+
+  @override
+  Future<Result<void, AppFailure>> respondToContextMenu(
+    String webViewId,
+    String requestId,
+  ) async => Result.err(_unsupported('respondToContextMenu'));
+
+  @override
+  Future<Result<void, AppFailure>> addContentBlockerRules(
+    String webViewId,
+    List<ContentBlockerRule> rules,
+  ) async => Result.err(_unsupported('addContentBlockerRules'));
+
+  @override
+  Future<Result<void, AppFailure>> removeContentBlockerRules(
+    String webViewId,
+    List<String> identifiers,
+  ) async => Result.err(_unsupported('removeContentBlockerRules'));
 
   @override
   Stream<WebViewEvent> eventsOf(String webViewId) =>

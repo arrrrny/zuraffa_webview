@@ -11,8 +11,10 @@ import '../entities/service_worker_list/service_worker_list.dart';
 import '../entities/trace_event/trace_event.dart';
 import '../entities/tracing_settings/tracing_settings.dart';
 import '../entities/web_auth_session_result/web_auth_session_result.dart';
+import '../entities/content_blocker_rule/content_blocker_rule.dart';
 import '../entities/injection_content/injection_content.dart';
 import '../entities/interception_rule/interception_rule.dart';
+import '../entities/java_script_dialog_response/java_script_dialog_response.dart';
 import '../entities/script_injection_time/script_injection_time.dart';
 import '../entities/user_script/user_script.dart';
 import '../entities/user_script_group/user_script_group.dart';
@@ -98,6 +100,14 @@ import '../intents/unregister_service_worker_intent/unregister_service_worker_in
 /// generated use cases depend on it, and the data-layer adapters implement it
 /// over an injected transport. Adapters never add policy
 /// (contracts/platform-port.md).
+///
+/// Request events (a JavaScript dialog, permission, new window, file chooser,
+/// download or context menu) stay answerable until the app answers them. An
+/// unanswered request is answered with its documented default when the
+/// adapter's response timeout elapses, and every pending request is answered
+/// before a dispose: a dialog is dismissed, a permission and a window are
+/// denied, a file chooser and a download are cancelled, and a context menu is
+/// dismissed. Each request is answered exactly once.
 abstract interface class WebViewPlatformPort {
   /// The event stream of [webViewId], in engine order.
   ///
@@ -583,6 +593,68 @@ abstract interface class WebViewPlatformPort {
     String webViewId,
     String requestId,
     NotificationPermission permission,
+  );
+
+  /// Answers the JavaScript dialog [requestId] of [webViewId] (FR-001).
+  ///
+  /// The response is delivered exactly once; a request that was never
+  /// delivered, or was already answered, is refused typed (FR-013).
+  Future<Result<void, AppFailure>> respondToJavaScriptDialog(
+    String webViewId,
+    String requestId,
+    JavaScriptDialogResponse response,
+  );
+
+  /// Answers the permission request [requestId] of [webViewId] (FR-006).
+  Future<Result<void, AppFailure>> respondToPermission(
+    String webViewId,
+    String requestId,
+    bool granted,
+  );
+
+  /// Answers the new-window request [requestId] of [webViewId] (FR-007).
+  Future<Result<void, AppFailure>> respondToWindow(
+    String webViewId,
+    String requestId,
+    bool allow,
+  );
+
+  /// Answers the file-chooser request [requestId] of [webViewId] (FR-008).
+  ///
+  /// An empty [paths] list cancels the chooser.
+  Future<Result<void, AppFailure>> respondToFileChooser(
+    String webViewId,
+    String requestId,
+    List<String> paths,
+  );
+
+  /// Answers the download request [requestId] of [webViewId] (FR-010).
+  ///
+  /// When [allow] is true and [destinationPath] is given, the download is
+  /// written there; otherwise the platform picks its documented destination.
+  Future<Result<void, AppFailure>> respondToDownload(
+    String webViewId,
+    String requestId,
+    bool allow, {
+    String? destinationPath,
+  });
+
+  /// Dismisses the context-menu request [requestId] of [webViewId] (FR-011).
+  Future<Result<void, AppFailure>> respondToContextMenu(
+    String webViewId,
+    String requestId,
+  );
+
+  /// Installs [rules] as content blockers of [webViewId] (FR-012).
+  Future<Result<void, AppFailure>> addContentBlockerRules(
+    String webViewId,
+    List<ContentBlockerRule> rules,
+  );
+
+  /// Removes the content blocker rules named by [identifiers] (FR-012).
+  Future<Result<void, AppFailure>> removeContentBlockerRules(
+    String webViewId,
+    List<String> identifiers,
   );
 
   /// Displays [notification] in [webViewId] when its permission is granted.

@@ -20,8 +20,10 @@ import '../../domain/entities/cookie/cookie.dart';
 import '../../domain/entities/cookie_collection/cookie_collection.dart';
 import '../../domain/entities/injection_content/injection_content.dart';
 import '../../domain/entities/context_menu_entry/context_menu_entry.dart';
+import '../../domain/entities/content_blocker_rule/content_blocker_rule.dart';
 import '../../domain/entities/dropped_file/dropped_file.dart';
 import '../../domain/entities/embedded_view_size/embedded_view_size.dart';
+import '../../domain/entities/java_script_dialog_response/java_script_dialog_response.dart';
 import '../../domain/entities/java_script_result/java_script_result.dart';
 import '../../domain/entities/navigation_state/navigation_state.dart';
 import '../../domain/entities/notification_permission/notification_permission.dart';
@@ -881,6 +883,93 @@ final class WebViewController {
     );
   }
 
+  /// Answers the JavaScript dialog [requestId] (FR-001).
+  ///
+  /// A request that was never delivered, or was already answered, is refused
+  /// typed by the adapter (FR-013).
+  Future<Result<void, AppFailure>> respondToJavaScriptDialog({
+    required String requestId,
+    required JavaScriptDialogResponse response,
+  }) {
+    final refusal = _refuseIfDisposed<void>();
+    if (refusal != null) return Future.value(refusal);
+    return _port.respondToJavaScriptDialog(handle.id, requestId, response);
+  }
+
+  /// Answers the permission request [requestId] (FR-006).
+  Future<Result<void, AppFailure>> respondToPermission({
+    required String requestId,
+    required bool granted,
+  }) {
+    final refusal = _refuseIfDisposed<void>();
+    if (refusal != null) return Future.value(refusal);
+    return _port.respondToPermission(handle.id, requestId, granted);
+  }
+
+  /// Answers the new-window request [requestId] (FR-007).
+  Future<Result<void, AppFailure>> respondToWindow({
+    required String requestId,
+    required bool allow,
+  }) {
+    final refusal = _refuseIfDisposed<void>();
+    if (refusal != null) return Future.value(refusal);
+    return _port.respondToWindow(handle.id, requestId, allow);
+  }
+
+  /// Answers the file-chooser request [requestId]; empty [paths] cancels
+  /// (FR-008).
+  Future<Result<void, AppFailure>> respondToFileChooser({
+    required String requestId,
+    required List<String> paths,
+  }) {
+    final refusal = _refuseIfDisposed<void>();
+    if (refusal != null) return Future.value(refusal);
+    return _port.respondToFileChooser(handle.id, requestId, paths);
+  }
+
+  /// Answers the download request [requestId] (FR-010).
+  Future<Result<void, AppFailure>> respondToDownload({
+    required String requestId,
+    required bool allow,
+    String? destinationPath,
+  }) {
+    final refusal = _refuseIfDisposed<void>();
+    if (refusal != null) return Future.value(refusal);
+    return _port.respondToDownload(
+      handle.id,
+      requestId,
+      allow,
+      destinationPath: destinationPath,
+    );
+  }
+
+  /// Dismisses the context-menu request [requestId] (FR-011).
+  Future<Result<void, AppFailure>> respondToContextMenu({
+    required String requestId,
+  }) {
+    final refusal = _refuseIfDisposed<void>();
+    if (refusal != null) return Future.value(refusal);
+    return _port.respondToContextMenu(handle.id, requestId);
+  }
+
+  /// Installs [rules] as content blockers of this view (FR-012).
+  Future<Result<void, AppFailure>> addContentBlockerRules(
+    List<ContentBlockerRule> rules,
+  ) {
+    final refusal = _refuseIfDisposed<void>();
+    if (refusal != null) return Future.value(refusal);
+    return _port.addContentBlockerRules(handle.id, rules);
+  }
+
+  /// Removes the content blocker rules named by [identifiers] (FR-012).
+  Future<Result<void, AppFailure>> removeContentBlockerRules(
+    List<String> identifiers,
+  ) {
+    final refusal = _refuseIfDisposed<void>();
+    if (refusal != null) return Future.value(refusal);
+    return _port.removeContentBlockerRules(handle.id, identifiers);
+  }
+
   /// Displays [notification]; it must have been granted first (FR-005).
   Future<Result<void, AppFailure>> showNotification(
     WebNotification notification,
@@ -1416,6 +1505,19 @@ final class WebViewController {
           PasskeyRequested() ||
           NotificationPermissionRequested() ||
           NotificationClicked() ||
+          JavaScriptDialogRequested() ||
+          ConsoleMessageLogged() ||
+          HttpErrorReceived() ||
+          NetworkErrorReceived() ||
+          ProcessTerminated() ||
+          ProcessUnresponsive() ||
+          PermissionRequested() ||
+          WindowRequested() ||
+          FileChooserRequested() ||
+          FullscreenChanged() ||
+          DownloadRequested() ||
+          DownloadProgressChanged() ||
+          ContextMenuRequested() ||
           HttpAuthRequested() ||
           ClientCertRequested() ||
           ServerTrustRequested() ||

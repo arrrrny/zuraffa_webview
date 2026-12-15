@@ -5,8 +5,10 @@ import 'package:flutter/services.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 
 import '../../../domain/entities/context_menu_entry/context_menu_entry.dart';
+import '../../../domain/entities/content_blocker_rule/content_blocker_rule.dart';
 import '../../../domain/entities/dropped_file/dropped_file.dart';
 import '../../../domain/entities/embedded_view_size/embedded_view_size.dart';
+import '../../../domain/entities/java_script_dialog_response/java_script_dialog_response.dart';
 import '../../../domain/entities/media_capture_state/media_capture_state.dart';
 import '../../../domain/entities/navigation_state/navigation_state.dart';
 import '../../../domain/entities/platform_capabilities/platform_capabilities.dart';
@@ -393,6 +395,98 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
   });
 
   @override
+  Future<Result<void, AppFailure>> respondToJavaScriptDialog(
+    String webViewId,
+    String requestId,
+    JavaScriptDialogResponse response,
+  ) => _void('respondToJavaScriptDialog', {
+    'webViewId': webViewId,
+    'requestId': requestId,
+    'accepted': response.accepted,
+    'text': response.text,
+  });
+
+  @override
+  Future<Result<void, AppFailure>> respondToPermission(
+    String webViewId,
+    String requestId,
+    bool granted,
+  ) => _void('respondToPermission', {
+    'webViewId': webViewId,
+    'requestId': requestId,
+    'granted': granted,
+  });
+
+  @override
+  Future<Result<void, AppFailure>> respondToWindow(
+    String webViewId,
+    String requestId,
+    bool allow,
+  ) => _void('respondToWindow', {
+    'webViewId': webViewId,
+    'requestId': requestId,
+    'allow': allow,
+  });
+
+  @override
+  Future<Result<void, AppFailure>> respondToFileChooser(
+    String webViewId,
+    String requestId,
+    List<String> paths,
+  ) => _void('respondToFileChooser', {
+    'webViewId': webViewId,
+    'requestId': requestId,
+    'paths': paths,
+  });
+
+  @override
+  Future<Result<void, AppFailure>> respondToDownload(
+    String webViewId,
+    String requestId,
+    bool allow,
+    String? destinationPath,
+  ) => _void('respondToDownload', {
+    'webViewId': webViewId,
+    'requestId': requestId,
+    'allow': allow,
+    'destinationPath': destinationPath,
+  });
+
+  @override
+  Future<Result<void, AppFailure>> respondToContextMenu(
+    String webViewId,
+    String requestId,
+  ) => _void('respondToContextMenu', {
+    'webViewId': webViewId,
+    'requestId': requestId,
+  });
+
+  @override
+  Future<Result<void, AppFailure>> addContentBlockerRules(
+    String webViewId,
+    List<ContentBlockerRule> rules,
+  ) => _void('addContentBlockerRules', {
+    'webViewId': webViewId,
+    'rules': [
+      for (final rule in rules)
+        {
+          'identifier': rule.identifier,
+          'triggerJson': rule.triggerJson,
+          'actionJson': rule.actionJson,
+        },
+    ],
+  });
+
+  @override
+  Future<Result<void, AppFailure>> removeContentBlockerRules(
+    String webViewId,
+    List<String> identifiers,
+  ) => _void('removeContentBlockerRules', {
+    'webViewId': webViewId,
+    'identifiers': identifiers,
+  });
+
+  @override
   Future<Result<void, AppFailure>> respondToAuthChallenge(
     String webViewId,
     String challengeId,
@@ -761,6 +855,15 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
     );
   }
 
+  /// Ceiling for one console message's text, in characters.
+  ///
+  /// A page can log unbounded strings; the documented policy keeps the first
+  /// [maxConsoleMessageChars] characters and drops the rest.
+  static const int maxConsoleMessageChars = 64 * 1024;
+
+  static String _truncate(String text, int max) =>
+      text.length <= max ? text : text.substring(0, max);
+
   WebViewEvent? _decodeEvent(String webViewId, Map<Object?, Object?> map) {
     final rawPayload = map['payload'];
     final payload = rawPayload is Map
@@ -888,6 +991,114 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
           title: stringOf(payload['title']) ?? '',
           body: stringOf(payload['body']) ?? '',
           dataJson: stringOf(payload['dataJson']) ?? '{}',
+        );
+      case 'javaScriptDialog':
+        final requestId = payload['requestId'];
+        if (requestId is! String) return null;
+        return JavaScriptDialogRequested.fromTrusted(
+          webViewId: webViewId,
+          requestId: requestId,
+          dialogKind: stringOf(payload['dialogKind']) ?? 'alert',
+          message: stringOf(payload['message']) ?? '',
+          defaultText: stringOf(payload['defaultText']) ?? '',
+        );
+      case 'consoleMessage':
+        return ConsoleMessageLogged.fromTrusted(
+          webViewId: webViewId,
+          level: stringOf(payload['level']) ?? 'log',
+          text: _truncate(
+            stringOf(payload['text']) ?? '',
+            maxConsoleMessageChars,
+          ),
+          source: stringOf(payload['source']) ?? '',
+        );
+      case 'httpError':
+        final url = uriOf(payload['url']);
+        final statusCode = intOf(payload['statusCode']);
+        if (url == null || statusCode == null) return null;
+        return HttpErrorReceived.fromTrusted(
+          webViewId: webViewId,
+          url: url,
+          statusCode: statusCode,
+        );
+      case 'networkError':
+        return NetworkErrorReceived.fromTrusted(
+          webViewId: webViewId,
+          url: uriOf(payload['url']),
+          code: stringOf(payload['code']) ?? 'webview.loadFailed',
+          description: stringOf(payload['description']) ?? '',
+        );
+      case 'processTerminated':
+        return ProcessTerminated.fromTrusted(
+          webViewId: webViewId,
+          reason: stringOf(payload['reason']) ?? 'crash',
+        );
+      case 'processUnresponsive':
+        return ProcessUnresponsive.fromTrusted(webViewId: webViewId);
+      case 'permissionRequested':
+        final requestId = payload['requestId'];
+        if (requestId is! String) return null;
+        return PermissionRequested.fromTrusted(
+          webViewId: webViewId,
+          requestId: requestId,
+          resource: stringOf(payload['resource']) ?? '',
+          origin: stringOf(payload['origin']) ?? '',
+        );
+      case 'windowRequested':
+        final requestId = payload['requestId'];
+        if (requestId is! String) return null;
+        return WindowRequested.fromTrusted(
+          webViewId: webViewId,
+          requestId: requestId,
+          targetUrl: stringOf(payload['targetUrl']) ?? '',
+          windowFeaturesJson: stringOf(payload['windowFeaturesJson']) ?? '{}',
+        );
+      case 'fileChooserRequested':
+        final requestId = payload['requestId'];
+        if (requestId is! String) return null;
+        return FileChooserRequested.fromTrusted(
+          webViewId: webViewId,
+          requestId: requestId,
+          acceptTypesJson: stringOf(payload['acceptTypesJson']) ?? '[]',
+          allowsMultiple: payload['allowsMultiple'] == true,
+        );
+      case 'fullscreenChanged':
+        return FullscreenChanged.fromTrusted(
+          webViewId: webViewId,
+          isFullscreen: payload['isFullscreen'] == true,
+        );
+      case 'downloadRequested':
+        final requestId = payload['requestId'];
+        if (requestId is! String) return null;
+        return DownloadRequested.fromTrusted(
+          webViewId: webViewId,
+          requestId: requestId,
+          url: stringOf(payload['url']) ?? '',
+          mimeType: stringOf(payload['mimeType']) ?? '',
+          filename: stringOf(payload['filename']) ?? '',
+          disposition: stringOf(payload['disposition']) ?? 'attachment',
+        );
+      case 'downloadProgress':
+        final downloadId = payload['downloadId'];
+        if (downloadId is! String) return null;
+        return DownloadProgressChanged.fromTrusted(
+          webViewId: webViewId,
+          downloadId: downloadId,
+          receivedBytes: intOf(payload['receivedBytes']) ?? 0,
+          totalBytes: intOf(payload['totalBytes']) ?? 0,
+          done: payload['done'] == true,
+        );
+      case 'contextMenuRequested':
+        final requestId = payload['requestId'];
+        if (requestId is! String) return null;
+        return ContextMenuRequested.fromTrusted(
+          webViewId: webViewId,
+          requestId: requestId,
+          linkUrl: stringOf(payload['linkUrl']) ?? '',
+          imageUrl: stringOf(payload['imageUrl']) ?? '',
+          selectionText: stringOf(payload['selectionText']) ?? '',
+          isEditable: payload['isEditable'] == true,
+          pageUrl: stringOf(payload['pageUrl']) ?? '',
         );
       case 'httpAuthRequested':
         final challengeId = payload['challengeId'];

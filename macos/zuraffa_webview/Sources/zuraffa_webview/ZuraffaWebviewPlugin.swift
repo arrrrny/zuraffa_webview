@@ -58,7 +58,7 @@ public class ZuraffaWebviewPlugin: NSObject, FlutterPlugin {
 /// without any UI; embedding is a presentation concern added later. Every
 /// failure crosses the channel as a typed envelope, never as a raw error.
 final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
-  UNUserNotificationCenterDelegate
+  UNUserNotificationCenterDelegate, WKUIDelegate, WKDownloadDelegate
 {
   private let channel: FlutterMethodChannel
   private var webViews: [String: WKWebView] = [:]
@@ -96,6 +96,43 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
   private var droppedFiles: [String: [URL]] = [:]
   /// Views whose JS pull-to-refresh shim is enabled.
   private var pullToRefreshViews: Set<String> = []
+  /// JavaScript dialogs waiting for the app: request id -> the completion.
+  private var pendingDialogs: [String: (Bool, String?) -> Void] = [:]
+  /// The view of each pending dialog.
+  private var dialogViews: [String: String] = [:]
+  /// Media-capture permission decisions waiting for the app.
+  private var pendingPermissionDecisions: [String: (WKPermissionDecision) -> Void] = [:]
+  private var permissionDecisionViews: [String: String] = [:]
+  /// New-window requests waiting for the app: request id -> (view, url).
+  private var pendingWindows: [String: (String, URL)] = [:]
+  /// File choosers waiting for the app: request id -> the completion.
+  private var pendingFileChoosers: [String: ([URL]?) -> Void] = [:]
+  private var fileChooserViews: [String: String] = [:]
+  /// Downloads waiting for the app: request id -> (suggested filename, destination completion).
+  private var pendingDownloads: [String: (String, (URL?) -> Void)] = [:]
+  /// Answers that arrived before the download delegate asked for a destination.
+  private var downloadAnswers: [String: Bool] = [:]
+  private var downloadDestinations: [String: URL] = [:]
+  /// The request id of each live download object.
+  private var downloadRequestIds: [ObjectIdentifier: String] = [:]
+  /// The last navigation response of each view: MIME type, filename, URL.
+  private var lastResponseInfo: [String: (String, String, String)] = [:]
+  private var downloadObservers: [String: NSKeyValueObservation] = [:]
+  private var downloadViews: [String: String] = [:]
+  /// Context menu requests waiting for the app's dismissal.
+  private var pendingContextMenus: [String: String] = [:]
+  /// Compiled content blocker lists by identifier.
+  private var contentRuleLists: [String: WKContentRuleList] = [:]
+  /// The content blocker identifiers installed on each view.
+  private var contentRuleListIds: [String: Set<String>] = [:]
+  /// Request id sequence for UI delegate events.
+  private var nextRequestId = 0
+  /// Last page heartbeat of each view, and the views already reported
+  /// unresponsive (FR-005).
+  private var heartbeats: [String: Date] = [:]
+  private var reportedUnresponsive: Set<String> = []
+  private var watchdog: Timer?
+
   /// Authentication challenges held for the app's answer, by challenge id.
   private var pendingAuthChallenges: [String: PendingAuthChallenge] = [:]
   /// SSL errors the app may proceed past, by challenge id.
@@ -1067,6 +1104,96 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
           result(Self.ok(NSNull()))
         }
       }
+    case "respondToJavaScriptDialog":
+      guard let requestId = payload["requestId"] as? String,
+        let answer = pendingDialogs.removeValue(forKey: requestId)
+      else {
+        result(Self.invalid("Unknown dialog request"))
+        return
+      }
+      dialogViews.removeValue(forKey: requestId)
+      answer(payload["accepted"] as? Bool ?? false, payload["text"] as? String)
+      result(Self.ok(NSNull()))
+    case "respondToPermission":
+      guard let requestId = payload["requestId"] as? String,
+        let decision = pendingPermissionDecisions.removeValue(forKey: requestId)
+      else {
+        result(Self.invalid("Unknown permission request"))
+        return
+      }
+      permissionDecisionViews.removeValue(forKey: requestId)
+      decision((payload["granted"] as? Bool ?? false) ? .grant : .deny)
+      result(Self.ok(NSNull()))
+    case "respondToWindow":
+      guard let requestId = payload["requestId"] as? String,
+        let pending = pendingWindows.removeValue(forKey: requestId)
+      else {
+        result(Self.invalid("Unknown window request"))
+        return
+      }
+      if payload["allow"] as? Bool == true, let webView = webViews[pending.0] {
+        // Documented fallback: the app allowed the window and the target
+        // opens in the requesting view.
+        webView.load(URLRequest(url: pending.1))
+      }
+      result(Self.ok(NSNull()))
+    case "respondToFileChooser":
+      guard let requestId = payload["requestId"] as? String,
+        let answer = pendingFileChoosers.removeValue(forKey: requestId)
+      else {
+        result(Self.invalid("Unknown file chooser request"))
+        return
+      }
+      fileChooserViews.removeValue(forKey: requestId)
+      let paths = payload["paths"] as? [String] ?? []
+      answer(paths.isEmpty ? nil : paths.map { URL(fileURLWithPath: $0) })
+      result(Self.ok(NSNull()))
+    case "respondToDownload":
+      guard let requestId = payload["requestId"] as? String else {
+        result(Self.invalid("Unknown download request"))
+        return
+      }
+      let allow = payload["allow"] as? Bool ?? false
+      let requested = (payload["destinationPath"] as? String).flatMap {
+        $0.isEmpty ? nil : URL(fileURLWithPath: $0)
+      }
+      if let (suggestedFilename, answer) = pendingDownloads.removeValue(
+        forKey: requestId)
+      {
+        if !allow {
+          answer(nil)
+        } else if let requested = requested {
+          answer(
+            requested.hasDirectoryPath
+              ? requested.appendingPathComponent(suggestedFilename)
+              : requested)
+        } else {
+          answer(
+            FileManager.default.urls(
+              for: .downloadsDirectory, in: .userDomainMask
+            )[0].appendingPathComponent(suggestedFilename))
+        }
+      } else {
+        // The delegate has not asked for a destination yet; remember the
+        // answer for it.
+        downloadAnswers[requestId] = allow
+        if let requested = requested {
+          downloadDestinations[requestId] = requested
+        }
+      }
+      result(Self.ok(NSNull()))
+    case "respondToContextMenu":
+      guard let requestId = payload["requestId"] as? String,
+        pendingContextMenus.removeValue(forKey: requestId) != nil
+      else {
+        result(Self.invalid("Unknown context menu request"))
+        return
+      }
+      result(Self.ok(NSNull()))
+    case "addContentBlockerRules":
+      addContentBlockerRules(payload: payload, result: result)
+    case "removeContentBlockerRules":
+      removeContentBlockerRules(payload: payload, result: result)
     case "showNotification":
       guard let webView = view(payload, result),
         let viewId = self.id(of: webView),
@@ -1430,8 +1557,17 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
       WKUserScript(
         source: Self.pullToRefreshShim, injectionTime: .atDocumentStart,
         forMainFrameOnly: false))
+    // The UI delegate surface: fullscreen and context-menu details come from
+    // the page, so they travel on their own message handler.
+    configuration.userContentController.add(self, name: "zuraffaUiEvents")
+    configuration.userContentController.addUserScript(
+      WKUserScript(
+        source: Self.uiEventsShim, injectionTime: .atDocumentStart,
+        forMainFrameOnly: false))
     let webView = DropWebView(frame: .zero, configuration: configuration)
     webView.navigationDelegate = self
+    webView.uiDelegate = self
+    startWatchdog()
     webView.onFilesDropped = { [weak self] urls in
       self?.droppedFiles[id, default: []].append(contentsOf: urls)
     }
@@ -1492,6 +1628,34 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     }
     droppedFiles.removeValue(forKey: id)
     pullToRefreshViews.remove(id)
+    // Every outstanding request is answered with its documented default
+    // before the engine goes away (FR-014).
+    for (requestId, owner) in Array(dialogViews) where owner == id {
+      pendingDialogs.removeValue(forKey: requestId)?(false, nil)
+      dialogViews.removeValue(forKey: requestId)
+    }
+    for (requestId, owner) in Array(permissionDecisionViews)
+    where owner == id {
+      pendingPermissionDecisions.removeValue(forKey: requestId)?(.deny)
+      permissionDecisionViews.removeValue(forKey: requestId)
+    }
+    for (requestId, owner) in Array(fileChooserViews) where owner == id {
+      pendingFileChoosers.removeValue(forKey: requestId)?(nil)
+      fileChooserViews.removeValue(forKey: requestId)
+    }
+    for (requestId, pending) in Array(pendingWindows) where pending.0 == id {
+      pendingWindows.removeValue(forKey: requestId)
+    }
+    for (requestId, owner) in Array(pendingContextMenus) where owner == id {
+      pendingContextMenus.removeValue(forKey: requestId)
+    }
+    contentRuleListIds.removeValue(forKey: id)
+    heartbeats.removeValue(forKey: id)
+    reportedUnresponsive.remove(id)
+    if webViews.isEmpty {
+      watchdog?.invalidate()
+      watchdog = nil
+    }
     let staleChallengeIds = pendingAuthChallenges
       .filter { $0.value.viewId == id }.map(\.key)
     for challengeId in staleChallengeIds {
@@ -1509,7 +1673,10 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
       forName: "zuraffaPasskey")
     webView.configuration.userContentController.removeScriptMessageHandler(
       forName: "zuraffaNotifications")
+    webView.configuration.userContentController.removeScriptMessageHandler(
+      forName: "zuraffaUiEvents")
     webView.navigationDelegate = nil
+    webView.uiDelegate = nil
     emit(id: id, type: "disposed", payload: [:])
     result(Self.ok(NSNull()))
   }
@@ -2152,6 +2319,43 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
       payload: [
         "code": "\(nsError.code)", "message": nsError.localizedDescription,
       ])
+    emit(
+      id: id, type: "networkError",
+      payload: [
+        "url": webView.url?.absoluteString ?? NSNull(),
+        "code": "\(nsError.code)",
+        "description": nsError.localizedDescription,
+      ])
+  }
+
+  func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+    guard let id = id(of: webView) else { return }
+    emit(id: id, type: "processTerminated", payload: ["reason": "crash"])
+  }
+
+  func webView(
+    _ webView: WKWebView,
+    decidePolicyFor navigationResponse: WKNavigationResponse,
+    decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void
+  ) {
+    if let id = id(of: webView) {
+      lastResponseInfo[id] = (
+        navigationResponse.response.mimeType ?? "",
+        navigationResponse.response.suggestedFilename ?? "",
+        navigationResponse.response.url?.absoluteString ?? ""
+      )
+      if let http = navigationResponse.response as? HTTPURLResponse,
+        http.statusCode >= 400
+      {
+        emit(
+          id: id, type: "httpError",
+          payload: [
+            "url": http.url?.absoluteString ?? "",
+            "statusCode": http.statusCode,
+          ])
+      }
+    }
+    decisionHandler(navigationResponse.canShowMIMEType ? .allow : .download)
   }
 
   func webView(
@@ -3051,6 +3255,39 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
   })();
   """#
 
+  static let uiEventsShim = #"""
+  (function () {
+    function post(message) {
+      try { window.webkit.messageHandlers.zuraffaUiEvents.postMessage(message); }
+      catch (_) {}
+    }
+    function postFullscreen() {
+      var active = !!(document.fullscreenElement ||
+        document.webkitFullscreenElement);
+      post({type: active ? 'fullscreenEntered' : 'fullscreenExited'});
+    }
+    document.addEventListener('fullscreenchange', postFullscreen);
+    document.addEventListener('webkitfullscreenchange', postFullscreen);
+    document.addEventListener('contextmenu', function (event) {
+      var target = event.target || {};
+      var link = target.closest ? target.closest('a[href]') : null;
+      var image = target.tagName === 'IMG' ? target : null;
+      var selection = window.getSelection ? String(window.getSelection()) : '';
+      var editable = !!(target.isContentEditable ||
+        /^(INPUT|TEXTAREA)$/.test(target.tagName || ''));
+      post({
+        type: 'contextMenu',
+        linkUrl: link ? link.href : '',
+        imageUrl: image ? image.src : '',
+        selectionText: selection,
+        isEditable: editable,
+        pageUrl: location.href
+      });
+    }, true);
+    setInterval(function () { post({type: 'heartbeat'}); }, 2000);
+  })();
+  """#
+
   func userContentController(
     _ userContentController: WKUserContentController,
     didReceive message: WKScriptMessage
@@ -3061,6 +3298,10 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     }
     if message.name == "zuraffaNotifications" {
       handleNotificationMessage(message)
+      return
+    }
+    if message.name == "zuraffaUiEvents" {
+      handleUiEventMessage(message)
       return
     }
     guard message.name == "zuraffaWebview",
@@ -3122,6 +3363,152 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
         "payloadJson": body["payloadJson"] ?? "{}",
         "origin": sourceOrigin,
       ])
+  }
+
+  // MARK: - UI delegate bookkeeping
+
+  /// Handles the page-side half of the UI delegate surface: fullscreen
+  /// transitions, context-menu targets and the liveness heartbeat (FR-005,
+  /// FR-009, FR-011).
+  private func handleUiEventMessage(_ message: WKScriptMessage) {
+    guard let body = message.body as? [String: Any],
+      let webView = message.webView,
+      let viewId = id(of: webView)
+    else { return }
+    switch body["type"] as? String {
+    case "heartbeat":
+      heartbeats[viewId] = Date()
+      reportedUnresponsive.remove(viewId)
+    case "fullscreenEntered", "fullscreenExited":
+      emit(
+        id: viewId, type: "fullscreenChanged",
+        payload: [
+          "isFullscreen": body["type"] as? String == "fullscreenEntered"
+        ])
+    case "contextMenu":
+      nextRequestId += 1
+      let requestId = "contextMenu-\(nextRequestId)"
+      pendingContextMenus[requestId] = viewId
+      emit(
+        id: viewId, type: "contextMenuRequested",
+        payload: [
+          "requestId": requestId,
+          "linkUrl": body["linkUrl"] as? String ?? "",
+          "imageUrl": body["imageUrl"] as? String ?? "",
+          "selectionText": body["selectionText"] as? String ?? "",
+          "isEditable": body["isEditable"] as? Bool ?? false,
+          "pageUrl": body["pageUrl"] as? String ?? "",
+        ])
+    default:
+      return
+    }
+  }
+
+  /// Starts the liveness watchdog once the first view exists.
+  private func startWatchdog() {
+    guard watchdog == nil else { return }
+    watchdog = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) {
+      [weak self] _ in
+      self?.checkHeartbeats()
+    }
+  }
+
+  /// Reports a view whose page stopped heartbeating as unresponsive, once
+  /// per stall (FR-005).
+  private func checkHeartbeats() {
+    let now = Date()
+    for (viewId, last) in heartbeats {
+      // WebKit suspends page timers while the view is hidden or offscreen, so
+      // a stale heartbeat there is not evidence of an unresponsive process.
+      guard let webView = webViews[viewId], webView.window != nil,
+        !webView.isHidden,
+        !reportedUnresponsive.contains(viewId)
+      else { continue }
+      if now.timeIntervalSince(last) > 15 {
+        reportedUnresponsive.insert(viewId)
+        emit(id: viewId, type: "processUnresponsive", payload: [:])
+      }
+    }
+  }
+
+  /// Compiles and installs content blocker rules (FR-012).
+  private func addContentBlockerRules(
+    payload: [String: Any], result: @escaping FlutterResult
+  ) {
+    guard let webView = view(payload, result),
+      let viewId = id(of: webView),
+      let rules = payload["rules"] as? [[String: Any]]
+    else { return }
+    let group = DispatchGroup()
+    var failure: String?
+    var installed: [String] = []
+    let store = WKContentRuleListStore.default()
+    for rule in rules {
+      guard let identifier = rule["identifier"] as? String, !identifier.isEmpty,
+        let triggerJson = rule["triggerJson"] as? String,
+        let actionJson = rule["actionJson"] as? String
+      else {
+        result(Self.invalid("A content blocker rule needs an identifier and JSON"))
+        return
+      }
+      let encoded = "[{\"trigger\": \(triggerJson), \"action\": \(actionJson)}]"
+      group.enter()
+      store.compileContentRuleList(
+        forIdentifier: identifier, encodedContentRuleList: encoded
+      ) { list, error in
+        DispatchQueue.main.async {
+          if let error = error {
+            failure = error.localizedDescription
+          } else if let list = list {
+            self.contentRuleLists[identifier] = list
+            installed.append(identifier)
+          }
+          group.leave()
+        }
+      }
+    }
+    group.notify(queue: .main) {
+      if let failure = failure {
+        result(["ok": false, "code": "unknown", "message": failure])
+        return
+      }
+      let controller = webView.configuration.userContentController
+      for identifier in installed {
+        if let list = self.contentRuleLists[identifier] {
+          controller.add(list)
+        }
+        self.contentRuleListIds[viewId, default: []].insert(identifier)
+      }
+      result(Self.ok(NSNull()))
+    }
+  }
+
+  /// Removes content blocker rules from the view and the store (FR-012).
+  private func removeContentBlockerRules(
+    payload: [String: Any], result: @escaping FlutterResult
+  ) {
+    guard let webView = view(payload, result),
+      let viewId = id(of: webView),
+      let identifiers = payload["identifiers"] as? [String]
+    else { return }
+    var installed = contentRuleListIds[viewId] ?? []
+    let controller = webView.configuration.userContentController
+    controller.removeAllContentRuleLists()
+    for identifier in identifiers {
+      installed.remove(identifier)
+    }
+    for identifier in installed {
+      if let list = contentRuleLists[identifier] {
+        controller.add(list)
+      }
+    }
+    contentRuleListIds[viewId] = installed
+    let store = WKContentRuleListStore.default()
+    for identifier in identifiers {
+      contentRuleLists.removeValue(forKey: identifier)
+      store.removeContentRuleList(forIdentifier: identifier) { _ in }
+    }
+    result(Self.ok(NSNull()))
   }
 }
 
@@ -3339,5 +3726,291 @@ final class LocalhostServer {
     case "svg": return "image/svg+xml"
     default: return "application/octet-stream"
     }
+  }
+}
+
+// MARK: - UI delegate surface (spec 006)
+
+extension WebViewHost {
+  // MARK: JavaScript dialogs (FR-001)
+
+  func webView(
+    _ webView: WKWebView,
+    runJavaScriptAlertPanelWithMessage message: String,
+    initiatedByFrame frame: WKFrameInfo,
+    completionHandler: @escaping () -> Void
+  ) {
+    enqueueDialog(
+      webView, kind: "alert", message: message, defaultText: ""
+    ) { _, _ in completionHandler() }
+  }
+
+  func webView(
+    _ webView: WKWebView,
+    runJavaScriptConfirmPanelWithMessage message: String,
+    initiatedByFrame frame: WKFrameInfo,
+    completionHandler: @escaping (Bool) -> Void
+  ) {
+    enqueueDialog(
+      webView, kind: "confirm", message: message, defaultText: ""
+    ) { accepted, _ in completionHandler(accepted) }
+  }
+
+  func webView(
+    _ webView: WKWebView,
+    runJavaScriptTextInputPanelWithPrompt prompt: String,
+    defaultText: String?,
+    initiatedByFrame frame: WKFrameInfo,
+    completionHandler: @escaping (String?) -> Void
+  ) {
+    enqueueDialog(
+      webView, kind: "prompt", message: prompt, defaultText: defaultText ?? ""
+    ) { accepted, text in completionHandler(accepted ? text : nil) }
+  }
+
+  /// Registers one dialog and tells the app. The documented default (dismiss)
+  /// is applied by the Dart adapter when the app does not answer.
+  private func enqueueDialog(
+    _ webView: WKWebView,
+    kind: String,
+    message: String,
+    defaultText: String,
+    answer: @escaping (Bool, String?) -> Void
+  ) {
+    guard let viewId = id(of: webView) else {
+      answer(false, nil)
+      return
+    }
+    nextRequestId += 1
+    let requestId = "dialog-\(nextRequestId)"
+    pendingDialogs[requestId] = answer
+    dialogViews[requestId] = viewId
+    emit(
+      id: viewId, type: "javaScriptDialog",
+      payload: [
+        "requestId": requestId, "dialogKind": kind,
+        "message": message, "defaultText": defaultText,
+      ])
+  }
+
+  // MARK: New windows (FR-007)
+
+  func webView(
+    _ webView: WKWebView,
+    createWebViewWith configuration: WKWebViewConfiguration,
+    for navigationAction: WKNavigationAction,
+    windowFeatures: WKWindowFeatures
+  ) -> WKWebView? {
+    guard let viewId = id(of: webView),
+      let url = navigationAction.request.url
+    else { return nil }
+    nextRequestId += 1
+    let requestId = "window-\(nextRequestId)"
+    pendingWindows[requestId] = (viewId, url)
+    emit(
+      id: viewId, type: "windowRequested",
+      payload: [
+        "requestId": requestId,
+        "targetUrl": url.absoluteString,
+        "windowFeaturesJson": Self.windowFeaturesJson(windowFeatures),
+      ])
+    // The host opens nothing by itself: an allowed window loads in the
+    // requesting view (the documented fallback).
+    return nil
+  }
+
+  private static func windowFeaturesJson(_ features: WKWindowFeatures) -> String {
+    var map: [String: Any] = [:]
+    if let value = features.x { map["x"] = value }
+    if let value = features.y { map["y"] = value }
+    if let value = features.width { map["width"] = value }
+    if let value = features.height { map["height"] = value }
+    if let value = features.menuBarVisibility { map["menuBarVisibility"] = value }
+    if let value = features.statusBarVisibility {
+      map["statusBarVisibility"] = value
+    }
+    if let value = features.toolbarsVisibility {
+      map["toolbarsVisibility"] = value
+    }
+    if let value = features.allowsResizing { map["allowsResizing"] = value }
+    guard let data = try? JSONSerialization.data(withJSONObject: map),
+      let text = String(data: data, encoding: .utf8)
+    else { return "{}" }
+    return text
+  }
+
+  // MARK: File chooser (FR-008)
+
+  func webView(
+    _ webView: WKWebView,
+    runOpenPanelWith parameters: WKOpenPanelParameters,
+    initiatedByFrame frame: WKFrameInfo,
+    completionHandler: @escaping ([URL]?) -> Void
+  ) {
+    guard let viewId = id(of: webView) else {
+      completionHandler(nil)
+      return
+    }
+    nextRequestId += 1
+    let requestId = "fileChooser-\(nextRequestId)"
+    pendingFileChoosers[requestId] = completionHandler
+    fileChooserViews[requestId] = viewId
+    let acceptTypes = parameters.allowedFileTypes ?? []
+    let acceptTypesJson =
+      (try? JSONSerialization.data(withJSONObject: acceptTypes))
+      .flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
+    emit(
+      id: viewId, type: "fileChooserRequested",
+      payload: [
+        "requestId": requestId,
+        "acceptTypesJson": acceptTypesJson,
+        "allowsMultiple": parameters.allowsMultipleSelection,
+      ])
+  }
+
+  // MARK: Permission requests (FR-006)
+
+  /// Asks the app before the page gets camera or microphone access.
+  ///
+  /// Geolocation has no WKUIDelegate hook on macOS: WebKit defers to the
+  /// platform's own permission UI, which is the spec's documented assumption
+  /// when the app does not answer. Notification permission is served by the
+  /// notification shim (spec 011).
+  func webView(
+    _ webView: WKWebView,
+    requestMediaCapturePermissionFor origin: WKSecurityOrigin,
+    initiatedByFrame frame: WKFrameInfo,
+    type: WKMediaCaptureType,
+    decisionHandler: @escaping (WKPermissionDecision) -> Void
+  ) {
+    guard let viewId = id(of: webView) else {
+      decisionHandler(.prompt)
+      return
+    }
+    nextRequestId += 1
+    let requestId = "permission-\(nextRequestId)"
+    pendingPermissionDecisions[requestId] = decisionHandler
+    permissionDecisionViews[requestId] = viewId
+    let resource: String
+    switch type {
+    case .camera: resource = "camera"
+    case .microphone: resource = "microphone"
+    case .cameraAndMicrophone: resource = "cameraAndMicrophone"
+    @unknown default: resource = "unknown"
+    }
+    let port = origin.port
+    let originText =
+      "\(origin.protocol)://\(origin.host)\(port > 0 ? ":\(port)" : "")"
+    emit(
+      id: viewId, type: "permissionRequested",
+      payload: [
+        "requestId": requestId, "resource": resource, "origin": originText,
+      ])
+  }
+
+  // MARK: Downloads (FR-010)
+
+  func webView(
+    _ webView: WKWebView,
+    navigationAction: WKNavigationAction,
+    didBecome download: WKDownload
+  ) {
+    beginDownload(download, in: webView)
+  }
+
+  func webView(
+    _ webView: WKWebView,
+    navigationResponse: WKNavigationResponse,
+    didBecome download: WKDownload
+  ) {
+    beginDownload(download, in: webView)
+  }
+
+  private func beginDownload(_ download: WKDownload, in webView: WKWebView) {
+    guard let viewId = id(of: webView) else {
+      download.cancel(nil)
+      return
+    }
+    nextRequestId += 1
+    let requestId = "download-\(nextRequestId)"
+    download.delegate = self
+    downloadRequestIds[ObjectIdentifier(download)] = requestId
+    downloadViews[requestId] = viewId
+    let info = lastResponseInfo[viewId]
+    emit(
+      id: viewId, type: "downloadRequested",
+      payload: [
+        "requestId": requestId,
+        "url": info?.2 ?? "",
+        "mimeType": info?.0 ?? "",
+        "filename": info?.1 ?? "",
+        "disposition": "attachment",
+      ])
+    downloadObservers[requestId] = download.progress.observe(
+      \.completedUnitCount, options: [.new]
+    ) { [weak self] progress, _ in
+      guard let self, let viewId = self.downloadViews[requestId] else { return }
+      self.emit(
+        id: viewId, type: "downloadProgress",
+        payload: [
+          "downloadId": requestId,
+          "receivedBytes": progress.completedUnitCount,
+          "totalBytes": progress.totalUnitCount,
+          "done": progress.isFinished,
+        ])
+    }
+  }
+
+  func download(
+    _ download: WKDownload,
+    decideDestinationUsing response: URLResponse,
+    suggestedFilename: String,
+    completionHandler: @escaping (URL?) -> Void
+  ) {
+    guard let requestId = downloadRequestIds[ObjectIdentifier(download)]
+    else {
+      completionHandler(nil)
+      return
+    }
+    if let allow = downloadAnswers.removeValue(forKey: requestId) {
+      let requested = downloadDestinations.removeValue(forKey: requestId)
+      guard allow else {
+        completionHandler(nil)
+        return
+      }
+      let destination = requested ?? Self.downloadsDirectory()
+      completionHandler(
+        destination.hasDirectoryPath
+          ? destination.appendingPathComponent(suggestedFilename)
+          : destination)
+      return
+    }
+    pendingDownloads[requestId] = (suggestedFilename, completionHandler)
+  }
+
+  func downloadDidFinish(_ download: WKDownload) {
+    finishDownload(download)
+  }
+
+  func download(
+    _ download: WKDownload, didFailWithError error: Error,
+    resumeData: Data?
+  ) {
+    finishDownload(download)
+  }
+
+  private func finishDownload(_ download: WKDownload) {
+    guard let requestId = downloadRequestIds.removeValue(
+      forKey: ObjectIdentifier(download))
+    else { return }
+    downloadObservers.removeValue(forKey: requestId)?.invalidate()
+    downloadViews.removeValue(forKey: requestId)
+    pendingDownloads.removeValue(forKey: requestId)
+    downloadAnswers.removeValue(forKey: requestId)
+    downloadDestinations.removeValue(forKey: requestId)
+  }
+
+  private static func downloadsDirectory() -> URL {
+    FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0]
   }
 }

@@ -6,8 +6,10 @@ import 'package:zuraffa_webview/src/domain/entities/capture_log/capture_log.dart
 import 'package:zuraffa_webview/src/domain/entities/cookie/cookie.dart';
 import 'package:zuraffa_webview/src/domain/entities/cookie_collection/cookie_collection.dart';
 import 'package:zuraffa_webview/src/domain/entities/context_menu_entry/context_menu_entry.dart';
+import 'package:zuraffa_webview/src/domain/entities/content_blocker_rule/content_blocker_rule.dart';
 import 'package:zuraffa_webview/src/domain/entities/dropped_file/dropped_file.dart';
 import 'package:zuraffa_webview/src/domain/entities/embedded_view_size/embedded_view_size.dart';
+import 'package:zuraffa_webview/src/domain/entities/java_script_dialog_response/java_script_dialog_response.dart';
 import 'package:zuraffa_webview/src/domain/entities/find_session/find_session.dart';
 import 'package:zuraffa_webview/src/domain/entities/media_capture_state/media_capture_state.dart';
 import 'package:zuraffa_webview/src/domain/entities/pdf_document/pdf_document.dart';
@@ -1148,6 +1150,89 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
     permissionRequestId = requestId;
     this.permission = permission;
     return respondToNotificationPermissionResult;
+  }
+
+  final List<(String, String, String, Object?)> uiDelegateResponses =
+      <(String, String, String, Object?)>[];
+  Result<void, AppFailure> uiDelegateResponseResult = Result.ok(null);
+
+  Future<Result<void, AppFailure>> _recordUiResponse(
+    String webViewId,
+    String requestId,
+    String kind,
+    Object? answer,
+  ) async {
+    uiDelegateResponses.add((webViewId, requestId, kind, answer));
+    return uiDelegateResponseResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> respondToJavaScriptDialog(
+    String webViewId,
+    String requestId,
+    JavaScriptDialogResponse response,
+  ) => _recordUiResponse(webViewId, requestId, 'dialog', response);
+
+  @override
+  Future<Result<void, AppFailure>> respondToPermission(
+    String webViewId,
+    String requestId,
+    bool granted,
+  ) => _recordUiResponse(webViewId, requestId, 'permission', granted);
+
+  @override
+  Future<Result<void, AppFailure>> respondToWindow(
+    String webViewId,
+    String requestId,
+    bool allow,
+  ) => _recordUiResponse(webViewId, requestId, 'window', allow);
+
+  @override
+  Future<Result<void, AppFailure>> respondToFileChooser(
+    String webViewId,
+    String requestId,
+    List<String> paths,
+  ) => _recordUiResponse(webViewId, requestId, 'fileChooser', paths);
+
+  @override
+  Future<Result<void, AppFailure>> respondToDownload(
+    String webViewId,
+    String requestId,
+    bool allow, {
+    String? destinationPath,
+  }) => _recordUiResponse(webViewId, requestId, 'download', (
+    allow,
+    destinationPath,
+  ));
+
+  @override
+  Future<Result<void, AppFailure>> respondToContextMenu(
+    String webViewId,
+    String requestId,
+  ) => _recordUiResponse(webViewId, requestId, 'contextMenu', null);
+
+  final List<(String, List<ContentBlockerRule>)> addedContentBlockers =
+      <(String, List<ContentBlockerRule>)>[];
+  final List<(String, List<String>)> removedContentBlockers =
+      <(String, List<String>)>[];
+  Result<void, AppFailure> contentBlockerResult = Result.ok(null);
+
+  @override
+  Future<Result<void, AppFailure>> addContentBlockerRules(
+    String webViewId,
+    List<ContentBlockerRule> rules,
+  ) async {
+    addedContentBlockers.add((webViewId, rules));
+    return contentBlockerResult;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> removeContentBlockerRules(
+    String webViewId,
+    List<String> identifiers,
+  ) async {
+    removedContentBlockers.add((webViewId, identifiers));
+    return contentBlockerResult;
   }
 
   int showNotificationCalls = 0;
