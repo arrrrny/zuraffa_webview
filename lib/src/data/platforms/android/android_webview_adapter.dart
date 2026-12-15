@@ -5,10 +5,10 @@ import '../../../domain/ports/webview_platform_port.dart';
 import '../channel/method_channel_webview_content_host.dart';
 import '../host_webview_adapter.dart';
 
-/// The method channel the iOS host answers.
+/// The method channel the Android host answers.
 const String androidWebViewChannelName = 'dev.zuraffa.webview/android';
 
-/// What the iOS `WKWebView` adapter supports.
+/// What the Android `WebView` adapter supports.
 PlatformCapabilities androidWebViewCapabilities() =>
     PlatformCapabilities.fromTrusted(
       platform: 'android',
@@ -39,6 +39,11 @@ PlatformCapabilities androidWebViewCapabilities() =>
         'readStorage',
         'clearStorage',
         'setInterceptionRules',
+        'startCapture',
+        'stopCapture',
+        'readCapturedExchanges',
+        'registerBridgeHandler',
+        'unregisterBridgeHandler',
         'sendBridgeMessage',
         'openBrowser',
         'closeBrowser',
@@ -46,16 +51,14 @@ PlatformCapabilities androidWebViewCapabilities() =>
       supportsEmbedded: true,
       supportsHeadless: true,
       supportsBrowser: true,
-      supportsBridge: false,
-      supportsCapture: false,
+      supportsBridge: true,
+      supportsCapture: true,
       supportsInterception: true,
       supportsFileAccess: true,
-      notes:
-          'The Android host does not serve capture, bridge registration, '
-          'history, or page-info operations.',
+      notes: 'The Android host does not serve history or page-info operations.',
     );
 
-/// Builds the iOS adapter over its method channel.
+/// Builds the Android adapter over its method channel.
 WebViewPlatformPort createAndroidWebViewAdapter({MethodChannel? channel}) =>
     HostWebViewAdapter(
       MethodChannelWebViewContentHost(
