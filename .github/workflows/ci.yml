@@ -48,11 +48,10 @@ jobs:
         with:
           channel: stable
       - run: flutter pub get
-      - name: Resolve the example application
-        working-directory: example
-        run: flutter pub get
       - name: Zuraffa three-layer skew
         run: dart run zuraffa_codegen:zfa proof skew
+      - name: Package manifest
+        run: dart run zuraffa_codegen:zfa app --dry-run
       - name: Consumer application proof
         run: dart run zuraffa_codegen:zfa proof check --app example
 

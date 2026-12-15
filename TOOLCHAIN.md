@@ -25,6 +25,9 @@ CLI stay documented.
 - **Reported**: https://github.com/arrrrny/zuraffa/issues/2428
   (`scripts/rebuild.sh` in the zuraffa checkout targets `bin/zfa.dart`, which no
   longer exists there; the CLI lives in `zuraffa_codegen`).
+- **Status**: the rebuild script was fixed upstream (issue closed 2026-12-12),
+  but a `~/.local/bin/zfa` compiled before that fix can still shadow the
+  pub-managed wrapper, so preferring the wrapper stays documented.
 - **Workaround**: use the pub-managed wrapper explicitly, or run the CLI through
   the project's pinned dependency:
 
@@ -53,7 +56,7 @@ CLI stay documented.
   Zorphy part generation, run `dart run build_runner build --delete-conflicting-outputs`
   as the documented fallback (never hand-edit a `.zorphy.dart` part).
 
-## 3. Flutter Web lane: RESOLVED in the published framework
+## 3. Flutter Web lane: resolved upstream (kept for history)
 
 - **Symptom (past)**: `flutter test --platform chrome` failed to compile any test that
   transitively imports the published `zuraffa_core`:
@@ -96,7 +99,7 @@ train no longer reproduces them:
 
 | Report | Latest source | Action |
 | --- | --- | --- |
-| zuraffa#2428 rebuild script | fixed | none |
+| zuraffa#2428 rebuild script | fixed | keep documented (§1: a pre-fix binary can still shadow the wrapper) |
 | zuraffa#2434 web compile | fixed in the published zuraffa_core | no override; web lane green from pub.dev |
 | zuraffa_codegen#491/#517 package command | closed | retired |
 | zuraffa_codegen#495/#518 test import | closed | retired |
