@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zuraffa_webview/src/data/datasources/headless_view_pool.dart';
 import 'package:zuraffa_webview/src/presentation/webview/headless_webview.dart';
 import 'package:zuraffa_webview/src/presentation/webview/webview_controller.dart';
 
@@ -43,6 +44,27 @@ void main() {
     await tester.pumpWidget(const SizedBox());
 
     expect(controller.isDisposed, isFalse);
+  });
+
+  test('the settings cap changes only while no headless view is live', () {
+    final pool = HeadlessViewPool(maxLiveInstances: 2);
+    final settings = HeadlessWebViewSettings(pool);
+
+    expect(settings.maxLiveInstances, 2);
+    expect(
+      settings.setMaxLiveInstances(0).errorOrNull?.code,
+      'webview.invalidRequest',
+    );
+    expect(settings.setMaxLiveInstances(3).isOk, isTrue);
+    expect(settings.maxLiveInstances, 3);
+
+    pool.acquire('a');
+
+    expect(
+      settings.setMaxLiveInstances(1).errorOrNull?.code,
+      'webview.conflict',
+    );
+    expect(settings.maxLiveInstances, 3);
   });
 
   testWidgets('a controller swap resubscribes to the new controller', (

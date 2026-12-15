@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
-import 'package:zuraffa_webview/src/data/datasources/headless_instance_registry.dart';
+import 'package:zuraffa_webview/src/data/datasources/headless_view_pool.dart';
 import 'package:zuraffa_webview/src/data/platforms/host_webview_adapter.dart';
 import 'package:zuraffa_webview/src/domain/entities/java_script_result/java_script_result.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
@@ -51,7 +51,7 @@ void main() {
   group('HostWebViewAdapter headless views (FR-005..FR-008)', () {
     test('a view above the cap is queued, never destroyed', () async {
       final host = FakeWebViewContentHost();
-      final registry = HeadlessInstanceRegistry(maxLiveInstances: 1);
+      final registry = HeadlessViewPool(maxLiveInstances: 1);
       final adapter = HostWebViewAdapter(host, headless: registry);
 
       final first = await createHeadless(adapter, cap: 1, nonce: 'a');
@@ -73,7 +73,7 @@ void main() {
 
     test('a queued view refuses operations until a slot frees', () async {
       final host = FakeWebViewContentHost();
-      final registry = HeadlessInstanceRegistry(maxLiveInstances: 1);
+      final registry = HeadlessViewPool(maxLiveInstances: 1);
       final adapter = HostWebViewAdapter(host, headless: registry);
 
       final first = await createHeadless(adapter, cap: 1, nonce: 'a');
@@ -101,7 +101,7 @@ void main() {
       'every view-scoped path refuses a queued view, not only _run',
       () async {
         final host = FakeWebViewContentHost();
-        final registry = HeadlessInstanceRegistry(maxLiveInstances: 1);
+        final registry = HeadlessViewPool(maxLiveInstances: 1);
         final adapter = HostWebViewAdapter(host, headless: registry);
 
         final first = await createHeadless(adapter, cap: 1, nonce: 'a');
@@ -130,7 +130,7 @@ void main() {
 
     test('resumption is reported on the adapter stream', () async {
       final host = FakeWebViewContentHost();
-      final registry = HeadlessInstanceRegistry(maxLiveInstances: 1);
+      final registry = HeadlessViewPool(maxLiveInstances: 1);
       final adapter = HostWebViewAdapter(host, headless: registry);
 
       final first = await createHeadless(adapter, cap: 1, nonce: 'a');
@@ -277,6 +277,34 @@ void main() {
       await Future<void>.delayed(Duration.zero);
 
       expect(events.length, count);
+    });
+
+    test('a queued view whose context ends is disposed, not promoted',
+        () async {
+      final host = FakeWebViewContentHost();
+      final pool = HeadlessViewPool(maxLiveInstances: 1);
+      final adapter = HostWebViewAdapter(host, headless: pool);
+
+      final first = await createHeadless(adapter, cap: 1, nonce: 'a');
+      host.viewId = 'w2';
+      final token = CancellationToken();
+      final second = await adapter.createHeadlessView(
+        headless(nonce: 'b'),
+        requestId: 'r-b',
+        context: ZfaContext.root(cancellation: token),
+      );
+      final secondId = second.valueOrNull!.id;
+
+      token.cancel('the caller is gone');
+      await adapter.disposeView(
+        DisposeWebViewIntent(webViewId: first.valueOrNull!.id),
+        requestId: 'dispose',
+        context: context,
+      );
+      await pumpEventQueue();
+
+      expect(adapter.headlessStateOf(secondId), isNull);
+      expect(host.calls.where((call) => call.startsWith('dispose')), isNotEmpty);
     });
   });
 }
