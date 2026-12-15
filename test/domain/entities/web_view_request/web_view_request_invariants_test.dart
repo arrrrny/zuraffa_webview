@@ -25,5 +25,23 @@ void main() {
       expect(updated.uri, base.uri);
       expect(updated.headers, base.headers);
     });
+
+    test('U16: the headers map cannot be mutated through the entity', () {
+      final source = <String, String>{'accept': 'text/html'};
+      final entity = WebViewRequest.fromTrusted(
+        loadType: const Remote(),
+        uri: Uri.parse('https://example.com/'),
+        method: const Get(),
+        headers: source,
+        body: null,
+        html: null,
+        baseUri: null,
+      );
+
+      expect(() => entity.headers['x-injected'] = '1', throwsUnsupportedError);
+      source['x-after'] = '1';
+      expect(entity.headers, isNot(contains('x-after')));
+      expect(entity.headers, {'accept': 'text/html'});
+    });
   });
 }

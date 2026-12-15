@@ -8,5 +8,4 @@ abstract class $CreateHeadlessWebViewIntent {
   String? get initialUrl;
   String get settingsJson;
   int? get maxLiveInstances;
-  String? get requestNonce;
 }

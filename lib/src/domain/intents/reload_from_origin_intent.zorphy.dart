@@ -27,11 +27,9 @@ class ReloadFromOriginIntent
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
         ZorphyIntentDigestible {
-  ReloadFromOriginIntent({required this.webViewId, this.requestNonce});
+  ReloadFromOriginIntent({required this.webViewId});
 
   final String webViewId;
-
-  final String? requestNonce;
 
   static const ZorphyIntentDescriptor<ReloadFromOriginIntent> descriptor =
       _ReloadFromOriginIntentDescriptor._();
@@ -82,7 +80,7 @@ class ReloadFromOriginIntent
     }
     if (mode == ZorphyWireMode.strict) {
       for (final key in rawMap.keys) {
-        if (!<String>{'webViewId', 'requestNonce', 'kind'}.contains(key)) {
+        if (!<String>{'webViewId', 'kind'}.contains(key)) {
           violations.add(
             FieldViolation(
               path: '/${ZorphyPatchWire.pointerToken(key)}',
@@ -100,15 +98,6 @@ class ReloadFromOriginIntent
       '/webViewId',
       violations,
     );
-    final Object? raw_requestNonce = rawMap['requestNonce'];
-    String? _requestNonce;
-    if (raw_requestNonce != null) {
-      _requestNonce = _boundaryAs<String>(
-        raw_requestNonce,
-        '/requestNonce',
-        violations,
-      );
-    }
     if (violations.isNotEmpty) {
       return BoundaryErr<ReloadFromOriginIntent>(
         targetType: 'ReloadFromOriginIntent',
@@ -116,10 +105,7 @@ class ReloadFromOriginIntent
       );
     }
     return BoundaryOk<ReloadFromOriginIntent>(
-      ReloadFromOriginIntent(
-        webViewId: _webViewId!,
-        requestNonce: _requestNonce,
-      ),
+      ReloadFromOriginIntent(webViewId: _webViewId!),
     );
   }
 
@@ -136,20 +122,11 @@ class ReloadFromOriginIntent
     return <String, Object?>{
       'kind': 'reload_from_origin_intent',
       'webViewId': this.webViewId,
-      'requestNonce': (() {
-        final _requestNonce = this.requestNonce;
-        return _requestNonce == null ? null : _requestNonce;
-      })(),
     };
   }
 
-  String intentDigest() => ZorphyIntentDigest.compute(intentName, {
-    'webViewId': this.webViewId,
-    'requestNonce': (() {
-      final _requestNonce = this.requestNonce;
-      return _requestNonce == null ? null : _requestNonce;
-    })(),
-  });
+  String intentDigest() =>
+      ZorphyIntentDigest.compute(intentName, {'webViewId': this.webViewId});
 }
 
 class _ReloadFromOriginIntentDescriptor
@@ -180,10 +157,7 @@ class ReloadFromOriginIntentMockData {
   ReloadFromOriginIntentMockData._();
 
   static ReloadFromOriginIntent single({int seed = 0, int depth = 0}) {
-    return ReloadFromOriginIntent(
-      webViewId: 'webviewid-${seed}',
-      requestNonce: 'requestnonce-${seed}',
-    );
+    return ReloadFromOriginIntent(webViewId: 'webviewid-${seed}');
   }
 
   static ReloadFromOriginIntent? maybeSingle({int seed = 0, int depth = 0}) {
@@ -214,7 +188,6 @@ class ReloadFromOriginIntentWireFixtures {
     final maps = <Map<String, Object?>>[];
     maps.add(Map<String, Object?>.of(base)..remove('webViewId'));
     maps.add(Map<String, Object?>.of(base)..['webViewId'] = 12345);
-    maps.add(Map<String, Object?>.of(base)..['requestNonce'] = 12345);
     return maps;
   }
 }

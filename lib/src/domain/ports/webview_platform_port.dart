@@ -1,31 +1,67 @@
 import 'package:zuraffa_core/zuraffa_core.dart';
 
 import '../entities/effective_settings/effective_settings.dart';
+import '../entities/auth_challenge_response/auth_challenge_response.dart';
+import '../entities/auth_credentials/auth_credentials.dart';
 import '../entities/capture_log/capture_log.dart';
 import '../entities/cookie/cookie.dart';
+import '../entities/localhost_server/localhost_server.dart';
+import '../entities/print_job_list/print_job_list.dart';
+import '../entities/proxy_settings/proxy_settings.dart';
+import '../entities/service_worker_list/service_worker_list.dart';
+import '../entities/trace_event/trace_event.dart';
+import '../entities/tracing_settings/tracing_settings.dart';
+import '../entities/web_auth_session_result/web_auth_session_result.dart';
+import '../entities/content_blocker_rule/content_blocker_rule.dart';
+import '../entities/injection_content/injection_content.dart';
 import '../entities/interception_rule/interception_rule.dart';
+import '../entities/java_script_dialog_response/java_script_dialog_response.dart';
+import '../entities/script_injection_time/script_injection_time.dart';
 import '../entities/user_script/user_script.dart';
+import '../entities/user_script_group/user_script_group.dart';
+import '../entities/web_message/web_message.dart';
+import '../entities/web_message_channel/web_message_channel.dart';
 import '../entities/cookie_collection/cookie_collection.dart';
+import '../entities/context_menu_entry/context_menu_entry.dart';
+import '../entities/find_session/find_session.dart';
+import '../entities/media_capture_state/media_capture_state.dart';
+import '../entities/print_job/print_job.dart';
+import '../entities/screenshot/screenshot.dart';
+import '../entities/web_archive/web_archive.dart';
+import '../entities/dropped_file/dropped_file.dart';
+import '../entities/embedded_view_size/embedded_view_size.dart';
 import '../entities/java_script_result/java_script_result.dart';
 import '../entities/navigation_state/navigation_state.dart';
+import '../entities/pdf_document/pdf_document.dart';
+import '../entities/notification_permission/notification_permission.dart';
 import '../entities/page_info/page_info.dart';
+import '../entities/passkey_result/passkey_result.dart';
 import '../entities/storage_snapshot/storage_snapshot.dart';
 import '../entities/web_history/web_history.dart';
 import '../entities/platform_capabilities/platform_capabilities.dart';
+import '../entities/web_notification/web_notification.dart';
 import '../entities/web_view_event/web_view_event.dart';
 import '../entities/web_view_handle/web_view_handle.dart';
 import '../intents/read_effective_settings_intent.dart';
 import '../intents/apply_settings_intent.dart';
+import '../intents/capture_screenshot_intent.dart';
+import '../intents/clear_find_intent.dart';
 import '../intents/clear_storage_intent.dart';
 import '../intents/close_browser_intent.dart';
 import '../intents/create_headless_webview_intent.dart';
+import '../intents/create_pdf_intent.dart';
 import '../intents/create_webview_intent.dart';
 import '../intents/delete_cookie_intent.dart';
 import '../intents/dispose_webview_intent.dart';
 import '../intents/evaluate_javascript_intent.dart';
+import '../intents/find_in_page_intent.dart';
+import '../intents/find_next_intent.dart';
+import '../intents/find_previous_intent.dart';
 import '../intents/go_back_intent.dart';
 import '../intents/go_forward_intent.dart';
 import '../intents/go_to_history_entry_intent.dart';
+import '../intents/open_web_archive_intent.dart';
+import '../intents/print_page_intent.dart';
 import '../intents/read_page_info_intent.dart';
 import '../intents/read_web_history_intent.dart';
 import '../intents/reload_from_origin_intent.dart';
@@ -35,12 +71,30 @@ import '../intents/read_captured_exchanges_intent.dart';
 import '../intents/read_cookies_intent.dart';
 import '../intents/read_navigation_state_intent.dart';
 import '../intents/read_storage_intent.dart';
+import '../intents/save_web_archive_intent.dart';
 import '../intents/set_cookie_intent.dart';
 import '../intents/start_capture_intent.dart';
 import '../intents/stop_capture_intent.dart';
+import '../intents/stop_media_capture_intent.dart';
 import '../intents/write_storage_intent.dart';
 import '../intents/reload_intent.dart';
 import '../intents/stop_loading_intent.dart';
+import '../intents/cancel_print_job_intent/cancel_print_job_intent.dart';
+import '../intents/clear_proxy_intent/clear_proxy_intent.dart';
+import '../intents/configure_tracing_intent/configure_tracing_intent.dart';
+import '../intents/delete_credentials_intent/delete_credentials_intent.dart';
+import '../intents/list_print_jobs_intent/list_print_jobs_intent.dart';
+import '../intents/list_service_workers_intent/list_service_workers_intent.dart';
+import '../intents/read_credentials_intent/read_credentials_intent.dart';
+import '../intents/read_proxy_intent/read_proxy_intent.dart';
+import '../intents/set_proxy_intent/set_proxy_intent.dart';
+import '../intents/start_localhost_server_intent/start_localhost_server_intent.dart';
+import '../intents/start_tracing_intent/start_tracing_intent.dart';
+import '../intents/start_web_auth_session_intent/start_web_auth_session_intent.dart';
+import '../intents/stop_localhost_server_intent/stop_localhost_server_intent.dart';
+import '../intents/stop_tracing_intent/stop_tracing_intent.dart';
+import '../intents/store_credentials_intent/store_credentials_intent.dart';
+import '../intents/unregister_service_worker_intent/unregister_service_worker_intent.dart';
 
 /// The single seam between the Dart core and every platform engine.
 ///
@@ -48,6 +102,22 @@ import '../intents/stop_loading_intent.dart';
 /// generated use cases depend on it, and the data-layer adapters implement it
 /// over an injected transport. Adapters never add policy
 /// (contracts/platform-port.md).
+///
+/// Request events (a JavaScript dialog, permission, new window, file chooser,
+/// download or context menu) stay answerable until the app answers them. An
+/// unanswered request is answered with its documented default when the
+/// adapter's response timeout elapses, and every pending request is answered
+/// before a dispose: a dialog is dismissed, a permission and a window are
+/// denied, a file chooser and a download are cancelled, and a context menu is
+/// dismissed. Each request is answered exactly once.
+///
+/// Every operation returns its outcome as a [Result] and MUST NOT throw: a
+/// platform error is mapped to `AppFailure.from(error, stackTrace)`, so the
+/// generated use cases can rely on the result contract.
+///
+/// `requestId` is a correlation id, not an idempotency key. One [ZfaContext]
+/// is shared by every call on a controller, so distinct operations may carry
+/// the same value; adapters MUST NOT deduplicate or collapse requests on it.
 abstract interface class WebViewPlatformPort {
   /// The event stream of [webViewId], in engine order.
   ///
@@ -200,6 +270,32 @@ abstract interface class WebViewPlatformPort {
     required ZfaContext context,
   });
 
+  /// Lists the origins holding [area] data in the profile of [webViewId].
+  ///
+  /// A null [area] asks for every area; each origin appears once (FR-009).
+  Future<Result<List<String>, AppFailure>> listStorageOrigins(
+    String webViewId, {
+    String? area,
+  });
+
+  /// Reads [area] of [origin] from the profile of [webViewId] (FR-010).
+  Future<Result<StorageSnapshot, AppFailure>> readOriginStorage(
+    String webViewId,
+    String origin,
+    String area,
+  );
+
+  /// Deletes [area] of [origin] (every area when null) from the profile
+  /// (FR-011).
+  Future<Result<void, AppFailure>> deleteOriginStorage(
+    String webViewId,
+    String origin, {
+    String? area,
+  });
+
+  /// Deletes every storage origin of the profile of [webViewId] (FR-011).
+  Future<Result<void, AppFailure>> deleteAllStorage(String webViewId);
+
   /// Creates a headless view under the process-wide live-instance cap.
   Future<Result<WebViewHandle, AppFailure>> createHeadlessView(
     CreateHeadlessWebViewIntent intent, {
@@ -241,6 +337,7 @@ abstract interface class WebViewPlatformPort {
   /// Registers [handler] on the page bridge of [webViewId].
   ///
   /// [callback] receives the page's JSON payload and returns the JSON reply.
+  /// A duplicate name is refused with `webview.bridgeHandlerExists`.
   Future<Result<void, AppFailure>> registerBridgeHandler(
     String webViewId,
     String handler,
@@ -259,6 +356,56 @@ abstract interface class WebViewPlatformPort {
     String handler,
     String payloadJson,
   );
+
+  /// Injects [content] as CSS into [webViewId] at [injectionTime] (FR-008).
+  Future<Result<void, AppFailure>> injectStyle(
+    String webViewId,
+    InjectionContent content, {
+    required ScriptInjectionTime injectionTime,
+  });
+
+  /// Injects [content] as JavaScript into [webViewId] at [injectionTime]
+  /// (FR-009).
+  Future<Result<void, AppFailure>> injectJavaScript(
+    String webViewId,
+    InjectionContent content, {
+    required ScriptInjectionTime injectionTime,
+  });
+
+  /// Adds every script and style of [group] as one removable unit (FR-011).
+  Future<Result<void, AppFailure>> addUserScriptGroup(
+    String webViewId,
+    UserScriptGroup group,
+  );
+
+  /// Removes the whole group [groupId] from [webViewId].
+  Future<Result<void, AppFailure>> removeUserScriptGroup(
+    String webViewId,
+    String groupId,
+  );
+
+  /// Opens a messaging channel on [webViewId] (FR-012).
+  Future<Result<WebMessageChannel, AppFailure>> createWebMessageChannel(
+    String webViewId,
+  );
+
+  /// Posts [dataJson] to [channelId]; a closed channel refuses typed.
+  Future<Result<void, AppFailure>> postWebMessage(
+    String webViewId,
+    String channelId,
+    String dataJson,
+  );
+
+  /// Closes [channelId]; no message is delivered on either side afterwards.
+  Future<Result<void, AppFailure>> closeWebMessageChannel(
+    String webViewId,
+    String channelId,
+  );
+
+  /// Messages posted by the page of [webViewId] (FR-013).
+  ///
+  /// The stream closes when the view is disposed (FR-014).
+  Stream<WebMessage> webMessagesOf(String webViewId);
 
   /// Opens a browser surface at [OpenBrowserIntent.url].
   Future<Result<WebViewHandle, AppFailure>> openBrowser(
@@ -306,6 +453,352 @@ abstract interface class WebViewPlatformPort {
   /// [ReadEffectiveSettingsIntent.webViewId].
   Future<Result<EffectiveSettings, AppFailure>> readEffectiveSettings(
     ReadEffectiveSettingsIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Sets the process-wide proxy from [SetProxyIntent] and returns it.
+  ///
+  /// A missing host clears the proxy; an out-of-range port is a typed
+  /// validation failure (FR-001, FR-009).
+  Future<Result<ProxySettings, AppFailure>> setProxy(
+    SetProxyIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Reads the process-wide proxy configuration (FR-001).
+  Future<Result<ProxySettings, AppFailure>> readProxy(
+    ReadProxyIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Clears the process-wide proxy and returns the empty configuration
+  /// (FR-001).
+  Future<Result<ProxySettings, AppFailure>> clearProxy(
+    ClearProxyIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Stores [StoreCredentialsIntent] in the persistent credentials database
+  /// (FR-003).
+  Future<Result<AuthCredentials, AppFailure>> storeCredentials(
+    StoreCredentialsIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Reads the credentials of a host and realm (FR-003).
+  Future<Result<AuthCredentials, AppFailure>> readCredentials(
+    ReadCredentialsIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Deletes the credentials of a host and realm (FR-003).
+  Future<Result<AuthCredentials, AppFailure>> deleteCredentials(
+    DeleteCredentialsIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Starts the localhost server rooted at a directory and port (FR-004).
+  Future<Result<LocalhostServer, AppFailure>> startLocalhostServer(
+    StartLocalhostServerIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Stops the localhost server and releases its port (FR-004, FR-011).
+  Future<Result<LocalhostServer, AppFailure>> stopLocalhostServer(
+    StopLocalhostServerIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Lists the profile's service workers (FR-005).
+  Future<Result<ServiceWorkerList, AppFailure>> listServiceWorkers(
+    ListServiceWorkersIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Unregisters the service worker registered at a scope (FR-005).
+  Future<Result<ServiceWorkerList, AppFailure>> unregisterServiceWorker(
+    UnregisterServiceWorkerIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Configures the tracing categories and destination (FR-006).
+  Future<Result<TracingSettings, AppFailure>> configureTracing(
+    ConfigureTracingIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Starts tracing and returns the active settings (FR-006).
+  Future<Result<TracingSettings, AppFailure>> startTracing(
+    StartTracingIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Stops tracing; the trace event stream ends (FR-006, FR-011).
+  Future<Result<TracingSettings, AppFailure>> stopTracing(
+    StopTracingIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// The trace events of the running trace (FR-006).
+  Stream<TraceEvent> get traceEvents;
+
+  /// Opens a web authentication session and resolves with its callback
+  /// result (FR-007).
+  Future<Result<WebAuthSessionResult, AppFailure>> startWebAuthSession(
+    StartWebAuthSessionIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Lists the print jobs of the platform (FR-008).
+  Future<Result<PrintJobList, AppFailure>> listPrintJobs(
+    ListPrintJobsIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Cancels one print job and returns the remaining jobs (FR-008).
+  Future<Result<PrintJobList, AppFailure>> cancelPrintJob(
+    CancelPrintJobIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Answers the passkey ceremony [requestId] of [webViewId] with [result].
+  ///
+  /// [result] is the credential, a cancellation or a failure the page receives
+  /// (FR-002). A request that was never delivered is refused typed (FR-003).
+  Future<Result<void, AppFailure>> respondToPasskey(
+    String webViewId,
+    String requestId,
+    PasskeyResult result,
+  );
+
+  /// Answers the authentication challenge [challengeId] of [webViewId] with
+  /// [response] (FR-002, FR-004..FR-007).
+  ///
+  /// The response must match the challenge kind; a challenge that is unknown,
+  /// superseded or already answered is refused with `webview.staleChallenge`
+  /// (FR-010), and a disposed view with `webview.disposed` (FR-012).
+  ///
+  /// A platform delivers the challenge kinds its engine reports: a host with
+  /// no safe-browsing API never emits [SafeBrowsingHitOccurred].
+  Future<Result<void, AppFailure>> respondToAuthChallenge(
+    String webViewId,
+    String challengeId,
+    AuthChallengeResponse response,
+  );
+
+  /// Answers the notification permission request [requestId] of [webViewId].
+  ///
+  /// The decision is kept for the session and returned to the page (FR-004,
+  /// SC-003).
+  Future<Result<void, AppFailure>> respondToNotificationPermission(
+    String webViewId,
+    String requestId,
+    NotificationPermission permission,
+  );
+
+  /// Answers the JavaScript dialog [requestId] of [webViewId] (FR-001).
+  ///
+  /// The response is delivered exactly once; a request that was never
+  /// delivered, or was already answered, is refused typed (FR-013).
+  Future<Result<void, AppFailure>> respondToJavaScriptDialog(
+    String webViewId,
+    String requestId,
+    JavaScriptDialogResponse response,
+  );
+
+  /// Answers the permission request [requestId] of [webViewId] (FR-006).
+  Future<Result<void, AppFailure>> respondToPermission(
+    String webViewId,
+    String requestId,
+    bool granted,
+  );
+
+  /// Answers the new-window request [requestId] of [webViewId] (FR-007).
+  Future<Result<void, AppFailure>> respondToWindow(
+    String webViewId,
+    String requestId,
+    bool allow,
+  );
+
+  /// Answers the file-chooser request [requestId] of [webViewId] (FR-008).
+  ///
+  /// An empty [paths] list cancels the chooser.
+  Future<Result<void, AppFailure>> respondToFileChooser(
+    String webViewId,
+    String requestId,
+    List<String> paths,
+  );
+
+  /// Answers the download request [requestId] of [webViewId] (FR-010).
+  ///
+  /// When [allow] is true and [destinationPath] is given, the download is
+  /// written there; otherwise the platform picks its documented destination.
+  Future<Result<void, AppFailure>> respondToDownload(
+    String webViewId,
+    String requestId,
+    bool allow, {
+    String? destinationPath,
+  });
+
+  /// Dismisses the context-menu request [requestId] of [webViewId] (FR-011).
+  Future<Result<void, AppFailure>> respondToContextMenu(
+    String webViewId,
+    String requestId,
+  );
+
+  /// Installs [rules] as content blockers of [webViewId] (FR-012).
+  Future<Result<void, AppFailure>> addContentBlockerRules(
+    String webViewId,
+    List<ContentBlockerRule> rules,
+  );
+
+  /// Removes the content blocker rules named by [identifiers] (FR-012).
+  Future<Result<void, AppFailure>> removeContentBlockerRules(
+    String webViewId,
+    List<String> identifiers,
+  );
+
+  /// Displays [notification] in [webViewId] when its permission is granted.
+  ///
+  /// A view whose permission is not granted is refused typed (FR-005).
+  Future<Result<void, AppFailure>> showNotification(
+    String webViewId,
+    WebNotification notification,
+  );
+
+  /// Enables or disables pull-to-refresh for [webViewId].
+  ///
+  /// Platforms without a native refresh gesture answer `webview.unsupported`.
+  Future<Result<void, AppFailure>> setPullToRefresh(
+    String webViewId,
+    bool enabled,
+  );
+
+  /// Takes the files dropped on [webViewId] since the previous call.
+  ///
+  /// A platform that cannot accept drops answers `webview.unsupported`; an
+  /// unsupported file type is rejected with `webview.unsupportedFileType`.
+  Future<Result<List<DroppedFile>, AppFailure>> takeDroppedFiles(
+    String webViewId,
+  );
+
+  /// Sets the app-defined [entries] of [webViewId]'s context menu.
+  ///
+  /// They are additive to the standard browser entries (FR-009).
+  Future<Result<void, AppFailure>> setContextMenuEntries(
+    String webViewId,
+    List<ContextMenuEntry> entries,
+  );
+
+  /// Reports the embedded view's logical [size] so the page sees a resize.
+  Future<Result<void, AppFailure>> reportViewSize(
+    String webViewId,
+    EmbeddedViewSize size,
+  );
+
+  /// Inserts [text] into the focused element of [webViewId]'s page.
+  ///
+  /// An IME composition is committed exactly once (SC-001).
+  Future<Result<void, AppFailure>> insertText(String webViewId, String text);
+
+  /// Prints [PrintPageIntent.webViewId]'s page (or its named frame) with
+  /// [PrintPageIntent.jobName] and [PrintPageIntent] settings.
+  ///
+  /// The returned job is observed through [WebViewEvent] `printJobStateChanged`
+  /// leaves until it reaches a terminal state.
+  Future<Result<PrintJob, AppFailure>> printPage(
+    PrintPageIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Creates a PDF of [CreatePdfIntent.webViewId]'s page.
+  ///
+  /// The bytes of every page are returned in document order. The platform
+  /// decides how many pages a very long document produces and reports it in
+  /// [PdfDocument.pageCount].
+  Future<Result<PdfDocument, AppFailure>> createPdf(
+    CreatePdfIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Captures the visible viewport of [CaptureScreenshotIntent.webViewId],
+  /// or its requested region.
+  ///
+  /// The capture is of the current rendered content: an in-flight load is not
+  /// awaited, so the behavior is the same whether or not a load is running.
+  Future<Result<Screenshot, AppFailure>> captureScreenshot(
+    CaptureScreenshotIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Saves [SaveWebArchiveIntent.webViewId]'s page as a web archive.
+  Future<Result<WebArchive, AppFailure>> saveWebArchive(
+    SaveWebArchiveIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Opens [OpenWebArchiveIntent.data] in its view without network access
+  /// and returns the view's handle.
+  Future<Result<WebViewHandle, AppFailure>> openWebArchive(
+    OpenWebArchiveIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Finds [FindInPageIntent.query] in its page and returns the session.
+  ///
+  /// An empty query clears the session.
+  Future<Result<FindSession, AppFailure>> findInPage(
+    FindInPageIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Moves the active find match of [FindNextIntent.webViewId] forward.
+  Future<Result<FindSession, AppFailure>> findNext(
+    FindNextIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Moves the active find match of [FindPreviousIntent.webViewId] back.
+  Future<Result<FindSession, AppFailure>> findPrevious(
+    FindPreviousIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Clears the find session of [ClearFindIntent.webViewId].
+  Future<Result<FindSession, AppFailure>> clearFind(
+    ClearFindIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Stops the active media capture of [StopMediaCaptureIntent.webViewId].
+  Future<Result<MediaCaptureState, AppFailure>> stopMediaCapture(
+    StopMediaCaptureIntent intent, {
     required String requestId,
     required ZfaContext context,
   });

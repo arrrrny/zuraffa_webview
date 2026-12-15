@@ -6,5 +6,4 @@ part 'apply_settings_intent.zorphy.dart';
 abstract class $ApplySettingsIntent {
   String get webViewId;
   String get settingsJson;
-  String? get requestNonce;
 }

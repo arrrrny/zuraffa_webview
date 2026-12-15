@@ -11,12 +11,11 @@ void main() {
   test('browser use cases forward once each', () async {
     final port = RecordingWebViewPort();
 
-    await OpenBrowserUseCase(testTaskRunner(), port).call(
+    await OpenBrowserUseCase(port).call(
       OpenBrowserIntent(url: 'https://a.test/', chromeJson: null),
       ZfaContext.root(traceId: 'o1'),
     );
     await CloseBrowserUseCase(
-      testTaskRunner(),
       port,
     ).call(CloseBrowserIntent(webViewId: 'w1'), ZfaContext.root(traceId: 'o2'));
 

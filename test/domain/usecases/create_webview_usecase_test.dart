@@ -19,7 +19,7 @@ void main() {
       () async {
         final handle = WebViewHandle.fromTrusted(id: 'w1');
         final port = RecordingWebViewPort(createResult: Result.ok(handle));
-        final useCase = CreateWebViewUseCase(testTaskRunner(), port);
+        final useCase = CreateWebViewUseCase(port);
         final context = ZfaContext.root(traceId: 'c1');
 
         final result = await useCase.call(
@@ -44,7 +44,7 @@ void main() {
         code: 'webview.capacityExceeded',
       );
       final port = RecordingWebViewPort(createResult: Result.err(failure));
-      final useCase = CreateWebViewUseCase(testTaskRunner(), port);
+      final useCase = CreateWebViewUseCase(port);
 
       final result = await useCase.call(
         intent(),
@@ -58,7 +58,7 @@ void main() {
     test('a cancelled context never reaches the port', () async {
       final token = CancellationToken()..cancel();
       final port = RecordingWebViewPort();
-      final useCase = CreateWebViewUseCase(testTaskRunner(), port);
+      final useCase = CreateWebViewUseCase(port);
 
       final result = await useCase.call(
         intent(),

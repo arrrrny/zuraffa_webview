@@ -4,7 +4,6 @@ import 'package:zuraffa_webview/src/data/platforms/host_webview_adapter.dart';
 import 'package:zuraffa_webview/src/presentation/webview/webview_controller.dart';
 
 import '../helpers/fake_webview_content_host.dart';
-import '../helpers/recording_webview_port.dart';
 
 void main() {
   group('Settings acceptance (spec 003)', () {
@@ -22,7 +21,6 @@ void main() {
         host = FakeWebViewContentHost();
         controller = (await WebViewController.create(
           port: HostWebViewAdapter(host),
-          runner: testTaskRunner(),
           settingsJson: '{"userAgent":"ZuraffaTest/1.0"}',
         )).valueOrNull!;
 
@@ -39,7 +37,6 @@ void main() {
         host = FakeWebViewContentHost();
         controller = (await WebViewController.create(
           port: HostWebViewAdapter(host),
-          runner: testTaskRunner(),
           settingsJson: '{"javaScriptEnabled":false}',
         )).valueOrNull!;
 
@@ -55,25 +52,26 @@ void main() {
         ..effectiveSettingsResult = Result.ok(<String, Object?>{
           'settings': <String, Object?>{},
           'report': <String, Object?>{
+            'platform': 'macos',
             'applied': <String>[],
-            'immutable': <String>[],
-            'unsupported': <Object?>[
-              <String, Object?>{'name': 'forceDark', 'reason': 'Android-only'},
-            ],
-            'unchanged': <String>[],
+            'unsupported': <String>['forceDark'],
+            'ignored': <String>[],
+            'conflicts': <String>[],
+            'effectiveJson': '{}',
           },
         });
-      controller = (await WebViewController.create(
+      final created = await WebViewController.create(
         port: HostWebViewAdapter(host),
-        runner: testTaskRunner(),
-        settingsJson: '{"forceDark":"auto"}',
-      )).valueOrNull!;
+        settingsJson: '{"forceDark":"AUTO"}',
+      );
+      expect(created.isOk, isTrue, reason: '${created.errorOrNull}');
+      controller = created.valueOrNull!;
 
       final effective = await controller.readEffectiveSettings();
 
       expect(effective.isOk, isTrue, reason: '${effective.errorOrNull}');
       expect(
-        effective.valueOrNull!.report.unsupported.map((entry) => entry.name),
+        effective.valueOrNull!.report.unsupported,
         contains('forceDark'),
       );
     });

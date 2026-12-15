@@ -27,17 +27,11 @@ class GoToHistoryEntryIntent
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
         ZorphyIntentDigestible {
-  GoToHistoryEntryIntent({
-    required this.webViewId,
-    required this.index,
-    this.requestNonce,
-  });
+  GoToHistoryEntryIntent({required this.webViewId, required this.index});
 
   final String webViewId;
 
   final int index;
-
-  final String? requestNonce;
 
   static const ZorphyIntentDescriptor<GoToHistoryEntryIntent> descriptor =
       _GoToHistoryEntryIntentDescriptor._();
@@ -88,12 +82,7 @@ class GoToHistoryEntryIntent
     }
     if (mode == ZorphyWireMode.strict) {
       for (final key in rawMap.keys) {
-        if (!<String>{
-          'webViewId',
-          'index',
-          'requestNonce',
-          'kind',
-        }.contains(key)) {
+        if (!<String>{'webViewId', 'index', 'kind'}.contains(key)) {
           violations.add(
             FieldViolation(
               path: '/${ZorphyPatchWire.pointerToken(key)}',
@@ -113,15 +102,6 @@ class GoToHistoryEntryIntent
     );
     final Object? raw_index = rawMap['index'];
     final int? _index = _boundaryAs<int>(raw_index, '/index', violations);
-    final Object? raw_requestNonce = rawMap['requestNonce'];
-    String? _requestNonce;
-    if (raw_requestNonce != null) {
-      _requestNonce = _boundaryAs<String>(
-        raw_requestNonce,
-        '/requestNonce',
-        violations,
-      );
-    }
     if (violations.isNotEmpty) {
       return BoundaryErr<GoToHistoryEntryIntent>(
         targetType: 'GoToHistoryEntryIntent',
@@ -129,11 +109,7 @@ class GoToHistoryEntryIntent
       );
     }
     return BoundaryOk<GoToHistoryEntryIntent>(
-      GoToHistoryEntryIntent(
-        webViewId: _webViewId!,
-        index: _index!,
-        requestNonce: _requestNonce,
-      ),
+      GoToHistoryEntryIntent(webViewId: _webViewId!, index: _index!),
     );
   }
 
@@ -151,20 +127,12 @@ class GoToHistoryEntryIntent
       'kind': 'go_to_history_entry_intent',
       'webViewId': this.webViewId,
       'index': this.index,
-      'requestNonce': (() {
-        final _requestNonce = this.requestNonce;
-        return _requestNonce == null ? null : _requestNonce;
-      })(),
     };
   }
 
   String intentDigest() => ZorphyIntentDigest.compute(intentName, {
     'webViewId': this.webViewId,
     'index': this.index,
-    'requestNonce': (() {
-      final _requestNonce = this.requestNonce;
-      return _requestNonce == null ? null : _requestNonce;
-    })(),
   });
 }
 
@@ -199,7 +167,6 @@ class GoToHistoryEntryIntentMockData {
     return GoToHistoryEntryIntent(
       webViewId: 'webviewid-${seed}',
       index: seed % 97 + 66,
-      requestNonce: 'requestnonce-${seed}',
     );
   }
 
@@ -233,7 +200,6 @@ class GoToHistoryEntryIntentWireFixtures {
     maps.add(Map<String, Object?>.of(base)..['webViewId'] = 12345);
     maps.add(Map<String, Object?>.of(base)..remove('index'));
     maps.add(Map<String, Object?>.of(base)..['index'] = 'not-an-int');
-    maps.add(Map<String, Object?>.of(base)..['requestNonce'] = 12345);
     return maps;
   }
 }

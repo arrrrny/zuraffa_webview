@@ -8,9 +8,11 @@ import 'package:zuraffa_webview/src/domain/intents/stop_capture_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/read_captured_exchanges_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/start_capture_intent.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zorphy_annotation/zorphy_annotation.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
+import 'package:zuraffa_webview/src/domain/entities/settings_report/settings_report.dart';
 import 'package:zuraffa_webview/src/data/platforms/host_webview_adapter.dart';
-import 'package:zuraffa_webview/src/data/datasources/headless_instance_registry.dart';
+import 'package:zuraffa_webview/src/data/datasources/headless_view_pool.dart';
 import 'package:zuraffa_webview/src/domain/intents/create_headless_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/entities/java_script_result/java_script_result.dart';
 import 'package:zuraffa_webview/src/domain/entities/interception_action/interception_action.dart';
@@ -570,8 +572,8 @@ void main() {
     expect(bad.errorOrNull?.code, 'webview.invalidRequest');
     expect(dispose.errorOrNull?.code, 'webview.storageUnavailable');
   });
-  test('headless create over the cap releases the LRU', () async {
-    final registry = HeadlessInstanceRegistry(maxLiveInstances: 1);
+  test('headless create over the cap queues the excess view', () async {
+    final registry = HeadlessViewPool(maxLiveInstances: 1);
     final capped = HostWebViewAdapter(host, headless: registry);
     final intent = CreateHeadlessWebViewIntent(
       profileId: 'default',
@@ -589,15 +591,13 @@ void main() {
     );
 
     expect(second.valueOrNull?.id, 'w2');
-    expect(registry.liveIds, ['w2']);
-    expect(host.calls.where((c) => c == 'dispose(w1)'), hasLength(1));
+    expect(registry.liveIds, ['w1']);
+    expect(registry.queuedIds, ['w2']);
+    expect(host.calls.where((c) => c == 'dispose(w1)'), isEmpty);
   });
 
-  test('headless create fails typed when nothing is releasable', () async {
-    final registry = HeadlessInstanceRegistry(
-      maxLiveInstances: 1,
-      canRelease: (_) => false,
-    );
+  test('headless create above the cap succeeds as queued', () async {
+    final registry = HeadlessViewPool(maxLiveInstances: 1);
     final capped = HostWebViewAdapter(host, headless: registry);
     final intent = CreateHeadlessWebViewIntent(
       profileId: 'default',
@@ -614,14 +614,15 @@ void main() {
       context: context,
     );
 
-    expect(second.errorOrNull?.code, 'webview.capacityExceeded');
-    expect(host.calls, contains('dispose(w2)'));
+    expect(second.isOk, isTrue);
+    expect(registry.queuedIds, ['w2']);
+    expect(host.calls, isNot(contains('dispose(w2)')));
   });
 
   test(
     'headless create applies a valid cap and rejects an invalid one',
     () async {
-      final registry = HeadlessInstanceRegistry();
+      final registry = HeadlessViewPool();
       final capped = HostWebViewAdapter(host, headless: registry);
       CreateHeadlessWebViewIntent withCap(int? cap) =>
           CreateHeadlessWebViewIntent(
@@ -668,7 +669,16 @@ void main() {
 
   test('capture and browser operations compose over the host', () async {
     host.capabilities = host.capabilities.copyWith(supportsCapture: true);
-    await adapter.createView(create(), requestId: 'r0', context: context);
+    // Capture posts through the page bridge, so the bridge is part of the setup.
+    await adapter.createView(
+      create(
+        settingsJson:
+            '{"javaScriptEnabled":true,"bridgeEnabled":true,'
+            '"bridgeAllowedOrigins":["https://a.test"]}',
+      ),
+      requestId: 'r0',
+      context: context,
+    );
     final started = await adapter.startCapture(
       StartCaptureIntent(webViewId: 'w1', capacity: null, bodyByteLimit: null),
       requestId: 'r1',
@@ -702,6 +712,10 @@ void main() {
   });
 
   test('capture is refused until a host can emit captured exchanges', () async {
+    host.capabilities = FakeWebViewContentHost.capabilitiesWithout([
+      'startCapture',
+      'readCapturedExchanges',
+    ]);
     await adapter.createView(create(), requestId: 'r0', context: context);
 
     final start = await adapter.startCapture(
@@ -897,11 +911,7 @@ void main() {
     ]);
 
     final read = await adapter.readCookies(
-      ReadCookiesIntent(
-        webViewId: 'w1',
-        url: 'https://a.test/',
-        requestNonce: 'n1',
-      ),
+      ReadCookiesIntent(webViewId: 'w1', url: 'https://a.test/'),
       requestId: 'r1',
       context: context,
     );
@@ -1009,7 +1019,6 @@ void main() {
       ApplySettingsIntent(
         webViewId: 'w1',
         settingsJson: '{"javaScriptEnabled":false}',
-        requestNonce: 'n1',
       ),
       requestId: 'r1',
       context: context,
@@ -1018,17 +1027,12 @@ void main() {
       ApplySettingsIntent(
         webViewId: 'w1',
         settingsJson: '{"javaScriptEnabled":false}',
-        requestNonce: 'n2',
       ),
       requestId: 'r2',
       context: context,
     );
     final invalid = await adapter.applySettings(
-      ApplySettingsIntent(
-        webViewId: 'w1',
-        settingsJson: 'not json',
-        requestNonce: 'n3',
-      ),
+      ApplySettingsIntent(webViewId: 'w1', settingsJson: 'not json'),
       requestId: 'r3',
       context: context,
     );
@@ -1039,7 +1043,6 @@ void main() {
       ApplySettingsIntent(
         webViewId: 'w1',
         settingsJson: '{"debuggingEnabled":true}',
-        requestNonce: 'n4',
       ),
       requestId: 'r4',
       context: context,
@@ -1072,7 +1075,6 @@ void main() {
         webViewId: 'w1',
         area: 'local',
         entriesJson: '{"k":"v"}',
-        requestNonce: 'n1',
         origin: 'https://b.test',
       ),
       requestId: 'r1',
@@ -1083,7 +1085,6 @@ void main() {
         webViewId: 'w1',
         area: 'local',
         entriesJson: '{"k":"v"}',
-        requestNonce: 'n2',
         origin: 'https://a.test',
       ),
       requestId: 'r2',
@@ -1244,6 +1245,98 @@ void main() {
     final settled = await inFlight;
     expect(settled.errorOrNull?.code, 'webview.disposed');
     gate.complete();
+  });
+
+  SettingsReport? reportOf(String? settingsReportJson) {
+    if (settingsReportJson == null) return null;
+    return SettingsReport.fromWire(
+      (jsonDecode(settingsReportJson) as Map).cast<String, Object?>(),
+      mode: ZorphyWireMode.tolerant,
+    ).getOrThrow();
+  }
+
+  test('create forwards settings the macOS matrix marks unsupported', () async {
+    final created = await adapter.createView(
+      create(
+        settingsJson: '{"javaScriptEnabled":false,"builtInZoomControls":true}',
+      ),
+      requestId: 'r1',
+      context: context,
+    );
+
+    final report = reportOf(created.valueOrNull?.settingsReportJson);
+    expect(report, isNotNull);
+    expect(report!.platform, 'web');
+    expect(
+      report.applied,
+      containsAll(<String>['javaScriptEnabled', 'builtInZoomControls']),
+    );
+    expect(report.unsupported, isEmpty);
+    expect(report.ignored, isEmpty);
+  });
+
+  test('an unknown setting is still reported by name', () async {
+    final created = await adapter.createView(
+      create(settingsJson: '{"futureSetting":true}'),
+      requestId: 'r1',
+      context: context,
+    );
+
+    final report = reportOf(created.valueOrNull?.settingsReportJson);
+    expect(report!.unsupported, contains('futureSetting'));
+  });
+
+  test('a runtime change is forwarded on a host without a matrix', () async {
+    await adapter.createView(create(), requestId: 'r0', context: context);
+    host.appliedSettings.clear();
+
+    final applied = await adapter.applySettings(
+      ApplySettingsIntent(
+        webViewId: 'w1',
+        settingsJson: '{"allowsInlineMediaPlayback":true}',
+      ),
+      requestId: 'r1',
+      context: context,
+    );
+
+    expect(applied.isOk, isTrue);
+    final report = reportOf(applied.valueOrNull?.settingsReportJson);
+    expect(report!.ignored, isEmpty);
+    expect(report.applied, contains('allowsInlineMediaPlayback'));
+    expect(host.appliedSettings, hasLength(1));
+  });
+
+  test('a settings change does not cancel an in-flight load', () async {
+    await adapter.createView(create(), requestId: 'r0', context: context);
+    final gate = Completer<void>();
+    host.navigateGate = gate;
+
+    final inFlight = adapter.loadRequest(
+      LoadRequestIntent(
+        webViewId: 'w1',
+        loadType: 'remote',
+        uri: 'https://a.test/slow',
+        method: 'get',
+        headersJson: '{}',
+        body: null,
+        html: null,
+        baseUri: null,
+      ),
+      requestId: 'r1',
+      context: context,
+    );
+    await Future<void>.delayed(Duration.zero);
+
+    final applied = await adapter.applySettings(
+      ApplySettingsIntent(webViewId: 'w1', settingsJson: '{"pageZoom":2.0}'),
+      requestId: 'r2',
+      context: context,
+    );
+    expect(applied.isOk, isTrue);
+    expect(host.calls.any((call) => call.startsWith('stop(')), isFalse);
+
+    gate.complete();
+    expect((await inFlight).isOk, isTrue);
   });
 
   test('a disposed headless view releases its cap slot', () async {

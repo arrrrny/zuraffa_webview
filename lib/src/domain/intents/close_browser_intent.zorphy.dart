@@ -27,11 +27,9 @@ class CloseBrowserIntent
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
         ZorphyIntentDigestible {
-  CloseBrowserIntent({required this.webViewId, this.requestNonce});
+  CloseBrowserIntent({required this.webViewId});
 
   final String webViewId;
-
-  final String? requestNonce;
 
   static const ZorphyIntentDescriptor<CloseBrowserIntent> descriptor =
       _CloseBrowserIntentDescriptor._();
@@ -82,7 +80,7 @@ class CloseBrowserIntent
     }
     if (mode == ZorphyWireMode.strict) {
       for (final key in rawMap.keys) {
-        if (!<String>{'webViewId', 'requestNonce', 'kind'}.contains(key)) {
+        if (!<String>{'webViewId', 'kind'}.contains(key)) {
           violations.add(
             FieldViolation(
               path: '/${ZorphyPatchWire.pointerToken(key)}',
@@ -100,15 +98,6 @@ class CloseBrowserIntent
       '/webViewId',
       violations,
     );
-    final Object? raw_requestNonce = rawMap['requestNonce'];
-    String? _requestNonce;
-    if (raw_requestNonce != null) {
-      _requestNonce = _boundaryAs<String>(
-        raw_requestNonce,
-        '/requestNonce',
-        violations,
-      );
-    }
     if (violations.isNotEmpty) {
       return BoundaryErr<CloseBrowserIntent>(
         targetType: 'CloseBrowserIntent',
@@ -116,7 +105,7 @@ class CloseBrowserIntent
       );
     }
     return BoundaryOk<CloseBrowserIntent>(
-      CloseBrowserIntent(webViewId: _webViewId!, requestNonce: _requestNonce),
+      CloseBrowserIntent(webViewId: _webViewId!),
     );
   }
 
@@ -133,20 +122,11 @@ class CloseBrowserIntent
     return <String, Object?>{
       'kind': 'close_browser_intent',
       'webViewId': this.webViewId,
-      'requestNonce': (() {
-        final _requestNonce = this.requestNonce;
-        return _requestNonce == null ? null : _requestNonce;
-      })(),
     };
   }
 
-  String intentDigest() => ZorphyIntentDigest.compute(intentName, {
-    'webViewId': this.webViewId,
-    'requestNonce': (() {
-      final _requestNonce = this.requestNonce;
-      return _requestNonce == null ? null : _requestNonce;
-    })(),
-  });
+  String intentDigest() =>
+      ZorphyIntentDigest.compute(intentName, {'webViewId': this.webViewId});
 }
 
 class _CloseBrowserIntentDescriptor
@@ -175,10 +155,7 @@ class CloseBrowserIntentMockData {
   CloseBrowserIntentMockData._();
 
   static CloseBrowserIntent single({int seed = 0, int depth = 0}) {
-    return CloseBrowserIntent(
-      webViewId: 'webviewid-${seed}',
-      requestNonce: 'requestnonce-${seed}',
-    );
+    return CloseBrowserIntent(webViewId: 'webviewid-${seed}');
   }
 
   static CloseBrowserIntent? maybeSingle({int seed = 0, int depth = 0}) {
@@ -209,7 +186,6 @@ class CloseBrowserIntentWireFixtures {
     final maps = <Map<String, Object?>>[];
     maps.add(Map<String, Object?>.of(base)..remove('webViewId'));
     maps.add(Map<String, Object?>.of(base)..['webViewId'] = 12345);
-    maps.add(Map<String, Object?>.of(base)..['requestNonce'] = 12345);
     return maps;
   }
 }

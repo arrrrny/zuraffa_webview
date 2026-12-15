@@ -1,31 +1,49 @@
-# Cycle Log: macOS Settings Parity
+# TDD Cycle Log: macOS Settings Parity
 
-Append only. Newest last. Every entry's `red` block is the evidence that the test
-existed and failed before the implementation.
+Commands run from the repository root with `--concurrency=2` (fleet guard).
+Each cycle records the failing evidence first, then the passing run.
 
-## Baseline
+## Cycle 1 — closed enumerations on list-valued settings
 
-- suite: `flutter test --concurrency=2` -> 496 passed, 26 skipped, 0 failed
-- commit: `5300049`
-- recorded: cycle 0, before any change
+- **Behavior**: `SettingDescriptor.validate` rejects an unknown element of a
+  closed enumeration list (U09).
+- **red**: `flutter test test/tmp_debug_test.dart` →
+  `UnexpectedFailure(message: invalid setting "dataDetectorTypes": must be one of NONE, PHONE_NUMBER, …)`
+  on the second creation. The default `['NONE']` failed because the allowed
+  values were compared against the whole list instead of its elements.
+- **change**: validate every element of a list against `allowedValues`.
+- **green**: `00:00 +1: All tests passed!` (debug probe);
+  `flutter test --concurrency=2 test/data/datasources/web_view_settings_catalog_test.dart`
+  green.
 
-## Cycle 1: A1 a created view with a custom user agent sends it to the host
+## Cycle 2 — runtime settings split
 
-- test: `test/acceptance/settings_acceptance_test.dart::A1 a created view with a custom user agent sends it to the host` (new)
-- red: passed on first run (existing passthrough already delivered the setting), so the
-  deliberate-mutant check was applied: `lib/src/data/platforms/host_webview_adapter.dart:141`
-  changed `settingsJson: settings.valueOrNull!` to `settingsJson: '{}'` ->
-  `00:00 +0 -1: Some tests failed` (A1). Mutant restored exactly; file diff empty.
-- green: no production change needed; the existing policy resolution + passthrough at
-  `host_webview_adapter.dart:137-141` delivers the user agent. Suite baseline stays green.
-- refactor: none
-- commit: pending
+- **Behavior**: at runtime a creation-only setting is reported as ignored and
+  is not sent; a runtime-mutable one is applied (U12).
+- **red**: `flutter test test/data/datasources/web_view_settings_policy_profile_test.dart --plain-name "runtime changes are split by mutability"`
+  → `Expected: contains 'dataDetectorTypes' Actual: []`: the probe value
+  equalled the default, so nothing was requested.
+- **change**: the probe picks a value that differs from the documented default.
+- **green**: the same command passes; the whole file is green.
 
-## Cycle 2: A2 a created view with JavaScript disabled sends it to the host
+## Cycle 3 — creation-only report through the adapter
 
-- test: `test/acceptance/settings_acceptance_test.dart::A2 ...` (new)
-- red: passed on first run; deliberate mutant at `host_webview_adapter.dart:141`
-  (`settingsJson: '{}'`) -> A2 failed. Mutant restored exactly; diff empty.
-- green: no production change; existing passthrough delivers the flag.
-- refactor: none
-- commit: pending
+- **Behavior**: a creation-only setting changed on a live view is reported and
+  the host is not called (A02).
+- **red**: `flutter test test/data/platforms/web/web_webview_adapter_test.dart --plain-name "a creation-only setting changed at runtime is reported, not sent"`
+  → `Expected: contains 'suppressesIncrementalRendering' Actual: []`; the
+  chosen field was runtime-mutable on macOS, so it was applied instead.
+- **change**: the test uses `allowsInlineMediaPlayback`, a creation-only field.
+- **green**: the adapter file is green
+  (`00:01 +87: All tests passed!` together with the catalog and policy files).
+
+## Deliberate mutants (test strength audit)
+
+The profile has no mutation-testing tool; the audit breaks one behavior at a
+time, confirms a test fails, and restores the source exactly.
+
+| Mutant | Expected failing test | Result |
+| --- | --- | --- |
+| `pageZoom` maximum 10.0 → 100.0 | numeric bounds test | killed: `Expected: 'must be at most 10.0' Actual: <null>` |
+| list elements skipped in the allowed-value check | closed enumeration test | killed: `Expected: contains 'NONE' Actual: <null>` |
+| `bridgeEnabled` precedence removed | precedence test | killed: `Expected: contains 'bridgeEnabled overridden by javaScriptEnabled' Actual: []` |

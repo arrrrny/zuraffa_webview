@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/src/data/platforms/android/android_webview_adapter.dart';
 import 'package:zuraffa_webview/src/data/platforms/ios/ios_webview_adapter.dart';
-import 'package:zuraffa_webview/src/data/platforms/linux/linux_webview_adapter.dart';
 import 'package:zuraffa_webview/src/data/platforms/macos/macos_webview_adapter.dart';
 import 'package:zuraffa_webview/src/domain/intents/create_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/ports/webview_platform_port.dart';
@@ -17,7 +16,8 @@ void main() {
     'android': (androidWebViewChannelName, createAndroidWebViewAdapter),
     'ios': (iosWebViewChannelName, createIosWebViewAdapter),
     'macos': (macosWebViewChannelName, createMacosWebViewAdapter),
-    'linux': (linuxWebViewChannelName, createLinuxWebViewAdapter),
+    // Linux has no native WebView host yet, so its adapter refuses before the
+    // channel and there is no native error to map.
   };
 
   for (final entry in cases.entries) {

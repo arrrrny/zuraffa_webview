@@ -8,7 +8,7 @@ import '../../helpers/recording_webview_port.dart';
 void main() {
   test('forwards the cookie and returns the handle', () async {
     final port = RecordingWebViewPort();
-    final result = await DeleteCookieUseCase(testTaskRunner(), port).call(
+    final result = await DeleteCookieUseCase(port).call(
       DeleteCookieIntent(webViewId: 'w1', name: 's', domain: null, path: null),
       ZfaContext.root(traceId: 'd1'),
     );

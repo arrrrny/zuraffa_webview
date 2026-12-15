@@ -24,19 +24,16 @@ final class WebView extends StatefulWidget {
   const WebView({
     super.key,
     required this.port,
-    required this.runner,
     this.controller,
     this.initialUrl,
     this.settingsJson = '{}',
     this.profileId = 'default',
+    this.incognito = false,
     this.surfaceBuilder,
   });
 
   /// The platform adapter.
   final WebViewPlatformPort port;
-
-  /// The durable runner the generated use cases execute on.
-  final ZfaTaskRunner runner;
 
   /// An externally owned controller; when null the widget creates and owns one.
   final WebViewController? controller;
@@ -49,6 +46,9 @@ final class WebView extends StatefulWidget {
 
   /// The browser profile.
   final String profileId;
+
+  /// Whether the profile is incognito (nothing persists across a restart).
+  final bool incognito;
 
   /// Overrides the platform surface (tests, custom chrome).
   final WebViewSurfaceBuilder? surfaceBuilder;
@@ -72,10 +72,10 @@ final class _WebViewState extends State<WebView> {
   Future<void> _create() async {
     final created = await WebViewController.create(
       port: widget.port,
-      runner: widget.runner,
       initialUrl: widget.initialUrl,
       settingsJson: widget.settingsJson,
       profileId: widget.profileId,
+      incognito: widget.incognito,
     );
     if (!mounted) {
       await created.valueOrNull?.dispose();
@@ -97,8 +97,8 @@ final class _WebViewState extends State<WebView> {
         oldWidget.settingsJson != widget.settingsJson ||
         oldWidget.initialUrl != widget.initialUrl ||
         oldWidget.profileId != widget.profileId ||
-        oldWidget.port != widget.port ||
-        oldWidget.runner != widget.runner;
+        oldWidget.incognito != widget.incognito ||
+        oldWidget.port != widget.port;
     if (!changed) return;
     final previous = _owned;
     _owned = null;

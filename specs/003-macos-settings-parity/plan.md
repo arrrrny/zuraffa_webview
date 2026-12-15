@@ -1,107 +1,75 @@
 # Implementation Plan: macOS Settings Parity
 
-**Branch**: `003-macos-settings-parity` | **Date**: 2026-12-14 | **Spec**: [spec.md](./spec.md)
-
-**Input**: Feature specification from `/specs/003-macos-settings-parity/spec.md`
+**Feature**: `003-macos-settings-parity` · **Spec**: [spec.md](./spec.md) ·
+**Issue**: [#14](https://github.com/arrrrny/zuraffa_webview/issues/14)
 
 ## Summary
 
-Expand the settings surface from 11 hand-picked fields to the reference's full
-shared settings model, with documented defaults, validation, runtime diffing,
-and an explicit applied/unsupported report. The macOS host maps every setting it
-can honor onto `WKWebViewConfiguration` / `WKWebView`; the rest are reported by
-name. The technical approach keeps the domain model Zorphy-generated, the
-mapping behind the platform port, and proves completeness with a
-classification test that walks every field.
+The settings surface grows from the legacy 11-field model to the full shared
+profile of the reference (153 fields) plus the five subject-only fields, with
+documented defaults, validation, precedence, creation/runtime classification
+and a typed report, applied through the existing platform port.
 
-## Technical Context
+## Technical context
 
-**Language/Version**: Dart 3.x (Flutter 3.50.1+), Swift 5.x for the macOS host
-**Primary Dependencies**: `zuraffa_core` 8.0.0-dev.38, `zorphy` 3.8.2,
-`zuraffa_codegen` 8.0.0-dev.27 (pinned per `TOOLCHAIN.md`)
-**Storage**: N/A (settings are in-memory per view; persistence is the app's job)
-**Testing**: `flutter test --concurrency=2`, `flutter test --coverage` +
-`tool/check_coverage.sh` (100% of hand-written Dart), analyzer, provenance
-**Target Platform**: macOS first (Swift host), with the platform-neutral model
-shared by Android, iOS, Web, Windows, Linux
-**Project Type**: Flutter plugin library
-**Performance Goals**: Applying a settings profile is O(number of changed
-fields); a full profile apply completes within one platform round-trip
-**Constraints**: No native code or devices required for the unit suite; no
-setting may be silently dropped; creation-only settings must be reported, not
-faked
-**Scale/Scope**: 154 shared settings fields, 4 settings concerns per view
-(create, update, read effective, validate), 1 macOS host mapping
+- Language: Dart 3.14 / Flutter, Zuraffa 8, Zorphy 3.8.
+- Test runner: `flutter test --concurrency=2`; coverage gate
+  `tool/check_coverage.sh` (100% of hand-written `lib/`).
+- Native host: the macOS Swift plugin (`macos/.../ZuraffaWebviewPlugin.swift`)
+  consumes the settings JSON; the Dart side owns all policy.
 
-## Constitution Check
+## Architecture decisions
 
-*GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
+1. **One generated profile entity.** `WebViewSettingsProfile` is a Zorphy value
+   object produced by `zfa make entity` with one nullable field per setting.
+   It carries the reference's 153 fields plus `backgroundColor`,
+   `debuggingEnabled`, `bridgeEnabled`, `bridgeAllowedOrigins` and
+   `captureEnabled`, and provides loss-free `toWire`/`fromWire` (FR-001,
+   FR-010, FR-015).
+2. **One catalog owns metadata.** `WebViewSettingsCatalog` holds, per setting,
+   its kind, concern group, default, bounds or closed values, macOS support and
+   creation/runtime mutability, and its precedence winner (FR-002, FR-008,
+   FR-013, FR-014). A test asserts the profile entity represents every entry.
+3. **The policy plans, the host executes.** `WebViewSettingsPolicy` resolves
+   the payload onto the documented defaults, validates it, applies precedence,
+   and returns a `SettingsPlan` partitioning the request into applied,
+   unsupported and ignored for a platform (FR-003..FR-006, FR-012).
+4. **The report rides the handle.** `SettingsReport` (Zorphy value) is carried
+   as `WebViewHandle.settingsReportJson`, so creation and runtime updates both
+   expose requested/applied/unsupported outcomes without a new port operation
+   (FR-007). `WebViewController.settingsReport` decodes it.
+5. **The legacy surface is untouched.** `WebViewSettings` keeps its 11 fields
+   and `WebViewSettingsPolicy.resolve` keeps its exact legacy behavior
+   (FR-011).
+6. **The macOS host maps the profile.** Creation settings are applied to
+   `WKWebViewConfiguration` before the view exists and the rest to the live
+   `WKWebView`; `applySettings` is now a host operation (FR-003, FR-005).
 
-| Principle | Gate | Status |
-| --- | --- | --- |
-| I. Generated domain model | Settings and report types are Zorphy entities; no hand-written entity | PASS (planned: `zfa entity create` + build_runner) |
-| II. Use-case-centric delivery | Apply/read settings are Zuraffa use cases; no hand-written application layer | PASS (extend the existing `ApplySettings` use case) |
-| III. Clean architecture | Mapping lives in the macOS/data adapter; domain imports no platform library | PASS (port owns the operation) |
-| IV. Test-first, 100% coverage | Every behavior red first; hand-written Dart 100% | PASS (enforced by `/skill:speckit-tdd-run`) |
-| V. Typed failure taxonomy | Invalid settings and unsupported settings are typed, never raw exceptions | PASS (validation errors + unsupported report) |
-| VI. Platform isolation | One port; capability descriptor declares support | PASS (existing `WebViewPlatformPort`) |
-| VII. Upstream-first misfire | Any `zfa`/`zorphy` limitation is reported upstream first | PASS (process, not code) |
-| VIII. Observable, bounded, private | Settings reports redact no sensitive values but are bounded | PASS |
-
-No violations; no complexity justification needed.
-
-## Project Structure
-
-### Documentation (this feature)
+## Project structure
 
 ```text
-specs/003-macos-settings-parity/
-├── plan.md
-├── research.md
-├── data-model.md
-├── quickstart.md
-├── contracts/
-│   └── settings-port.md
-├── tdd/
-│   ├── test-list.md
-│   └── cycle-log.md
-└── tasks.md
+lib/src/data/datasources/
+  web_view_settings_catalog.dart      # per-setting metadata
+  web_view_settings_policy.dart       # resolve / validate / diff / plan
+lib/src/domain/entities/
+  web_view_settings_profile/          # generated full profile
+  settings_report/                    # generated report value
+  web_view_handle/                    # + settingsReportJson
+lib/src/presentation/webview/
+  webview_controller.dart             # typed settingsReport readback
+macos/zuraffa_webview/Sources/.../ZuraffaWebviewPlugin.swift
+test/data/datasources/
+  web_view_settings_catalog_test.dart
+  web_view_settings_policy_profile_test.dart
+test/data/platforms/web/web_webview_adapter_test.dart
+tool/settings_reference.dart          # regenerates doc/webview-settings.md
 ```
 
-### Source Code (repository root)
+## Verification
 
-```text
-lib/src/
-├── domain/
-│   ├── entities/
-│   │   ├── web_view_settings/          # extended Zorphy settings entity
-│   │   ├── effective_settings/         # requested vs applied vs unsupported
-│   │   └── settings_report/           # per-field outcome
-│   ├── intents/
-│   │   ├── apply_settings_intent.dart  # exists
-│   │   └── read_effective_settings_intent.dart
-│   ├── ports/
-│   │   └── webview_platform_port.dart  # add readEffectiveSettings
-│   └── usecases/                      # generated only
-├── data/platforms/
-│   ├── host_webview_adapter.dart      # apply + report
-│   ├── macos/macos_webview_adapter.dart
-│   └── channel/method_channel_webview_content_host.dart
-└── presentation/webview/              # controller surface
-
-macos/zuraffa_webview/Sources/zuraffa_webview/
-└── ZuraffaWebviewPlugin.swift         # WKWebViewConfiguration mapping
-
-test/
-├── domain/entities/web_view_settings/
-├── data/platforms/
-└── presentation/webview/
-```
-
-**Structure Decision**: Single Flutter plugin package with the existing Clean
-Architecture layout. The settings model is domain; the mapping table is data;
-the host is Swift. No new top-level projects.
-
-## Complexity Tracking
-
-No constitution violations.
+- `flutter analyze` clean; `dart format --set-exit-if-changed` clean.
+- `flutter test --concurrency=2` green.
+- `flutter test --coverage --concurrency=2` + `tool/check_coverage.sh` at 100%.
+- `tool/check_provenance.sh` passes (generated files committed).
+- The macOS Swift host compiles in CI's `build-macos` job (not runnable on
+  this Linux host).

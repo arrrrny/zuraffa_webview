@@ -6,32 +6,42 @@ part of 'settings_report.dart';
 final class SettingsReport
     implements ZorphyValueBase, ZorphyBoundedWireEncodable {
   SettingsReport.fromTrusted({
+    required this.platform,
     required List<String> applied,
-    required List<String> immutable,
-    required List<UnsupportedSetting> unsupported,
-    required List<String> unchanged,
+    required List<String> unsupported,
+    required List<String> ignored,
+    required List<String> conflicts,
+    required this.effectiveJson,
   }) : applied = List<String>.unmodifiable(applied),
-       immutable = List<String>.unmodifiable(immutable),
-       unsupported = List<UnsupportedSetting>.unmodifiable(unsupported),
-       unchanged = List<String>.unmodifiable(unchanged);
+       unsupported = List<String>.unmodifiable(unsupported),
+       ignored = List<String>.unmodifiable(ignored),
+       conflicts = List<String>.unmodifiable(conflicts);
+
+  final String platform;
 
   final List<String> applied;
 
-  final List<String> immutable;
+  final List<String> unsupported;
 
-  final List<UnsupportedSetting> unsupported;
+  final List<String> ignored;
 
-  final List<String> unchanged;
+  final List<String> conflicts;
+
+  final String effectiveJson;
 
   static const SettingsReportLenses lenses = SettingsReportLenses();
 
-  static const String appliedPointer = '/applied';
+  static const String platformPointer = '/platform';
 
-  static const String immutablePointer = '/immutable';
+  static const String appliedPointer = '/applied';
 
   static const String unsupportedPointer = '/unsupported';
 
-  static const String unchangedPointer = '/unchanged';
+  static const String ignoredPointer = '/ignored';
+
+  static const String conflictsPointer = '/conflicts';
+
+  static const String effectiveJsonPointer = '/effectiveJson';
 
   SettingsReportCopyWith get copyWith => _SettingsReportCopyWith(this);
 
@@ -39,23 +49,27 @@ final class SettingsReport
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
     return other is SettingsReport &&
+        this.platform == other.platform &&
         ZorphyCollections.equals(this.applied, other.applied) &&
-        ZorphyCollections.equals(this.immutable, other.immutable) &&
         ZorphyCollections.equals(this.unsupported, other.unsupported) &&
-        ZorphyCollections.equals(this.unchanged, other.unchanged);
+        ZorphyCollections.equals(this.ignored, other.ignored) &&
+        ZorphyCollections.equals(this.conflicts, other.conflicts) &&
+        this.effectiveJson == other.effectiveJson;
   }
 
   @override
   int get hashCode => Object.hashAll([
+    platform,
     ZorphyCollections.hash(applied),
-    ZorphyCollections.hash(immutable),
     ZorphyCollections.hash(unsupported),
-    ZorphyCollections.hash(unchanged),
+    ZorphyCollections.hash(ignored),
+    ZorphyCollections.hash(conflicts),
+    effectiveJson,
   ]);
 
   @override
   String toString() =>
-      'SettingsReport(applied: ${applied}, immutable: ${immutable}, unsupported: ${unsupported}, unchanged: ${unchanged})';
+      'SettingsReport(platform: ${platform}, applied: ${applied}, unsupported: ${unsupported}, ignored: ${ignored}, conflicts: ${conflicts}, effectiveJson: ${effectiveJson})';
 
   static ZorphyBoundaryResult<SettingsReport> fromWire(
     Map<String, Object?> raw, {
@@ -104,10 +118,12 @@ final class SettingsReport
     if (mode == ZorphyWireMode.strict) {
       for (final key in rawMap.keys) {
         if (!<String>{
+          'platform',
           'applied',
-          'immutable',
           'unsupported',
-          'unchanged',
+          'ignored',
+          'conflicts',
+          'effectiveJson',
         }.contains(key)) {
           violations.add(
             FieldViolation(
@@ -120,6 +136,12 @@ final class SettingsReport
         }
       }
     }
+    final Object? raw_platform = rawMap['platform'];
+    final String? _platform = _boundaryAs<String>(
+      raw_platform,
+      platformPointer,
+      violations,
+    );
     final Object? raw_applied = rawMap['applied'];
     List<String>? _applied;
     final list_applied = _boundaryList(raw_applied, appliedPointer, violations);
@@ -138,82 +160,74 @@ final class SettingsReport
       }
       _applied = decoded_applied;
     }
-    final Object? raw_immutable = rawMap['immutable'];
-    List<String>? _immutable;
-    final list_immutable = _boundaryList(
-      raw_immutable,
-      immutablePointer,
-      violations,
-    );
-    if (list_immutable != null) {
-      final decoded_immutable = <String>[];
-      for (var i = 0; i < list_immutable.length; i++) {
-        final path_immutable = immutablePointer + '[$i]';
-        final element_immutable = _boundaryAs<String>(
-          list_immutable[i],
-          path_immutable,
-          violations,
-        );
-        if (element_immutable != null) {
-          decoded_immutable.add(element_immutable);
-        }
-      }
-      _immutable = decoded_immutable;
-    }
     final Object? raw_unsupported = rawMap['unsupported'];
-    List<UnsupportedSetting>? _unsupported;
+    List<String>? _unsupported;
     final list_unsupported = _boundaryList(
       raw_unsupported,
       unsupportedPointer,
       violations,
     );
     if (list_unsupported != null) {
-      final decoded_unsupported = <UnsupportedSetting>[];
+      final decoded_unsupported = <String>[];
       for (var i = 0; i < list_unsupported.length; i++) {
         final path_unsupported = unsupportedPointer + '[$i]';
-        final element_unsupported = _boundaryObject(
+        final element_unsupported = _boundaryAs<String>(
           list_unsupported[i],
           path_unsupported,
           violations,
         );
         if (element_unsupported != null) {
-          UnsupportedSetting.fromWire(
-            element_unsupported,
-            mode: mode,
-            depth: depth + 1,
-            maxDepth: maxDepth,
-          ).fold(
-            (value) => decoded_unsupported.add(value),
-            (error) => violations.addAll(
-              _boundaryPrefix(error.violations, path_unsupported),
-            ),
-          );
+          decoded_unsupported.add(element_unsupported);
         }
       }
       _unsupported = decoded_unsupported;
     }
-    final Object? raw_unchanged = rawMap['unchanged'];
-    List<String>? _unchanged;
-    final list_unchanged = _boundaryList(
-      raw_unchanged,
-      unchangedPointer,
-      violations,
-    );
-    if (list_unchanged != null) {
-      final decoded_unchanged = <String>[];
-      for (var i = 0; i < list_unchanged.length; i++) {
-        final path_unchanged = unchangedPointer + '[$i]';
-        final element_unchanged = _boundaryAs<String>(
-          list_unchanged[i],
-          path_unchanged,
+    final Object? raw_ignored = rawMap['ignored'];
+    List<String>? _ignored;
+    final list_ignored = _boundaryList(raw_ignored, ignoredPointer, violations);
+    if (list_ignored != null) {
+      final decoded_ignored = <String>[];
+      for (var i = 0; i < list_ignored.length; i++) {
+        final path_ignored = ignoredPointer + '[$i]';
+        final element_ignored = _boundaryAs<String>(
+          list_ignored[i],
+          path_ignored,
           violations,
         );
-        if (element_unchanged != null) {
-          decoded_unchanged.add(element_unchanged);
+        if (element_ignored != null) {
+          decoded_ignored.add(element_ignored);
         }
       }
-      _unchanged = decoded_unchanged;
+      _ignored = decoded_ignored;
     }
+    final Object? raw_conflicts = rawMap['conflicts'];
+    List<String>? _conflicts;
+    final list_conflicts = _boundaryList(
+      raw_conflicts,
+      conflictsPointer,
+      violations,
+    );
+    if (list_conflicts != null) {
+      final decoded_conflicts = <String>[];
+      for (var i = 0; i < list_conflicts.length; i++) {
+        final path_conflicts = conflictsPointer + '[$i]';
+        final element_conflicts = _boundaryAs<String>(
+          list_conflicts[i],
+          path_conflicts,
+          violations,
+        );
+        if (element_conflicts != null) {
+          decoded_conflicts.add(element_conflicts);
+        }
+      }
+      _conflicts = decoded_conflicts;
+    }
+    final Object? raw_effectiveJson = rawMap['effectiveJson'];
+    final String? _effectiveJson = _boundaryAs<String>(
+      raw_effectiveJson,
+      effectiveJsonPointer,
+      violations,
+    );
     if (violations.isNotEmpty) {
       return BoundaryErr<SettingsReport>(
         targetType: 'SettingsReport',
@@ -222,10 +236,12 @@ final class SettingsReport
     }
     return BoundaryOk<SettingsReport>(
       SettingsReport.fromTrusted(
+        platform: _platform!,
         applied: _applied!,
-        immutable: _immutable!,
         unsupported: _unsupported!,
-        unchanged: _unchanged!,
+        ignored: _ignored!,
+        conflicts: _conflicts!,
+        effectiveJson: _effectiveJson!,
       ),
     );
   }
@@ -237,12 +253,12 @@ final class SettingsReport
       );
     }
     final map = <String, Object?>{};
+    map['platform'] = this.platform;
     map['applied'] = this.applied;
-    map['immutable'] = this.immutable;
-    map['unsupported'] = this.unsupported
-        .map((e) => e.toWire(depth: depth + 1, maxDepth: maxDepth))
-        .toList();
-    map['unchanged'] = this.unchanged;
+    map['unsupported'] = this.unsupported;
+    map['ignored'] = this.ignored;
+    map['conflicts'] = this.conflicts;
+    map['effectiveJson'] = this.effectiveJson;
     return map;
   }
 
@@ -264,26 +280,35 @@ final class SettingsReport
   /// A pointer this node does not carry answers `null`.
   static ZorphyLens<SettingsReport, Object?>? resolvePath(String pointer) {
     return switch (pointer) {
+      platformPointer => ZorphyLens<SettingsReport, Object?>(
+        path: platformPointer,
+        get: (root) => root.platform,
+        set: (root, value) => root.copyWith(platform: value as String),
+      ),
       appliedPointer => ZorphyLens<SettingsReport, Object?>(
         path: appliedPointer,
         get: (root) => root.applied,
         set: (root, value) => root.copyWith(applied: value as List<String>),
       ),
-      immutablePointer => ZorphyLens<SettingsReport, Object?>(
-        path: immutablePointer,
-        get: (root) => root.immutable,
-        set: (root, value) => root.copyWith(immutable: value as List<String>),
-      ),
       unsupportedPointer => ZorphyLens<SettingsReport, Object?>(
         path: unsupportedPointer,
         get: (root) => root.unsupported,
-        set: (root, value) =>
-            root.copyWith(unsupported: value as List<UnsupportedSetting>),
+        set: (root, value) => root.copyWith(unsupported: value as List<String>),
       ),
-      unchangedPointer => ZorphyLens<SettingsReport, Object?>(
-        path: unchangedPointer,
-        get: (root) => root.unchanged,
-        set: (root, value) => root.copyWith(unchanged: value as List<String>),
+      ignoredPointer => ZorphyLens<SettingsReport, Object?>(
+        path: ignoredPointer,
+        get: (root) => root.ignored,
+        set: (root, value) => root.copyWith(ignored: value as List<String>),
+      ),
+      conflictsPointer => ZorphyLens<SettingsReport, Object?>(
+        path: conflictsPointer,
+        get: (root) => root.conflicts,
+        set: (root, value) => root.copyWith(conflicts: value as List<String>),
+      ),
+      effectiveJsonPointer => ZorphyLens<SettingsReport, Object?>(
+        path: effectiveJsonPointer,
+        get: (root) => root.effectiveJson,
+        set: (root, value) => root.copyWith(effectiveJson: value as String),
       ),
       _ => null,
     };
@@ -292,10 +317,12 @@ final class SettingsReport
 
 abstract interface class SettingsReportCopyWith {
   SettingsReport call({
+    String? platform,
     List<String>? applied,
-    List<String>? immutable,
-    List<UnsupportedSetting>? unsupported,
-    List<String>? unchanged,
+    List<String>? unsupported,
+    List<String>? ignored,
+    List<String>? conflicts,
+    String? effectiveJson,
   });
 }
 
@@ -306,23 +333,27 @@ final class _SettingsReportCopyWith implements SettingsReportCopyWith {
 
   @override
   SettingsReport call({
+    Object? platform,
     Object? applied,
-    Object? immutable,
     Object? unsupported,
-    Object? unchanged,
+    Object? ignored,
+    Object? conflicts,
+    Object? effectiveJson,
   }) {
     _value;
     return SettingsReport.fromTrusted(
+      platform: platform == null ? _value.platform : platform as String,
       applied: applied == null ? _value.applied : applied as List<String>,
-      immutable: immutable == null
-          ? _value.immutable
-          : immutable as List<String>,
       unsupported: unsupported == null
           ? _value.unsupported
-          : unsupported as List<UnsupportedSetting>,
-      unchanged: unchanged == null
-          ? _value.unchanged
-          : unchanged as List<String>,
+          : unsupported as List<String>,
+      ignored: ignored == null ? _value.ignored : ignored as List<String>,
+      conflicts: conflicts == null
+          ? _value.conflicts
+          : conflicts as List<String>,
+      effectiveJson: effectiveJson == null
+          ? _value.effectiveJson
+          : effectiveJson as String,
     );
   }
 }
@@ -332,10 +363,12 @@ class SettingsReportMockData {
 
   static SettingsReport single({int seed = 0, int depth = 0}) {
     return SettingsReport.fromTrusted(
+      platform: 'platform-${seed}',
       applied: ['applied-${seed}'],
-      immutable: ['immutable-${seed}'],
-      unsupported: [],
-      unchanged: ['unchanged-${seed}'],
+      unsupported: ['unsupported-${seed}'],
+      ignored: ['ignored-${seed}'],
+      conflicts: ['conflicts-${seed}'],
+      effectiveJson: 'effectivejson-${seed}',
     );
   }
 
@@ -359,44 +392,12 @@ String _boundaryDescribe(Object? value) {
   return '${value.runtimeType} ("$clipped")';
 }
 
-List<FieldViolation> _boundaryPrefix(
-  List<FieldViolation> violations,
-  String path,
-) {
-  return violations
-      .map(
-        (violation) => FieldViolation(
-          path: path + violation.path,
-          expected: violation.expected,
-          actual: violation.actual,
-          code: violation.code,
-        ),
-      )
-      .toList();
-}
-
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   if (value is T) return value;
   violations.add(
     FieldViolation(
       path: path,
       expected: '$T',
-      actual: _boundaryDescribe(value),
-    ),
-  );
-  return null;
-}
-
-Map<String, Object?>? _boundaryObject(
-  Object? value,
-  String path,
-  List<FieldViolation> violations,
-) {
-  if (value is Map<String, Object?>) return value;
-  violations.add(
-    FieldViolation(
-      path: path,
-      expected: 'Map<String, Object?>',
       actual: _boundaryDescribe(value),
     ),
   );
@@ -427,6 +428,18 @@ List<Object?>? _boundaryList(
 final class SettingsReportLenses {
   const SettingsReportLenses();
 
+  ZorphyLens<SettingsReport, String> get platform =>
+      const ZorphyLens<SettingsReport, String>(
+        path: SettingsReport.platformPointer,
+        get: _getPlatform,
+        set: _setPlatform,
+      );
+
+  static String _getPlatform(SettingsReport root) => root.platform;
+
+  static SettingsReport _setPlatform(SettingsReport root, String value) =>
+      root.copyWith(platform: value);
+
   ZorphyLens<SettingsReport, List<String>> get applied =>
       const ZorphyLens<SettingsReport, List<String>>(
         path: SettingsReport.appliedPointer,
@@ -439,48 +452,57 @@ final class SettingsReportLenses {
   static SettingsReport _setApplied(SettingsReport root, List<String> value) =>
       root.copyWith(applied: value);
 
-  ZorphyLens<SettingsReport, List<String>> get immutable =>
+  ZorphyLens<SettingsReport, List<String>> get unsupported =>
       const ZorphyLens<SettingsReport, List<String>>(
-        path: SettingsReport.immutablePointer,
-        get: _getImmutable,
-        set: _setImmutable,
-      );
-
-  static List<String> _getImmutable(SettingsReport root) => root.immutable;
-
-  static SettingsReport _setImmutable(
-    SettingsReport root,
-    List<String> value,
-  ) => root.copyWith(immutable: value);
-
-  ZorphyLens<SettingsReport, List<UnsupportedSetting>> get unsupported =>
-      const ZorphyLens<SettingsReport, List<UnsupportedSetting>>(
         path: SettingsReport.unsupportedPointer,
         get: _getUnsupported,
         set: _setUnsupported,
       );
 
-  static List<UnsupportedSetting> _getUnsupported(SettingsReport root) =>
-      root.unsupported;
+  static List<String> _getUnsupported(SettingsReport root) => root.unsupported;
 
   static SettingsReport _setUnsupported(
     SettingsReport root,
-    List<UnsupportedSetting> value,
+    List<String> value,
   ) => root.copyWith(unsupported: value);
 
-  ZorphyLens<SettingsReport, List<String>> get unchanged =>
+  ZorphyLens<SettingsReport, List<String>> get ignored =>
       const ZorphyLens<SettingsReport, List<String>>(
-        path: SettingsReport.unchangedPointer,
-        get: _getUnchanged,
-        set: _setUnchanged,
+        path: SettingsReport.ignoredPointer,
+        get: _getIgnored,
+        set: _setIgnored,
       );
 
-  static List<String> _getUnchanged(SettingsReport root) => root.unchanged;
+  static List<String> _getIgnored(SettingsReport root) => root.ignored;
 
-  static SettingsReport _setUnchanged(
+  static SettingsReport _setIgnored(SettingsReport root, List<String> value) =>
+      root.copyWith(ignored: value);
+
+  ZorphyLens<SettingsReport, List<String>> get conflicts =>
+      const ZorphyLens<SettingsReport, List<String>>(
+        path: SettingsReport.conflictsPointer,
+        get: _getConflicts,
+        set: _setConflicts,
+      );
+
+  static List<String> _getConflicts(SettingsReport root) => root.conflicts;
+
+  static SettingsReport _setConflicts(
     SettingsReport root,
     List<String> value,
-  ) => root.copyWith(unchanged: value);
+  ) => root.copyWith(conflicts: value);
+
+  ZorphyLens<SettingsReport, String> get effectiveJson =>
+      const ZorphyLens<SettingsReport, String>(
+        path: SettingsReport.effectiveJsonPointer,
+        get: _getEffectiveJson,
+        set: _setEffectiveJson,
+      );
+
+  static String _getEffectiveJson(SettingsReport root) => root.effectiveJson;
+
+  static SettingsReport _setEffectiveJson(SettingsReport root, String value) =>
+      root.copyWith(effectiveJson: value);
 }
 
 /// Typed field descriptors over [SettingsReport] — one
@@ -491,6 +513,15 @@ final class SettingsReportLenses {
 /// `desc`, resolve wire pointers through
 /// `SettingsReportFields.all`.
 abstract final class SettingsReportFields {
+  static const ZorphyField<SettingsReport, String> platform =
+      ZorphyField<SettingsReport, String>(
+        name: 'platform',
+        jsonKey: 'platform',
+        pointer: SettingsReport.platformPointer,
+        get: _getPlatform,
+        set: _setPlatform,
+      );
+
   static const ZorphyField<SettingsReport, List<String>> applied =
       ZorphyField<SettingsReport, List<String>>(
         name: 'applied',
@@ -500,65 +531,83 @@ abstract final class SettingsReportFields {
         set: _setApplied,
       );
 
-  static const ZorphyField<SettingsReport, List<String>> immutable =
+  static const ZorphyField<SettingsReport, List<String>> unsupported =
       ZorphyField<SettingsReport, List<String>>(
-        name: 'immutable',
-        jsonKey: 'immutable',
-        pointer: SettingsReport.immutablePointer,
-        get: _getImmutable,
-        set: _setImmutable,
+        name: 'unsupported',
+        jsonKey: 'unsupported',
+        pointer: SettingsReport.unsupportedPointer,
+        get: _getUnsupported,
+        set: _setUnsupported,
       );
 
-  static const ZorphyField<SettingsReport, List<UnsupportedSetting>>
-  unsupported = ZorphyField<SettingsReport, List<UnsupportedSetting>>(
-    name: 'unsupported',
-    jsonKey: 'unsupported',
-    pointer: SettingsReport.unsupportedPointer,
-    get: _getUnsupported,
-    set: _setUnsupported,
-  );
-
-  static const ZorphyField<SettingsReport, List<String>> unchanged =
+  static const ZorphyField<SettingsReport, List<String>> ignored =
       ZorphyField<SettingsReport, List<String>>(
-        name: 'unchanged',
-        jsonKey: 'unchanged',
-        pointer: SettingsReport.unchangedPointer,
-        get: _getUnchanged,
-        set: _setUnchanged,
+        name: 'ignored',
+        jsonKey: 'ignored',
+        pointer: SettingsReport.ignoredPointer,
+        get: _getIgnored,
+        set: _setIgnored,
+      );
+
+  static const ZorphyField<SettingsReport, List<String>> conflicts =
+      ZorphyField<SettingsReport, List<String>>(
+        name: 'conflicts',
+        jsonKey: 'conflicts',
+        pointer: SettingsReport.conflictsPointer,
+        get: _getConflicts,
+        set: _setConflicts,
+      );
+
+  static const ZorphyField<SettingsReport, String> effectiveJson =
+      ZorphyField<SettingsReport, String>(
+        name: 'effectiveJson',
+        jsonKey: 'effectiveJson',
+        pointer: SettingsReport.effectiveJsonPointer,
+        get: _getEffectiveJson,
+        set: _setEffectiveJson,
       );
 
   static final List<ZorphyField<SettingsReport, Object?>> all =
       List.unmodifiable([
+        platform.asObject,
         applied.asObject,
-        immutable.asObject,
         unsupported.asObject,
-        unchanged.asObject,
+        ignored.asObject,
+        conflicts.asObject,
+        effectiveJson.asObject,
       ]);
+
+  static String _getPlatform(SettingsReport root) => root.platform;
+
+  static SettingsReport _setPlatform(SettingsReport root, String value) =>
+      root.copyWith(platform: value);
 
   static List<String> _getApplied(SettingsReport root) => root.applied;
 
   static SettingsReport _setApplied(SettingsReport root, List<String> value) =>
       root.copyWith(applied: value);
 
-  static List<String> _getImmutable(SettingsReport root) => root.immutable;
-
-  static SettingsReport _setImmutable(
-    SettingsReport root,
-    List<String> value,
-  ) => root.copyWith(immutable: value);
-
-  static List<UnsupportedSetting> _getUnsupported(SettingsReport root) =>
-      root.unsupported;
+  static List<String> _getUnsupported(SettingsReport root) => root.unsupported;
 
   static SettingsReport _setUnsupported(
     SettingsReport root,
-    List<UnsupportedSetting> value,
+    List<String> value,
   ) => root.copyWith(unsupported: value);
 
-  static List<String> _getUnchanged(SettingsReport root) => root.unchanged;
+  static List<String> _getIgnored(SettingsReport root) => root.ignored;
 
-  static SettingsReport _setUnchanged(
+  static SettingsReport _setIgnored(SettingsReport root, List<String> value) =>
+      root.copyWith(ignored: value);
+
+  static List<String> _getConflicts(SettingsReport root) => root.conflicts;
+
+  static SettingsReport _setConflicts(
     SettingsReport root,
     List<String> value,
-  ) => root.copyWith(unchanged: value);
+  ) => root.copyWith(conflicts: value);
+
+  static String _getEffectiveJson(SettingsReport root) => root.effectiveJson;
+
+  static SettingsReport _setEffectiveJson(SettingsReport root, String value) =>
+      root.copyWith(effectiveJson: value);
 }

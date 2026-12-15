@@ -6,5 +6,4 @@ part 'read_cookies_intent.zorphy.dart';
 abstract class $ReadCookiesIntent {
   String get webViewId;
   String get url;
-  String? get requestNonce;
 }

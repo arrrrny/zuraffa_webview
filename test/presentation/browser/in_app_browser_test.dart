@@ -33,10 +33,7 @@ void main() {
 
   setUp(() async {
     port = RecordingWebViewPort();
-    controller = (await WebViewController.create(
-      port: port,
-      runner: testTaskRunner(),
-    )).valueOrNull!;
+    controller = (await WebViewController.create(port: port)).valueOrNull!;
   });
 
   tearDown(() => controller.dispose());
@@ -218,5 +215,307 @@ void main() {
       tester.widget<Text>(find.text('0%')).style?.color,
       const Color(0xFF445566),
     );
+  });
+
+  testWidgets('dismiss runs its callback once, closes and reports it', (
+    tester,
+  ) async {
+    final events = <BrowserEvent>[];
+    var dismissed = 0;
+    await tester.pumpWidget(
+      wrap(
+        InAppBrowser(
+          controller: controller,
+          onDismiss: () => dismissed++,
+          onEvent: events.add,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(events.whereType<BrowserOpened>(), hasLength(1));
+
+    await tester.tap(find.byKey(const ValueKey('browser-dismiss')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('browser-dismiss')));
+    await tester.pump();
+
+    expect(dismissed, 1);
+    expect(events.whereType<BrowserClosed>(), hasLength(1));
+  });
+
+  testWidgets('close reports the closed event exactly once', (tester) async {
+    final events = <BrowserEvent>[];
+    await tester.pumpWidget(
+      wrap(InAppBrowser(controller: controller, onEvent: events.add)),
+    );
+    await tester.pump();
+
+    await tester.tap(find.byKey(const ValueKey('browser-close')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('browser-close')));
+    await tester.pump();
+
+    expect(events.whereType<BrowserClosed>(), hasLength(1));
+  });
+
+  testWidgets('menu items open, fire once and removed items are not shown', (
+    tester,
+  ) async {
+    var opened = 0;
+    var settings = 0;
+    final items = [
+      BrowserMenuItem(id: 'open', label: 'Open', onPressed: () => opened++),
+      BrowserMenuItem(
+        id: 'settings',
+        label: 'Settings',
+        onPressed: () => settings++,
+      ),
+    ];
+    await tester.pumpWidget(
+      wrap(InAppBrowser(controller: controller, menuItems: items)),
+    );
+    await tester.pump();
+
+    expect(find.byKey(const ValueKey('browser-menu-item-open')), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('browser-menu')));
+    await tester.pump();
+    expect(
+      find.byKey(const ValueKey('browser-menu-item-open')),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('browser-menu-item-open')));
+    await tester.pump();
+    expect(opened, 1);
+    expect(settings, 0);
+    expect(find.byKey(const ValueKey('browser-menu-item-open')), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('browser-menu')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('browser-menu-item-settings')));
+    await tester.pump();
+    expect(settings, 1);
+
+    await tester.pumpWidget(
+      wrap(InAppBrowser(controller: controller, menuItems: [items.first])),
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('browser-menu')));
+    await tester.pump();
+    expect(
+      find.byKey(const ValueKey('browser-menu-item-settings')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey('browser-menu-item-open')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('custom action buttons render and fire', (tester) async {
+    var taps = 0;
+    await tester.pumpWidget(
+      wrap(
+        InAppBrowser(
+          controller: controller,
+          actions: [
+            BrowserAction(id: 'bookmark', label: 'B', onPressed: () => taps++),
+          ],
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.tap(find.byKey(const ValueKey('browser-action-bookmark')));
+    await tester.pump();
+
+    expect(taps, 1);
+  });
+
+  testWidgets('icons render for actions and menu items', (tester) async {
+    const icon = IconData(0xe800, fontFamily: 'MaterialIcons');
+    await tester.pumpWidget(
+      wrap(
+        InAppBrowser(
+          controller: controller,
+          actions: [
+            BrowserAction(id: 'a', label: 'A', icon: icon, onPressed: () {}),
+          ],
+          menuItems: [
+            BrowserMenuItem(id: 'm', label: 'M', icon: icon, onPressed: () {}),
+          ],
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byIcon(icon), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('browser-menu')));
+    await tester.pump();
+
+    expect(find.byIcon(icon), findsNWidgets(2));
+  });
+
+  testWidgets('presentation styles render their container', (tester) async {
+    await tester.pumpWidget(
+      wrap(
+        InAppBrowser(
+          controller: controller,
+          presentationStyle: BrowserPresentationStyle.sheet,
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(
+      find.byKey(const ValueKey('browser-presentation-sheet')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('browser-presentation-popover')),
+      findsNothing,
+    );
+
+    await tester.pumpWidget(
+      wrap(
+        InAppBrowser(
+          controller: controller,
+          presentationStyle: BrowserPresentationStyle.popover,
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(
+      find.byKey(const ValueKey('browser-presentation-popover')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('browser-presentation-sheet')),
+      findsNothing,
+    );
+
+    await tester.pumpWidget(wrap(InAppBrowser(controller: controller)));
+    await tester.pump();
+    expect(
+      find.byKey(const ValueKey('browser-presentation-popover')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey('browser-presentation-sheet')),
+      findsNothing,
+    );
+  });
+
+  testWidgets('navigation changes are reported as page events', (tester) async {
+    final events = <BrowserEvent>[];
+    await tester.pumpWidget(
+      wrap(InAppBrowser(controller: controller, onEvent: events.add)),
+    );
+    await tester.pump();
+
+    port.emit(
+      NavigationStateChanged.fromTrusted(
+        webViewId: 'w1',
+        url: Uri.parse('https://a.test/next'),
+        title: 'Next',
+        progress: 1,
+        canGoBack: false,
+        canGoForward: false,
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    final pages = events.whereType<BrowserPageChanged>().toList();
+    expect(pages, isNotEmpty);
+    expect(pages.last.state.url, Uri.parse('https://a.test/next'));
+  });
+
+  testWidgets('a throwing dismiss callback still closes and reports it', (
+    tester,
+  ) async {
+    final events = <BrowserEvent>[];
+    await tester.pumpWidget(
+      wrap(
+        InAppBrowser(
+          controller: controller,
+          onDismiss: () => throw StateError('boom'),
+          onEvent: events.add,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.tap(find.byKey(const ValueKey('browser-dismiss')));
+    await tester.pump();
+
+    expect(tester.takeException(), isA<StateError>());
+    expect(events.whereType<BrowserClosed>(), hasLength(1));
+  });
+
+  testWidgets('duplicate action or menu ids are a clear argument error', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      wrap(
+        InAppBrowser(
+          controller: controller,
+          actions: [
+            BrowserAction(id: 'dup', label: 'A', onPressed: () {}),
+            BrowserAction(id: 'dup', label: 'B', onPressed: () {}),
+          ],
+        ),
+      ),
+    );
+
+    expect(tester.takeException(), isA<ArgumentError>());
+  });
+
+  testWidgets('sheet and popover fit the available surface', (tester) async {
+    await tester.pumpWidget(
+      wrap(
+        Center(
+          child: SizedBox(
+            width: 320,
+            height: 400,
+            child: InAppBrowser(
+              controller: controller,
+              presentationStyle: BrowserPresentationStyle.sheet,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final sheet = tester.getSize(
+      find.byKey(const ValueKey('browser-presentation-sheet')),
+    );
+    expect(sheet.width, lessThanOrEqualTo(320 - 48));
+    expect(sheet.height, lessThanOrEqualTo(400 - 48));
+
+    await tester.pumpWidget(
+      wrap(
+        Center(
+          child: SizedBox(
+            width: 200,
+            height: 300,
+            child: InAppBrowser(
+              controller: controller,
+              presentationStyle: BrowserPresentationStyle.popover,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final popover = tester.getSize(
+      find.byKey(const ValueKey('browser-presentation-popover')),
+    );
+    expect(popover.width, lessThanOrEqualTo(200));
+    expect(popover.height, lessThanOrEqualTo(300));
   });
 }

@@ -4,7 +4,6 @@ import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_even
 import 'package:zuraffa_webview/src/presentation/webview/webview_controller.dart';
 
 import '../helpers/fake_webview_content_host.dart';
-import '../helpers/recording_webview_port.dart';
 
 void main() {
   group('Embedded WebView acceptance (US1)', () {
@@ -15,7 +14,6 @@ void main() {
       host = FakeWebViewContentHost();
       controller = (await WebViewController.create(
         port: HostWebViewAdapter(host),
-        runner: testTaskRunner(),
       )).valueOrNull!;
     });
 
@@ -145,14 +143,11 @@ void main() {
     test('A22 embedded and headless controllers answer identically', () async {
       final embeddedHost = FakeWebViewContentHost(viewId: 'w1');
       final headlessHost = FakeWebViewContentHost(viewId: 'w2');
-      final runner = testTaskRunner();
       final embedded = (await WebViewController.create(
         port: HostWebViewAdapter(embeddedHost),
-        runner: runner,
       )).valueOrNull!;
       final headless = (await WebViewController.createHeadless(
         port: HostWebViewAdapter(headlessHost),
-        runner: runner,
         maxLiveInstances: 2,
       )).valueOrNull!;
 

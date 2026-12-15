@@ -1,12 +1,16 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/src/domain/entities/script_injection_time/script_injection_time.dart';
 import 'package:zuraffa_webview/src/domain/entities/page_info/page_info.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_history/web_history.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_history_entry/web_history_entry.dart';
+import 'package:zuraffa_webview/src/domain/entities/settings_report/settings_report.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_handle/web_view_handle.dart';
 import 'package:zuraffa_webview/src/domain/entities/user_script/user_script.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
+import 'package:zuraffa_webview/src/presentation/webview/javascript_evaluation.dart';
 import 'package:zuraffa_webview/src/presentation/webview/webview_controller.dart';
 
 import '../../helpers/recording_webview_port.dart';
@@ -20,7 +24,6 @@ void main() {
 
         final created = await WebViewController.create(
           port: port,
-          runner: testTaskRunner(),
           initialUrl: 'https://a.test/',
           settingsJson: '{"javaScriptEnabled":true}',
         );
@@ -35,16 +38,59 @@ void main() {
 
     test('evaluateJavaScript reaches the port once with the script', () async {
       final port = RecordingWebViewPort();
-      final controller = (await WebViewController.create(
-        port: port,
-        runner: testTaskRunner(),
-      )).valueOrNull!;
+      final controller = (await WebViewController.create(port: port))
+          .valueOrNull!;
 
       final result = await controller.evaluateJavaScript(script: '1+1');
 
       expect(result.isOk, isTrue);
       expect(port.evaluateCalls, 1);
-      expect(port.evaluateIntent?.script, '1+1');
+      expect(port.evaluateIntent?.script, contains('1+1'));
+      expect(port.evaluateIntent?.script, contains('await'));
+      await controller.dispose();
+    });
+
+    test('evaluateJavaScript embeds the JSON arguments in the call', () async {
+      final port = RecordingWebViewPort();
+      final controller = (await WebViewController.create(port: port))
+          .valueOrNull!;
+
+      await controller.evaluateJavaScript(
+        script: 'async (a, b) => a + b',
+        arguments: const <Object?>[1, 'two'],
+      );
+
+      expect(port.evaluateIntent?.script, contains('[1,"two"]'));
+      await controller.dispose();
+    });
+
+    test('evaluateJavaScript refuses non-JSON arguments typed', () async {
+      final port = RecordingWebViewPort();
+      final controller = (await WebViewController.create(port: port))
+          .valueOrNull!;
+
+      final result = await controller.evaluateJavaScript(
+        script: '1',
+        arguments: <Object?>[Object()],
+      );
+
+      expect(result.errorOrNull?.code, 'webview.invalidRequest');
+      expect(port.evaluateCalls, 0);
+      await controller.dispose();
+    });
+
+    test('evaluateJavaScript refuses oversized arguments typed', () async {
+      final port = RecordingWebViewPort();
+      final controller = (await WebViewController.create(port: port))
+          .valueOrNull!;
+
+      final result = await controller.evaluateJavaScript(
+        script: '1',
+        arguments: <Object?>['x' * (maxEvaluationArgumentBytes + 1)],
+      );
+
+      expect(result.errorOrNull?.code, 'webview.argumentsTooLarge');
+      expect(port.evaluateCalls, 0);
       await controller.dispose();
     });
 
@@ -58,19 +104,16 @@ void main() {
         );
         final created = await WebViewController.create(
           port: port,
-          runner: testTaskRunner(),
           context: cancelled,
         );
         expect(created.isErr, isTrue, reason: 'create');
         final headless = await WebViewController.createHeadless(
           port: port,
-          runner: testTaskRunner(),
           context: cancelled,
         );
         expect(headless.isErr, isTrue, reason: 'createHeadless');
         final browser = await WebViewController.openBrowser(
           port: port,
-          runner: testTaskRunner(),
           url: 'https://a.test/',
           context: cancelled,
         );
@@ -78,7 +121,6 @@ void main() {
         final controller = WebViewController(
           handle: WebViewHandle.fromTrusted(id: 'w1'),
           port: port,
-          runner: testTaskRunner(),
           context: cancelled,
         );
 
@@ -174,13 +216,9 @@ void main() {
       'two creates with the same configuration reach the port twice',
       () async {
         final port = RecordingWebViewPort();
-        final runner = ZfaTaskRunner(
-          storage: InMemoryTaskStorage(),
-          ownerId: 'identity-create',
-        );
 
-        await WebViewController.create(port: port, runner: runner);
-        await WebViewController.create(port: port, runner: runner);
+        await WebViewController.create(port: port);
+        await WebViewController.create(port: port);
 
         expect(port.createCalls, 2);
       },
@@ -188,14 +226,8 @@ void main() {
 
     test('two navigation-state reads reach the port twice', () async {
       final port = RecordingWebViewPort();
-      final runner = ZfaTaskRunner(
-        storage: InMemoryTaskStorage(),
-        ownerId: 'identity-read',
-      );
-      final controller = (await WebViewController.create(
-        port: port,
-        runner: runner,
-      )).valueOrNull!;
+      final controller = (await WebViewController.create(port: port))
+          .valueOrNull!;
 
       await controller.readNavigationState();
       await controller.readNavigationState();
@@ -205,14 +237,8 @@ void main() {
 
     test('two identical cookie writes reach the port twice', () async {
       final port = RecordingWebViewPort();
-      final runner = ZfaTaskRunner(
-        storage: InMemoryTaskStorage(),
-        ownerId: 'identity-set',
-      );
-      final controller = (await WebViewController.create(
-        port: port,
-        runner: runner,
-      )).valueOrNull!;
+      final controller = (await WebViewController.create(port: port))
+          .valueOrNull!;
 
       for (var i = 0; i < 2; i++) {
         await controller.setCookie(
@@ -228,14 +254,8 @@ void main() {
 
     test('two identical storage writes reach the port twice', () async {
       final port = RecordingWebViewPort();
-      final runner = ZfaTaskRunner(
-        storage: InMemoryTaskStorage(),
-        ownerId: 'identity-storage',
-      );
-      final controller = (await WebViewController.create(
-        port: port,
-        runner: runner,
-      )).valueOrNull!;
+      final controller = (await WebViewController.create(port: port))
+          .valueOrNull!;
 
       for (var i = 0; i < 2; i++) {
         await controller.writeStorage(area: 'local', entries: {'k': 'v'});
@@ -246,14 +266,8 @@ void main() {
 
     test('two identical capture starts reach the port twice', () async {
       final port = RecordingWebViewPort();
-      final runner = ZfaTaskRunner(
-        storage: InMemoryTaskStorage(),
-        ownerId: 'identity-capture',
-      );
-      final controller = (await WebViewController.create(
-        port: port,
-        runner: runner,
-      )).valueOrNull!;
+      final controller = (await WebViewController.create(port: port))
+          .valueOrNull!;
 
       for (var i = 0; i < 2; i++) {
         await controller.startCapture();
@@ -264,14 +278,8 @@ void main() {
 
     test('two identical reloads reach the port twice', () async {
       final port = RecordingWebViewPort();
-      final runner = ZfaTaskRunner(
-        storage: InMemoryTaskStorage(),
-        ownerId: 'identity-navigation',
-      );
-      final controller = (await WebViewController.create(
-        port: port,
-        runner: runner,
-      )).valueOrNull!;
+      final controller = (await WebViewController.create(port: port))
+          .valueOrNull!;
 
       await controller.reload();
       await controller.reload();
@@ -281,14 +289,8 @@ void main() {
 
     test('two cookie reads reach the port twice', () async {
       final port = RecordingWebViewPort();
-      final runner = ZfaTaskRunner(
-        storage: InMemoryTaskStorage(),
-        ownerId: 'identity-cookies',
-      );
-      final controller = (await WebViewController.create(
-        port: port,
-        runner: runner,
-      )).valueOrNull!;
+      final controller = (await WebViewController.create(port: port))
+          .valueOrNull!;
 
       await controller.readCookies(url: Uri.parse('https://a.test/'));
       await controller.readCookies(url: Uri.parse('https://a.test/'));
@@ -298,14 +300,8 @@ void main() {
 
     test('two loads of the same URL reach the port twice', () async {
       final port = RecordingWebViewPort();
-      final runner = ZfaTaskRunner(
-        storage: InMemoryTaskStorage(),
-        ownerId: 'identity-load',
-      );
-      final controller = (await WebViewController.create(
-        port: port,
-        runner: runner,
-      )).valueOrNull!;
+      final controller = (await WebViewController.create(port: port))
+          .valueOrNull!;
 
       await controller.loadRequest(uri: 'https://a.test/');
       await controller.loadRequest(uri: 'https://a.test/');
@@ -315,14 +311,7 @@ void main() {
 
     test('two different scripts on one view both reach the port', () async {
       final port = RecordingWebViewPort();
-      final runner = ZfaTaskRunner(
-        storage: InMemoryTaskStorage(),
-        ownerId: 'identity',
-      );
-      final created = await WebViewController.create(
-        port: port,
-        runner: runner,
-      );
+      final created = await WebViewController.create(port: port);
       final controller = created.valueOrNull!;
 
       await controller.evaluateJavaScript(script: '1+1');
@@ -333,10 +322,8 @@ void main() {
 
     test('evaluateJavaScript is refused after dispose', () async {
       final port = RecordingWebViewPort();
-      final controller = (await WebViewController.create(
-        port: port,
-        runner: testTaskRunner(),
-      )).valueOrNull!;
+      final controller = (await WebViewController.create(port: port))
+          .valueOrNull!;
       await controller.dispose();
 
       final result = await controller.evaluateJavaScript(script: '1');
@@ -347,10 +334,8 @@ void main() {
 
     test('cookie operations reach the port once each', () async {
       final port = RecordingWebViewPort();
-      final controller = (await WebViewController.create(
-        port: port,
-        runner: testTaskRunner(),
-      )).valueOrNull!;
+      final controller = (await WebViewController.create(port: port))
+          .valueOrNull!;
 
       final read = await controller.readCookies(
         url: Uri.parse('https://a.test/'),
@@ -386,10 +371,8 @@ void main() {
 
     test('storage operations reach the port once each', () async {
       final port = RecordingWebViewPort();
-      final controller = (await WebViewController.create(
-        port: port,
-        runner: testTaskRunner(),
-      )).valueOrNull!;
+      final controller = (await WebViewController.create(port: port))
+          .valueOrNull!;
 
       final wrote = await controller.writeStorage(
         area: 'local',
@@ -412,10 +395,8 @@ void main() {
 
     test('bridge handler registration reaches the port once each', () async {
       final port = RecordingWebViewPort();
-      final controller = (await WebViewController.create(
-        port: port,
-        runner: testTaskRunner(),
-      )).valueOrNull!;
+      final controller = (await WebViewController.create(port: port))
+          .valueOrNull!;
 
       final registered = await controller.registerBridgeHandler(
         handler: 'echo',
@@ -441,7 +422,6 @@ void main() {
 
         final opened = await WebViewController.openBrowser(
           port: port,
-          runner: testTaskRunner(),
           url: 'https://a.test/',
         );
 
@@ -461,7 +441,6 @@ void main() {
 
         final created = await WebViewController.createHeadless(
           port: port,
-          runner: testTaskRunner(),
           maxLiveInstances: 2,
         );
 
@@ -475,10 +454,8 @@ void main() {
 
     test('user script operations reach the port once each', () async {
       final port = RecordingWebViewPort();
-      final controller = (await WebViewController.create(
-        port: port,
-        runner: testTaskRunner(),
-      )).valueOrNull!;
+      final controller = (await WebViewController.create(port: port))
+          .valueOrNull!;
       final script = UserScript.fromTrusted(
         id: 's1',
         source: 'window.x = 1;',
@@ -503,31 +480,17 @@ void main() {
 
     test('two identical headless creates reach the port twice', () async {
       final port = RecordingWebViewPort();
-      final runner = ZfaTaskRunner(
-        storage: InMemoryTaskStorage(),
-        ownerId: 'identity-headless',
-      );
 
-      await WebViewController.createHeadless(
-        port: port,
-        runner: runner,
-        maxLiveInstances: 2,
-      );
-      await WebViewController.createHeadless(
-        port: port,
-        runner: runner,
-        maxLiveInstances: 2,
-      );
+      await WebViewController.createHeadless(port: port, maxLiveInstances: 2);
+      await WebViewController.createHeadless(port: port, maxLiveInstances: 2);
 
       expect(port.createHeadlessCalls, 2);
     });
 
     test('sendBridgeMessage reaches the port once', () async {
       final port = RecordingWebViewPort();
-      final controller = (await WebViewController.create(
-        port: port,
-        runner: testTaskRunner(),
-      )).valueOrNull!;
+      final controller = (await WebViewController.create(port: port))
+          .valueOrNull!;
 
       final sent = await controller.sendBridgeMessage(
         handler: 'session.changed',
@@ -540,12 +503,66 @@ void main() {
       await controller.dispose();
     });
 
+    test('settingsReport decodes the handle report', () async {
+      final port = RecordingWebViewPort();
+      final report = SettingsReport.fromTrusted(
+        platform: 'macos',
+        applied: const ['userAgent'],
+        unsupported: const ['builtInZoomControls'],
+        ignored: const [],
+        conflicts: const [],
+        effectiveJson: '{}',
+      );
+      final controller = WebViewController(
+        handle: WebViewHandle.fromTrusted(
+          id: 'w1',
+          settingsReportJson: jsonEncode(report.toWire()),
+        ),
+        port: port,
+        context: ZfaContext.root(traceId: 'report'),
+      );
+
+      expect(controller.settingsReport, report);
+
+      final bare = WebViewController(
+        handle: WebViewHandle.fromTrusted(id: 'w2'),
+        port: port,
+        context: ZfaContext.root(traceId: 'report'),
+      );
+      expect(bare.settingsReport, isNull);
+
+      final malformed = WebViewController(
+        handle: WebViewHandle.fromTrusted(id: 'w3', settingsReportJson: '[]'),
+        port: port,
+        context: ZfaContext.root(traceId: 'report'),
+      );
+      expect(malformed.settingsReport, isNull);
+
+      final notJson = WebViewController(
+        handle: WebViewHandle.fromTrusted(
+          id: 'w4',
+          settingsReportJson: 'not json',
+        ),
+        port: port,
+        context: ZfaContext.root(traceId: 'report'),
+      );
+      expect(notJson.settingsReport, isNull);
+
+      final rejectedMap = WebViewController(
+        handle: WebViewHandle.fromTrusted(
+          id: 'w5',
+          settingsReportJson: '{"platform":"macos"}',
+        ),
+        port: port,
+        context: ZfaContext.root(traceId: 'report'),
+      );
+      expect(rejectedMap.settingsReport, isNull);
+    });
+
     test('applySettings reaches the port once', () async {
       final port = RecordingWebViewPort();
-      final controller = (await WebViewController.create(
-        port: port,
-        runner: testTaskRunner(),
-      )).valueOrNull!;
+      final controller = (await WebViewController.create(port: port))
+          .valueOrNull!;
 
       final applied = await controller.applySettings(
         settingsJson: '{"javaScriptEnabled":false}',
@@ -562,10 +579,8 @@ void main() {
 
     test('capture operations reach the port once each', () async {
       final port = RecordingWebViewPort();
-      final controller = (await WebViewController.create(
-        port: port,
-        runner: testTaskRunner(),
-      )).valueOrNull!;
+      final controller = (await WebViewController.create(port: port))
+          .valueOrNull!;
 
       final started = await controller.startCapture(capacity: 10);
       final read = await controller.readCapturedExchanges();
@@ -583,10 +598,8 @@ void main() {
 
     test('dispose cancels the event subscription', () async {
       final port = RecordingWebViewPort();
-      final controller = (await WebViewController.create(
-        port: port,
-        runner: testTaskRunner(),
-      )).valueOrNull!;
+      final controller = (await WebViewController.create(port: port))
+          .valueOrNull!;
       await controller.dispose();
 
       port.emit(ProgressChanged.fromTrusted(webViewId: 'w1', progress: 0.5));
@@ -597,10 +610,8 @@ void main() {
 
     test('every operation is refused after dispose', () async {
       final port = RecordingWebViewPort();
-      final controller = (await WebViewController.create(
-        port: port,
-        runner: testTaskRunner(),
-      )).valueOrNull!;
+      final controller = (await WebViewController.create(port: port))
+          .valueOrNull!;
       await controller.dispose();
       final script = UserScript.fromTrusted(
         id: 's1',
@@ -667,10 +678,8 @@ void main() {
 
     test('cookie operations are refused after dispose', () async {
       final port = RecordingWebViewPort();
-      final controller = (await WebViewController.create(
-        port: port,
-        runner: testTaskRunner(),
-      )).valueOrNull!;
+      final controller = (await WebViewController.create(port: port))
+          .valueOrNull!;
       await controller.dispose();
 
       final read = await controller.readCookies(
@@ -683,10 +692,8 @@ void main() {
 
     test('an html request carries html and no uri', () async {
       final port = RecordingWebViewPort();
-      final controller = (await WebViewController.create(
-        port: port,
-        runner: testTaskRunner(),
-      )).valueOrNull!;
+      final controller = (await WebViewController.create(port: port))
+          .valueOrNull!;
 
       final result = await controller.loadRequest(
         uri: null,
@@ -703,11 +710,7 @@ void main() {
     test('create preserves a supplied profile id', () async {
       final port = RecordingWebViewPort();
 
-      await WebViewController.create(
-        port: port,
-        runner: testTaskRunner(),
-        profileId: 'work',
-      );
+      await WebViewController.create(port: port, profileId: 'work');
 
       expect(port.createIntent?.profileId, 'work');
     });
@@ -724,10 +727,7 @@ void main() {
           ),
         );
 
-        final created = await WebViewController.create(
-          port: port,
-          runner: testTaskRunner(),
-        );
+        final created = await WebViewController.create(port: port);
 
         expect(created.isErr, isTrue);
         expect(created.errorOrNull?.code, 'webview.capacityExceeded');
@@ -736,10 +736,8 @@ void main() {
 
     test('back and forward dispatch only when history allows', () async {
       final port = RecordingWebViewPort();
-      final controller = (await WebViewController.create(
-        port: port,
-        runner: testTaskRunner(),
-      )).valueOrNull!;
+      final controller = (await WebViewController.create(port: port))
+          .valueOrNull!;
 
       await controller.goBack();
       await controller.goForward();
@@ -767,10 +765,8 @@ void main() {
 
     test('navigation methods reach the port once each', () async {
       final port = RecordingWebViewPort();
-      final controller = (await WebViewController.create(
-        port: port,
-        runner: testTaskRunner(),
-      )).valueOrNull!;
+      final controller = (await WebViewController.create(port: port))
+          .valueOrNull!;
 
       port.emit(
         NavigationStateChanged.fromTrusted(
@@ -805,10 +801,8 @@ void main() {
       'dispose forwards once, is idempotent, and later calls are typed',
       () async {
         final port = RecordingWebViewPort();
-        final controller = (await WebViewController.create(
-          port: port,
-          runner: testTaskRunner(),
-        )).valueOrNull!;
+        final controller = (await WebViewController.create(port: port))
+            .valueOrNull!;
 
         final first = await controller.dispose();
         final second = await controller.dispose();
@@ -826,10 +820,7 @@ void main() {
 
   group('WebViewController history and page info (FR-001..FR-006)', () {
     Future<WebViewController> live(RecordingWebViewPort port) async =>
-        (await WebViewController.create(
-          port: port,
-          runner: testTaskRunner(),
-        )).valueOrNull!;
+        (await WebViewController.create(port: port)).valueOrNull!;
 
     WebHistory threeEntries() => WebHistory.fromTrusted(
       currentIndex: 0,
@@ -855,19 +846,22 @@ void main() {
       ],
     );
 
-    test('goToHistoryEntry reads history then sends the index once [A1] [U35]', () async {
-      final port = RecordingWebViewPort()
-        ..readWebHistoryResult = Result.ok(threeEntries());
-      final controller = await live(port);
+    test(
+      'goToHistoryEntry reads history then sends the index once [A1] [U35]',
+      () async {
+        final port = RecordingWebViewPort()
+          ..readWebHistoryResult = Result.ok(threeEntries());
+        final controller = await live(port);
 
-      final result = await controller.goToHistoryEntry(1);
+        final result = await controller.goToHistoryEntry(1);
 
-      expect(result.isOk, isTrue);
-      expect(port.readWebHistoryCalls, 1);
-      expect(port.goToHistoryEntryCalls, 1);
-      expect(port.goToHistoryEntryIntent?.index, 1);
-      await controller.dispose();
-    });
+        expect(result.isOk, isTrue);
+        expect(port.readWebHistoryCalls, 1);
+        expect(port.goToHistoryEntryCalls, 1);
+        expect(port.goToHistoryEntryIntent?.index, 1);
+        await controller.dispose();
+      },
+    );
 
     test('goToHistoryEntry refuses an out-of-range or negative index before the port [A4] [U36]', () async {
       final port = RecordingWebViewPort()
@@ -927,18 +921,21 @@ void main() {
       await controller.dispose();
     });
 
-    test('a successful goToHistoryEntry invalidates the cache [A2] [U42]', () async {
-      final port = RecordingWebViewPort()
-        ..readWebHistoryResult = Result.ok(threeEntries());
-      final controller = await live(port);
+    test(
+      'a successful goToHistoryEntry invalidates the cache [A2] [U42]',
+      () async {
+        final port = RecordingWebViewPort()
+          ..readWebHistoryResult = Result.ok(threeEntries());
+        final controller = await live(port);
 
-      await controller.readWebHistory();
-      await controller.goToHistoryEntry(1);
-      await controller.goToHistoryEntry(1);
+        await controller.readWebHistory();
+        await controller.goToHistoryEntry(1);
+        await controller.goToHistoryEntry(1);
 
-      expect(port.readWebHistoryCalls, 2);
-      await controller.dispose();
-    });
+        expect(port.readWebHistoryCalls, 2);
+        await controller.dispose();
+      },
+    );
 
     test('reloadFromOrigin dispatches once [A3] [U39]', () async {
       final port = RecordingWebViewPort();
@@ -952,31 +949,34 @@ void main() {
       await controller.dispose();
     });
 
-    test('readPageInfo reports the atomic snapshot [A6] [A7] [A8] [U40]', () async {
-      final port = RecordingWebViewPort()
-        ..readPageInfoResult = Result.ok(
-          PageInfo.fromTrusted(
-            url: Uri.parse('https://a.test/after'),
-            originalUrl: Uri.parse('https://a.test/before'),
-            title: 'After',
-            progress: 0.5,
-            isLoading: true,
-            hasOnlySecureContent: false,
-          ),
-        );
-      final controller = await live(port);
+    test(
+      'readPageInfo reports the atomic snapshot [A6] [A7] [A8] [U40]',
+      () async {
+        final port = RecordingWebViewPort()
+          ..readPageInfoResult = Result.ok(
+            PageInfo.fromTrusted(
+              url: Uri.parse('https://a.test/after'),
+              originalUrl: Uri.parse('https://a.test/before'),
+              title: 'After',
+              progress: 0.5,
+              isLoading: true,
+              hasOnlySecureContent: false,
+            ),
+          );
+        final controller = await live(port);
 
-      final page = (await controller.readPageInfo()).valueOrNull!;
+        final page = (await controller.readPageInfo()).valueOrNull!;
 
-      expect(page.url, Uri.parse('https://a.test/after'));
-      expect(page.originalUrl, Uri.parse('https://a.test/before'));
-      expect(page.url, isNot(equals(page.originalUrl)));
-      expect(page.title, 'After');
-      expect(page.progress, 0.5);
-      expect(page.isLoading, isTrue);
-      expect(page.hasOnlySecureContent, isFalse);
-      await controller.dispose();
-    });
+        expect(page.url, Uri.parse('https://a.test/after'));
+        expect(page.originalUrl, Uri.parse('https://a.test/before'));
+        expect(page.url, isNot(equals(page.originalUrl)));
+        expect(page.title, 'After');
+        expect(page.progress, 0.5);
+        expect(page.isLoading, isTrue);
+        expect(page.hasOnlySecureContent, isFalse);
+        await controller.dispose();
+      },
+    );
 
     test('readPageInfo defaults for a page that never loaded [A9]', () async {
       final port = RecordingWebViewPort();
@@ -991,21 +991,24 @@ void main() {
       await controller.dispose();
     });
 
-    test('all four operations refuse after disposal [A5] [A10] [U41]', () async {
-      final port = RecordingWebViewPort();
-      final controller = await live(port);
-      await controller.dispose();
+    test(
+      'all four operations refuse after disposal [A5] [A10] [U41]',
+      () async {
+        final port = RecordingWebViewPort();
+        final controller = await live(port);
+        await controller.dispose();
 
-      for (final result in <Result<Object?, AppFailure>>[
-        await controller.goToHistoryEntry(0),
-        await controller.readWebHistory(),
-        await controller.reloadFromOrigin(),
-        await controller.readPageInfo(),
-      ]) {
-        expect(result.errorOrNull?.code, 'webview.disposed');
-      }
-      expect(port.goToHistoryEntryCalls, 0);
-      expect(port.reloadFromOriginCalls, 0);
-    });
+        for (final result in <Result<Object?, AppFailure>>[
+          await controller.goToHistoryEntry(0),
+          await controller.readWebHistory(),
+          await controller.reloadFromOrigin(),
+          await controller.readPageInfo(),
+        ]) {
+          expect(result.errorOrNull?.code, 'webview.disposed');
+        }
+        expect(port.goToHistoryEntryCalls, 0);
+        expect(port.reloadFromOriginCalls, 0);
+      },
+    );
   });
 }

@@ -13,7 +13,7 @@ void main() {
       port.readStorageResult = Result.ok(
         StorageSnapshot.fromTrusted(area: 'local', entries: const {'k': 'v'}),
       );
-      final useCase = ReadStorageUseCase(testTaskRunner(), port);
+      final useCase = ReadStorageUseCase(port);
 
       final result = await useCase.call(
         ReadStorageIntent(webViewId: 'w1', area: 'local'),
@@ -29,7 +29,7 @@ void main() {
       final failure = AppFailure.storage(message: 'gone');
       final port = RecordingWebViewPort()
         ..readStorageResult = Result.err(failure);
-      final useCase = ReadStorageUseCase(testTaskRunner(), port);
+      final useCase = ReadStorageUseCase(port);
 
       final result = await useCase.call(
         ReadStorageIntent(webViewId: 'w1', area: 'local'),
@@ -42,7 +42,7 @@ void main() {
     test('a cancelled context never reaches the port', () async {
       final token = CancellationToken()..cancel();
       final port = RecordingWebViewPort();
-      final useCase = ReadStorageUseCase(testTaskRunner(), port);
+      final useCase = ReadStorageUseCase(port);
 
       final result = await useCase.call(
         ReadStorageIntent(webViewId: 'w1', area: 'local'),

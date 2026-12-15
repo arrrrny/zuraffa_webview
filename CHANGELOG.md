@@ -1,3 +1,24 @@
+## Unreleased
+
+* Align the package on the Zuraffa 8 lockstep train: `zuraffa_core`
+  `^8.0.0-dev.40`, `zuraffa`/`zuraffa_flutter` `^8.0.0-dev.38`, `zorphy`
+  `^3.9.1`, `zuraffa_codegen` `^8.0.0-dev.42`. Drop the unused
+  `zuraffa_mutation_gate` dev dependency and commit the `.zfa.json` package
+  manifest. CI gains a `proof` job running `zfa proof skew`,
+  `zfa app --dry-run` and `zfa proof check --app example`.
+* Retire the `requestNonce` workaround and regenerate every behavior as its
+  true Zuraffa execution shape: all 52 use cases are ephemeral
+  `ZfaUseCase<I, O>` subclasses over `WebViewPlatformPort`, no intent carries
+  `requestNonce`, and `WebViewController`, `WebViewModule` and `WebView` no
+  longer take a `ZfaTaskRunner`.
+* Cross-platform parity contract (spec 013): every `WebViewPlatformPort`
+  operation is capability-gated by its adapter's `PlatformCapabilities`
+  descriptor, so an undeclared operation returns the typed
+  `webview.unsupported` failure without a platform call. The descriptors are
+  the single source of truth for macOS, iOS, Android, Web, Windows and Linux,
+  and a shared parity matrix asserts descriptor/behavior agreement for every
+  operation on every testable adapter.
+
 ## 8.0.0-dev.38
 
 * Remove unused `zuraffa_ui: ^0.3.1` from `dependencies:` so consumers on

@@ -1,121 +1,37 @@
----
-feature: 003-macos-settings-parity
-loop: outside-in
-profile: .specify/memory/tdd-profile.md
-spec_criteria: 12
-planned_at: 5300049
-updated_at: 5300049
-suite_baseline: green
----
-
 # Test List: macOS Settings Parity
 
-Acceptance behaviors are hosted headlessly in
-`test/acceptance/settings_acceptance_test.dart` driving the real controller and
-adapter against the recording fake host. The profile's device acceptance runner
-(`cd example && flutter test integration_test/{file} -d <device>`) exists but is
-not part of the headless loop; the native-only appliers are validated by the
-example build and the quickstart run instead.
+Each behavior traces to a functional requirement and to the test that proves
+it. Files are relative to the repository root.
 
-## Outer loop: acceptance behaviors
-
-| id | behavior | traces | kind | state | test |
-| --- | --- | --- | --- | --- | --- |
-| A1 | A created view with a custom user agent sends it to the host | FR-003 | example | DONE | `test/acceptance/settings_acceptance_test.dart::A1 a created view with a custom user agent sends it to the host` |
-| A2 | A created view with JavaScript disabled sends it to the host | FR-003 | example | DONE | `test/acceptance/settings_acceptance_test.dart::A2 a created view with JavaScript disabled sends it to the host` |
-| A3 | Creating with a platform-unsupported setting succeeds and reports it by name | FR-004 | example | GREEN | `test/acceptance/settings_acceptance_test.dart::A3 creating with a platform-unsupported setting succeeds and reports it by name` |
-| A4 | Creating without a profile applies the documented defaults | FR-002 | example | PENDING | |
-| A5 | Changing the user agent at runtime applies it to subsequent requests | FR-005 | example | PENDING | |
-| A6 | Changing a creation-only setting at runtime succeeds and reports it as not applied | FR-006 | example | PENDING | |
-| A7 | Changing settings during a pending load does not cancel the load | SC-005 | example | PENDING | |
-| A8 | Reading effective settings after creation lists every requested setting with its status | FR-007 | example | PENDING | |
-| A9 | Reading effective settings after a runtime change reflects the change | FR-007 | example | PENDING | |
-| A10 | An out-of-range numeric setting is rejected with a typed error naming the field and range | FR-008 | example | PENDING | |
-| A11 | An unknown enum setting is rejected with a typed error naming the field | FR-008 | example | PENDING | |
-| A12 | An omitted platform-specific setting uses its documented default | FR-002 | example | PENDING | |
-
-## Inner loop: unit behaviors
-
-### `lib/src/domain/entities/web_view_settings/web_view_settings.dart`
-
-| id | behavior | traces | kind | state | test |
-| --- | --- | --- | --- | --- | --- |
-| U1 | Every field's default equals the recorded reference default | FR-002 | example | PENDING | |
-| U2 | A fully populated profile round-trips through serialization with zero field loss | FR-010 | example | PENDING | |
-| U3 | The existing 11 fields keep their names, defaults and semantics | FR-011 | example | PENDING | |
-| U4 | An omitted platform-specific field resolves to its documented default | FR-002 | example | PENDING | |
-| U5 | `copyWith` changes only the named field | FR-010 | example | DONE | `test/domain/entities/web_view_settings/web_view_settings_invariants_test.dart::copyWith changes only the named field` |
-| U6 | Equality is structural, including the origin list | FR-010 | example | DONE | `test/domain/entities/web_view_settings/web_view_settings_invariants_test.dart::equality is structural, including the origin list` |
-| U7 | A numeric value below the minimum is rejected naming the field and the minimum | FR-008 | example | PENDING | |
-| U8 | A numeric value above the maximum is rejected naming the field and the maximum | FR-008 | example | PENDING | |
-| U9 | A numeric value exactly at the minimum and at the maximum is accepted | FR-008 | example | PENDING | |
-| U10 | An unknown enum value is rejected naming the field | FR-008 | example | PENDING | |
-| U11 | Two invalid fields produce one error naming both | FR-008 | example | PENDING | |
-| U12 | Conflicting settings resolve by documented precedence and the conflict is reported | FR-014 | example | PENDING | |
-| U13 | A profile carrying ordered lists preserves their order through serialization | FR-010 | example | PENDING | |
-
-### `lib/src/data/platforms/macos/settings_macos_matrix.dart`
-
-| id | behavior | traces | kind | state | test |
-| --- | --- | --- | --- | --- | --- |
-| U14 | Every settings field appears exactly once in the macOS classification table | FR-013 | example | PENDING | |
-| U15 | A runtime-classified field is applied and appears in `applied` | FR-005 | example | PENDING | |
-| U16 | A creation-only field requested at runtime appears in `immutable`, not `applied` | FR-006 | example | PENDING | |
-| U17 | An unsupported field appears with a reason, not in `applied` | FR-004 | example | PENDING | |
-| U18 | A field missing from the table is a typed classification failure, never a silent drop | FR-012 | example | PENDING | |
-
-### `lib/src/domain/entities/settings_report/`
-
-| id | behavior | traces | kind | state | test |
-| --- | --- | --- | --- | --- | --- |
-| U19 | The report's applied, immutable and unsupported sets are disjoint and cover every requested field | FR-012 | contract | PENDING | |
-| U20 | A native report naming an unknown field becomes a typed platform failure | INV-1 | example | PENDING | |
-
-### `lib/src/data/platforms/host_webview_adapter.dart`
-
-| id | behavior | traces | kind | state | test |
-| --- | --- | --- | --- | --- | --- |
-| U21 | `createView` applies the profile and exposes its report | FR-003 | example | PENDING | |
-| U22 | A runtime apply sends only the fields whose values changed | FR-005 | example | PENDING | |
-| U23 | A runtime apply of an unchanged profile sends nothing and reports every field unchanged | FR-005 | example | PENDING | |
-| U24 | A runtime apply merges the applied values into the effective settings | FR-007 | example | PENDING | |
-| U25 | A runtime apply containing a creation-only field succeeds and reports it immutable | FR-006 | example | PENDING | |
-| U26 | A runtime apply during a pending load leaves the load running | SC-005 | example | PENDING | |
-| U27 | Applying on a disposed view returns `webview.disposed` with no host call | FR-009 | example | PENDING | |
-| U28 | Reading effective settings after creation returns the profile and its report | FR-007 | example | PENDING | |
-| U29 | Reading effective settings after a runtime change reflects the new value | FR-007 | example | PENDING | |
-| U30 | Reading effective settings on a disposed view returns `webview.disposed` | FR-009 | example | PENDING | |
-| U31 | A host failure surfaces typed with its original code | INV-1 | example | PENDING | |
-
-### `lib/src/data/platforms/channel/method_channel_webview_content_host.dart`
-
-| id | behavior | traces | kind | state | test |
-| --- | --- | --- | --- | --- | --- |
-| U32 | `applySettings` sends op `applySettings` with the view id and only the changed settings | FR-005 | example | PENDING | |
-| U33 | `applySettings` decodes applied, immutable and unsupported into the report | FR-004 | example | PENDING | |
-| U34 | `readEffectiveSettings` sends its op and decodes the reply | FR-007 | example | PENDING | |
-| U35 | A malformed settings reply becomes a typed failure | INV-1 | example | PENDING | |
-
-## Invariants and edge cases still to place
-
-- **INV-1**: Raw platform exceptions never escape an adapter; every failure is a typed `AppFailure` with a stable code and the original cause (constitution V).
-- Two settings that conflict resolve by documented precedence (covered by U12).
-- Very large payloads have a documented size limit (no requirement in this spec; dropped).
-- Swift-native appliers have no Dart test runner in the profile; they are validated by the example build and quickstart, and their Dart-side classification is proven by U14-U18.
-
-## Out of scope
-
-- Media capture, authentication and download behavior gated by settings: specs 006-008.
-- Android, iOS and Web settings mapping: spec 013.
-- Persisting settings across app launches: the app owns persistence.
-- Browser (`InAppBrowserSettings`) parity: spec 009.
-- Property-based testing: no property library in the profile; invariants are sampled at boundaries.
-- Mutation testing: no mutation tool in the profile; the audit uses deliberate mutants.
-
-## Verification commands
-
-- Single test: `flutter test --plain-name "{name}" --concurrency=2`
-- Single file: `flutter test {file} --concurrency=2`
-- Full suite: `flutter test --concurrency=2`
-- Coverage: `flutter test --coverage --concurrency=2`
-- Acceptance (device, not in the headless loop): `cd example && flutter test integration_test/{file} -d <device>`
+| # | Behavior | FR | Test |
+| --- | --- | --- | --- |
+| U01 | The profile represents all 153 shared settings and the 5 subject fields, with unique names | FR-001 | `test/data/datasources/web_view_settings_catalog_test.dart` — represents the shared model plus the legacy subject fields |
+| U02 | Every setting has a documented default that passes its own validation | FR-002 | same — every setting carries a documented default that validates |
+| U03 | The generated profile entity has a lens for every catalog field | FR-001, FR-010 | same — the profile entity represents every catalog field |
+| U04 | The default profile round-trips through the wire with zero loss | FR-010, SC-003 | same — the default profile round-trips through the wire with no loss |
+| U05 | Every concern group is populated | FR-001 | same — every concern group is populated |
+| U06 | macOS support and mutability are consistent (`mutableOnMacos`) | FR-013 | same — macOS support and mutability stay consistent per setting |
+| U07 | Each value kind rejects the wrong shape | FR-008 | same — every kind rejects the wrong shape |
+| U08 | Numeric bounds name the bound | FR-008 | same — numeric bounds are reported with the bound |
+| U09 | Closed enumerations reject unknown names, including list elements | FR-008 | same — closed enumerations reject unknown names |
+| U10 | A supplied payload is classified exactly once at creation: honored → applied, else unsupported | FR-003, FR-004, FR-012 | `test/data/datasources/web_view_settings_policy_profile_test.dart` — creation classifies every supplied setting exactly once |
+| U11 | Creation sends the honored defaults too | FR-003 | same — the creation payload carries the honored defaults |
+| U12 | At runtime, runtime-mutable changes are applied, creation-only ones are ignored, unsupported ones are reported | FR-005, FR-006 | same — runtime changes are split by mutability |
+| U13 | A runtime change merges onto the previous profile instead of resetting omitted fields | FR-005 | same — a runtime change merges onto the previous profile |
+| U14 | An unchanged setting is not requested again | FR-005 | same — an unchanged setting is not requested again |
+| U15 | An unknown setting is reported but still forwarded | FR-012 | same — an unknown setting is reported but still forwarded |
+| U16 | Every precedence rule is applied and reported; the loser is not applied | FR-014 | same — precedence is applied and reported for every conflict rule |
+| U17 | The effective profile and typed report are exposed for readback | FR-007 | same — the effective profile is exposed for readback |
+| U18 | Out-of-range values fail with a typed error naming field and range | FR-008 | same — a value outside its range names the field and the range |
+| U19 | Unknown enum values fail with a typed error naming the field | FR-008 | same — an unknown enumeration names the field |
+| U20 | Wrongly typed values name the field and expected kind | FR-008 | same — a wrongly typed value names the field |
+| U21 | Zoom scales must not cross | FR-008 | same — the zoom scales must not cross |
+| U22 | The bridge requires an allowed origin | FR-011 | same — the bridge needs at least one allowed origin |
+| U23 | Non-JSON and non-object payloads are refused | FR-008 | same — a non-object payload is refused |
+| U24 | A full profile round-trips with no field loss | FR-010, SC-003 | same — the full profile round-trips through the wire with no loss |
+| U25 | `resolveProfile` fills every documented default | FR-002 | same — resolveProfile fills every documented default |
+| U26 | An invalid profile never reaches a host | FR-008 | same — an invalid profile is refused before it reaches a host |
+| A01 | Create reports applied and unsupported settings by name on the live adapter | FR-004, FR-007 | `test/data/platforms/web/web_webview_adapter_test.dart` — create reports applied and unsupported settings by name |
+| A02 | A creation-only change at runtime is reported and not sent to the host | FR-006 | same — a creation-only setting changed at runtime is reported, not sent |
+| A03 | A settings change does not cancel an in-flight load | FR-005, SC-005 | same — a settings change does not cancel an in-flight load |
+| A04 | Operations on a disposed view fail `webview.disposed` | FR-009 | `test/helpers/platform_port_contract.dart` (shared contract) |

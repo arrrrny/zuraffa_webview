@@ -6,10 +6,18 @@ import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:web/web.dart' as web;
 
 import '../../../domain/entities/navigation_state/navigation_state.dart';
+import '../../../domain/entities/context_menu_entry/context_menu_entry.dart';
+import '../../../domain/entities/content_blocker_rule/content_blocker_rule.dart';
+import '../../../domain/entities/dropped_file/dropped_file.dart';
+import '../../../domain/entities/embedded_view_size/embedded_view_size.dart';
+import '../../../domain/entities/java_script_dialog_response/java_script_dialog_response.dart';
 import '../../../domain/entities/platform_capabilities/platform_capabilities.dart';
+import '../../../domain/entities/trace_event/trace_event.dart';
 import '../../../domain/entities/user_script/user_script.dart';
+import '../../../domain/entities/web_notification/web_notification.dart';
 import '../../../domain/entities/web_view_event/web_view_event.dart';
 import '../webview_content_host.dart';
+import 'web_webview_capabilities.dart';
 
 /// The real iframe-backed [WebViewContentHost] for Flutter Web.
 ///
@@ -27,25 +35,7 @@ final class DomWebViewContentHost implements WebViewContentHost {
   int _nextId = 0;
 
   @override
-  PlatformCapabilities capabilities = PlatformCapabilities.fromTrusted(
-    platform: 'web',
-    supportedOperations: const [
-      'readNavigationState',
-      'loadRequest',
-      'reload',
-      'stopLoading',
-      'goBack',
-      'goForward',
-    ],
-    supportsEmbedded: true,
-    supportsHeadless: false,
-    supportsBrowser: true,
-    supportsBridge: false,
-    supportsCapture: false,
-    supportsInterception: false,
-    supportsFileAccess: false,
-    notes: 'The Web adapter is an iframe: cross-origin pages are opaque.',
-  );
+  PlatformCapabilities capabilities = webWebViewCapabilities();
 
   @override
   Future<Result<String, AppFailure>> createView({
@@ -176,6 +166,88 @@ final class DomWebViewContentHost implements WebViewContentHost {
   @override
   Future<Result<Object?, AppFailure>> readEffectiveSettings(String webViewId) =>
       Future.value(Result.err(_unsupported('readEffectiveSettings')));
+  Future<Result<Object?, AppFailure>> printPage(
+    String webViewId,
+    String jobName,
+    String? frameName,
+    String settingsJson,
+  ) => Future.value(Result.err(_unsupported('printPage')));
+
+  @override
+  Future<Result<Object?, AppFailure>> createPdf(
+    String webViewId,
+    String optionsJson,
+  ) => Future.value(Result.err(_unsupported('createPdf')));
+
+  @override
+  Future<Result<Object?, AppFailure>> captureScreenshot(
+    String webViewId, {
+    int? x,
+    int? y,
+    int? width,
+    int? height,
+  }) => Future.value(Result.err(_unsupported('captureScreenshot')));
+
+  @override
+  Future<Result<Object?, AppFailure>> saveWebArchive(String webViewId) =>
+      Future.value(Result.err(_unsupported('saveWebArchive')));
+
+  @override
+  Future<Result<void, AppFailure>> openWebArchive(
+    String webViewId,
+    String base64Data,
+    String mimeType,
+  ) => Future.value(Result.err(_unsupported('openWebArchive')));
+
+  @override
+  Future<Result<Object?, AppFailure>> findInPage(
+    String webViewId,
+    String query,
+  ) => Future.value(Result.err(_unsupported('findInPage')));
+
+  @override
+  Future<Result<Object?, AppFailure>> findNext(String webViewId) =>
+      Future.value(Result.err(_unsupported('findNext')));
+
+  @override
+  Future<Result<Object?, AppFailure>> findPrevious(String webViewId) =>
+      Future.value(Result.err(_unsupported('findPrevious')));
+
+  @override
+  Future<Result<Object?, AppFailure>> clearFind(String webViewId) =>
+      Future.value(Result.err(_unsupported('clearFind')));
+
+  @override
+  Future<Result<Object?, AppFailure>> stopMediaCapture(String webViewId) =>
+      Future.value(Result.err(_unsupported('stopMediaCapture')));
+
+  @override
+  Future<Result<void, AppFailure>> respondToPasskey(
+    String webViewId,
+    String requestId,
+    Map<String, Object?> result,
+  ) => Future.value(Result.err(_unsupported('respondToPasskey')));
+
+  @override
+  Future<Result<void, AppFailure>> respondToNotificationPermission(
+    String webViewId,
+    String requestId,
+    String permission,
+  ) =>
+      Future.value(Result.err(_unsupported('respondToNotificationPermission')));
+
+  @override
+  Future<Result<void, AppFailure>> showNotification(
+    String webViewId,
+    WebNotification notification,
+  ) => Future.value(Result.err(_unsupported('showNotification')));
+
+  @override
+  Future<Result<void, AppFailure>> respondToAuthChallenge(
+    String webViewId,
+    String challengeId,
+    Map<String, Object?> response,
+  ) => Future.value(Result.err(_unsupported('respondToAuthChallenge')));
 
   AppFailure _unsupported(String operation) => AppFailure.unexpected(
     message: 'The Web host does not support $operation',
@@ -353,6 +425,30 @@ final class DomWebViewContentHost implements WebViewContentHost {
   }
 
   @override
+  Future<Result<Object?, AppFailure>> listStorageOrigins(
+    String webViewId,
+    String? area,
+  ) async => Result.err(_unsupported('listStorageOrigins'));
+
+  @override
+  Future<Result<Object?, AppFailure>> readOriginStorage(
+    String webViewId,
+    String origin,
+    String area,
+  ) async => Result.err(_unsupported('readOriginStorage'));
+
+  @override
+  Future<Result<void, AppFailure>> deleteOriginStorage(
+    String webViewId,
+    String origin,
+    String? area,
+  ) async => Result.err(_unsupported('deleteOriginStorage'));
+
+  @override
+  Future<Result<void, AppFailure>> deleteAllStorage(String webViewId) async =>
+      Result.err(_unsupported('deleteAllStorage'));
+
+  @override
   Future<Result<void, AppFailure>> sendBridgeMessage(
     String webViewId,
     String handler,
@@ -375,6 +471,36 @@ final class DomWebViewContentHost implements WebViewContentHost {
     } on Object {
       return Result.err(_crossOrigin());
     }
+  }
+
+  @override
+  Future<Result<String, AppFailure>> createMessageChannel(
+    String webViewId,
+  ) async {
+    final view = _views[webViewId];
+    if (view == null) return Result.err(_gone());
+    return Result.err(_unsupported('createMessageChannel'));
+  }
+
+  @override
+  Future<Result<void, AppFailure>> postWebMessage(
+    String webViewId,
+    String channelId,
+    String dataJson,
+  ) async {
+    final view = _views[webViewId];
+    if (view == null) return Result.err(_gone());
+    return Result.err(_unsupported('postWebMessage'));
+  }
+
+  @override
+  Future<Result<void, AppFailure>> closeMessageChannel(
+    String webViewId,
+    String channelId,
+  ) async {
+    final view = _views[webViewId];
+    if (view == null) return Result.err(_gone());
+    return Result.err(_unsupported('closeMessageChannel'));
   }
 
   @override
@@ -416,6 +542,89 @@ final class DomWebViewContentHost implements WebViewContentHost {
       return Result.err(_crossOrigin());
     }
   }
+
+  @override
+  Future<Result<void, AppFailure>> setPullToRefresh(
+    String webViewId,
+    bool enabled,
+  ) async => Result.err(_unsupported('setPullToRefresh'));
+
+  @override
+  Future<Result<List<DroppedFile>, AppFailure>> takeDroppedFiles(
+    String webViewId,
+  ) async => Result.err(_unsupported('takeDroppedFiles'));
+
+  @override
+  Future<Result<void, AppFailure>> setContextMenuEntries(
+    String webViewId,
+    List<ContextMenuEntry> entries,
+  ) async => Result.err(_unsupported('setContextMenuEntries'));
+
+  @override
+  Future<Result<void, AppFailure>> reportViewSize(
+    String webViewId,
+    EmbeddedViewSize size,
+  ) async => Result.err(_unsupported('reportViewSize'));
+
+  @override
+  Future<Result<void, AppFailure>> insertText(
+    String webViewId,
+    String text,
+  ) async => Result.err(_unsupported('insertText'));
+
+  @override
+  Future<Result<void, AppFailure>> respondToJavaScriptDialog(
+    String webViewId,
+    String requestId,
+    JavaScriptDialogResponse response,
+  ) async => Result.err(_unsupported('respondToJavaScriptDialog'));
+
+  @override
+  Future<Result<void, AppFailure>> respondToPermission(
+    String webViewId,
+    String requestId,
+    bool granted,
+  ) async => Result.err(_unsupported('respondToPermission'));
+
+  @override
+  Future<Result<void, AppFailure>> respondToWindow(
+    String webViewId,
+    String requestId,
+    bool allow,
+  ) async => Result.err(_unsupported('respondToWindow'));
+
+  @override
+  Future<Result<void, AppFailure>> respondToFileChooser(
+    String webViewId,
+    String requestId,
+    List<String> paths,
+  ) async => Result.err(_unsupported('respondToFileChooser'));
+
+  @override
+  Future<Result<void, AppFailure>> respondToDownload(
+    String webViewId,
+    String requestId,
+    bool allow,
+    String? destinationPath,
+  ) async => Result.err(_unsupported('respondToDownload'));
+
+  @override
+  Future<Result<void, AppFailure>> respondToContextMenu(
+    String webViewId,
+    String requestId,
+  ) async => Result.err(_unsupported('respondToContextMenu'));
+
+  @override
+  Future<Result<void, AppFailure>> addContentBlockerRules(
+    String webViewId,
+    List<ContentBlockerRule> rules,
+  ) async => Result.err(_unsupported('addContentBlockerRules'));
+
+  @override
+  Future<Result<void, AppFailure>> removeContentBlockerRules(
+    String webViewId,
+    List<String> identifiers,
+  ) async => Result.err(_unsupported('removeContentBlockerRules'));
 
   @override
   Stream<WebViewEvent> eventsOf(String webViewId) =>
@@ -466,6 +675,83 @@ final class DomWebViewContentHost implements WebViewContentHost {
       return Result.err(_crossOrigin());
     }
   }
+
+  @override
+  Stream<TraceEvent> get traceEvents => const Stream<TraceEvent>.empty();
+
+  @override
+  Future<Result<void, AppFailure>> setProxy(Map<String, Object?> settings) =>
+      Future.value(Result.err(_unsupported('setProxy')));
+
+  @override
+  Future<Result<void, AppFailure>> clearProxy() =>
+      Future.value(Result.err(_unsupported('clearProxy')));
+
+  @override
+  Future<Result<Object?, AppFailure>> readProxy() =>
+      Future.value(Result.err(_unsupported('readProxy')));
+
+  @override
+  Future<Result<Object?, AppFailure>> storeCredentials(
+    Map<String, Object?> credentials,
+  ) => Future.value(Result.err(_unsupported('storeCredentials')));
+
+  @override
+  Future<Result<Object?, AppFailure>> readCredentials(
+    String host,
+    String realm,
+  ) => Future.value(Result.err(_unsupported('readCredentials')));
+
+  @override
+  Future<Result<void, AppFailure>> deleteCredentials(
+    String host,
+    String realm,
+  ) => Future.value(Result.err(_unsupported('deleteCredentials')));
+
+  @override
+  Future<Result<Object?, AppFailure>> startLocalhostServer(
+    String root,
+    int port,
+  ) => Future.value(Result.err(_unsupported('startLocalhostServer')));
+
+  @override
+  Future<Result<Object?, AppFailure>> stopLocalhostServer() =>
+      Future.value(Result.err(_unsupported('stopLocalhostServer')));
+
+  @override
+  Future<Result<Object?, AppFailure>> listServiceWorkers() =>
+      Future.value(Result.err(_unsupported('listServiceWorkers')));
+
+  @override
+  Future<Result<Object?, AppFailure>> unregisterServiceWorker(String scope) =>
+      Future.value(Result.err(_unsupported('unregisterServiceWorker')));
+
+  @override
+  Future<Result<void, AppFailure>> configureTracing(
+    Map<String, Object?> settings,
+  ) => Future.value(Result.err(_unsupported('configureTracing')));
+
+  @override
+  Future<Result<Object?, AppFailure>> startTracing() =>
+      Future.value(Result.err(_unsupported('startTracing')));
+
+  @override
+  Future<Result<Object?, AppFailure>> stopTracing() =>
+      Future.value(Result.err(_unsupported('stopTracing')));
+
+  @override
+  Future<Result<Object?, AppFailure>> startWebAuthSession(
+    String url,
+    String callbackScheme,
+  ) => Future.value(Result.err(_unsupported('startWebAuthSession')));
+
+  @override
+  Future<Result<Object?, AppFailure>> listPrintJobs() =>
+      Future.value(Result.err(_unsupported('listPrintJobs')));
+
+  @override
+  Future<Result<Object?, AppFailure>> cancelPrintJob(String jobId) =>
+      Future.value(Result.err(_unsupported('cancelPrintJob')));
 
   AppFailure _crossOrigin() => AppFailure.policyDenied(
     message: 'The page is cross-origin: the browser sandbox denies this access',

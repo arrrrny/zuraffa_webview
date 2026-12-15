@@ -1,0 +1,60 @@
+# Sip (sip_cli) script definitions for zuraffa_webview, covering the root
+# plugin and the example app. `sip list` prints every script, `sip validate`
+# checks this file, `sip run <script> [subscript]` runs one.
+#
+# Every test invocation carries --concurrency=2: this repository shares its
+# host with the forklift pool and an un-capped Flutter fan starves it.
+
+(variables):
+  concurrency: --concurrency=2
+  zfa: PATH="$HOME/.pub-cache/bin:$PATH" zfa
+
+format:
+  (command):
+    - dart format lib test tool hooks
+    - cd example && dart format lib integration_test
+  check:
+    (command):
+      - dart format --output=none --set-exit-if-changed lib test tool hooks
+      - cd example && dart format --output=none --set-exit-if-changed lib integration_test
+
+analyze:
+  (command):
+    - ${{ analyze.root }}
+    - ${{ analyze.example }}
+  root: flutter analyze --no-fatal-infos
+  example: cd example && flutter analyze --no-fatal-infos
+
+test:
+  (command): flutter test ${{ concurrency }}
+  web: flutter test --platform chrome ${{ concurrency }} test/web/dom_web_content_host_browser.dart
+  windows: flutter test ${{ concurrency }} test/data/platforms/windows test/data/platforms/platform_matrix_test.dart
+  linux: flutter test ${{ concurrency }} test/data/platforms/linux test/data/platforms/platform_matrix_test.dart
+  ios: flutter test ${{ concurrency }} test/data/platforms/ios
+  android: flutter test ${{ concurrency }} test/data/platforms/android
+
+coverage:
+  (command):
+    - flutter test --coverage ${{ concurrency }}
+    - bash tool/check_coverage.sh
+
+provenance: bash tool/check_provenance.sh
+
+proof:
+  (command):
+    - ${{ zfa }} proof check
+    - ${{ zfa }} doctor --strict
+
+build:
+  macos: cd example && flutter build macos --debug
+  ios: cd example && flutter build ios --simulator --debug
+  android: cd example && flutter build apk --debug
+
+release:
+  clean-gate:
+    (description): Fleet RELEASE GATE - pristine-clone CI simulation before a push or publish
+    (command): bash tool/release_clean_gate.sh
+  publish:
+    (command):
+      - ${{ release.clean-gate }}
+      - flutter pub publish
