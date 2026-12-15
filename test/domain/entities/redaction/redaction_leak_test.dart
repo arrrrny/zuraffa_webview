@@ -8,6 +8,7 @@ import 'package:zuraffa_webview/src/domain/entities/passkey_result/passkey_resul
 import 'package:zuraffa_webview/src/domain/entities/proxy_settings/proxy_settings.dart';
 import 'package:zuraffa_webview/src/domain/entities/same_site_policy/same_site_policy.dart';
 import 'package:zuraffa_webview/src/domain/entities/storage_snapshot/storage_snapshot.dart';
+import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_http_method/web_view_http_method.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_load_type/web_view_load_type.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_request/web_view_request.dart';
@@ -142,6 +143,21 @@ void main() {
 
       _expectRedacted(request.toString());
       expect(request.toString(), contains('example.com'));
+    });
+
+    test('WebViewEvent PasskeyRequested challenge, user and options', () {
+      final event = PasskeyRequested.fromTrusted(
+        webViewId: 'w1',
+        requestId: 'r1',
+        requestKind: 'create',
+        relyingParty: 'example.com',
+        challenge: _secret,
+        userJson: '{"name":"$_secret"}',
+        optionsJson: '{"challenge":"$_secret"}',
+      );
+
+      _expectRedacted(event.toString());
+      expect(event.toString(), contains('example.com'));
     });
 
     test('WebViewRequest headers and body', () {

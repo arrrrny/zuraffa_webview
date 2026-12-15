@@ -150,4 +150,134 @@ void main() {
       expect(decoded.valueOrNull!.incognito, isTrue);
     });
   });
+
+  group('v2 wire round-trips', () {
+    test('cookie', () {
+      final first = Cookie.fromWire(<String, Object?>{
+        'name': 'session',
+        'value': 'v',
+        'domain': 'example.com',
+        'path': '/',
+        'secure': true,
+        'httpOnly': true,
+        'sameSite': const StrictPolicy().toWire(),
+        'schemaVersion': 2,
+      }).valueOrNull!;
+
+      final second = Cookie.fromWire(first.toWire());
+      expect(second.isOk, isTrue, reason: '$second');
+      expect(second.valueOrNull, first);
+    });
+
+    test('auth credentials', () {
+      final first = AuthCredentials.fromWire(<String, Object?>{
+        'host': 'example.com',
+        'realm': 'restricted',
+        'username': 'user',
+        'password': 'secret',
+        'schemaVersion': 2,
+      }).valueOrNull!;
+
+      final second = AuthCredentials.fromWire(first.toWire());
+      expect(second.isOk, isTrue, reason: '$second');
+      expect(second.valueOrNull, first);
+    });
+
+    test('download request', () {
+      final first = DownloadRequest.fromWire(<String, Object?>{
+        'url': 'https://example.com/file.pdf',
+        'mimeType': 'application/pdf',
+        'filename': 'file.pdf',
+        'disposition': 'attachment',
+        'schemaVersion': 2,
+      }).valueOrNull!;
+
+      final second = DownloadRequest.fromWire(first.toWire());
+      expect(second.isOk, isTrue, reason: '$second');
+      expect(second.valueOrNull, first);
+    });
+
+    test('print job', () {
+      final first = PrintJob.fromWire(<String, Object?>{
+        'webViewId': 'w1',
+        'id': 'job-1',
+        'name': 'Invoice',
+        'state': const PrintJobQueued().toWire(),
+        'schemaVersion': 2,
+      }).valueOrNull!;
+
+      final second = PrintJob.fromWire(first.toWire());
+      expect(second.isOk, isTrue, reason: '$second');
+      expect(second.valueOrNull, first);
+    });
+
+    test('settings profile', () {
+      final first = WebViewSettingsProfile.fromWire(<String, Object?>{
+        'incognito': true,
+        'schemaVersion': 2,
+      }).valueOrNull!;
+
+      final second = WebViewSettingsProfile.fromWire(first.toWire());
+      expect(second.isOk, isTrue, reason: '$second');
+      expect(second.valueOrNull, first);
+    });
+  });
+
+  group('a schema version newer than 2 is rejected', () {
+    test('cookie', () {
+      final decoded = Cookie.fromWire(<String, Object?>{
+        'name': 'session',
+        'value': 'v',
+        'domain': 'example.com',
+        'path': '/',
+        'secure': true,
+        'httpOnly': true,
+        'schemaVersion': 3,
+      });
+
+      expect(decoded.isOk, isFalse, reason: '$decoded');
+    });
+
+    test('auth credentials', () {
+      final decoded = AuthCredentials.fromWire(<String, Object?>{
+        'host': 'example.com',
+        'username': 'user',
+        'password': 'secret',
+        'schemaVersion': 3,
+      });
+
+      expect(decoded.isOk, isFalse, reason: '$decoded');
+    });
+
+    test('download request', () {
+      final decoded = DownloadRequest.fromWire(<String, Object?>{
+        'url': 'https://example.com/file.pdf',
+        'mimeType': 'application/pdf',
+        'filename': 'file.pdf',
+        'schemaVersion': 3,
+      });
+
+      expect(decoded.isOk, isFalse, reason: '$decoded');
+    });
+
+    test('print job', () {
+      final decoded = PrintJob.fromWire(<String, Object?>{
+        'id': 'job-1',
+        'name': 'Invoice',
+        'state': const PrintJobQueued().toWire(),
+        'schemaVersion': 3,
+      });
+
+      expect(decoded.isOk, isFalse, reason: '$decoded');
+    });
+
+    test('settings profile', () {
+      final decoded = WebViewSettingsProfile.fromWire(<String, Object?>{
+        'incognito': true,
+        'schemaVersion': 3,
+      });
+
+      expect(decoded.isOk, isFalse, reason: '$decoded');
+    });
+  });
 }

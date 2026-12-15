@@ -192,7 +192,9 @@ final class WebViewSettingsPolicy {
     final values = effective.valueOrNull!.values;
     final before = previous?.valueOrNull?.values ?? const <String, Object?>{};
 
-    final changedNames = _changedNames(before, values);
+    final changedNames = previousJson == null
+        ? const <String>{}
+        : _changedNames(before, values);
     final requested = <String>{
       for (final name in _suppliedNames(settingsJson))
         if (previousJson == null || changedNames.contains(name)) name,
@@ -297,74 +299,68 @@ final class WebViewSettingsPolicy {
   ///
   /// The legacy 11-field surface is diffed as a typed [WebViewSettingsPatch]:
   /// the generated algebra knows each field's real equality (a list compares
-  /// by content, a union by its variant), and a [PatchDraft] composes it with
-  /// any later patch. Every other catalog field keeps its encoded comparison.
+  /// by content, a union by its variant). Every other catalog field keeps its
+  /// encoded comparison.
   static Set<String> _changedNames(
     Map<String, Object?> previous,
     Map<String, Object?> next,
   ) {
-    final patch = WebViewSettingsPatch.diff(
+    final changedFields = WebViewSettingsPatch.diff(
       _legacySettings(previous),
       _legacySettings(next),
-    );
-    final changedFields = PatchDraft<WebViewSettings>(initial: patch)
-        .toWire()
-        .keys
-        .toSet();
+    ).toWire().keys.toSet();
     return <String>{
       for (final entry in next.entries)
         if (changedFields.contains(entry.key) ||
-            (!_legacyNames.contains(entry.key) &&
+            (!WebViewSettingsCatalog.legacyNames.contains(entry.key) &&
                 jsonEncode(previous[entry.key]) != jsonEncode(entry.value)))
           entry.key,
     };
   }
 
-  /// The legacy 11-field names carried by [WebViewSettings].
-  static const Set<String> _legacyNames = <String>{
-    'javaScriptEnabled',
-    'domStorageEnabled',
-    'userAgent',
-    'mediaPlaybackRequiresUserGesture',
-    'mixedContentMode',
-    'supportZoom',
-    'backgroundColor',
-    'debuggingEnabled',
-    'bridgeEnabled',
-    'bridgeAllowedOrigins',
-    'captureEnabled',
-  };
-
   /// [values] as the legacy 11-field [WebViewSettings] model.
   ///
-  /// A missing value falls back to the documented default, so a partial
-  /// resolved profile still produces a total value to diff against.
+  /// A missing value falls back to the catalog's documented default, so a
+  /// partial resolved profile still produces a total value to diff against
+  /// and no default is duplicated here.
   static WebViewSettings _legacySettings(Map<String, Object?> values) {
+    Object? value(String name) =>
+        values[name] ?? WebViewSettingsCatalog.byName[name]!.defaultValue;
     return WebViewSettings.fromTrusted(
-      javaScriptEnabled: values['javaScriptEnabled'] as bool? ?? true,
-      domStorageEnabled: values['domStorageEnabled'] as bool? ?? true,
-      userAgent: values['userAgent'] as String?,
+      javaScriptEnabled: value('javaScriptEnabled') as bool,
+      domStorageEnabled: value('domStorageEnabled') as bool,
+      userAgent: value('userAgent') as String?,
       mediaPlaybackRequiresUserGesture:
-          values['mediaPlaybackRequiresUserGesture'] as bool? ?? true,
-      mixedContentMode: _mixedContentMode(values['mixedContentMode']),
-      supportZoom: values['supportZoom'] as bool? ?? false,
-      backgroundColor: values['backgroundColor'] as int? ?? 0,
-      debuggingEnabled: values['debuggingEnabled'] as bool? ?? false,
-      bridgeEnabled: values['bridgeEnabled'] as bool? ?? false,
+          value('mediaPlaybackRequiresUserGesture') as bool,
+      mixedContentMode: _mixedContentMode(value('mixedContentMode')),
+      supportZoom: value('supportZoom') as bool,
+      backgroundColor: value('backgroundColor') as int,
+      debuggingEnabled: value('debuggingEnabled') as bool,
+      bridgeEnabled: value('bridgeEnabled') as bool,
       bridgeAllowedOrigins:
-          (values['bridgeAllowedOrigins'] as List?)?.cast<String>() ??
+          (value('bridgeAllowedOrigins') as List?)?.cast<String>() ??
           const <String>[],
-      captureEnabled: values['captureEnabled'] as bool? ?? false,
+      captureEnabled: value('captureEnabled') as bool,
     );
   }
 
+  /// The [MixedContentMode] variant named by each catalog wire value.
+  static const Map<String, MixedContentMode> _mixedContentModes =
+      <String, MixedContentMode>{
+        'neverAllow': NeverAllow(),
+        'compatibilityMode': CompatibilityMode(),
+        'alwaysAllow': AlwaysAllow(),
+      };
+
   /// The [MixedContentMode] variant named by a catalog wire value.
   static MixedContentMode _mixedContentMode(Object? value) {
-    return switch (value) {
-      'alwaysAllow' => const AlwaysAllow(),
-      'compatibilityMode' => const CompatibilityMode(),
-      _ => const NeverAllow(),
-    };
+    final mode = _mixedContentModes[value];
+    if (mode != null) return mode;
+    throw ArgumentError.value(
+      value,
+      'mixedContentMode',
+      'not a WebViewSettingsCatalog.mixedContentMode value',
+    );
   }
 
   Map<String, Object?>? _effectiveLenient(String settingsJson) {
