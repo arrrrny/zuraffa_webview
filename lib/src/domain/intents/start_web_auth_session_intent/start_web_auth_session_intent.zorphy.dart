@@ -27,17 +27,11 @@ class StartWebAuthSessionIntent
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
         ZorphyIntentDigestible {
-  StartWebAuthSessionIntent({
-    required this.url,
-    required this.callbackScheme,
-    this.requestNonce,
-  });
+  StartWebAuthSessionIntent({required this.url, required this.callbackScheme});
 
   final String url;
 
   final String callbackScheme;
-
-  final String? requestNonce;
 
   static const ZorphyIntentDescriptor<StartWebAuthSessionIntent> descriptor =
       _StartWebAuthSessionIntentDescriptor._();
@@ -88,12 +82,7 @@ class StartWebAuthSessionIntent
     }
     if (mode == ZorphyWireMode.strict) {
       for (final key in rawMap.keys) {
-        if (!<String>{
-          'url',
-          'callbackScheme',
-          'requestNonce',
-          'kind',
-        }.contains(key)) {
+        if (!<String>{'url', 'callbackScheme', 'kind'}.contains(key)) {
           violations.add(
             FieldViolation(
               path: '/${ZorphyPatchWire.pointerToken(key)}',
@@ -113,15 +102,6 @@ class StartWebAuthSessionIntent
       '/callbackScheme',
       violations,
     );
-    final Object? raw_requestNonce = rawMap['requestNonce'];
-    String? _requestNonce;
-    if (raw_requestNonce != null) {
-      _requestNonce = _boundaryAs<String>(
-        raw_requestNonce,
-        '/requestNonce',
-        violations,
-      );
-    }
     if (violations.isNotEmpty) {
       return BoundaryErr<StartWebAuthSessionIntent>(
         targetType: 'StartWebAuthSessionIntent',
@@ -129,11 +109,7 @@ class StartWebAuthSessionIntent
       );
     }
     return BoundaryOk<StartWebAuthSessionIntent>(
-      StartWebAuthSessionIntent(
-        url: _url!,
-        callbackScheme: _callbackScheme!,
-        requestNonce: _requestNonce,
-      ),
+      StartWebAuthSessionIntent(url: _url!, callbackScheme: _callbackScheme!),
     );
   }
 
@@ -151,20 +127,12 @@ class StartWebAuthSessionIntent
       'kind': 'start_web_auth_session_intent',
       'url': this.url,
       'callbackScheme': this.callbackScheme,
-      'requestNonce': (() {
-        final _requestNonce = this.requestNonce;
-        return _requestNonce == null ? null : _requestNonce;
-      })(),
     };
   }
 
   String intentDigest() => ZorphyIntentDigest.compute(intentName, {
     'url': this.url,
     'callbackScheme': this.callbackScheme,
-    'requestNonce': (() {
-      final _requestNonce = this.requestNonce;
-      return _requestNonce == null ? null : _requestNonce;
-    })(),
   });
 }
 
@@ -199,7 +167,6 @@ class StartWebAuthSessionIntentMockData {
     return StartWebAuthSessionIntent(
       url: 'url-${seed}',
       callbackScheme: 'callbackscheme-${seed}',
-      requestNonce: 'requestnonce-${seed}',
     );
   }
 
@@ -233,7 +200,6 @@ class StartWebAuthSessionIntentWireFixtures {
     maps.add(Map<String, Object?>.of(base)..['url'] = 12345);
     maps.add(Map<String, Object?>.of(base)..remove('callbackScheme'));
     maps.add(Map<String, Object?>.of(base)..['callbackScheme'] = 12345);
-    maps.add(Map<String, Object?>.of(base)..['requestNonce'] = 12345);
     return maps;
   }
 }

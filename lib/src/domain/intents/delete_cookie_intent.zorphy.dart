@@ -32,7 +32,6 @@ class DeleteCookieIntent
     required this.name,
     this.domain,
     this.path,
-    this.requestNonce,
   });
 
   final String webViewId;
@@ -42,8 +41,6 @@ class DeleteCookieIntent
   final String? domain;
 
   final String? path;
-
-  final String? requestNonce;
 
   static const ZorphyIntentDescriptor<DeleteCookieIntent> descriptor =
       _DeleteCookieIntentDescriptor._();
@@ -99,7 +96,6 @@ class DeleteCookieIntent
           'name',
           'domain',
           'path',
-          'requestNonce',
           'kind',
         }.contains(key)) {
           violations.add(
@@ -131,15 +127,6 @@ class DeleteCookieIntent
     if (raw_path != null) {
       _path = _boundaryAs<String>(raw_path, '/path', violations);
     }
-    final Object? raw_requestNonce = rawMap['requestNonce'];
-    String? _requestNonce;
-    if (raw_requestNonce != null) {
-      _requestNonce = _boundaryAs<String>(
-        raw_requestNonce,
-        '/requestNonce',
-        violations,
-      );
-    }
     if (violations.isNotEmpty) {
       return BoundaryErr<DeleteCookieIntent>(
         targetType: 'DeleteCookieIntent',
@@ -152,7 +139,6 @@ class DeleteCookieIntent
         name: _name!,
         domain: _domain,
         path: _path,
-        requestNonce: _requestNonce,
       ),
     );
   }
@@ -179,10 +165,6 @@ class DeleteCookieIntent
         final _path = this.path;
         return _path == null ? null : _path;
       })(),
-      'requestNonce': (() {
-        final _requestNonce = this.requestNonce;
-        return _requestNonce == null ? null : _requestNonce;
-      })(),
     };
   }
 
@@ -196,10 +178,6 @@ class DeleteCookieIntent
     'path': (() {
       final _path = this.path;
       return _path == null ? null : _path;
-    })(),
-    'requestNonce': (() {
-      final _requestNonce = this.requestNonce;
-      return _requestNonce == null ? null : _requestNonce;
     })(),
   });
 }
@@ -235,7 +213,6 @@ class DeleteCookieIntentMockData {
       name: 'name-${seed}',
       domain: 'domain-${seed}',
       path: 'path-${seed}',
-      requestNonce: 'requestnonce-${seed}',
     );
   }
 
@@ -271,7 +248,6 @@ class DeleteCookieIntentWireFixtures {
     maps.add(Map<String, Object?>.of(base)..['name'] = 12345);
     maps.add(Map<String, Object?>.of(base)..['domain'] = 12345);
     maps.add(Map<String, Object?>.of(base)..['path'] = 12345);
-    maps.add(Map<String, Object?>.of(base)..['requestNonce'] = 12345);
     return maps;
   }
 }

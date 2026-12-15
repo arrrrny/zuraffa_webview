@@ -8,8 +8,8 @@ import 'package:zuraffa_webview/src/domain/usecases/create_pdf.dart';
 
 void main() {
   group('CreatePdfUseCase', () {
-    test('extends the durable archetype over its intent and output', () {
-      final List<ZfaDurableUseCase<CreatePdfIntent, PdfDocument>> proof =
+    test('extends the use archetype over its intent and output', () {
+      final List<ZfaUseCase<CreatePdfIntent, PdfDocument>> proof =
           <CreatePdfUseCase>[];
       expect(proof, isEmpty);
     });

@@ -56,7 +56,6 @@ class PrintPageIntent
     required this.marginLeft,
     required this.background,
     required this.copies,
-    this.requestNonce,
   });
 
   final String webViewId;
@@ -80,8 +79,6 @@ class PrintPageIntent
   final bool background;
 
   final int copies;
-
-  final String? requestNonce;
 
   static const ZorphyIntentDescriptor<PrintPageIntent> descriptor =
       _PrintPageIntentDescriptor._();
@@ -144,7 +141,6 @@ class PrintPageIntent
           'marginLeft',
           'background',
           'copies',
-          'requestNonce',
           'kind',
         }.contains(key)) {
           violations.add(
@@ -219,15 +215,6 @@ class PrintPageIntent
     );
     final Object? raw_copies = rawMap['copies'];
     final int? _copies = _boundaryAs<int>(raw_copies, '/copies', violations);
-    final Object? raw_requestNonce = rawMap['requestNonce'];
-    String? _requestNonce;
-    if (raw_requestNonce != null) {
-      _requestNonce = _boundaryAs<String>(
-        raw_requestNonce,
-        '/requestNonce',
-        violations,
-      );
-    }
     if (violations.isNotEmpty) {
       return BoundaryErr<PrintPageIntent>(
         targetType: 'PrintPageIntent',
@@ -247,7 +234,6 @@ class PrintPageIntent
         marginLeft: _marginLeft!,
         background: _background!,
         copies: _copies!,
-        requestNonce: _requestNonce,
       ),
     );
   }
@@ -278,10 +264,6 @@ class PrintPageIntent
       'marginLeft': this.marginLeft,
       'background': this.background,
       'copies': this.copies,
-      'requestNonce': (() {
-        final _requestNonce = this.requestNonce;
-        return _requestNonce == null ? null : _requestNonce;
-      })(),
     };
   }
 
@@ -300,10 +282,6 @@ class PrintPageIntent
     'marginLeft': this.marginLeft,
     'background': this.background,
     'copies': this.copies,
-    'requestNonce': (() {
-      final _requestNonce = this.requestNonce;
-      return _requestNonce == null ? null : _requestNonce;
-    })(),
   });
 }
 
@@ -345,7 +323,6 @@ class PrintPageIntentMockData {
       marginLeft: (seed % 97 + 333).toDouble() + 0.5,
       background: seed.isEven,
       copies: seed % 97 + 523,
-      requestNonce: 'requestnonce-${seed}',
     );
   }
 
@@ -396,7 +373,6 @@ class PrintPageIntentWireFixtures {
     maps.add(Map<String, Object?>.of(base)..['background'] = 'not-a-bool');
     maps.add(Map<String, Object?>.of(base)..remove('copies'));
     maps.add(Map<String, Object?>.of(base)..['copies'] = 'not-an-int');
-    maps.add(Map<String, Object?>.of(base)..['requestNonce'] = 12345);
     return maps;
   }
 }

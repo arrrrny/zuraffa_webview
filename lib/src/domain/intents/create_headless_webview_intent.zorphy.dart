@@ -32,7 +32,6 @@ class CreateHeadlessWebViewIntent
     this.initialUrl,
     required this.settingsJson,
     this.maxLiveInstances,
-    this.requestNonce,
   });
 
   final String profileId;
@@ -42,8 +41,6 @@ class CreateHeadlessWebViewIntent
   final String settingsJson;
 
   final int? maxLiveInstances;
-
-  final String? requestNonce;
 
   static const ZorphyIntentDescriptor<CreateHeadlessWebViewIntent> descriptor =
       _CreateHeadlessWebViewIntentDescriptor._();
@@ -99,7 +96,6 @@ class CreateHeadlessWebViewIntent
           'initialUrl',
           'settingsJson',
           'maxLiveInstances',
-          'requestNonce',
           'kind',
         }.contains(key)) {
           violations.add(
@@ -143,15 +139,6 @@ class CreateHeadlessWebViewIntent
         violations,
       );
     }
-    final Object? raw_requestNonce = rawMap['requestNonce'];
-    String? _requestNonce;
-    if (raw_requestNonce != null) {
-      _requestNonce = _boundaryAs<String>(
-        raw_requestNonce,
-        '/requestNonce',
-        violations,
-      );
-    }
     if (violations.isNotEmpty) {
       return BoundaryErr<CreateHeadlessWebViewIntent>(
         targetType: 'CreateHeadlessWebViewIntent',
@@ -164,7 +151,6 @@ class CreateHeadlessWebViewIntent
         initialUrl: _initialUrl,
         settingsJson: _settingsJson!,
         maxLiveInstances: _maxLiveInstances,
-        requestNonce: _requestNonce,
       ),
     );
   }
@@ -191,10 +177,6 @@ class CreateHeadlessWebViewIntent
         final _maxLiveInstances = this.maxLiveInstances;
         return _maxLiveInstances == null ? null : _maxLiveInstances;
       })(),
-      'requestNonce': (() {
-        final _requestNonce = this.requestNonce;
-        return _requestNonce == null ? null : _requestNonce;
-      })(),
     };
   }
 
@@ -208,10 +190,6 @@ class CreateHeadlessWebViewIntent
     'maxLiveInstances': (() {
       final _maxLiveInstances = this.maxLiveInstances;
       return _maxLiveInstances == null ? null : _maxLiveInstances;
-    })(),
-    'requestNonce': (() {
-      final _requestNonce = this.requestNonce;
-      return _requestNonce == null ? null : _requestNonce;
     })(),
   });
 }
@@ -249,7 +227,6 @@ class CreateHeadlessWebViewIntentMockData {
       initialUrl: 'initialurl-${seed}',
       settingsJson: 'settingsjson-${seed}',
       maxLiveInstances: seed % 97 + 262,
-      requestNonce: 'requestnonce-${seed}',
     );
   }
 
@@ -290,7 +267,6 @@ class CreateHeadlessWebViewIntentWireFixtures {
     maps.add(
       Map<String, Object?>.of(base)..['maxLiveInstances'] = 'not-an-int',
     );
-    maps.add(Map<String, Object?>.of(base)..['requestNonce'] = 12345);
     return maps;
   }
 }

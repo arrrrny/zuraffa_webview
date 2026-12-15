@@ -17,7 +17,7 @@ void main() {
   group('CreateWebViewUseCase (FR-001)', () {
     test('resolves a handle and forwards the configuration', () async {
       final port = RecordingWebViewPort();
-      final useCase = CreateWebViewUseCase(testTaskRunner(), port);
+      final useCase = CreateWebViewUseCase(port);
 
       final result = await useCase.call(
         intent(),
@@ -36,10 +36,7 @@ void main() {
       'an invalid configuration fails typed and never reaches the host',
       () async {
         final host = FakeWebViewContentHost();
-        final useCase = CreateWebViewUseCase(
-          testTaskRunner(),
-          HostWebViewAdapter(host),
-        );
+        final useCase = CreateWebViewUseCase(HostWebViewAdapter(host));
 
         final result = await useCase.call(
           intent(settingsJson: 'not json'),

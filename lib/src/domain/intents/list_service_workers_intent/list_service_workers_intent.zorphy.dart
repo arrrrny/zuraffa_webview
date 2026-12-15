@@ -10,26 +10,12 @@ String _boundaryDescribe(Object? value) {
   return '${value.runtimeType} ("$clipped")';
 }
 
-T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
-  violations.add(
-    FieldViolation(
-      path: path,
-      expected: '$T',
-      actual: _boundaryDescribe(value),
-    ),
-  );
-  return null;
-}
-
 class ListServiceWorkersIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
         ZorphyIntentDigestible {
-  ListServiceWorkersIntent({this.requestNonce});
-
-  final String? requestNonce;
+  ListServiceWorkersIntent();
 
   static const ZorphyIntentDescriptor<ListServiceWorkersIntent> descriptor =
       _ListServiceWorkersIntentDescriptor._();
@@ -80,7 +66,7 @@ class ListServiceWorkersIntent
     }
     if (mode == ZorphyWireMode.strict) {
       for (final key in rawMap.keys) {
-        if (!<String>{'requestNonce', 'kind'}.contains(key)) {
+        if (!<String>{'kind'}.contains(key)) {
           violations.add(
             FieldViolation(
               path: '/${ZorphyPatchWire.pointerToken(key)}',
@@ -92,24 +78,13 @@ class ListServiceWorkersIntent
         }
       }
     }
-    final Object? raw_requestNonce = rawMap['requestNonce'];
-    String? _requestNonce;
-    if (raw_requestNonce != null) {
-      _requestNonce = _boundaryAs<String>(
-        raw_requestNonce,
-        '/requestNonce',
-        violations,
-      );
-    }
     if (violations.isNotEmpty) {
       return BoundaryErr<ListServiceWorkersIntent>(
         targetType: 'ListServiceWorkersIntent',
         violations: violations,
       );
     }
-    return BoundaryOk<ListServiceWorkersIntent>(
-      ListServiceWorkersIntent(requestNonce: _requestNonce),
-    );
+    return BoundaryOk<ListServiceWorkersIntent>(ListServiceWorkersIntent());
   }
 
   String get intentName => r'ListServiceWorkersIntent';
@@ -122,21 +97,10 @@ class ListServiceWorkersIntent
         'max_depth_exceeded: depth $depth > maxDepth $maxDepth while encoding $intentName',
       );
     }
-    return <String, Object?>{
-      'kind': 'list_service_workers_intent',
-      'requestNonce': (() {
-        final _requestNonce = this.requestNonce;
-        return _requestNonce == null ? null : _requestNonce;
-      })(),
-    };
+    return <String, Object?>{'kind': 'list_service_workers_intent'};
   }
 
-  String intentDigest() => ZorphyIntentDigest.compute(intentName, {
-    'requestNonce': (() {
-      final _requestNonce = this.requestNonce;
-      return _requestNonce == null ? null : _requestNonce;
-    })(),
-  });
+  String intentDigest() => ZorphyIntentDigest.compute(intentName, {});
 }
 
 class _ListServiceWorkersIntentDescriptor
@@ -167,7 +131,7 @@ class ListServiceWorkersIntentMockData {
   ListServiceWorkersIntentMockData._();
 
   static ListServiceWorkersIntent single({int seed = 0, int depth = 0}) {
-    return ListServiceWorkersIntent(requestNonce: 'requestnonce-${seed}');
+    return ListServiceWorkersIntent();
   }
 
   static ListServiceWorkersIntent? maybeSingle({int seed = 0, int depth = 0}) {
@@ -196,7 +160,6 @@ class ListServiceWorkersIntentWireFixtures {
   static List<Map<String, Object?>> corruptMaps() {
     final base = validMap();
     final maps = <Map<String, Object?>>[];
-    maps.add(Map<String, Object?>.of(base)..['requestNonce'] = 12345);
     return maps;
   }
 }

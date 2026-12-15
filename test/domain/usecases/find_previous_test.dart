@@ -8,8 +8,8 @@ import 'package:zuraffa_webview/src/domain/usecases/find_previous.dart';
 
 void main() {
   group('FindPreviousUseCase', () {
-    test('extends the durable archetype over its intent and output', () {
-      final List<ZfaDurableUseCase<FindPreviousIntent, FindSession>> proof =
+    test('extends the use archetype over its intent and output', () {
+      final List<ZfaUseCase<FindPreviousIntent, FindSession>> proof =
           <FindPreviousUseCase>[];
       expect(proof, isEmpty);
     });

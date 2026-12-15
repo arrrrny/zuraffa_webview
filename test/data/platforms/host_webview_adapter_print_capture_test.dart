@@ -76,7 +76,6 @@ PrintPageIntent printIntent({
   marginLeft: 0,
   background: true,
   copies: (printSettings ?? settings()).copies,
-  requestNonce: 'n',
 );
 
 CreatePdfIntent pdfIntent({
@@ -92,7 +91,6 @@ CreatePdfIntent pdfIntent({
   marginBottom: 0,
   marginLeft: 0,
   background: true,
-  requestNonce: 'n',
 );
 
 void main() {
@@ -505,7 +503,7 @@ void main() {
       final adapter = await liveAdapter();
 
       final result = await adapter.captureScreenshot(
-        CaptureScreenshotIntent(webViewId: 'w1', requestNonce: 'n'),
+        CaptureScreenshotIntent(webViewId: 'w1'),
         requestId: 'r',
         context: context,
       );
@@ -526,7 +524,6 @@ void main() {
           y: 2,
           width: 3,
           height: 4,
-          requestNonce: 'n',
         ),
         requestId: 'r',
         context: context,
@@ -539,7 +536,7 @@ void main() {
       final adapter = await liveAdapter();
 
       final result = await adapter.captureScreenshot(
-        CaptureScreenshotIntent(webViewId: 'w1', x: 1, requestNonce: 'n'),
+        CaptureScreenshotIntent(webViewId: 'w1', x: 1),
         requestId: 'r',
         context: context,
       );
@@ -557,7 +554,6 @@ void main() {
           y: 0,
           width: 0,
           height: 4,
-          requestNonce: 'n',
         ),
         requestId: 'r',
         context: context,
@@ -576,7 +572,6 @@ void main() {
           y: 0,
           width: 3,
           height: 4,
-          requestNonce: 'n',
         ),
         requestId: 'r',
         context: context,
@@ -595,7 +590,7 @@ void main() {
       final adapter = await liveAdapter(host: host);
 
       final result = await adapter.captureScreenshot(
-        CaptureScreenshotIntent(webViewId: 'w1', requestNonce: 'n'),
+        CaptureScreenshotIntent(webViewId: 'w1'),
         requestId: 'r',
         context: context,
       );
@@ -612,7 +607,7 @@ void main() {
       final adapter = await liveAdapter(host: host);
 
       final result = await adapter.captureScreenshot(
-        CaptureScreenshotIntent(webViewId: 'w1', requestNonce: 'n'),
+        CaptureScreenshotIntent(webViewId: 'w1'),
         requestId: 'r',
         context: context,
       );
@@ -628,7 +623,7 @@ void main() {
       final adapter = await liveAdapter(host: host);
 
       final result = await adapter.captureScreenshot(
-        CaptureScreenshotIntent(webViewId: 'w1', requestNonce: 'n'),
+        CaptureScreenshotIntent(webViewId: 'w1'),
         requestId: 'r',
         context: context,
       );
@@ -640,7 +635,7 @@ void main() {
       final adapter = await liveAdapter();
 
       final result = await adapter.saveWebArchive(
-        SaveWebArchiveIntent(webViewId: 'w1', requestNonce: 'n'),
+        SaveWebArchiveIntent(webViewId: 'w1'),
         requestId: 'r',
         context: context,
       );
@@ -658,7 +653,7 @@ void main() {
       final adapter = await liveAdapter(host: host);
 
       final result = await adapter.saveWebArchive(
-        SaveWebArchiveIntent(webViewId: 'w1', requestNonce: 'n'),
+        SaveWebArchiveIntent(webViewId: 'w1'),
         requestId: 'r',
         context: context,
       );
@@ -672,7 +667,7 @@ void main() {
       final adapter = await liveAdapter(host: host);
 
       final result = await adapter.saveWebArchive(
-        SaveWebArchiveIntent(webViewId: 'w1', requestNonce: 'n'),
+        SaveWebArchiveIntent(webViewId: 'w1'),
         requestId: 'r',
         context: context,
       );
@@ -688,7 +683,7 @@ void main() {
       final adapter = await liveAdapter(host: host);
 
       final result = await adapter.saveWebArchive(
-        SaveWebArchiveIntent(webViewId: 'w1', requestNonce: 'n'),
+        SaveWebArchiveIntent(webViewId: 'w1'),
         requestId: 'r',
         context: context,
       );
@@ -705,7 +700,6 @@ void main() {
           webViewId: 'w1',
           data: <int>[1, 2, 3],
           mimeType: 'application/x-webarchive',
-          requestNonce: 'n',
         ),
         requestId: 'r',
         context: context,
@@ -724,7 +718,6 @@ void main() {
           webViewId: 'w1',
           data: const <int>[],
           mimeType: 'application/x-webarchive',
-          requestNonce: 'n',
         ),
         requestId: 'r',
         context: context,
@@ -737,12 +730,7 @@ void main() {
       final adapter = await liveAdapter();
 
       final result = await adapter.openWebArchive(
-        OpenWebArchiveIntent(
-          webViewId: 'w1',
-          data: <int>[1],
-          mimeType: ' ',
-          requestNonce: 'n',
-        ),
+        OpenWebArchiveIntent(webViewId: 'w1', data: <int>[1], mimeType: ' '),
         requestId: 'r',
         context: context,
       );
@@ -762,7 +750,6 @@ void main() {
           webViewId: 'w1',
           data: <int>[1],
           mimeType: 'application/x-webarchive',
-          requestNonce: 'n',
         ),
         requestId: 'r',
         context: context,
@@ -776,7 +763,7 @@ void main() {
       final adapter = await liveAdapter(host: host);
 
       final result = await adapter.findInPage(
-        FindInPageIntent(webViewId: 'w1', query: 'needle', requestNonce: 'n'),
+        FindInPageIntent(webViewId: 'w1', query: 'needle'),
         requestId: 'r',
         context: context,
       );
@@ -797,7 +784,7 @@ void main() {
       final adapter = await liveAdapter(host: host);
 
       final result = await adapter.findInPage(
-        FindInPageIntent(webViewId: 'w1', query: 'needle', requestNonce: 'n'),
+        FindInPageIntent(webViewId: 'w1', query: 'needle'),
         requestId: 'r',
         context: context,
       );
@@ -814,7 +801,7 @@ void main() {
       final adapter = await liveAdapter(host: host);
 
       final result = await adapter.findInPage(
-        FindInPageIntent(webViewId: 'w1', query: 'needle', requestNonce: 'n'),
+        FindInPageIntent(webViewId: 'w1', query: 'needle'),
         requestId: 'r',
         context: context,
       );
@@ -828,7 +815,7 @@ void main() {
       final adapter = await liveAdapter(host: host);
 
       final result = await adapter.findInPage(
-        FindInPageIntent(webViewId: 'w1', query: '', requestNonce: 'n'),
+        FindInPageIntent(webViewId: 'w1', query: ''),
         requestId: 'r',
         context: context,
       );
@@ -846,7 +833,7 @@ void main() {
       final adapter = await liveAdapter(host: host);
 
       final result = await adapter.findInPage(
-        FindInPageIntent(webViewId: 'w1', query: '', requestNonce: 'n'),
+        FindInPageIntent(webViewId: 'w1', query: ''),
         requestId: 'r',
         context: context,
       );
@@ -862,7 +849,7 @@ void main() {
       final adapter = await liveAdapter(host: host);
 
       final result = await adapter.findInPage(
-        FindInPageIntent(webViewId: 'w1', query: 'x', requestNonce: 'n'),
+        FindInPageIntent(webViewId: 'w1', query: 'x'),
         requestId: 'r',
         context: context,
       );
@@ -876,7 +863,7 @@ void main() {
       final adapter = await liveAdapter(host: host);
 
       final result = await adapter.findInPage(
-        FindInPageIntent(webViewId: 'w1', query: 'x', requestNonce: 'n'),
+        FindInPageIntent(webViewId: 'w1', query: 'x'),
         requestId: 'r',
         context: context,
       );
@@ -890,7 +877,7 @@ void main() {
       final adapter = await liveAdapter(host: host);
 
       final result = await adapter.findInPage(
-        FindInPageIntent(webViewId: 'w1', query: 'x', requestNonce: 'n'),
+        FindInPageIntent(webViewId: 'w1', query: 'x'),
         requestId: 'r',
         context: context,
       );
@@ -903,7 +890,7 @@ void main() {
       final adapter = await liveAdapter(host: host);
 
       final result = await adapter.findNext(
-        FindNextIntent(webViewId: 'w1', requestNonce: 'n'),
+        FindNextIntent(webViewId: 'w1'),
         requestId: 'r',
         context: context,
       );
@@ -917,7 +904,7 @@ void main() {
       final adapter = await liveAdapter(host: host);
 
       final result = await adapter.findPrevious(
-        FindPreviousIntent(webViewId: 'w1', requestNonce: 'n'),
+        FindPreviousIntent(webViewId: 'w1'),
         requestId: 'r',
         context: context,
       );
@@ -934,7 +921,7 @@ void main() {
       final adapter = await liveAdapter(host: host);
 
       final result = await adapter.findNext(
-        FindNextIntent(webViewId: 'w1', requestNonce: 'n'),
+        FindNextIntent(webViewId: 'w1'),
         requestId: 'r',
         context: context,
       );
@@ -947,7 +934,7 @@ void main() {
       final adapter = await liveAdapter(host: host);
 
       final result = await adapter.clearFind(
-        ClearFindIntent(webViewId: 'w1', requestNonce: 'n'),
+        ClearFindIntent(webViewId: 'w1'),
         requestId: 'r',
         context: context,
       );
@@ -965,7 +952,7 @@ void main() {
       final adapter = await liveAdapter(host: host);
 
       final result = await adapter.clearFind(
-        ClearFindIntent(webViewId: 'w1', requestNonce: 'n'),
+        ClearFindIntent(webViewId: 'w1'),
         requestId: 'r',
         context: context,
       );
@@ -982,7 +969,7 @@ void main() {
       final adapter = await liveAdapter(host: host);
 
       final result = await adapter.stopMediaCapture(
-        StopMediaCaptureIntent(webViewId: 'w1', requestNonce: 'n'),
+        StopMediaCaptureIntent(webViewId: 'w1'),
         requestId: 'r',
         context: context,
       );
@@ -1000,7 +987,7 @@ void main() {
       final adapter = await liveAdapter(host: host);
 
       final result = await adapter.stopMediaCapture(
-        StopMediaCaptureIntent(webViewId: 'w1', requestNonce: 'n'),
+        StopMediaCaptureIntent(webViewId: 'w1'),
         requestId: 'r',
         context: context,
       );
@@ -1018,7 +1005,7 @@ void main() {
       final adapter = await liveAdapter(host: host);
 
       final result = await adapter.stopMediaCapture(
-        StopMediaCaptureIntent(webViewId: 'w1', requestNonce: 'n'),
+        StopMediaCaptureIntent(webViewId: 'w1'),
         requestId: 'r',
         context: context,
       );

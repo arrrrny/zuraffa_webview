@@ -9,5 +9,5 @@ void main() {
     ]);
 
     expect(result.exitCode, 0, reason: '${result.stdout}${result.stderr}');
-  });
+  }, timeout: const Timeout(Duration(minutes: 3)));
 }

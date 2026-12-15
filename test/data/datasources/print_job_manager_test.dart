@@ -99,6 +99,24 @@ void main() {
       expect(manager.jobs, hasLength(1));
     });
 
+    test('a retention limit below one is refused', () {
+      expect(
+        () => PrintJobManager(maxRetainedJobs: 0),
+        throwsA(isA<ArgumentError>()),
+      );
+    });
+
+    test('a job never moves backwards', () {
+      final manager = PrintJobManager();
+      manager.register(job('j1'));
+      manager.transition('j1', PrintJobPrinting());
+
+      final result = manager.transition('j1', PrintJobQueued());
+
+      expect(result.errorOrNull?.code, 'webview.conflict');
+      expect(manager.job('j1')!.state, isA<PrintJobPrinting>());
+    });
+
     test(
       'a transition after dispose updates state but emits nothing',
       () async {

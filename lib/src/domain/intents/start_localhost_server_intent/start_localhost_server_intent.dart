@@ -6,5 +6,4 @@ part 'start_localhost_server_intent.zorphy.dart';
 abstract class $StartLocalhostServerIntent {
   String get root;
   int get port;
-  String? get requestNonce;
 }

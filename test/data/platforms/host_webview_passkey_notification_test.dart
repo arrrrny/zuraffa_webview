@@ -23,7 +23,9 @@ PlatformCapabilities passkeyCapabilities({
   List<String> operations = allPasskeyOperations,
 }) => PlatformCapabilities.fromTrusted(
   platform: 'macos',
-  supportedOperations: operations,
+  // Lifecycle operations are always declared: every test here opens (and
+  // sometimes disposes) a view before exercising a passkey operation.
+  supportedOperations: ['createView', 'disposeView', ...operations],
   supportsEmbedded: true,
   supportsHeadless: false,
   supportsBrowser: false,

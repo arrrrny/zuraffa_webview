@@ -10,7 +10,7 @@ import 'package:zuraffa_webview/src/domain/intents/start_capture_intent.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/src/data/platforms/host_webview_adapter.dart';
-import 'package:zuraffa_webview/src/data/datasources/headless_instance_registry.dart';
+import 'package:zuraffa_webview/src/data/datasources/headless_view_pool.dart';
 import 'package:zuraffa_webview/src/domain/intents/create_headless_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/entities/java_script_result/java_script_result.dart';
 import 'package:zuraffa_webview/src/domain/entities/interception_action/interception_action.dart';
@@ -571,7 +571,7 @@ void main() {
     expect(dispose.errorOrNull?.code, 'webview.storageUnavailable');
   });
   test('headless create over the cap queues the excess view', () async {
-    final registry = HeadlessInstanceRegistry(maxLiveInstances: 1);
+    final registry = HeadlessViewPool(maxLiveInstances: 1);
     final capped = HostWebViewAdapter(host, headless: registry);
     final intent = CreateHeadlessWebViewIntent(
       profileId: 'default',
@@ -595,7 +595,7 @@ void main() {
   });
 
   test('headless create above the cap succeeds as queued', () async {
-    final registry = HeadlessInstanceRegistry(maxLiveInstances: 1);
+    final registry = HeadlessViewPool(maxLiveInstances: 1);
     final capped = HostWebViewAdapter(host, headless: registry);
     final intent = CreateHeadlessWebViewIntent(
       profileId: 'default',
@@ -620,7 +620,7 @@ void main() {
   test(
     'headless create applies a valid cap and rejects an invalid one',
     () async {
-      final registry = HeadlessInstanceRegistry();
+      final registry = HeadlessViewPool();
       final capped = HostWebViewAdapter(host, headless: registry);
       CreateHeadlessWebViewIntent withCap(int? cap) =>
           CreateHeadlessWebViewIntent(
@@ -667,7 +667,16 @@ void main() {
 
   test('capture and browser operations compose over the host', () async {
     host.capabilities = host.capabilities.copyWith(supportsCapture: true);
-    await adapter.createView(create(), requestId: 'r0', context: context);
+    // Capture posts through the page bridge, so the bridge is part of the setup.
+    await adapter.createView(
+      create(
+        settingsJson:
+            '{"javaScriptEnabled":true,"bridgeEnabled":true,'
+            '"bridgeAllowedOrigins":["https://a.test"]}',
+      ),
+      requestId: 'r0',
+      context: context,
+    );
     final started = await adapter.startCapture(
       StartCaptureIntent(webViewId: 'w1', capacity: null, bodyByteLimit: null),
       requestId: 'r1',
@@ -900,11 +909,7 @@ void main() {
     ]);
 
     final read = await adapter.readCookies(
-      ReadCookiesIntent(
-        webViewId: 'w1',
-        url: 'https://a.test/',
-        requestNonce: 'n1',
-      ),
+      ReadCookiesIntent(webViewId: 'w1', url: 'https://a.test/'),
       requestId: 'r1',
       context: context,
     );
@@ -1012,7 +1017,6 @@ void main() {
       ApplySettingsIntent(
         webViewId: 'w1',
         settingsJson: '{"javaScriptEnabled":false}',
-        requestNonce: 'n1',
       ),
       requestId: 'r1',
       context: context,
@@ -1021,17 +1025,12 @@ void main() {
       ApplySettingsIntent(
         webViewId: 'w1',
         settingsJson: '{"javaScriptEnabled":false}',
-        requestNonce: 'n2',
       ),
       requestId: 'r2',
       context: context,
     );
     final invalid = await adapter.applySettings(
-      ApplySettingsIntent(
-        webViewId: 'w1',
-        settingsJson: 'not json',
-        requestNonce: 'n3',
-      ),
+      ApplySettingsIntent(webViewId: 'w1', settingsJson: 'not json'),
       requestId: 'r3',
       context: context,
     );
@@ -1042,7 +1041,6 @@ void main() {
       ApplySettingsIntent(
         webViewId: 'w1',
         settingsJson: '{"debuggingEnabled":true}',
-        requestNonce: 'n4',
       ),
       requestId: 'r4',
       context: context,
@@ -1075,7 +1073,6 @@ void main() {
         webViewId: 'w1',
         area: 'local',
         entriesJson: '{"k":"v"}',
-        requestNonce: 'n1',
         origin: 'https://b.test',
       ),
       requestId: 'r1',
@@ -1086,7 +1083,6 @@ void main() {
         webViewId: 'w1',
         area: 'local',
         entriesJson: '{"k":"v"}',
-        requestNonce: 'n2',
         origin: 'https://a.test',
       ),
       requestId: 'r2',
@@ -1288,7 +1284,6 @@ void main() {
       ApplySettingsIntent(
         webViewId: 'w1',
         settingsJson: '{"allowsInlineMediaPlayback":true}',
-        requestNonce: 'n1',
       ),
       requestId: 'r1',
       context: context,
@@ -1323,11 +1318,7 @@ void main() {
     await Future<void>.delayed(Duration.zero);
 
     final applied = await adapter.applySettings(
-      ApplySettingsIntent(
-        webViewId: 'w1',
-        settingsJson: '{"pageZoom":2.0}',
-        requestNonce: 'n1',
-      ),
+      ApplySettingsIntent(webViewId: 'w1', settingsJson: '{"pageZoom":2.0}'),
       requestId: 'r2',
       context: context,
     );

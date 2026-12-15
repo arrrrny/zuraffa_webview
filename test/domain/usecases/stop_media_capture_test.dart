@@ -8,9 +8,9 @@ import 'package:zuraffa_webview/src/domain/usecases/stop_media_capture.dart';
 
 void main() {
   group('StopMediaCaptureUseCase', () {
-    test('extends the durable archetype over its intent and output', () {
-      final List<ZfaDurableUseCase<StopMediaCaptureIntent, MediaCaptureState>>
-      proof = <StopMediaCaptureUseCase>[];
+    test('extends the use archetype over its intent and output', () {
+      final List<ZfaUseCase<StopMediaCaptureIntent, MediaCaptureState>> proof =
+          <StopMediaCaptureUseCase>[];
       expect(proof, isEmpty);
     });
     test('execute applies StopMediaCaptureIntent to MediaCaptureState', () {

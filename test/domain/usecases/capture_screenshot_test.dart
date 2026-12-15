@@ -8,8 +8,8 @@ import 'package:zuraffa_webview/src/domain/usecases/capture_screenshot.dart';
 
 void main() {
   group('CaptureScreenshotUseCase', () {
-    test('extends the durable archetype over its intent and output', () {
-      final List<ZfaDurableUseCase<CaptureScreenshotIntent, Screenshot>> proof =
+    test('extends the use archetype over its intent and output', () {
+      final List<ZfaUseCase<CaptureScreenshotIntent, Screenshot>> proof =
           <CaptureScreenshotUseCase>[];
       expect(proof, isEmpty);
     });

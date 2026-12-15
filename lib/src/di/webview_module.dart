@@ -1,8 +1,17 @@
 import 'package:zorphy_annotation/zorphy_annotation.dart';
 import 'package:zuraffa/zuraffa.dart';
 
+import '../data/datasources/webview_failure_mapper.dart';
 import '../data/platforms/platform_adapter_selector.dart';
 import '../domain/entities/capture_log/capture_log.dart';
+import '../domain/entities/find_session/find_session.dart';
+import '../domain/entities/media_capture_state/media_capture_state.dart';
+import '../domain/entities/page_info/page_info.dart';
+import '../domain/entities/pdf_document/pdf_document.dart';
+import '../domain/entities/print_job/print_job.dart';
+import '../domain/entities/screenshot/screenshot.dart';
+import '../domain/entities/web_archive/web_archive.dart';
+import '../domain/entities/web_history/web_history.dart';
 import '../domain/entities/auth_credentials/auth_credentials.dart';
 import '../domain/entities/localhost_server/localhost_server.dart';
 import '../domain/entities/print_job_list/print_job_list.dart';
@@ -53,6 +62,21 @@ import '../domain/intents/start_capture_intent.dart';
 import '../domain/intents/stop_capture_intent.dart';
 import '../domain/intents/stop_loading_intent.dart';
 import '../domain/intents/write_storage_intent.dart';
+import '../domain/intents/apply_settings_intent.dart';
+import '../domain/intents/capture_screenshot_intent.dart';
+import '../domain/intents/clear_find_intent.dart';
+import '../domain/intents/create_pdf_intent.dart';
+import '../domain/intents/find_in_page_intent.dart';
+import '../domain/intents/find_next_intent.dart';
+import '../domain/intents/find_previous_intent.dart';
+import '../domain/intents/go_to_history_entry_intent.dart';
+import '../domain/intents/open_web_archive_intent.dart';
+import '../domain/intents/print_page_intent.dart';
+import '../domain/intents/read_page_info_intent.dart';
+import '../domain/intents/read_web_history_intent.dart';
+import '../domain/intents/reload_from_origin_intent.dart';
+import '../domain/intents/save_web_archive_intent.dart';
+import '../domain/intents/stop_media_capture_intent.dart';
 import '../domain/ports/webview_platform_port.dart';
 import '../domain/usecases/clear_storage.dart';
 import '../domain/usecases/cancel_print_job.dart';
@@ -91,16 +115,59 @@ import '../domain/usecases/start_capture.dart';
 import '../domain/usecases/stop_capture.dart';
 import '../domain/usecases/stop_loading.dart';
 import '../domain/usecases/write_storage.dart';
+import '../domain/usecases/apply_settings.dart';
+import '../domain/usecases/capture_screenshot.dart';
+import '../domain/usecases/clear_find.dart';
+import '../domain/usecases/create_pdf.dart';
+import '../domain/usecases/find_in_page.dart';
+import '../domain/usecases/find_next.dart';
+import '../domain/usecases/find_previous.dart';
+import '../domain/usecases/go_to_history_entry.dart';
+import '../domain/usecases/open_web_archive.dart';
+import '../domain/usecases/print_page.dart';
+import '../domain/usecases/read_page_info.dart';
+import '../domain/usecases/read_web_history.dart';
+import '../domain/usecases/reload_from_origin.dart';
+import '../domain/usecases/save_web_archive.dart';
+import '../domain/usecases/stop_media_capture.dart';
 
 /// Registers every WebView use case on a bootstrapped Zuraffa application.
 ///
 /// It is also the package's [ZfaModule]: it owns the persisted
-/// [WebViewHandle] descriptor and the module lifecycle, while every capability
-/// arrives through the constructor-injected [port] and [runner].
-final class WebViewModule implements ZfaModule {
-  WebViewModule({required this.port, required this.runner});
+/// [WebViewHandle] descriptor and contributes the failure classifier and
+/// cleanup reactions to the bootstrap. Headless admission belongs to the
+/// platform adapter's own pool. Every capability arrives through the
+/// constructor-injected [port].
+final class WebViewModule extends ZfaModule {
+  WebViewModule({
+    required this.port,
+    this.failureMapper = const WebViewFailureMapper(),
+    ZfaTaskRetryPolicy? retryPolicy,
+    this.onTelemetry,
+    void Function(String webViewId)? onDisposed,
+  }) : retryPolicy =
+           retryPolicy ??
+           ZfaTaskRetryPolicy.linear(
+             maxAttempts: 2,
+             retryBackoff: const Duration(milliseconds: 50),
+           ),
+       _onDisposed = onDisposed;
 
   bool _started = false;
+
+  /// Runs after a disposed view's handle is produced, so a host can tear down
+  /// the view's capture session, pending dialogs and auth challenges.
+  final void Function(String webViewId)? _onDisposed;
+
+  /// The classifier this module registers on the bootstrap.
+  final WebViewFailureMapper failureMapper;
+
+  /// The retry schedule every registered use case runs under.
+  final ZfaTaskRetryPolicy retryPolicy;
+
+  /// Receives the pipeline's `start` / `ok` / `error` events, or `null` for
+  /// no telemetry.
+  final void Function(String event, ZfaContext context)? onTelemetry;
 
   /// Whether [start] has completed and [stop] has not run since.
   bool get isStarted => _started;
@@ -113,11 +180,31 @@ final class WebViewModule implements ZfaModule {
 
   @override
   void registerDescriptors(ZfaTypeRegistry registry) {
+    // WebViewHandle is the package's only @ZorphyEntity; every other domain
+    // type is a value or a union and is never persisted by principal key.
     registry.register(WebViewHandle.descriptor);
   }
 
   @override
-  void configure(ZfaBootstrapBuilder builder) {}
+  void configure(ZfaBootstrapBuilder builder) {
+    builder.registerFailureClassifier(failureMapper.classify);
+    builder.registerReaction(_registerCleanupCascade);
+  }
+
+  /// Registers the dispose cleanup cascade on [bus].
+  ///
+  /// A successful `DisposeWebViewIntent` answers the disposed [WebViewHandle];
+  /// the reaction hands it to the host's teardown hook (stopping capture,
+  /// settling pending dialogs and auth challenges, releasing pool slots) and
+  /// chains a `StopCaptureIntent` for the view, so an active capture is ended
+  /// through its registered use case. The chain ends when the capture log
+  /// matches no further reaction.
+  void _registerCleanupCascade(ZfaReactionBus bus) {
+    bus.onSuccess<DisposeWebViewIntent, WebViewHandle>((intent, handle) {
+      _onDisposed?.call(handle.id);
+      return StopCaptureIntent(webViewId: handle.id);
+    }, reactionId: 'webview.dispose.cleanup');
+  }
 
   @override
   Future<Result<void, AppFailure>> start(ZfaContext context) async {
@@ -137,19 +224,16 @@ final class WebViewModule implements ZfaModule {
   /// Throws a [StateError] when the platform has none (Web until its lane
   /// ships, or an unknown platform) - a misconfigured app should fail loudly
   /// at startup rather than with a missing port later.
-  factory WebViewModule.forPlatform({required ZfaTaskRunner runner}) {
+  factory WebViewModule.forPlatform() {
     final resolved = resolveWebViewAdapterForPlatform();
     if (resolved.isErr) {
       throw StateError(resolved.errorOrNull!.message);
     }
-    return WebViewModule(port: resolved.valueOrNull!, runner: runner);
+    return WebViewModule(port: resolved.valueOrNull!);
   }
 
   /// The platform adapter every use case shares.
   final WebViewPlatformPort port;
-
-  /// The durable runner the use cases execute on.
-  final ZfaTaskRunner runner;
 
   /// Wraps a Zorphy boundary decoder as a strict intent decoder.
   @visibleForTesting
@@ -164,236 +248,418 @@ final class WebViewModule implements ZfaModule {
       bootstrap,
       CreateWebViewIntent.descriptor.intentName,
       CreateWebViewIntent.fromWire,
-      CreateWebViewUseCase(runner, port),
+      CreateWebViewUseCase(port),
     );
     _register<CreateHeadlessWebViewIntent, WebViewHandle>(
       bootstrap,
       CreateHeadlessWebViewIntent.descriptor.intentName,
       CreateHeadlessWebViewIntent.fromWire,
-      CreateHeadlessWebViewUseCase(runner, port),
+      CreateHeadlessWebViewUseCase(port),
     );
     _register<DisposeWebViewIntent, WebViewHandle>(
       bootstrap,
       DisposeWebViewIntent.descriptor.intentName,
       DisposeWebViewIntent.fromWire,
-      DisposeWebViewUseCase(runner, port),
+      DisposeWebViewUseCase(port),
     );
     _register<LoadRequestIntent, NavigationState>(
       bootstrap,
       LoadRequestIntent.descriptor.intentName,
       LoadRequestIntent.fromWire,
-      LoadRequestUseCase(runner, port),
+      LoadRequestUseCase(port),
     );
     _register<ReloadIntent, NavigationState>(
       bootstrap,
       ReloadIntent.descriptor.intentName,
       ReloadIntent.fromWire,
-      ReloadUseCase(runner, port),
+      ReloadUseCase(port),
     );
     _register<StopLoadingIntent, NavigationState>(
       bootstrap,
       StopLoadingIntent.descriptor.intentName,
       StopLoadingIntent.fromWire,
-      StopLoadingUseCase(runner, port),
+      StopLoadingUseCase(port),
     );
     _register<ReadNavigationStateIntent, NavigationState>(
       bootstrap,
       ReadNavigationStateIntent.descriptor.intentName,
       ReadNavigationStateIntent.fromWire,
-      ReadNavigationStateUseCase(runner, port),
+      ReadNavigationStateUseCase(port),
     );
     _register<GoBackIntent, NavigationState>(
       bootstrap,
       GoBackIntent.descriptor.intentName,
       GoBackIntent.fromWire,
-      GoBackUseCase(runner, port),
+      GoBackUseCase(port),
     );
     _register<GoForwardIntent, NavigationState>(
       bootstrap,
       GoForwardIntent.descriptor.intentName,
       GoForwardIntent.fromWire,
-      GoForwardUseCase(runner, port),
+      GoForwardUseCase(port),
     );
     _register<EvaluateJavaScriptIntent, JavaScriptResult>(
       bootstrap,
       EvaluateJavaScriptIntent.descriptor.intentName,
       EvaluateJavaScriptIntent.fromWire,
-      EvaluateJavaScriptUseCase(runner, port),
+      EvaluateJavaScriptUseCase(port),
     );
     _register<SetCookieIntent, Cookie>(
       bootstrap,
       SetCookieIntent.descriptor.intentName,
       SetCookieIntent.fromWire,
-      SetCookieUseCase(runner, port),
+      SetCookieUseCase(port),
     );
     _register<ReadCookiesIntent, CookieCollection>(
       bootstrap,
       ReadCookiesIntent.descriptor.intentName,
       ReadCookiesIntent.fromWire,
-      ReadCookiesUseCase(runner, port),
+      ReadCookiesUseCase(port),
     );
     _register<DeleteCookieIntent, WebViewHandle>(
       bootstrap,
       DeleteCookieIntent.descriptor.intentName,
       DeleteCookieIntent.fromWire,
-      DeleteCookieUseCase(runner, port),
+      DeleteCookieUseCase(port),
     );
     _register<WriteStorageIntent, StorageSnapshot>(
       bootstrap,
       WriteStorageIntent.descriptor.intentName,
       WriteStorageIntent.fromWire,
-      WriteStorageUseCase(runner, port),
+      WriteStorageUseCase(port),
     );
     _register<ReadStorageIntent, StorageSnapshot>(
       bootstrap,
       ReadStorageIntent.descriptor.intentName,
       ReadStorageIntent.fromWire,
-      ReadStorageUseCase(runner, port),
+      ReadStorageUseCase(port),
     );
     _register<ClearStorageIntent, StorageSnapshot>(
       bootstrap,
       ClearStorageIntent.descriptor.intentName,
       ClearStorageIntent.fromWire,
-      ClearStorageUseCase(runner, port),
+      ClearStorageUseCase(port),
     );
     _register<StartCaptureIntent, CaptureLog>(
       bootstrap,
       StartCaptureIntent.descriptor.intentName,
       StartCaptureIntent.fromWire,
-      StartCaptureUseCase(runner, port),
+      StartCaptureUseCase(port),
     );
     _register<StopCaptureIntent, CaptureLog>(
       bootstrap,
       StopCaptureIntent.descriptor.intentName,
       StopCaptureIntent.fromWire,
-      StopCaptureUseCase(runner, port),
+      StopCaptureUseCase(port),
     );
     _register<ReadCapturedExchangesIntent, CaptureLog>(
       bootstrap,
       ReadCapturedExchangesIntent.descriptor.intentName,
       ReadCapturedExchangesIntent.fromWire,
-      ReadCapturedExchangesUseCase(runner, port),
+      ReadCapturedExchangesUseCase(port),
     );
     _register<OpenBrowserIntent, WebViewHandle>(
       bootstrap,
       OpenBrowserIntent.descriptor.intentName,
       OpenBrowserIntent.fromWire,
-      OpenBrowserUseCase(runner, port),
+      OpenBrowserUseCase(port),
     );
     _register<SetProxyIntent, ProxySettings>(
       bootstrap,
       SetProxyIntent.descriptor.intentName,
       SetProxyIntent.fromWire,
-      SetProxyUseCase(runner, port),
+      SetProxyUseCase(port),
     );
     _register<ReadProxyIntent, ProxySettings>(
       bootstrap,
       ReadProxyIntent.descriptor.intentName,
       ReadProxyIntent.fromWire,
-      ReadProxyUseCase(runner, port),
+      ReadProxyUseCase(port),
     );
     _register<ClearProxyIntent, ProxySettings>(
       bootstrap,
       ClearProxyIntent.descriptor.intentName,
       ClearProxyIntent.fromWire,
-      ClearProxyUseCase(runner, port),
+      ClearProxyUseCase(port),
     );
     _register<StoreCredentialsIntent, AuthCredentials>(
       bootstrap,
       StoreCredentialsIntent.descriptor.intentName,
       StoreCredentialsIntent.fromWire,
-      StoreCredentialsUseCase(runner, port),
+      StoreCredentialsUseCase(port),
     );
     _register<ReadCredentialsIntent, AuthCredentials>(
       bootstrap,
       ReadCredentialsIntent.descriptor.intentName,
       ReadCredentialsIntent.fromWire,
-      ReadCredentialsUseCase(runner, port),
+      ReadCredentialsUseCase(port),
     );
     _register<DeleteCredentialsIntent, AuthCredentials>(
       bootstrap,
       DeleteCredentialsIntent.descriptor.intentName,
       DeleteCredentialsIntent.fromWire,
-      DeleteCredentialsUseCase(runner, port),
+      DeleteCredentialsUseCase(port),
     );
     _register<StartLocalhostServerIntent, LocalhostServer>(
       bootstrap,
       StartLocalhostServerIntent.descriptor.intentName,
       StartLocalhostServerIntent.fromWire,
-      StartLocalhostServerUseCase(runner, port),
+      StartLocalhostServerUseCase(port),
     );
     _register<StopLocalhostServerIntent, LocalhostServer>(
       bootstrap,
       StopLocalhostServerIntent.descriptor.intentName,
       StopLocalhostServerIntent.fromWire,
-      StopLocalhostServerUseCase(runner, port),
+      StopLocalhostServerUseCase(port),
     );
     _register<ListServiceWorkersIntent, ServiceWorkerList>(
       bootstrap,
       ListServiceWorkersIntent.descriptor.intentName,
       ListServiceWorkersIntent.fromWire,
-      ListServiceWorkersUseCase(runner, port),
+      ListServiceWorkersUseCase(port),
     );
     _register<UnregisterServiceWorkerIntent, ServiceWorkerList>(
       bootstrap,
       UnregisterServiceWorkerIntent.descriptor.intentName,
       UnregisterServiceWorkerIntent.fromWire,
-      UnregisterServiceWorkerUseCase(runner, port),
+      UnregisterServiceWorkerUseCase(port),
     );
     _register<ConfigureTracingIntent, TracingSettings>(
       bootstrap,
       ConfigureTracingIntent.descriptor.intentName,
       ConfigureTracingIntent.fromWire,
-      ConfigureTracingUseCase(runner, port),
+      ConfigureTracingUseCase(port),
     );
     _register<StartTracingIntent, TracingSettings>(
       bootstrap,
       StartTracingIntent.descriptor.intentName,
       StartTracingIntent.fromWire,
-      StartTracingUseCase(runner, port),
+      StartTracingUseCase(port),
     );
     _register<StopTracingIntent, TracingSettings>(
       bootstrap,
       StopTracingIntent.descriptor.intentName,
       StopTracingIntent.fromWire,
-      StopTracingUseCase(runner, port),
+      StopTracingUseCase(port),
     );
     _register<StartWebAuthSessionIntent, WebAuthSessionResult>(
       bootstrap,
       StartWebAuthSessionIntent.descriptor.intentName,
       StartWebAuthSessionIntent.fromWire,
-      StartWebAuthSessionUseCase(runner, port),
+      StartWebAuthSessionUseCase(port),
     );
     _register<ListPrintJobsIntent, PrintJobList>(
       bootstrap,
       ListPrintJobsIntent.descriptor.intentName,
       ListPrintJobsIntent.fromWire,
-      ListPrintJobsUseCase(runner, port),
+      ListPrintJobsUseCase(port),
     );
     _register<CancelPrintJobIntent, PrintJobList>(
       bootstrap,
       CancelPrintJobIntent.descriptor.intentName,
       CancelPrintJobIntent.fromWire,
-      CancelPrintJobUseCase(runner, port),
+      CancelPrintJobUseCase(port),
     );
     _register<CloseBrowserIntent, WebViewHandle>(
       bootstrap,
       CloseBrowserIntent.descriptor.intentName,
       CloseBrowserIntent.fromWire,
-      CloseBrowserUseCase(runner, port),
+      CloseBrowserUseCase(port),
+    );
+    _register<ApplySettingsIntent, WebViewHandle>(
+      bootstrap,
+      'ApplySettingsIntent',
+      ApplySettingsIntent.fromWire,
+      ApplySettingsUseCase(port),
+    );
+    _register<CaptureScreenshotIntent, Screenshot>(
+      bootstrap,
+      'CaptureScreenshotIntent',
+      CaptureScreenshotIntent.fromWire,
+      CaptureScreenshotUseCase(port),
+    );
+    _register<FindInPageIntent, FindSession>(
+      bootstrap,
+      'FindInPageIntent',
+      FindInPageIntent.fromWire,
+      FindInPageUseCase(port),
+    );
+    _register<FindNextIntent, FindSession>(
+      bootstrap,
+      'FindNextIntent',
+      FindNextIntent.fromWire,
+      FindNextUseCase(port),
+    );
+    _register<FindPreviousIntent, FindSession>(
+      bootstrap,
+      'FindPreviousIntent',
+      FindPreviousIntent.fromWire,
+      FindPreviousUseCase(port),
+    );
+    _register<ClearFindIntent, FindSession>(
+      bootstrap,
+      'ClearFindIntent',
+      ClearFindIntent.fromWire,
+      ClearFindUseCase(port),
+    );
+    _register<CreatePdfIntent, PdfDocument>(
+      bootstrap,
+      'CreatePdfIntent',
+      CreatePdfIntent.fromWire,
+      CreatePdfUseCase(port),
+    );
+    _register<PrintPageIntent, PrintJob>(
+      bootstrap,
+      'PrintPageIntent',
+      PrintPageIntent.fromWire,
+      PrintPageUseCase(port),
+    );
+    _register<SaveWebArchiveIntent, WebArchive>(
+      bootstrap,
+      'SaveWebArchiveIntent',
+      SaveWebArchiveIntent.fromWire,
+      SaveWebArchiveUseCase(port),
+    );
+    _register<OpenWebArchiveIntent, WebViewHandle>(
+      bootstrap,
+      'OpenWebArchiveIntent',
+      OpenWebArchiveIntent.fromWire,
+      OpenWebArchiveUseCase(port),
+    );
+    _register<ReadWebHistoryIntent, WebHistory>(
+      bootstrap,
+      'ReadWebHistoryIntent',
+      ReadWebHistoryIntent.fromWire,
+      ReadWebHistoryUseCase(port),
+    );
+    _register<GoToHistoryEntryIntent, NavigationState>(
+      bootstrap,
+      'GoToHistoryEntryIntent',
+      GoToHistoryEntryIntent.fromWire,
+      GoToHistoryEntryUseCase(port),
+    );
+    _register<ReloadFromOriginIntent, NavigationState>(
+      bootstrap,
+      'ReloadFromOriginIntent',
+      ReloadFromOriginIntent.fromWire,
+      ReloadFromOriginUseCase(port),
+    );
+    _register<ReadPageInfoIntent, PageInfo>(
+      bootstrap,
+      'ReadPageInfoIntent',
+      ReadPageInfoIntent.fromWire,
+      ReadPageInfoUseCase(port),
+    );
+    _register<StopMediaCaptureIntent, MediaCaptureState>(
+      bootstrap,
+      'StopMediaCaptureIntent',
+      StopMediaCaptureIntent.fromWire,
+      StopMediaCaptureUseCase(port),
     );
   }
+
+  /// The intent names registered so far, in registration order.
+  @visibleForTesting
+  List<String> get registeredIntentNames =>
+      List<String>.unmodifiable(_registeredIntentNames);
+
+  final List<String> _registeredIntentNames = <String>[];
+
+  /// Wraps [useCase] in the runtime onion every registered use case runs
+  /// through: telemetry outermost, then in-flight dedupe of identical intents,
+  /// then the bounded retry schedule ([retryPolicy]) when [idempotent].
+  ///
+  /// Retrying a non-idempotent intent repeats its side effect (a timed-out
+  /// print or capture runs twice), so [register] only enables it for the
+  /// intents that are safe to repeat.
+  ///
+  /// The onion is composed once per registration and its middleware list is
+  /// frozen, so every call of one use case intercepts in the same order.
+  @visibleForTesting
+  ZfaUseCase<I, O> compose<I extends ZorphyIntentBase, O>(
+    ZfaUseCase<I, O> useCase, {
+    bool idempotent = true,
+  }) {
+    final pipeline = ZfaPipeline<I, O>(
+      middlewares: <ZfaMiddleware<I, O>>[
+        TelemetryMiddleware<I, O>(onEvent: onTelemetry),
+        DedupeMiddleware<I, O>(),
+        if (idempotent)
+          RetryMiddleware<I, O>(
+            maxAttempts: retryPolicy.maxAttempts,
+            backoff: retryPolicy.backoff,
+            jitter: retryPolicy.jitter,
+          ),
+      ],
+    );
+    return _PipelineUseCase<I, O>(pipeline, useCase);
+  }
+
+  /// The intent names whose effect is safe to repeat on a retryable failure:
+  /// reads, listings and the idempotent stops. Anything that creates,
+  /// captures, prints, saves or writes is deliberately absent.
+  static const Set<String> _idempotentIntentNames = <String>{
+    'ClearFindIntent',
+    'CloseBrowserIntent',
+    'FindInPageIntent',
+    'FindNextIntent',
+    'FindPreviousIntent',
+    'ListPrintJobsIntent',
+    'ListServiceWorkersIntent',
+    'ReadCapturedExchangesIntent',
+    'ReadCookiesIntent',
+    'ReadCredentialsIntent',
+    'ReadNavigationStateIntent',
+    'ReadPageInfoIntent',
+    'ReadProxyIntent',
+    'ReadStorageIntent',
+    'ReadWebHistoryIntent',
+    'StopCaptureIntent',
+    'StopLoadingIntent',
+    'StopLocalhostServerIntent',
+    'StopMediaCaptureIntent',
+    'StopTracingIntent',
+  };
 
   void _register<I extends ZorphyIntentBase, O>(
     ZuraffaBootstrap bootstrap,
     String intentName,
     ZorphyBoundaryResult<I> Function(Map<String, Object?>) fromWire,
-    ZfaDurableUseCase<I, O> useCase,
+    ZfaUseCase<I, O> useCase,
   ) {
+    if (!_registeredIntentNames.contains(intentName)) {
+      _registeredIntentNames.add(intentName);
+    }
     bootstrap.registerUseCase<I, O>(
       intentName: intentName,
       decodeIntent: codec(fromWire),
-      useCase: useCase.toUseCase(),
+      useCase: compose(
+        useCase,
+        idempotent: _idempotentIntentNames.contains(intentName),
+      ),
     );
+  }
+}
+
+/// Runs a use case through its [ZfaPipeline] onion.
+///
+/// [ZfaUseCase.call] already owns the cancellation checkpoint and the
+/// typed-failure boundary, so [execute] only has to unwrap the pipeline's
+/// [Result] back into the value-or-throw shape the base class expects.
+final class _PipelineUseCase<I extends ZorphyIntentBase, O>
+    extends ZfaUseCase<I, O> {
+  _PipelineUseCase(this._pipeline, this._inner);
+
+  final ZfaPipeline<I, O> _pipeline;
+  final ZfaUseCase<I, O> _inner;
+
+  @override
+  Future<O> execute(I intent, ZfaContext ctx) async {
+    final result = await _pipeline.run(
+      intent,
+      ctx,
+      handler: (input, context) => _inner.call(input, context),
+    );
+    return result.fold((value) => value, (failure) => throw failure);
   }
 }

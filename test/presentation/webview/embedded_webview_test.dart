@@ -15,7 +15,6 @@ import 'package:zuraffa_webview/src/presentation/webview/webview_context_menu.da
 import 'package:zuraffa_webview/src/presentation/webview/webview_controller.dart';
 
 import '../../helpers/fake_webview_content_host.dart';
-import '../../helpers/recording_webview_port.dart';
 
 final class RecordingMenuHandler implements WebViewContextMenuHandler {
   final List<String> calls = <String>[];
@@ -38,7 +37,6 @@ void main() {
     host = FakeWebViewContentHost();
     controller = (await WebViewController.create(
       port: HostWebViewAdapter(host),
-      runner: testTaskRunner(),
     )).valueOrNull!;
   });
 

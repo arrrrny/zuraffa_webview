@@ -27,17 +27,11 @@ class ReadCredentialsIntent
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
         ZorphyIntentDigestible {
-  ReadCredentialsIntent({
-    required this.host,
-    required this.realm,
-    this.requestNonce,
-  });
+  ReadCredentialsIntent({required this.host, required this.realm});
 
   final String host;
 
   final String realm;
-
-  final String? requestNonce;
 
   static const ZorphyIntentDescriptor<ReadCredentialsIntent> descriptor =
       _ReadCredentialsIntentDescriptor._();
@@ -88,7 +82,7 @@ class ReadCredentialsIntent
     }
     if (mode == ZorphyWireMode.strict) {
       for (final key in rawMap.keys) {
-        if (!<String>{'host', 'realm', 'requestNonce', 'kind'}.contains(key)) {
+        if (!<String>{'host', 'realm', 'kind'}.contains(key)) {
           violations.add(
             FieldViolation(
               path: '/${ZorphyPatchWire.pointerToken(key)}',
@@ -104,15 +98,6 @@ class ReadCredentialsIntent
     final String? _host = _boundaryAs<String>(raw_host, '/host', violations);
     final Object? raw_realm = rawMap['realm'];
     final String? _realm = _boundaryAs<String>(raw_realm, '/realm', violations);
-    final Object? raw_requestNonce = rawMap['requestNonce'];
-    String? _requestNonce;
-    if (raw_requestNonce != null) {
-      _requestNonce = _boundaryAs<String>(
-        raw_requestNonce,
-        '/requestNonce',
-        violations,
-      );
-    }
     if (violations.isNotEmpty) {
       return BoundaryErr<ReadCredentialsIntent>(
         targetType: 'ReadCredentialsIntent',
@@ -120,11 +105,7 @@ class ReadCredentialsIntent
       );
     }
     return BoundaryOk<ReadCredentialsIntent>(
-      ReadCredentialsIntent(
-        host: _host!,
-        realm: _realm!,
-        requestNonce: _requestNonce,
-      ),
+      ReadCredentialsIntent(host: _host!, realm: _realm!),
     );
   }
 
@@ -142,20 +123,12 @@ class ReadCredentialsIntent
       'kind': 'read_credentials_intent',
       'host': this.host,
       'realm': this.realm,
-      'requestNonce': (() {
-        final _requestNonce = this.requestNonce;
-        return _requestNonce == null ? null : _requestNonce;
-      })(),
     };
   }
 
   String intentDigest() => ZorphyIntentDigest.compute(intentName, {
     'host': this.host,
     'realm': this.realm,
-    'requestNonce': (() {
-      final _requestNonce = this.requestNonce;
-      return _requestNonce == null ? null : _requestNonce;
-    })(),
   });
 }
 
@@ -187,11 +160,7 @@ class ReadCredentialsIntentMockData {
   ReadCredentialsIntentMockData._();
 
   static ReadCredentialsIntent single({int seed = 0, int depth = 0}) {
-    return ReadCredentialsIntent(
-      host: 'host-${seed}',
-      realm: 'realm-${seed}',
-      requestNonce: 'requestnonce-${seed}',
-    );
+    return ReadCredentialsIntent(host: 'host-${seed}', realm: 'realm-${seed}');
   }
 
   static ReadCredentialsIntent? maybeSingle({int seed = 0, int depth = 0}) {
@@ -224,7 +193,6 @@ class ReadCredentialsIntentWireFixtures {
     maps.add(Map<String, Object?>.of(base)..['host'] = 12345);
     maps.add(Map<String, Object?>.of(base)..remove('realm'));
     maps.add(Map<String, Object?>.of(base)..['realm'] = 12345);
-    maps.add(Map<String, Object?>.of(base)..['requestNonce'] = 12345);
     return maps;
   }
 }

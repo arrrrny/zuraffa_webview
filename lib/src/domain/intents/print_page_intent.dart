@@ -15,5 +15,4 @@ abstract class $PrintPageIntent {
   double get marginLeft;
   bool get background;
   int get copies;
-  String? get requestNonce;
 }

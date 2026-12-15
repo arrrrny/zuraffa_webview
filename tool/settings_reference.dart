@@ -8,8 +8,12 @@ void main() {
   final buffer = StringBuffer()
     ..writeln('# WebView settings reference')
     ..writeln()
-    ..writeln('Generated from `lib/src/data/datasources/web_view_settings_catalog.dart`')
-    ..writeln('by `dart run tool/settings_reference.dart`. Do not edit by hand.')
+    ..writeln(
+      'Generated from `lib/src/data/datasources/web_view_settings_catalog.dart`',
+    )
+    ..writeln(
+      'by `dart run tool/settings_reference.dart`. Do not edit by hand.',
+    )
     ..writeln()
     ..writeln(
       'The model is platform-neutral (FR-015): the macOS columns are the one '

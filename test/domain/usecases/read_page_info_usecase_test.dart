@@ -21,7 +21,7 @@ void main() {
       final port = RecordingWebViewPort(
         readPageInfoResult: Result.ok(samplePageInfo()),
       );
-      final useCase = ReadPageInfoUseCase(testTaskRunner(), port);
+      final useCase = ReadPageInfoUseCase(port);
 
       final result = await useCase.call(
         ReadPageInfoIntent(webViewId: 'w1'),
@@ -37,7 +37,7 @@ void main() {
       final port = RecordingWebViewPort(
         readPageInfoResult: Result.err(failure),
       );
-      final useCase = ReadPageInfoUseCase(testTaskRunner(), port);
+      final useCase = ReadPageInfoUseCase(port);
 
       final result = await useCase.call(
         ReadPageInfoIntent(webViewId: 'w1'),

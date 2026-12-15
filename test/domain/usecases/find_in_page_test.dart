@@ -8,8 +8,8 @@ import 'package:zuraffa_webview/src/domain/usecases/find_in_page.dart';
 
 void main() {
   group('FindInPageUseCase', () {
-    test('extends the durable archetype over its intent and output', () {
-      final List<ZfaDurableUseCase<FindInPageIntent, FindSession>> proof =
+    test('extends the use archetype over its intent and output', () {
+      final List<ZfaUseCase<FindInPageIntent, FindSession>> proof =
           <FindInPageUseCase>[];
       expect(proof, isEmpty);
     });

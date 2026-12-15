@@ -27,11 +27,9 @@ class CancelPrintJobIntent
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
         ZorphyIntentDigestible {
-  CancelPrintJobIntent({required this.jobId, this.requestNonce});
+  CancelPrintJobIntent({required this.jobId});
 
   final String jobId;
-
-  final String? requestNonce;
 
   static const ZorphyIntentDescriptor<CancelPrintJobIntent> descriptor =
       _CancelPrintJobIntentDescriptor._();
@@ -82,7 +80,7 @@ class CancelPrintJobIntent
     }
     if (mode == ZorphyWireMode.strict) {
       for (final key in rawMap.keys) {
-        if (!<String>{'jobId', 'requestNonce', 'kind'}.contains(key)) {
+        if (!<String>{'jobId', 'kind'}.contains(key)) {
           violations.add(
             FieldViolation(
               path: '/${ZorphyPatchWire.pointerToken(key)}',
@@ -96,15 +94,6 @@ class CancelPrintJobIntent
     }
     final Object? raw_jobId = rawMap['jobId'];
     final String? _jobId = _boundaryAs<String>(raw_jobId, '/jobId', violations);
-    final Object? raw_requestNonce = rawMap['requestNonce'];
-    String? _requestNonce;
-    if (raw_requestNonce != null) {
-      _requestNonce = _boundaryAs<String>(
-        raw_requestNonce,
-        '/requestNonce',
-        violations,
-      );
-    }
     if (violations.isNotEmpty) {
       return BoundaryErr<CancelPrintJobIntent>(
         targetType: 'CancelPrintJobIntent',
@@ -112,7 +101,7 @@ class CancelPrintJobIntent
       );
     }
     return BoundaryOk<CancelPrintJobIntent>(
-      CancelPrintJobIntent(jobId: _jobId!, requestNonce: _requestNonce),
+      CancelPrintJobIntent(jobId: _jobId!),
     );
   }
 
@@ -129,20 +118,11 @@ class CancelPrintJobIntent
     return <String, Object?>{
       'kind': 'cancel_print_job_intent',
       'jobId': this.jobId,
-      'requestNonce': (() {
-        final _requestNonce = this.requestNonce;
-        return _requestNonce == null ? null : _requestNonce;
-      })(),
     };
   }
 
-  String intentDigest() => ZorphyIntentDigest.compute(intentName, {
-    'jobId': this.jobId,
-    'requestNonce': (() {
-      final _requestNonce = this.requestNonce;
-      return _requestNonce == null ? null : _requestNonce;
-    })(),
-  });
+  String intentDigest() =>
+      ZorphyIntentDigest.compute(intentName, {'jobId': this.jobId});
 }
 
 class _CancelPrintJobIntentDescriptor
@@ -173,10 +153,7 @@ class CancelPrintJobIntentMockData {
   CancelPrintJobIntentMockData._();
 
   static CancelPrintJobIntent single({int seed = 0, int depth = 0}) {
-    return CancelPrintJobIntent(
-      jobId: 'jobid-${seed}',
-      requestNonce: 'requestnonce-${seed}',
-    );
+    return CancelPrintJobIntent(jobId: 'jobid-${seed}');
   }
 
   static CancelPrintJobIntent? maybeSingle({int seed = 0, int depth = 0}) {
@@ -207,7 +184,6 @@ class CancelPrintJobIntentWireFixtures {
     final maps = <Map<String, Object?>>[];
     maps.add(Map<String, Object?>.of(base)..remove('jobId'));
     maps.add(Map<String, Object?>.of(base)..['jobId'] = 12345);
-    maps.add(Map<String, Object?>.of(base)..['requestNonce'] = 12345);
     return maps;
   }
 }

@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/src/domain/entities/java_script_result/java_script_result.dart';
 import 'package:zuraffa_webview/zuraffa_webview.dart';
 
@@ -31,14 +30,9 @@ void main() {
       final adapter = defaultTargetPlatform == TargetPlatform.iOS
           ? createIosWebViewAdapter()
           : createMacosWebViewAdapter();
-      final runner = ZfaTaskRunner(
-        storage: InMemoryTaskStorage(),
-        ownerId: 'acceptance',
-      );
 
       final created = await WebViewController.create(
         port: adapter,
-        runner: runner,
       );
       expect(created.isOk, isTrue, reason: '${created.errorOrNull}');
       final controller = created.valueOrNull!;
@@ -78,14 +72,9 @@ void main() {
     final adapter = defaultTargetPlatform == TargetPlatform.iOS
         ? createIosWebViewAdapter()
         : createMacosWebViewAdapter();
-    final runner = ZfaTaskRunner(
-      storage: InMemoryTaskStorage(),
-      ownerId: 'acceptance-html',
-    );
 
     final created = await WebViewController.create(
       port: adapter,
-      runner: runner,
     );
     expect(created.isOk, isTrue, reason: '${created.errorOrNull}');
     final controller = created.valueOrNull!;
@@ -124,14 +113,9 @@ void main() {
     final adapter = defaultTargetPlatform == TargetPlatform.iOS
         ? createIosWebViewAdapter()
         : createMacosWebViewAdapter();
-    final runner = ZfaTaskRunner(
-      storage: InMemoryTaskStorage(),
-      ownerId: 'acceptance-script',
-    );
 
     final created = await WebViewController.create(
       port: adapter,
-      runner: runner,
     );
     expect(created.isOk, isTrue, reason: '${created.errorOrNull}');
     final controller = created.valueOrNull!;
@@ -194,13 +178,8 @@ void main() {
     final adapter = defaultTargetPlatform == TargetPlatform.iOS
         ? createIosWebViewAdapter()
         : createMacosWebViewAdapter();
-    final runner = ZfaTaskRunner(
-      storage: InMemoryTaskStorage(),
-      ownerId: 'acceptance-exception',
-    );
     final controller = (await WebViewController.create(
       port: adapter,
-      runner: runner,
     )).valueOrNull!;
 
     final result = await controller.evaluateJavaScript(
@@ -219,13 +198,8 @@ void main() {
     final adapter = defaultTargetPlatform == TargetPlatform.iOS
         ? createIosWebViewAdapter()
         : createMacosWebViewAdapter();
-    final runner = ZfaTaskRunner(
-      storage: InMemoryTaskStorage(),
-      ownerId: 'acceptance-bridge',
-    );
     final controller = (await WebViewController.create(
       port: adapter,
-      runner: runner,
       settingsJson:
           '{"bridgeEnabled":true,"bridgeAllowedOrigins":["https://a.test"]}',
     )).valueOrNull!;
@@ -270,17 +244,11 @@ void main() {
     final adapter = defaultTargetPlatform == TargetPlatform.iOS
         ? createIosWebViewAdapter()
         : createMacosWebViewAdapter();
-    final runner = ZfaTaskRunner(
-      storage: InMemoryTaskStorage(),
-      ownerId: 'acceptance-scope',
-    );
     final first = (await WebViewController.create(
       port: adapter,
-      runner: runner,
     )).valueOrNull!;
     final second = (await WebViewController.create(
       port: adapter,
-      runner: runner,
     )).valueOrNull!;
 
     final added = await first.addUserScript(
@@ -323,13 +291,8 @@ void main() {
     final adapter = defaultTargetPlatform == TargetPlatform.iOS
         ? createIosWebViewAdapter()
         : createMacosWebViewAdapter();
-    final runner = ZfaTaskRunner(
-      storage: InMemoryTaskStorage(),
-      ownerId: 'acceptance-storage',
-    );
     final controller = (await WebViewController.create(
       port: adapter,
-      runner: runner,
     )).valueOrNull!;
 
     final loaded = controller.events
@@ -428,18 +391,12 @@ void main() {
     final adapter = defaultTargetPlatform == TargetPlatform.iOS
         ? createIosWebViewAdapter()
         : createMacosWebViewAdapter();
-    final runner = ZfaTaskRunner(
-      storage: InMemoryTaskStorage(),
-      ownerId: 'acceptance-profiles',
-    );
     final first = (await WebViewController.create(
       port: adapter,
-      runner: runner,
       profileId: 'one',
     )).valueOrNull!;
     final second = (await WebViewController.create(
       port: adapter,
-      runner: runner,
       profileId: 'two',
     )).valueOrNull!;
 
@@ -480,13 +437,8 @@ void main() {
     final adapter = defaultTargetPlatform == TargetPlatform.iOS
         ? createIosWebViewAdapter()
         : createMacosWebViewAdapter();
-    final runner = ZfaTaskRunner(
-      storage: InMemoryTaskStorage(),
-      ownerId: 'acceptance-browser-widget',
-    );
     final controller = (await WebViewController.create(
       port: adapter,
-      runner: runner,
     )).valueOrNull!;
 
     await tester.pumpWidget(

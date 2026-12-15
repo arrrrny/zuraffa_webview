@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 
-import '../../data/datasources/headless_instance_registry.dart';
+import '../../data/datasources/headless_view_pool.dart';
 import '../../domain/entities/web_view_event/web_view_event.dart';
 import 'webview_controller.dart';
 
@@ -12,12 +12,12 @@ import 'webview_controller.dart';
 /// The cap is a process-wide resource: it may be changed only while no
 /// headless view is live, and never below one (FR-027).
 final class HeadlessWebViewSettings {
-  HeadlessWebViewSettings(this._registry);
+  HeadlessWebViewSettings(this._pool);
 
-  final HeadlessInstanceRegistry _registry;
+  final HeadlessViewPool _pool;
 
   /// The current live-instance cap.
-  int get maxLiveInstances => _registry.maxLiveInstances;
+  int get maxLiveInstances => _pool.maxLiveInstances;
 
   /// Changes the cap when no headless view is live.
   Result<void, AppFailure> setMaxLiveInstances(int value) {
@@ -29,7 +29,7 @@ final class HeadlessWebViewSettings {
         ),
       );
     }
-    if (_registry.liveCount > 0) {
+    if (_pool.liveCount > 0) {
       return Result.err(
         AppFailure.conflict(
           message:
@@ -38,7 +38,7 @@ final class HeadlessWebViewSettings {
         ),
       );
     }
-    _registry.maxLiveInstances = value;
+    _pool.maxLiveInstances = value;
     return Result.ok(null);
   }
 }

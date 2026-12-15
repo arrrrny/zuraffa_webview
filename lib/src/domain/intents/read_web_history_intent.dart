@@ -5,5 +5,4 @@ part 'read_web_history_intent.zorphy.dart';
 @ZorphyIntent(replaySafe: true)
 abstract class $ReadWebHistoryIntent {
   String get webViewId;
-  String? get requestNonce;
 }

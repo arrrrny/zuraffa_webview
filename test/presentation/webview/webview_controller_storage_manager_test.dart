@@ -11,10 +11,8 @@ void main() {
       () async {
         final port = RecordingWebViewPort()
           ..listStorageOriginsResult = Result.ok(['https://a.test']);
-        final controller = (await WebViewController.create(
-          port: port,
-          runner: testTaskRunner(),
-        )).valueOrNull!;
+        final controller = (await WebViewController.create(port: port))
+            .valueOrNull!;
 
         final result = await controller.listStorageOrigins(area: 'local');
 
@@ -25,10 +23,8 @@ void main() {
 
     test('readOriginStorage reaches the port with origin and area', () async {
       final port = RecordingWebViewPort();
-      final controller = (await WebViewController.create(
-        port: port,
-        runner: testTaskRunner(),
-      )).valueOrNull!;
+      final controller = (await WebViewController.create(port: port))
+          .valueOrNull!;
 
       final result = await controller.readOriginStorage(
         origin: 'https://a.test',
@@ -41,10 +37,8 @@ void main() {
 
     test('deleteOriginStorage reaches the port once', () async {
       final port = RecordingWebViewPort();
-      final controller = (await WebViewController.create(
-        port: port,
-        runner: testTaskRunner(),
-      )).valueOrNull!;
+      final controller = (await WebViewController.create(port: port))
+          .valueOrNull!;
 
       final result = await controller.deleteOriginStorage(
         origin: 'https://a.test',
@@ -56,10 +50,8 @@ void main() {
 
     test('deleteAllStorage reaches the port once', () async {
       final port = RecordingWebViewPort();
-      final controller = (await WebViewController.create(
-        port: port,
-        runner: testTaskRunner(),
-      )).valueOrNull!;
+      final controller = (await WebViewController.create(port: port))
+          .valueOrNull!;
 
       final result = await controller.deleteAllStorage();
 
@@ -69,10 +61,8 @@ void main() {
 
     test('a disposed controller refuses all four manager calls', () async {
       final port = RecordingWebViewPort();
-      final controller = (await WebViewController.create(
-        port: port,
-        runner: testTaskRunner(),
-      )).valueOrNull!;
+      final controller = (await WebViewController.create(port: port))
+          .valueOrNull!;
       await controller.dispose();
 
       expect(

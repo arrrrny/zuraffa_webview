@@ -8,8 +8,8 @@ import 'package:zuraffa_webview/src/domain/usecases/save_web_archive.dart';
 
 void main() {
   group('SaveWebArchiveUseCase', () {
-    test('extends the durable archetype over its intent and output', () {
-      final List<ZfaDurableUseCase<SaveWebArchiveIntent, WebArchive>> proof =
+    test('extends the use archetype over its intent and output', () {
+      final List<ZfaUseCase<SaveWebArchiveIntent, WebArchive>> proof =
           <SaveWebArchiveUseCase>[];
       expect(proof, isEmpty);
     });

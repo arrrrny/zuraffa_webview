@@ -15,7 +15,7 @@ void main() {
         final port = RecordingWebViewPort(
           goBackResult: Result.ok(sampleNavigationState(isLoading: true)),
         );
-        final useCase = GoBackUseCase(testTaskRunner(), port);
+        final useCase = GoBackUseCase(port);
 
         final result = await useCase.call(
           GoBackIntent(webViewId: 'w1'),
@@ -36,7 +36,7 @@ void main() {
     test('propagates a typed port failure unchanged', () async {
       final failure = AppFailure.conflict(message: 'no history');
       final port = RecordingWebViewPort(goBackResult: Result.err(failure));
-      final useCase = GoBackUseCase(testTaskRunner(), port);
+      final useCase = GoBackUseCase(port);
 
       final result = await useCase.call(
         GoBackIntent(webViewId: 'w1'),
@@ -50,7 +50,7 @@ void main() {
     test('a cancelled context never reaches the port', () async {
       final token = CancellationToken()..cancel();
       final port = RecordingWebViewPort();
-      final useCase = GoBackUseCase(testTaskRunner(), port);
+      final useCase = GoBackUseCase(port);
 
       final result = await useCase.call(
         GoBackIntent(webViewId: 'w1'),
@@ -69,7 +69,7 @@ void main() {
         final port = RecordingWebViewPort(
           goForwardResult: Result.ok(sampleNavigationState()),
         );
-        final useCase = GoForwardUseCase(testTaskRunner(), port);
+        final useCase = GoForwardUseCase(port);
 
         final result = await useCase.call(
           GoForwardIntent(webViewId: 'w1'),
@@ -86,7 +86,7 @@ void main() {
     test('propagates a typed port failure unchanged', () async {
       final failure = AppFailure.conflict(message: 'no forward history');
       final port = RecordingWebViewPort(goForwardResult: Result.err(failure));
-      final useCase = GoForwardUseCase(testTaskRunner(), port);
+      final useCase = GoForwardUseCase(port);
 
       final result = await useCase.call(
         GoForwardIntent(webViewId: 'w1'),
