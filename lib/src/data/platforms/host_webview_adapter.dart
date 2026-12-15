@@ -359,6 +359,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   /// SC-002).
   void _rememberEvent(String webViewId, String requestId, String kind) {
     final pending = _pendingEvents[webViewId] ??= <String, _PendingEvent>{};
+    // A duplicate request id replaces the entry: disarm the timer it would
+    // otherwise leave armed for the full timeout.
+    pending[requestId]?.timer?.cancel();
     final entry = _PendingEvent(kind);
     entry.timer = _timerFactory(_defaultResponseTimeout, () {
       if (pending[requestId] != entry) return;
@@ -993,22 +996,26 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     bool allow, {
     String? destinationPath,
   }) {
-    if (destinationPath != null && destinationPath.isEmpty) {
-      return Future.value(
-        Result.err(_invalidRequest('A download destination cannot be empty')),
-      );
-    }
     return _respondToEvent(
       webViewId,
       requestId,
       'respondToDownload',
       _pendingDownload,
-      () => _host.respondToDownload(
-        webViewId,
-        requestId,
-        allow,
-        allow ? destinationPath : null,
-      ),
+      () {
+        if (destinationPath != null && destinationPath.isEmpty) {
+          return Future.value(
+            Result.err(
+              _invalidRequest('A download destination cannot be empty'),
+            ),
+          );
+        }
+        return _host.respondToDownload(
+          webViewId,
+          requestId,
+          allow,
+          allow ? destinationPath : null,
+        );
+      },
     );
   }
 

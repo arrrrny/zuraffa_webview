@@ -117,8 +117,6 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
   private var downloadRequestIds: [ObjectIdentifier: String] = [:]
   /// The last navigation response of each view: MIME type, filename, URL.
   private var lastResponseInfo: [String: (String, String, String)] = [:]
-  /// Live download progress by download identifier, and its view.
-  private var downloadProgress: [String: Progress] = [:]
   private var downloadObservers: [String: NSKeyValueObservation] = [:]
   private var downloadViews: [String: String] = [:]
   /// Context menu requests waiting for the app's dismissal.
@@ -3420,7 +3418,10 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
   private func checkHeartbeats() {
     let now = Date()
     for (viewId, last) in heartbeats {
-      guard webViews[viewId] != nil,
+      // WebKit suspends page timers while the view is hidden or offscreen, so
+      // a stale heartbeat there is not evidence of an unresponsive process.
+      guard let webView = webViews[viewId], webView.window != nil,
+        !webView.isHidden,
         !reportedUnresponsive.contains(viewId)
       else { continue }
       if now.timeIntervalSince(last) > 15 {
@@ -4005,6 +4006,8 @@ extension WebViewHost {
     downloadObservers.removeValue(forKey: requestId)?.invalidate()
     downloadViews.removeValue(forKey: requestId)
     pendingDownloads.removeValue(forKey: requestId)
+    downloadAnswers.removeValue(forKey: requestId)
+    downloadDestinations.removeValue(forKey: requestId)
   }
 
   private static func downloadsDirectory() -> URL {
