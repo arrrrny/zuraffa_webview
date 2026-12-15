@@ -39,6 +39,23 @@ jobs:
       - name: Coverage gate (100% of lib/)
         run: bash tool/check_coverage.sh
 
+  proof:
+    name: proof
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - name: Resolve the example application
+        working-directory: example
+        run: flutter pub get
+      - name: Zuraffa three-layer skew
+        run: dart run zuraffa_codegen:zfa proof skew
+      - name: Consumer application proof
+        run: dart run zuraffa_codegen:zfa proof check --app example
+
   test-web:
     name: test-web
     runs-on: ubuntu-latest
