@@ -1784,7 +1784,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     if (!_bridgeProtocols.containsKey(webViewId)) {
       return Result.err(
         AppFailure.policyDenied(
-          message: 'Capture posts through the page bridge; enable bridgeEnabled',
+          message:
+              'Capture posts through the page bridge; enable bridgeEnabled',
           code: 'webview.bridgeDisabled',
         ),
       );
