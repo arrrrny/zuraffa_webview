@@ -11,7 +11,7 @@ void main() {
     test('forwards exactly one dispose and returns the handle', () async {
       final handle = WebViewHandle.fromTrusted(id: 'w1');
       final port = RecordingWebViewPort(disposeResult: Result.ok(handle));
-      final useCase = DisposeWebViewUseCase(testTaskRunner(), port);
+      final useCase = DisposeWebViewUseCase(port);
 
       final result = await useCase.call(
         DisposeWebViewIntent(webViewId: 'w1'),
@@ -28,7 +28,7 @@ void main() {
     test('propagates a typed port failure unchanged', () async {
       final failure = AppFailure.conflict(message: 'already gone');
       final port = RecordingWebViewPort(disposeResult: Result.err(failure));
-      final useCase = DisposeWebViewUseCase(testTaskRunner(), port);
+      final useCase = DisposeWebViewUseCase(port);
 
       final result = await useCase.call(
         DisposeWebViewIntent(webViewId: 'w1'),
@@ -42,7 +42,7 @@ void main() {
     test('a cancelled context never reaches the port', () async {
       final token = CancellationToken()..cancel();
       final port = RecordingWebViewPort();
-      final useCase = DisposeWebViewUseCase(testTaskRunner(), port);
+      final useCase = DisposeWebViewUseCase(port);
 
       final result = await useCase.call(
         DisposeWebViewIntent(webViewId: 'w1'),

@@ -32,7 +32,6 @@ class StoreCredentialsIntent
     required this.realm,
     required this.username,
     required this.password,
-    this.requestNonce,
   });
 
   final String host;
@@ -42,8 +41,6 @@ class StoreCredentialsIntent
   final String username;
 
   final String password;
-
-  final String? requestNonce;
 
   static const ZorphyIntentDescriptor<StoreCredentialsIntent> descriptor =
       _StoreCredentialsIntentDescriptor._();
@@ -99,7 +96,6 @@ class StoreCredentialsIntent
           'realm',
           'username',
           'password',
-          'requestNonce',
           'kind',
         }.contains(key)) {
           violations.add(
@@ -129,15 +125,6 @@ class StoreCredentialsIntent
       '/password',
       violations,
     );
-    final Object? raw_requestNonce = rawMap['requestNonce'];
-    String? _requestNonce;
-    if (raw_requestNonce != null) {
-      _requestNonce = _boundaryAs<String>(
-        raw_requestNonce,
-        '/requestNonce',
-        violations,
-      );
-    }
     if (violations.isNotEmpty) {
       return BoundaryErr<StoreCredentialsIntent>(
         targetType: 'StoreCredentialsIntent',
@@ -150,7 +137,6 @@ class StoreCredentialsIntent
         realm: _realm!,
         username: _username!,
         password: _password!,
-        requestNonce: _requestNonce,
       ),
     );
   }
@@ -171,10 +157,6 @@ class StoreCredentialsIntent
       'realm': this.realm,
       'username': this.username,
       'password': this.password,
-      'requestNonce': (() {
-        final _requestNonce = this.requestNonce;
-        return _requestNonce == null ? null : _requestNonce;
-      })(),
     };
   }
 
@@ -183,10 +165,6 @@ class StoreCredentialsIntent
     'realm': this.realm,
     'username': this.username,
     'password': this.password,
-    'requestNonce': (() {
-      final _requestNonce = this.requestNonce;
-      return _requestNonce == null ? null : _requestNonce;
-    })(),
   });
 }
 
@@ -223,7 +201,6 @@ class StoreCredentialsIntentMockData {
       realm: 'realm-${seed}',
       username: 'username-${seed}',
       password: 'password-${seed}',
-      requestNonce: 'requestnonce-${seed}',
     );
   }
 
@@ -261,7 +238,6 @@ class StoreCredentialsIntentWireFixtures {
     maps.add(Map<String, Object?>.of(base)..['username'] = 12345);
     maps.add(Map<String, Object?>.of(base)..remove('password'));
     maps.add(Map<String, Object?>.of(base)..['password'] = 12345);
-    maps.add(Map<String, Object?>.of(base)..['requestNonce'] = 12345);
     return maps;
   }
 }

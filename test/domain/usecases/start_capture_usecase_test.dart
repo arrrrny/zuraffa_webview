@@ -8,7 +8,7 @@ import '../../helpers/recording_webview_port.dart';
 void main() {
   test('forwards the capture request', () async {
     final port = RecordingWebViewPort();
-    final result = await StartCaptureUseCase(testTaskRunner(), port).call(
+    final result = await StartCaptureUseCase(port).call(
       StartCaptureIntent(webViewId: 'w1', capacity: null, bodyByteLimit: null),
       ZfaContext.root(traceId: 'c1'),
     );

@@ -8,7 +8,6 @@ import '../../helpers/recording_webview_port.dart';
 Future<WebViewController> liveController(RecordingWebViewPort port) async {
   final created = await WebViewController.create(
     port: port,
-    runner: testTaskRunner(),
   );
   expect(created.isOk, isTrue, reason: '${created.errorOrNull}');
   return created.valueOrNull!;

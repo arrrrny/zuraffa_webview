@@ -19,7 +19,7 @@ void main() {
       port.writeStorageResult = Result.ok(
         StorageSnapshot.fromTrusted(area: 'local', entries: const {'k': 'v'}),
       );
-      final useCase = WriteStorageUseCase(testTaskRunner(), port);
+      final useCase = WriteStorageUseCase(port);
 
       final result = await useCase.call(
         intent(),
@@ -35,7 +35,7 @@ void main() {
       final failure = AppFailure.storage(message: 'full');
       final port = RecordingWebViewPort()
         ..writeStorageResult = Result.err(failure);
-      final useCase = WriteStorageUseCase(testTaskRunner(), port);
+      final useCase = WriteStorageUseCase(port);
 
       final result = await useCase.call(
         intent(),
@@ -48,7 +48,7 @@ void main() {
     test('a cancelled context never reaches the port', () async {
       final token = CancellationToken()..cancel();
       final port = RecordingWebViewPort();
-      final useCase = WriteStorageUseCase(testTaskRunner(), port);
+      final useCase = WriteStorageUseCase(port);
 
       final result = await useCase.call(
         intent(),

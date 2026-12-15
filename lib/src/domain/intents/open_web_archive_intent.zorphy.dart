@@ -48,7 +48,6 @@ class OpenWebArchiveIntent
     required this.webViewId,
     required this.data,
     required this.mimeType,
-    this.requestNonce,
   });
 
   final String webViewId;
@@ -56,8 +55,6 @@ class OpenWebArchiveIntent
   final List<int> data;
 
   final String mimeType;
-
-  final String? requestNonce;
 
   static const ZorphyIntentDescriptor<OpenWebArchiveIntent> descriptor =
       _OpenWebArchiveIntentDescriptor._();
@@ -108,13 +105,7 @@ class OpenWebArchiveIntent
     }
     if (mode == ZorphyWireMode.strict) {
       for (final key in rawMap.keys) {
-        if (!<String>{
-          'webViewId',
-          'data',
-          'mimeType',
-          'requestNonce',
-          'kind',
-        }.contains(key)) {
+        if (!<String>{'webViewId', 'data', 'mimeType', 'kind'}.contains(key)) {
           violations.add(
             FieldViolation(
               path: '/${ZorphyPatchWire.pointerToken(key)}',
@@ -156,15 +147,6 @@ class OpenWebArchiveIntent
       '/mimeType',
       violations,
     );
-    final Object? raw_requestNonce = rawMap['requestNonce'];
-    String? _requestNonce;
-    if (raw_requestNonce != null) {
-      _requestNonce = _boundaryAs<String>(
-        raw_requestNonce,
-        '/requestNonce',
-        violations,
-      );
-    }
     if (violations.isNotEmpty) {
       return BoundaryErr<OpenWebArchiveIntent>(
         targetType: 'OpenWebArchiveIntent',
@@ -176,7 +158,6 @@ class OpenWebArchiveIntent
         webViewId: _webViewId!,
         data: _data!,
         mimeType: _mimeType!,
-        requestNonce: _requestNonce,
       ),
     );
   }
@@ -196,10 +177,6 @@ class OpenWebArchiveIntent
       'webViewId': this.webViewId,
       'data': this.data,
       'mimeType': this.mimeType,
-      'requestNonce': (() {
-        final _requestNonce = this.requestNonce;
-        return _requestNonce == null ? null : _requestNonce;
-      })(),
     };
   }
 
@@ -207,10 +184,6 @@ class OpenWebArchiveIntent
     'webViewId': this.webViewId,
     'data': this.data,
     'mimeType': this.mimeType,
-    'requestNonce': (() {
-      final _requestNonce = this.requestNonce;
-      return _requestNonce == null ? null : _requestNonce;
-    })(),
   });
 }
 
@@ -246,7 +219,6 @@ class OpenWebArchiveIntentMockData {
       webViewId: 'webviewid-${seed}',
       data: [seed % 97 + 10],
       mimeType: 'mimetype-${seed}',
-      requestNonce: 'requestnonce-${seed}',
     );
   }
 
@@ -282,7 +254,6 @@ class OpenWebArchiveIntentWireFixtures {
     maps.add(Map<String, Object?>.of(base)..['data'] = 'not-a-list');
     maps.add(Map<String, Object?>.of(base)..remove('mimeType'));
     maps.add(Map<String, Object?>.of(base)..['mimeType'] = 12345);
-    maps.add(Map<String, Object?>.of(base)..['requestNonce'] = 12345);
     return maps;
   }
 }

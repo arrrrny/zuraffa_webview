@@ -17,7 +17,7 @@ void main() {
   group('CreateWebViewUseCase (FR-001)', () {
     test('resolves a handle and forwards the configuration', () async {
       final port = RecordingWebViewPort();
-      final useCase = CreateWebViewUseCase(testTaskRunner(), port);
+      final useCase = CreateWebViewUseCase(port);
 
       final result = await useCase.call(
         intent(),
@@ -37,7 +37,6 @@ void main() {
       () async {
         final host = FakeWebViewContentHost();
         final useCase = CreateWebViewUseCase(
-          testTaskRunner(),
           HostWebViewAdapter(host),
         );
 

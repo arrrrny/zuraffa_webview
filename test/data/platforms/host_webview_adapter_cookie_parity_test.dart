@@ -69,7 +69,6 @@ SetCookieIntent setCookie({
   secure: secure,
   httpOnly: httpOnly,
   sameSite: sameSite,
-  requestNonce: 'n',
 );
 
 void main() {
@@ -282,7 +281,7 @@ void main() {
         final adapter = await liveAdapter(host);
 
         final result = await adapter.deleteCookie(
-          DeleteCookieIntent(webViewId: 'w1', name: '', requestNonce: 'n'),
+          DeleteCookieIntent(webViewId: 'w1', name: ''),
           requestId: 'r',
           context: context,
         );
@@ -332,7 +331,7 @@ void main() {
             context: context,
           ),
           await adapter.deleteCookie(
-            DeleteCookieIntent(webViewId: 'w1', name: 'a', requestNonce: 'n'),
+            DeleteCookieIntent(webViewId: 'w1', name: 'a'),
             requestId: 'r',
             context: context,
           ),
@@ -347,7 +346,6 @@ void main() {
               webViewId: 'w1',
               area: 'local',
               entriesJson: '{"k":"v"}',
-              requestNonce: 'n',
             ),
             requestId: 'r',
             context: context,

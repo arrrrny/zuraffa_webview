@@ -22,7 +22,6 @@ void main() {
 
       await WebViewController.create(
         port: port,
-        runner: testTaskRunner(),
         profileId: 'shopping',
         profiles: ProfileStoreRegistry(processNonce: 'run-1'),
       );
@@ -35,7 +34,6 @@ void main() {
 
       await WebViewController.create(
         port: port,
-        runner: testTaskRunner(),
         profileId: 'shopping',
         incognito: true,
         profiles: ProfileStoreRegistry(processNonce: 'run-1'),
@@ -54,14 +52,12 @@ void main() {
 
         await WebViewController.create(
           port: first,
-          runner: testTaskRunner(),
           profileId: 'shopping',
           incognito: true,
           profiles: registry,
         );
         await WebViewController.create(
           port: second,
-          runner: testTaskRunner(),
           profileId: 'shopping',
           incognito: true,
           profiles: registry,
@@ -78,13 +74,11 @@ void main() {
 
       await WebViewController.create(
         port: first,
-        runner: testTaskRunner(),
         profileId: 'a',
         profiles: registry,
       );
       await WebViewController.create(
         port: second,
-        runner: testTaskRunner(),
         profileId: 'b',
         profiles: registry,
       );
@@ -105,26 +99,22 @@ void main() {
 
       await WebViewController.create(
         port: namedBefore,
-        runner: testTaskRunner(),
         profileId: 'shopping',
         profiles: before,
       );
       await WebViewController.create(
         port: namedAfter,
-        runner: testTaskRunner(),
         profileId: 'shopping',
         profiles: after,
       );
       await WebViewController.create(
         port: incognitoBefore,
-        runner: testTaskRunner(),
         profileId: 'shopping',
         incognito: true,
         profiles: before,
       );
       await WebViewController.create(
         port: incognitoAfter,
-        runner: testTaskRunner(),
         profileId: 'shopping',
         incognito: true,
         profiles: after,
@@ -145,7 +135,6 @@ void main() {
 
       await WebViewController.createHeadless(
         port: port,
-        runner: testTaskRunner(),
         profileId: 'shopping',
         incognito: true,
         profiles: ProfileStoreRegistry(processNonce: 'run-1'),
@@ -162,7 +151,6 @@ void main() {
 
       final created = await WebViewController.create(
         port: port,
-        runner: testTaskRunner(),
         profileId: '',
       );
 
@@ -176,7 +164,6 @@ void main() {
 
       final created = await WebViewController.createHeadless(
         port: port,
-        runner: testTaskRunner(),
         profileId: '',
       );
 
@@ -194,7 +181,6 @@ void main() {
         wrap(
           WebView(
             port: port,
-            runner: testTaskRunner(),
             profileId: 'shopping',
             incognito: true,
             surfaceBuilder: (context, handle) => const SizedBox(),

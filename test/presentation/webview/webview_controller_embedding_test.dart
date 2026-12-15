@@ -7,7 +7,6 @@ import 'package:zuraffa_webview/src/domain/entities/embedded_view_size/embedded_
 import 'package:zuraffa_webview/src/presentation/webview/webview_controller.dart';
 
 import '../../helpers/fake_webview_content_host.dart';
-import '../../helpers/recording_webview_port.dart';
 
 void main() {
   group('WebViewController embedding UX', () {
@@ -18,7 +17,6 @@ void main() {
       host = FakeWebViewContentHost();
       controller = (await WebViewController.create(
         port: HostWebViewAdapter(host),
-        runner: testTaskRunner(),
       )).valueOrNull!;
     });
 

@@ -13,7 +13,6 @@ void main() {
           ..listStorageOriginsResult = Result.ok(['https://a.test']);
         final controller = (await WebViewController.create(
           port: port,
-          runner: testTaskRunner(),
         )).valueOrNull!;
 
         final result = await controller.listStorageOrigins(area: 'local');
@@ -27,7 +26,6 @@ void main() {
       final port = RecordingWebViewPort();
       final controller = (await WebViewController.create(
         port: port,
-        runner: testTaskRunner(),
       )).valueOrNull!;
 
       final result = await controller.readOriginStorage(
@@ -43,7 +41,6 @@ void main() {
       final port = RecordingWebViewPort();
       final controller = (await WebViewController.create(
         port: port,
-        runner: testTaskRunner(),
       )).valueOrNull!;
 
       final result = await controller.deleteOriginStorage(
@@ -58,7 +55,6 @@ void main() {
       final port = RecordingWebViewPort();
       final controller = (await WebViewController.create(
         port: port,
-        runner: testTaskRunner(),
       )).valueOrNull!;
 
       final result = await controller.deleteAllStorage();
@@ -71,7 +67,6 @@ void main() {
       final port = RecordingWebViewPort();
       final controller = (await WebViewController.create(
         port: port,
-        runner: testTaskRunner(),
       )).valueOrNull!;
       await controller.dispose();
 

@@ -33,7 +33,6 @@ void main() {
           wrap(
             WebView(
               port: port,
-              runner: testTaskRunner(),
               initialUrl: 'https://a.test/',
               surfaceBuilder: (context, handle) {
                 rendered = handle;
@@ -59,7 +58,6 @@ void main() {
         wrap(
           WebView(
             port: port,
-            runner: testTaskRunner(),
             surfaceBuilder: (context, handle) => const SizedBox(),
           ),
         ),
@@ -80,14 +78,12 @@ void main() {
       final port = RecordingWebViewPort();
       final controller = (await WebViewController.create(
         port: port,
-        runner: testTaskRunner(),
       )).valueOrNull!;
 
       await tester.pumpWidget(
         wrap(
           WebView(
             port: port,
-            runner: testTaskRunner(),
             controller: controller,
             surfaceBuilder: (context, handle) => const SizedBox(),
           ),
@@ -112,7 +108,6 @@ void main() {
         wrap(
           WebView(
             port: port,
-            runner: testTaskRunner(),
             surfaceBuilder: (context, handle) => const SizedBox(),
           ),
         ),
@@ -130,7 +125,7 @@ void main() {
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
 
     await tester.pumpWidget(
-      wrap(WebView(port: RecordingWebViewPort(), runner: testTaskRunner())),
+      wrap(WebView(port: RecordingWebViewPort())),
     );
     await pumpFrames(tester);
 
@@ -143,7 +138,6 @@ void main() {
     Widget build(String settings) => wrap(
       WebView(
         port: port,
-        runner: testTaskRunner(),
         settingsJson: settings,
         surfaceBuilder: (context, handle) => const SizedBox(),
       ),
@@ -169,17 +163,13 @@ void main() {
   ) async {
     final port = RecordingWebViewPort();
     final other = RecordingWebViewPort();
-    final runner = testTaskRunner();
-    final otherRunner = testTaskRunner();
     Widget view({
       String? initialUrl,
       String profileId = 'default',
       RecordingWebViewPort? usePort,
-      ZfaTaskRunner? useRunner,
     }) => wrap(
       WebView(
         port: usePort ?? port,
-        runner: useRunner ?? runner,
         initialUrl: initialUrl,
         profileId: profileId,
         surfaceBuilder: (context, handle) => const SizedBox(),
@@ -211,7 +201,6 @@ void main() {
         initialUrl: 'https://a.test/',
         profileId: 'work',
         usePort: other,
-        useRunner: otherRunner,
       ),
     );
     await pumpFrames(tester);
@@ -227,7 +216,6 @@ void main() {
       wrap(
         WebView(
           port: port,
-          runner: testTaskRunner(),
           surfaceBuilder: (context, handle) => const SizedBox(),
         ),
       ),

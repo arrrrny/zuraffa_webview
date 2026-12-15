@@ -12,7 +12,7 @@ void main() {
       port.createHeadlessResult = Result.ok(
         WebViewHandle.fromTrusted(id: 'h1'),
       );
-      final useCase = CreateHeadlessWebViewUseCase(testTaskRunner(), port);
+      final useCase = CreateHeadlessWebViewUseCase(port);
       final result = await useCase.call(
         headlessIntent(),
         ZfaContext.root(traceId: 'h1'),
@@ -30,7 +30,7 @@ void main() {
       );
       final port = RecordingWebViewPort()
         ..createHeadlessResult = Result.err(failure);
-      final useCase = CreateHeadlessWebViewUseCase(testTaskRunner(), port);
+      final useCase = CreateHeadlessWebViewUseCase(port);
 
       final result = await useCase.call(
         headlessIntent(),
@@ -43,7 +43,7 @@ void main() {
     test('a cancelled context never reaches the port', () async {
       final token = CancellationToken()..cancel();
       final port = RecordingWebViewPort();
-      final useCase = CreateHeadlessWebViewUseCase(testTaskRunner(), port);
+      final useCase = CreateHeadlessWebViewUseCase(port);
 
       final result = await useCase.call(
         headlessIntent(),

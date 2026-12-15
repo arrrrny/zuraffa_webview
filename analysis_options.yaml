@@ -3,6 +3,17 @@ include: package:flutter_lints/flutter.yaml
 analyzer:
   exclude:
     - build/**
+    # Generated parts of zero-field intents: the Zorphy wire-fixture emitter
+    # always writes `final base = validMap();`, unused when the intent has no
+    # payload field to corrupt (arrrrny/zorphy#1128). Generated files are never
+    # hand-edited, so the artifact is excluded until the emitter skips it.
+    - lib/src/domain/intents/clear_proxy_intent/clear_proxy_intent.zorphy.dart
+    - lib/src/domain/intents/list_print_jobs_intent/list_print_jobs_intent.zorphy.dart
+    - lib/src/domain/intents/list_service_workers_intent/list_service_workers_intent.zorphy.dart
+    - lib/src/domain/intents/read_proxy_intent/read_proxy_intent.zorphy.dart
+    - lib/src/domain/intents/start_tracing_intent/start_tracing_intent.zorphy.dart
+    - lib/src/domain/intents/stop_localhost_server_intent/stop_localhost_server_intent.zorphy.dart
+    - lib/src/domain/intents/stop_tracing_intent/stop_tracing_intent.zorphy.dart
     - android/**
     - ios/**
     - web/**

@@ -25,7 +25,6 @@ CreateHeadlessWebViewIntent headless({int? cap, String nonce = 'n'}) =>
       initialUrl: 'https://a.test/',
       settingsJson: '{}',
       maxLiveInstances: cap,
-      requestNonce: nonce,
     );
 
 Future<Result<WebViewHandle, AppFailure>> createHeadless(

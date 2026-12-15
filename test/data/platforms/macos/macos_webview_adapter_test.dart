@@ -101,7 +101,6 @@ void main() {
       ApplySettingsIntent(
         webViewId: 'w1',
         settingsJson: '{"pageZoom":2.0}',
-        requestNonce: 'n',
       ),
       requestId: 'apply',
       context: ZfaContext.root(traceId: 'macos-test'),
@@ -136,7 +135,6 @@ void main() {
           ApplySettingsIntent(
             webViewId: 'w1',
             settingsJson: '{"javaScriptEnabled":false}',
-            requestNonce: 'n',
           ),
           requestId: 'apply',
           context: ZfaContext.root(traceId: 'macos-test'),

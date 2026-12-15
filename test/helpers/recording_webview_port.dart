@@ -112,10 +112,6 @@ NavigationState sampleNavigationState({
   canGoForward: false,
 );
 
-/// A durable runner with in-memory storage, sufficient for a unit test.
-ZfaTaskRunner testTaskRunner() =>
-    ZfaTaskRunner(storage: InMemoryTaskStorage(), ownerId: 'test');
-
 /// Records every call made through the platform port and answers with
 /// configurable results.
 final class RecordingWebViewPort implements WebViewPlatformPort {

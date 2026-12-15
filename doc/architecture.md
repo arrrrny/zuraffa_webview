@@ -13,7 +13,7 @@ lib/src/
   domain/
     entities/     Zorphy entities and value objects (generated)
     intents/      Zorphy intent commands, one per behavior (generated)
-    usecases/     Zuraffa durable use cases over the intents (generated)
+    usecases/     Zuraffa use cases over the intents (generated)
     ports/        WebViewPlatformPort - the single platform seam (hand-written)
   data/
     platforms/    one adapter per platform: android, ios, macos, web, windows, linux

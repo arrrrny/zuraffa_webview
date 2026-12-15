@@ -8,8 +8,8 @@ import 'package:zuraffa_webview/src/domain/usecases/clear_find.dart';
 
 void main() {
   group('ClearFindUseCase', () {
-    test('extends the durable archetype over its intent and output', () {
-      final List<ZfaDurableUseCase<ClearFindIntent, FindSession>> proof =
+    test('extends the use archetype over its intent and output', () {
+      final List<ZfaUseCase<ClearFindIntent, FindSession>> proof =
           <ClearFindUseCase>[];
       expect(proof, isEmpty);
     });

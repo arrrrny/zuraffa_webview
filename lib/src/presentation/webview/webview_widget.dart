@@ -24,7 +24,6 @@ final class WebView extends StatefulWidget {
   const WebView({
     super.key,
     required this.port,
-    required this.runner,
     this.controller,
     this.initialUrl,
     this.settingsJson = '{}',
@@ -35,9 +34,6 @@ final class WebView extends StatefulWidget {
 
   /// The platform adapter.
   final WebViewPlatformPort port;
-
-  /// The durable runner the generated use cases execute on.
-  final ZfaTaskRunner runner;
 
   /// An externally owned controller; when null the widget creates and owns one.
   final WebViewController? controller;
@@ -76,7 +72,6 @@ final class _WebViewState extends State<WebView> {
   Future<void> _create() async {
     final created = await WebViewController.create(
       port: widget.port,
-      runner: widget.runner,
       initialUrl: widget.initialUrl,
       settingsJson: widget.settingsJson,
       profileId: widget.profileId,
@@ -103,8 +98,7 @@ final class _WebViewState extends State<WebView> {
         oldWidget.initialUrl != widget.initialUrl ||
         oldWidget.profileId != widget.profileId ||
         oldWidget.incognito != widget.incognito ||
-        oldWidget.port != widget.port ||
-        oldWidget.runner != widget.runner;
+        oldWidget.port != widget.port;
     if (!changed) return;
     final previous = _owned;
     _owned = null;

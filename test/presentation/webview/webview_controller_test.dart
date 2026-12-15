@@ -24,7 +24,6 @@ void main() {
 
         final created = await WebViewController.create(
           port: port,
-          runner: testTaskRunner(),
           initialUrl: 'https://a.test/',
           settingsJson: '{"javaScriptEnabled":true}',
         );
@@ -41,7 +40,6 @@ void main() {
       final port = RecordingWebViewPort();
       final controller = (await WebViewController.create(
         port: port,
-        runner: testTaskRunner(),
       )).valueOrNull!;
 
       final result = await controller.evaluateJavaScript(script: '1+1');
@@ -57,7 +55,6 @@ void main() {
       final port = RecordingWebViewPort();
       final controller = (await WebViewController.create(
         port: port,
-        runner: testTaskRunner(),
       )).valueOrNull!;
 
       await controller.evaluateJavaScript(
@@ -73,7 +70,6 @@ void main() {
       final port = RecordingWebViewPort();
       final controller = (await WebViewController.create(
         port: port,
-        runner: testTaskRunner(),
       )).valueOrNull!;
 
       final result = await controller.evaluateJavaScript(
@@ -90,7 +86,6 @@ void main() {
       final port = RecordingWebViewPort();
       final controller = (await WebViewController.create(
         port: port,
-        runner: testTaskRunner(),
       )).valueOrNull!;
 
       final result = await controller.evaluateJavaScript(
@@ -113,19 +108,16 @@ void main() {
         );
         final created = await WebViewController.create(
           port: port,
-          runner: testTaskRunner(),
           context: cancelled,
         );
         expect(created.isErr, isTrue, reason: 'create');
         final headless = await WebViewController.createHeadless(
           port: port,
-          runner: testTaskRunner(),
           context: cancelled,
         );
         expect(headless.isErr, isTrue, reason: 'createHeadless');
         final browser = await WebViewController.openBrowser(
           port: port,
-          runner: testTaskRunner(),
           url: 'https://a.test/',
           context: cancelled,
         );
@@ -133,7 +125,6 @@ void main() {
         final controller = WebViewController(
           handle: WebViewHandle.fromTrusted(id: 'w1'),
           port: port,
-          runner: testTaskRunner(),
           context: cancelled,
         );
 
@@ -229,13 +220,9 @@ void main() {
       'two creates with the same configuration reach the port twice',
       () async {
         final port = RecordingWebViewPort();
-        final runner = ZfaTaskRunner(
-          storage: InMemoryTaskStorage(),
-          ownerId: 'identity-create',
-        );
 
-        await WebViewController.create(port: port, runner: runner);
-        await WebViewController.create(port: port, runner: runner);
+        await WebViewController.create(port: port);
+        await WebViewController.create(port: port);
 
         expect(port.createCalls, 2);
       },
@@ -243,13 +230,8 @@ void main() {
 
     test('two navigation-state reads reach the port twice', () async {
       final port = RecordingWebViewPort();
-      final runner = ZfaTaskRunner(
-        storage: InMemoryTaskStorage(),
-        ownerId: 'identity-read',
-      );
       final controller = (await WebViewController.create(
         port: port,
-        runner: runner,
       )).valueOrNull!;
 
       await controller.readNavigationState();
@@ -260,13 +242,8 @@ void main() {
 
     test('two identical cookie writes reach the port twice', () async {
       final port = RecordingWebViewPort();
-      final runner = ZfaTaskRunner(
-        storage: InMemoryTaskStorage(),
-        ownerId: 'identity-set',
-      );
       final controller = (await WebViewController.create(
         port: port,
-        runner: runner,
       )).valueOrNull!;
 
       for (var i = 0; i < 2; i++) {
@@ -283,13 +260,8 @@ void main() {
 
     test('two identical storage writes reach the port twice', () async {
       final port = RecordingWebViewPort();
-      final runner = ZfaTaskRunner(
-        storage: InMemoryTaskStorage(),
-        ownerId: 'identity-storage',
-      );
       final controller = (await WebViewController.create(
         port: port,
-        runner: runner,
       )).valueOrNull!;
 
       for (var i = 0; i < 2; i++) {
@@ -301,13 +273,8 @@ void main() {
 
     test('two identical capture starts reach the port twice', () async {
       final port = RecordingWebViewPort();
-      final runner = ZfaTaskRunner(
-        storage: InMemoryTaskStorage(),
-        ownerId: 'identity-capture',
-      );
       final controller = (await WebViewController.create(
         port: port,
-        runner: runner,
       )).valueOrNull!;
 
       for (var i = 0; i < 2; i++) {
@@ -319,13 +286,8 @@ void main() {
 
     test('two identical reloads reach the port twice', () async {
       final port = RecordingWebViewPort();
-      final runner = ZfaTaskRunner(
-        storage: InMemoryTaskStorage(),
-        ownerId: 'identity-navigation',
-      );
       final controller = (await WebViewController.create(
         port: port,
-        runner: runner,
       )).valueOrNull!;
 
       await controller.reload();
@@ -336,13 +298,8 @@ void main() {
 
     test('two cookie reads reach the port twice', () async {
       final port = RecordingWebViewPort();
-      final runner = ZfaTaskRunner(
-        storage: InMemoryTaskStorage(),
-        ownerId: 'identity-cookies',
-      );
       final controller = (await WebViewController.create(
         port: port,
-        runner: runner,
       )).valueOrNull!;
 
       await controller.readCookies(url: Uri.parse('https://a.test/'));
@@ -353,13 +310,8 @@ void main() {
 
     test('two loads of the same URL reach the port twice', () async {
       final port = RecordingWebViewPort();
-      final runner = ZfaTaskRunner(
-        storage: InMemoryTaskStorage(),
-        ownerId: 'identity-load',
-      );
       final controller = (await WebViewController.create(
         port: port,
-        runner: runner,
       )).valueOrNull!;
 
       await controller.loadRequest(uri: 'https://a.test/');
@@ -370,13 +322,8 @@ void main() {
 
     test('two different scripts on one view both reach the port', () async {
       final port = RecordingWebViewPort();
-      final runner = ZfaTaskRunner(
-        storage: InMemoryTaskStorage(),
-        ownerId: 'identity',
-      );
       final created = await WebViewController.create(
         port: port,
-        runner: runner,
       );
       final controller = created.valueOrNull!;
 
@@ -390,7 +337,6 @@ void main() {
       final port = RecordingWebViewPort();
       final controller = (await WebViewController.create(
         port: port,
-        runner: testTaskRunner(),
       )).valueOrNull!;
       await controller.dispose();
 
@@ -404,7 +350,6 @@ void main() {
       final port = RecordingWebViewPort();
       final controller = (await WebViewController.create(
         port: port,
-        runner: testTaskRunner(),
       )).valueOrNull!;
 
       final read = await controller.readCookies(
@@ -443,7 +388,6 @@ void main() {
       final port = RecordingWebViewPort();
       final controller = (await WebViewController.create(
         port: port,
-        runner: testTaskRunner(),
       )).valueOrNull!;
 
       final wrote = await controller.writeStorage(
@@ -469,7 +413,6 @@ void main() {
       final port = RecordingWebViewPort();
       final controller = (await WebViewController.create(
         port: port,
-        runner: testTaskRunner(),
       )).valueOrNull!;
 
       final registered = await controller.registerBridgeHandler(
@@ -496,7 +439,6 @@ void main() {
 
         final opened = await WebViewController.openBrowser(
           port: port,
-          runner: testTaskRunner(),
           url: 'https://a.test/',
         );
 
@@ -516,7 +458,6 @@ void main() {
 
         final created = await WebViewController.createHeadless(
           port: port,
-          runner: testTaskRunner(),
           maxLiveInstances: 2,
         );
 
@@ -532,7 +473,6 @@ void main() {
       final port = RecordingWebViewPort();
       final controller = (await WebViewController.create(
         port: port,
-        runner: testTaskRunner(),
       )).valueOrNull!;
       final script = UserScript.fromTrusted(
         id: 's1',
@@ -558,19 +498,13 @@ void main() {
 
     test('two identical headless creates reach the port twice', () async {
       final port = RecordingWebViewPort();
-      final runner = ZfaTaskRunner(
-        storage: InMemoryTaskStorage(),
-        ownerId: 'identity-headless',
-      );
 
       await WebViewController.createHeadless(
         port: port,
-        runner: runner,
         maxLiveInstances: 2,
       );
       await WebViewController.createHeadless(
         port: port,
-        runner: runner,
         maxLiveInstances: 2,
       );
 
@@ -581,7 +515,6 @@ void main() {
       final port = RecordingWebViewPort();
       final controller = (await WebViewController.create(
         port: port,
-        runner: testTaskRunner(),
       )).valueOrNull!;
 
       final sent = await controller.sendBridgeMessage(
@@ -611,7 +544,6 @@ void main() {
           settingsReportJson: jsonEncode(report.toWire()),
         ),
         port: port,
-        runner: testTaskRunner(),
         context: ZfaContext.root(traceId: 'report'),
       );
 
@@ -620,7 +552,6 @@ void main() {
       final bare = WebViewController(
         handle: WebViewHandle.fromTrusted(id: 'w2'),
         port: port,
-        runner: testTaskRunner(),
         context: ZfaContext.root(traceId: 'report'),
       );
       expect(bare.settingsReport, isNull);
@@ -628,7 +559,6 @@ void main() {
       final malformed = WebViewController(
         handle: WebViewHandle.fromTrusted(id: 'w3', settingsReportJson: '[]'),
         port: port,
-        runner: testTaskRunner(),
         context: ZfaContext.root(traceId: 'report'),
       );
       expect(malformed.settingsReport, isNull);
@@ -639,7 +569,6 @@ void main() {
           settingsReportJson: 'not json',
         ),
         port: port,
-        runner: testTaskRunner(),
         context: ZfaContext.root(traceId: 'report'),
       );
       expect(notJson.settingsReport, isNull);
@@ -650,7 +579,6 @@ void main() {
           settingsReportJson: '{"platform":"macos"}',
         ),
         port: port,
-        runner: testTaskRunner(),
         context: ZfaContext.root(traceId: 'report'),
       );
       expect(rejectedMap.settingsReport, isNull);
@@ -660,7 +588,6 @@ void main() {
       final port = RecordingWebViewPort();
       final controller = (await WebViewController.create(
         port: port,
-        runner: testTaskRunner(),
       )).valueOrNull!;
 
       final applied = await controller.applySettings(
@@ -680,7 +607,6 @@ void main() {
       final port = RecordingWebViewPort();
       final controller = (await WebViewController.create(
         port: port,
-        runner: testTaskRunner(),
       )).valueOrNull!;
 
       final started = await controller.startCapture(capacity: 10);
@@ -701,7 +627,6 @@ void main() {
       final port = RecordingWebViewPort();
       final controller = (await WebViewController.create(
         port: port,
-        runner: testTaskRunner(),
       )).valueOrNull!;
       await controller.dispose();
 
@@ -715,7 +640,6 @@ void main() {
       final port = RecordingWebViewPort();
       final controller = (await WebViewController.create(
         port: port,
-        runner: testTaskRunner(),
       )).valueOrNull!;
       await controller.dispose();
       final script = UserScript.fromTrusted(
@@ -785,7 +709,6 @@ void main() {
       final port = RecordingWebViewPort();
       final controller = (await WebViewController.create(
         port: port,
-        runner: testTaskRunner(),
       )).valueOrNull!;
       await controller.dispose();
 
@@ -801,7 +724,6 @@ void main() {
       final port = RecordingWebViewPort();
       final controller = (await WebViewController.create(
         port: port,
-        runner: testTaskRunner(),
       )).valueOrNull!;
 
       final result = await controller.loadRequest(
@@ -821,7 +743,6 @@ void main() {
 
       await WebViewController.create(
         port: port,
-        runner: testTaskRunner(),
         profileId: 'work',
       );
 
@@ -842,7 +763,6 @@ void main() {
 
         final created = await WebViewController.create(
           port: port,
-          runner: testTaskRunner(),
         );
 
         expect(created.isErr, isTrue);
@@ -854,7 +774,6 @@ void main() {
       final port = RecordingWebViewPort();
       final controller = (await WebViewController.create(
         port: port,
-        runner: testTaskRunner(),
       )).valueOrNull!;
 
       await controller.goBack();
@@ -885,7 +804,6 @@ void main() {
       final port = RecordingWebViewPort();
       final controller = (await WebViewController.create(
         port: port,
-        runner: testTaskRunner(),
       )).valueOrNull!;
 
       port.emit(
@@ -923,7 +841,6 @@ void main() {
         final port = RecordingWebViewPort();
         final controller = (await WebViewController.create(
           port: port,
-          runner: testTaskRunner(),
         )).valueOrNull!;
 
         final first = await controller.dispose();
@@ -944,7 +861,6 @@ void main() {
     Future<WebViewController> live(RecordingWebViewPort port) async =>
         (await WebViewController.create(
           port: port,
-          runner: testTaskRunner(),
         )).valueOrNull!;
 
     WebHistory threeEntries() => WebHistory.fromTrusted(

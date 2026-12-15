@@ -5,5 +5,4 @@ part 'reload_intent.zorphy.dart';
 @ZorphyIntent(replaySafe: false)
 abstract class $ReloadIntent {
   String get webViewId;
-  String? get requestNonce;
 }

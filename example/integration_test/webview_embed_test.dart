@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/zuraffa_webview.dart';
 
 /// Embedded acceptance: the widget must mount a REAL platform view backed by
@@ -16,10 +15,6 @@ void main() {
       MaterialApp(
         home: WebView(
           port: createIosWebViewAdapter(),
-          runner: ZfaTaskRunner(
-            storage: InMemoryTaskStorage(),
-            ownerId: 'embed',
-          ),
           initialUrl: 'about:blank',
         ),
       ),

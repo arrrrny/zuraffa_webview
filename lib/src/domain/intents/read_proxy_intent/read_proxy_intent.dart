@@ -4,5 +4,4 @@ part 'read_proxy_intent.zorphy.dart';
 
 @ZorphyIntent(replaySafe: false)
 abstract class $ReadProxyIntent {
-  String? get requestNonce;
 }

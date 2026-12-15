@@ -8,8 +8,8 @@ import 'package:zuraffa_webview/src/domain/usecases/open_web_archive.dart';
 
 void main() {
   group('OpenWebArchiveUseCase', () {
-    test('extends the durable archetype over its intent and output', () {
-      final List<ZfaDurableUseCase<OpenWebArchiveIntent, WebViewHandle>> proof =
+    test('extends the use archetype over its intent and output', () {
+      final List<ZfaUseCase<OpenWebArchiveIntent, WebViewHandle>> proof =
           <OpenWebArchiveUseCase>[];
       expect(proof, isEmpty);
     });

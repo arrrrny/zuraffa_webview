@@ -12,7 +12,6 @@ import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_even
 import 'package:zuraffa_webview/src/presentation/webview/webview_controller.dart';
 
 import '../../helpers/fake_webview_content_host.dart';
-import '../../helpers/recording_webview_port.dart';
 
 PdfOptions pdfOptions({
   double width = 612,
@@ -36,7 +35,6 @@ void main() {
       host = FakeWebViewContentHost();
       controller = (await WebViewController.create(
         port: HostWebViewAdapter(host),
-        runner: testTaskRunner(),
       )).valueOrNull!;
     });
 

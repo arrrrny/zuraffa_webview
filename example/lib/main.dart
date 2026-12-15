@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/zuraffa_webview.dart';
 
 void main() => runApp(const ExampleApp());
@@ -23,10 +22,6 @@ class WebViewDemoPage extends StatefulWidget {
 }
 
 class _WebViewDemoPageState extends State<WebViewDemoPage> {
-  final ZfaTaskRunner _runner = ZfaTaskRunner(
-    storage: InMemoryTaskStorage(),
-    ownerId: 'example',
-  );
   final TextEditingController _url = TextEditingController(
     text: 'https://flutter.dev',
   );
@@ -56,7 +51,6 @@ class _WebViewDemoPageState extends State<WebViewDemoPage> {
     }
     final created = await WebViewController.create(
       port: port,
-      runner: _runner,
       initialUrl: _url.text,
     );
     if (!mounted) {
@@ -146,7 +140,7 @@ class _WebViewDemoPageState extends State<WebViewDemoPage> {
           Expanded(
             child: controller == null || port == null
                 ? Center(child: Text(_status))
-                : WebView(controller: controller, port: port, runner: _runner),
+                : WebView(controller: controller, port: port),
           ),
           Padding(
             padding: const EdgeInsets.all(8),

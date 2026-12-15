@@ -16,7 +16,7 @@ void main() {
       port.evaluateResult = Result.ok(
         JavaScriptBoolean.fromTrusted(value: true),
       );
-      final useCase = EvaluateJavaScriptUseCase(testTaskRunner(), port);
+      final useCase = EvaluateJavaScriptUseCase(port);
 
       final result = await useCase.call(
         intent(),
@@ -33,7 +33,7 @@ void main() {
       final failure = AppFailure.timeout(message: 'slow');
       final port = RecordingWebViewPort();
       port.evaluateResult = Result.err(failure);
-      final useCase = EvaluateJavaScriptUseCase(testTaskRunner(), port);
+      final useCase = EvaluateJavaScriptUseCase(port);
 
       final result = await useCase.call(
         intent(),
@@ -47,7 +47,7 @@ void main() {
     test('a cancelled context never reaches the port', () async {
       final token = CancellationToken()..cancel();
       final port = RecordingWebViewPort();
-      final useCase = EvaluateJavaScriptUseCase(testTaskRunner(), port);
+      final useCase = EvaluateJavaScriptUseCase(port);
 
       final result = await useCase.call(
         intent(),

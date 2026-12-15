@@ -17,7 +17,6 @@ void main() {
     )).valueOrNull!;
     final module = WebViewModule(
       port: RecordingWebViewPort(),
-      runner: testTaskRunner(),
     );
 
     expect(() => module.register(bootstrap), returnsNormally);
@@ -27,7 +26,7 @@ void main() {
     debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
 
-    final module = WebViewModule.forPlatform(runner: testTaskRunner());
+    final module = WebViewModule.forPlatform();
 
     expect(module.port.capabilities.platform, 'macos');
   });
@@ -37,7 +36,7 @@ void main() {
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
 
     expect(
-      () => WebViewModule.forPlatform(runner: testTaskRunner()),
+      () => WebViewModule.forPlatform(),
       throwsStateError,
     );
   });
@@ -45,7 +44,6 @@ void main() {
   test('is a ZfaModule with a stable identity and no dependencies', () {
     final module = WebViewModule(
       port: RecordingWebViewPort(),
-      runner: testTaskRunner(),
     );
 
     expect(module, isA<ZfaModule>());
@@ -57,7 +55,6 @@ void main() {
     final registry = ZfaTypeRegistry();
     final module = WebViewModule(
       port: RecordingWebViewPort(),
-      runner: testTaskRunner(),
     );
 
     module.registerDescriptors(registry);
@@ -69,7 +66,6 @@ void main() {
     final builder = ZfaBootstrapBuilder();
     final module = WebViewModule(
       port: RecordingWebViewPort(),
-      runner: testTaskRunner(),
     );
 
     module.configure(builder);
@@ -82,7 +78,6 @@ void main() {
   test('start and stop are idempotent', () async {
     final module = WebViewModule(
       port: RecordingWebViewPort(),
-      runner: testTaskRunner(),
     );
     final context = ZfaContext.root();
 
@@ -102,7 +97,6 @@ void main() {
     () async {
       final module = WebViewModule(
         port: RecordingWebViewPort(),
-        runner: testTaskRunner(),
       );
       final aborted = ZfaContext.root(
         deadline: DateTime.now().subtract(const Duration(seconds: 1)),

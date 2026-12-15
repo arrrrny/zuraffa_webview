@@ -24,7 +24,7 @@ void main() {
         final port = RecordingWebViewPort(
           loadResult: Result.ok(sampleNavigationState(isLoading: true)),
         );
-        final useCase = LoadRequestUseCase(testTaskRunner(), port);
+        final useCase = LoadRequestUseCase(port);
         final context = ZfaContext.root(traceId: 'l1');
 
         final result = await useCase.call(intent(), context);
@@ -45,7 +45,7 @@ void main() {
     test('propagates a typed port failure unchanged', () async {
       final failure = AppFailure.network(message: 'offline');
       final port = RecordingWebViewPort(loadResult: Result.err(failure));
-      final useCase = LoadRequestUseCase(testTaskRunner(), port);
+      final useCase = LoadRequestUseCase(port);
 
       final result = await useCase.call(
         intent(),
@@ -59,7 +59,7 @@ void main() {
     test('a cancelled context never reaches the port', () async {
       final token = CancellationToken()..cancel();
       final port = RecordingWebViewPort();
-      final useCase = LoadRequestUseCase(testTaskRunner(), port);
+      final useCase = LoadRequestUseCase(port);
 
       final result = await useCase.call(
         intent(),

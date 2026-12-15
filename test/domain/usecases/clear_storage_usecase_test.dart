@@ -9,7 +9,7 @@ void main() {
   group('ClearStorageUseCase (FR-022)', () {
     test('forwards the area and returns the empty snapshot', () async {
       final port = RecordingWebViewPort();
-      final useCase = ClearStorageUseCase(testTaskRunner(), port);
+      final useCase = ClearStorageUseCase(port);
 
       final result = await useCase.call(
         ClearStorageIntent(webViewId: 'w1', area: 'local'),
@@ -25,7 +25,7 @@ void main() {
       final failure = AppFailure.storage(message: 'locked');
       final port = RecordingWebViewPort()
         ..clearStorageResult = Result.err(failure);
-      final useCase = ClearStorageUseCase(testTaskRunner(), port);
+      final useCase = ClearStorageUseCase(port);
 
       final result = await useCase.call(
         ClearStorageIntent(webViewId: 'w1', area: 'local'),
@@ -38,7 +38,7 @@ void main() {
     test('a cancelled context never reaches the port', () async {
       final token = CancellationToken()..cancel();
       final port = RecordingWebViewPort();
-      final useCase = ClearStorageUseCase(testTaskRunner(), port);
+      final useCase = ClearStorageUseCase(port);
 
       final result = await useCase.call(
         ClearStorageIntent(webViewId: 'w1', area: 'local'),

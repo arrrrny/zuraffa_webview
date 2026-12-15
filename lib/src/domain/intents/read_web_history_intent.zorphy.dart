@@ -27,11 +27,9 @@ class ReadWebHistoryIntent
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
         ZorphyIntentDigestible {
-  ReadWebHistoryIntent({required this.webViewId, this.requestNonce});
+  ReadWebHistoryIntent({required this.webViewId});
 
   final String webViewId;
-
-  final String? requestNonce;
 
   static const ZorphyIntentDescriptor<ReadWebHistoryIntent> descriptor =
       _ReadWebHistoryIntentDescriptor._();
@@ -82,7 +80,7 @@ class ReadWebHistoryIntent
     }
     if (mode == ZorphyWireMode.strict) {
       for (final key in rawMap.keys) {
-        if (!<String>{'webViewId', 'requestNonce', 'kind'}.contains(key)) {
+        if (!<String>{'webViewId', 'kind'}.contains(key)) {
           violations.add(
             FieldViolation(
               path: '/${ZorphyPatchWire.pointerToken(key)}',
@@ -100,15 +98,6 @@ class ReadWebHistoryIntent
       '/webViewId',
       violations,
     );
-    final Object? raw_requestNonce = rawMap['requestNonce'];
-    String? _requestNonce;
-    if (raw_requestNonce != null) {
-      _requestNonce = _boundaryAs<String>(
-        raw_requestNonce,
-        '/requestNonce',
-        violations,
-      );
-    }
     if (violations.isNotEmpty) {
       return BoundaryErr<ReadWebHistoryIntent>(
         targetType: 'ReadWebHistoryIntent',
@@ -116,7 +105,7 @@ class ReadWebHistoryIntent
       );
     }
     return BoundaryOk<ReadWebHistoryIntent>(
-      ReadWebHistoryIntent(webViewId: _webViewId!, requestNonce: _requestNonce),
+      ReadWebHistoryIntent(webViewId: _webViewId!),
     );
   }
 
@@ -133,20 +122,11 @@ class ReadWebHistoryIntent
     return <String, Object?>{
       'kind': 'read_web_history_intent',
       'webViewId': this.webViewId,
-      'requestNonce': (() {
-        final _requestNonce = this.requestNonce;
-        return _requestNonce == null ? null : _requestNonce;
-      })(),
     };
   }
 
-  String intentDigest() => ZorphyIntentDigest.compute(intentName, {
-    'webViewId': this.webViewId,
-    'requestNonce': (() {
-      final _requestNonce = this.requestNonce;
-      return _requestNonce == null ? null : _requestNonce;
-    })(),
-  });
+  String intentDigest() =>
+      ZorphyIntentDigest.compute(intentName, {'webViewId': this.webViewId});
 }
 
 class _ReadWebHistoryIntentDescriptor
@@ -177,10 +157,7 @@ class ReadWebHistoryIntentMockData {
   ReadWebHistoryIntentMockData._();
 
   static ReadWebHistoryIntent single({int seed = 0, int depth = 0}) {
-    return ReadWebHistoryIntent(
-      webViewId: 'webviewid-${seed}',
-      requestNonce: 'requestnonce-${seed}',
-    );
+    return ReadWebHistoryIntent(webViewId: 'webviewid-${seed}');
   }
 
   static ReadWebHistoryIntent? maybeSingle({int seed = 0, int depth = 0}) {
@@ -211,7 +188,6 @@ class ReadWebHistoryIntentWireFixtures {
     final maps = <Map<String, Object?>>[];
     maps.add(Map<String, Object?>.of(base)..remove('webViewId'));
     maps.add(Map<String, Object?>.of(base)..['webViewId'] = 12345);
-    maps.add(Map<String, Object?>.of(base)..['requestNonce'] = 12345);
     return maps;
   }
 }

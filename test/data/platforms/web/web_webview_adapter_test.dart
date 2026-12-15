@@ -905,7 +905,6 @@ void main() {
       ReadCookiesIntent(
         webViewId: 'w1',
         url: 'https://a.test/',
-        requestNonce: 'n1',
       ),
       requestId: 'r1',
       context: context,
@@ -1014,7 +1013,6 @@ void main() {
       ApplySettingsIntent(
         webViewId: 'w1',
         settingsJson: '{"javaScriptEnabled":false}',
-        requestNonce: 'n1',
       ),
       requestId: 'r1',
       context: context,
@@ -1023,7 +1021,6 @@ void main() {
       ApplySettingsIntent(
         webViewId: 'w1',
         settingsJson: '{"javaScriptEnabled":false}',
-        requestNonce: 'n2',
       ),
       requestId: 'r2',
       context: context,
@@ -1032,7 +1029,6 @@ void main() {
       ApplySettingsIntent(
         webViewId: 'w1',
         settingsJson: 'not json',
-        requestNonce: 'n3',
       ),
       requestId: 'r3',
       context: context,
@@ -1044,7 +1040,6 @@ void main() {
       ApplySettingsIntent(
         webViewId: 'w1',
         settingsJson: '{"debuggingEnabled":true}',
-        requestNonce: 'n4',
       ),
       requestId: 'r4',
       context: context,
@@ -1077,7 +1072,6 @@ void main() {
         webViewId: 'w1',
         area: 'local',
         entriesJson: '{"k":"v"}',
-        requestNonce: 'n1',
         origin: 'https://b.test',
       ),
       requestId: 'r1',
@@ -1088,7 +1082,6 @@ void main() {
         webViewId: 'w1',
         area: 'local',
         entriesJson: '{"k":"v"}',
-        requestNonce: 'n2',
         origin: 'https://a.test',
       ),
       requestId: 'r2',
@@ -1298,7 +1291,6 @@ void main() {
       ApplySettingsIntent(
         webViewId: 'w1',
         settingsJson: '{"allowsInlineMediaPlayback":true}',
-        requestNonce: 'n1',
       ),
       requestId: 'r1',
       context: context,
@@ -1336,7 +1328,6 @@ void main() {
       ApplySettingsIntent(
         webViewId: 'w1',
         settingsJson: '{"pageZoom":2.0}',
-        requestNonce: 'n1',
       ),
       requestId: 'r2',
       context: context,

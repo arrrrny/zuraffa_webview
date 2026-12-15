@@ -4,5 +4,4 @@ part 'start_tracing_intent.zorphy.dart';
 
 @ZorphyIntent(replaySafe: false)
 abstract class $StartTracingIntent {
-  String? get requestNonce;
 }

@@ -8,8 +8,8 @@ import 'package:zuraffa_webview/src/domain/usecases/print_page.dart';
 
 void main() {
   group('PrintPageUseCase', () {
-    test('extends the durable archetype over its intent and output', () {
-      final List<ZfaDurableUseCase<PrintPageIntent, PrintJob>> proof =
+    test('extends the use archetype over its intent and output', () {
+      final List<ZfaUseCase<PrintPageIntent, PrintJob>> proof =
           <PrintPageUseCase>[];
       expect(proof, isEmpty);
     });

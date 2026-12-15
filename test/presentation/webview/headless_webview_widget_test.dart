@@ -11,7 +11,6 @@ void main() {
   ) async {
     final controller = (await WebViewController.create(
       port: RecordingWebViewPort(),
-      runner: testTaskRunner(),
     )).valueOrNull!;
     addTearDown(controller.dispose);
 
@@ -30,7 +29,6 @@ void main() {
   testWidgets('unmounting leaves the controller to its caller', (tester) async {
     final controller = (await WebViewController.create(
       port: RecordingWebViewPort(),
-      runner: testTaskRunner(),
     )).valueOrNull!;
     addTearDown(controller.dispose);
 

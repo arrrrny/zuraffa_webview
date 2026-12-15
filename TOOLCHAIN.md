@@ -120,8 +120,8 @@ mandate, each was reported before the workaround was applied.
 | zuraffa_codegen#495/#518 test import | still `package:test` in scaffolds emitted by the installed dev.27 | keep the `test` dev dependency until the CLI is upgraded and the scaffolds regenerated |
 | zuraffa_codegen#491/#517 package command | still broken in dev.27 | manual `flutter create` scaffold |
 | zuraffa_codegen#502/#519 serviceField | still broken | pass `serviceField` explicitly |
-| zuraffa_codegen#505 primitive outputType | still open | return a domain type instead |
-| zuraffa_codegen#574 ephemeral use case scaffold | open | keep durable use cases, identity by nonce |
+| zuraffa_codegen#505 primitive outputType | closed upstream | workaround retired by #41 |
+| zuraffa_codegen#574 ephemeral use case scaffold | closed upstream | requestNonce workaround retired by #41; behaviors are ephemeral ZfaUseCase |
 | zuraffa_codegen#577 tdd verify crash on non-Dart evidence | open | cite only Dart test files in the test column |
 | zorphy#1040 mutable collection fields | open | copy before use; U16 stays PENDING |
 

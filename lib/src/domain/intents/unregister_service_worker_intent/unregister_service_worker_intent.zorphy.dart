@@ -27,11 +27,9 @@ class UnregisterServiceWorkerIntent
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
         ZorphyIntentDigestible {
-  UnregisterServiceWorkerIntent({required this.scope, this.requestNonce});
+  UnregisterServiceWorkerIntent({required this.scope});
 
   final String scope;
-
-  final String? requestNonce;
 
   static const ZorphyIntentDescriptor<UnregisterServiceWorkerIntent>
   descriptor = _UnregisterServiceWorkerIntentDescriptor._();
@@ -82,7 +80,7 @@ class UnregisterServiceWorkerIntent
     }
     if (mode == ZorphyWireMode.strict) {
       for (final key in rawMap.keys) {
-        if (!<String>{'scope', 'requestNonce', 'kind'}.contains(key)) {
+        if (!<String>{'scope', 'kind'}.contains(key)) {
           violations.add(
             FieldViolation(
               path: '/${ZorphyPatchWire.pointerToken(key)}',
@@ -96,15 +94,6 @@ class UnregisterServiceWorkerIntent
     }
     final Object? raw_scope = rawMap['scope'];
     final String? _scope = _boundaryAs<String>(raw_scope, '/scope', violations);
-    final Object? raw_requestNonce = rawMap['requestNonce'];
-    String? _requestNonce;
-    if (raw_requestNonce != null) {
-      _requestNonce = _boundaryAs<String>(
-        raw_requestNonce,
-        '/requestNonce',
-        violations,
-      );
-    }
     if (violations.isNotEmpty) {
       return BoundaryErr<UnregisterServiceWorkerIntent>(
         targetType: 'UnregisterServiceWorkerIntent',
@@ -112,10 +101,7 @@ class UnregisterServiceWorkerIntent
       );
     }
     return BoundaryOk<UnregisterServiceWorkerIntent>(
-      UnregisterServiceWorkerIntent(
-        scope: _scope!,
-        requestNonce: _requestNonce,
-      ),
+      UnregisterServiceWorkerIntent(scope: _scope!),
     );
   }
 
@@ -132,20 +118,11 @@ class UnregisterServiceWorkerIntent
     return <String, Object?>{
       'kind': 'unregister_service_worker_intent',
       'scope': this.scope,
-      'requestNonce': (() {
-        final _requestNonce = this.requestNonce;
-        return _requestNonce == null ? null : _requestNonce;
-      })(),
     };
   }
 
-  String intentDigest() => ZorphyIntentDigest.compute(intentName, {
-    'scope': this.scope,
-    'requestNonce': (() {
-      final _requestNonce = this.requestNonce;
-      return _requestNonce == null ? null : _requestNonce;
-    })(),
-  });
+  String intentDigest() =>
+      ZorphyIntentDigest.compute(intentName, {'scope': this.scope});
 }
 
 class _UnregisterServiceWorkerIntentDescriptor
@@ -176,10 +153,7 @@ class UnregisterServiceWorkerIntentMockData {
   UnregisterServiceWorkerIntentMockData._();
 
   static UnregisterServiceWorkerIntent single({int seed = 0, int depth = 0}) {
-    return UnregisterServiceWorkerIntent(
-      scope: 'scope-${seed}',
-      requestNonce: 'requestnonce-${seed}',
-    );
+    return UnregisterServiceWorkerIntent(scope: 'scope-${seed}');
   }
 
   static UnregisterServiceWorkerIntent? maybeSingle({
@@ -213,7 +187,6 @@ class UnregisterServiceWorkerIntentWireFixtures {
     final maps = <Map<String, Object?>>[];
     maps.add(Map<String, Object?>.of(base)..remove('scope'));
     maps.add(Map<String, Object?>.of(base)..['scope'] = 12345);
-    maps.add(Map<String, Object?>.of(base)..['requestNonce'] = 12345);
     return maps;
   }
 }

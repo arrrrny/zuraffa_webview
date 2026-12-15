@@ -9,5 +9,4 @@ abstract class $SetProxyIntent {
   String? get username;
   String? get password;
   List<String> get bypassList;
-  String? get requestNonce;
 }

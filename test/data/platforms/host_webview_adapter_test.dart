@@ -37,7 +37,7 @@ void main() {
       final adapter = await liveAdapter(host: host);
 
       final result = await adapter.goToHistoryEntry(
-        GoToHistoryEntryIntent(webViewId: 'w1', index: 2, requestNonce: 'n'),
+        GoToHistoryEntryIntent(webViewId: 'w1', index: 2),
         requestId: 'r',
         context: context,
       );
@@ -63,7 +63,7 @@ void main() {
         final adapter = await liveAdapter(host: host);
 
         final result = await adapter.goToHistoryEntry(
-          GoToHistoryEntryIntent(webViewId: 'w1', index: 1, requestNonce: 'n'),
+          GoToHistoryEntryIntent(webViewId: 'w1', index: 1),
           requestId: 'r',
           context: context,
         );
@@ -97,7 +97,7 @@ void main() {
       final adapter = await liveAdapter(host: host);
 
       final result = await adapter.readWebHistory(
-        ReadWebHistoryIntent(webViewId: 'w1', requestNonce: 'n'),
+        ReadWebHistoryIntent(webViewId: 'w1'),
         requestId: 'r',
         context: context,
       );
@@ -138,7 +138,7 @@ void main() {
       final adapter = await liveAdapter(host: host);
 
       await adapter.reloadFromOrigin(
-        ReloadFromOriginIntent(webViewId: 'w1', requestNonce: 'n'),
+        ReloadFromOriginIntent(webViewId: 'w1'),
         requestId: 'r',
         context: context,
       );
@@ -161,7 +161,7 @@ void main() {
       final adapter = await liveAdapter(host: host);
 
       final result = await adapter.reloadFromOrigin(
-        ReloadFromOriginIntent(webViewId: 'w1', requestNonce: 'n'),
+        ReloadFromOriginIntent(webViewId: 'w1'),
         requestId: 'r',
         context: context,
       );

@@ -8,5 +8,4 @@ abstract class $DeleteCookieIntent {
   String get name;
   String? get domain;
   String? get path;
-  String? get requestNonce;
 }

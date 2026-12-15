@@ -35,7 +35,6 @@ void main() {
     port = RecordingWebViewPort();
     controller = (await WebViewController.create(
       port: port,
-      runner: testTaskRunner(),
     )).valueOrNull!;
   });
 

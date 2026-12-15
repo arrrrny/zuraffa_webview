@@ -11,10 +11,10 @@ void main() {
       'dispatches the origin intent, distinct from a plain reload',
       () async {
         final port = RecordingWebViewPort();
-        final useCase = ReloadFromOriginUseCase(testTaskRunner(), port);
+        final useCase = ReloadFromOriginUseCase(port);
 
         final result = await useCase.call(
-          ReloadFromOriginIntent(webViewId: 'w1', requestNonce: 'r1'),
+          ReloadFromOriginIntent(webViewId: 'w1'),
           ZfaContext.root(traceId: 'o1'),
         );
 

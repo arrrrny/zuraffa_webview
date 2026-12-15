@@ -50,7 +50,6 @@ class SetProxyIntent
     this.username,
     this.password,
     required this.bypassList,
-    this.requestNonce,
   });
 
   final String host;
@@ -62,8 +61,6 @@ class SetProxyIntent
   final String? password;
 
   final List<String> bypassList;
-
-  final String? requestNonce;
 
   static const ZorphyIntentDescriptor<SetProxyIntent> descriptor =
       _SetProxyIntentDescriptor._();
@@ -120,7 +117,6 @@ class SetProxyIntent
           'username',
           'password',
           'bypassList',
-          'requestNonce',
           'kind',
         }.contains(key)) {
           violations.add(
@@ -170,15 +166,6 @@ class SetProxyIntent
       }
       _bypassList = decoded_bypassList;
     }
-    final Object? raw_requestNonce = rawMap['requestNonce'];
-    String? _requestNonce;
-    if (raw_requestNonce != null) {
-      _requestNonce = _boundaryAs<String>(
-        raw_requestNonce,
-        '/requestNonce',
-        violations,
-      );
-    }
     if (violations.isNotEmpty) {
       return BoundaryErr<SetProxyIntent>(
         targetType: 'SetProxyIntent',
@@ -192,7 +179,6 @@ class SetProxyIntent
         username: _username,
         password: _password,
         bypassList: _bypassList!,
-        requestNonce: _requestNonce,
       ),
     );
   }
@@ -220,10 +206,6 @@ class SetProxyIntent
         return _password == null ? null : _password;
       })(),
       'bypassList': this.bypassList,
-      'requestNonce': (() {
-        final _requestNonce = this.requestNonce;
-        return _requestNonce == null ? null : _requestNonce;
-      })(),
     };
   }
 
@@ -239,10 +221,6 @@ class SetProxyIntent
       return _password == null ? null : _password;
     })(),
     'bypassList': this.bypassList,
-    'requestNonce': (() {
-      final _requestNonce = this.requestNonce;
-      return _requestNonce == null ? null : _requestNonce;
-    })(),
   });
 }
 
@@ -278,7 +256,6 @@ class SetProxyIntentMockData {
       username: 'username-${seed}',
       password: 'password-${seed}',
       bypassList: ['bypasslist-${seed}'],
-      requestNonce: 'requestnonce-${seed}',
     );
   }
 
@@ -313,7 +290,6 @@ class SetProxyIntentWireFixtures {
     maps.add(Map<String, Object?>.of(base)..['password'] = 12345);
     maps.add(Map<String, Object?>.of(base)..remove('bypassList'));
     maps.add(Map<String, Object?>.of(base)..['bypassList'] = 'not-a-list');
-    maps.add(Map<String, Object?>.of(base)..['requestNonce'] = 12345);
     return maps;
   }
 }

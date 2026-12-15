@@ -44,17 +44,11 @@ class ConfigureTracingIntent
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
         ZorphyIntentDigestible {
-  ConfigureTracingIntent({
-    required this.categories,
-    this.destination,
-    this.requestNonce,
-  });
+  ConfigureTracingIntent({required this.categories, this.destination});
 
   final List<String> categories;
 
   final String? destination;
-
-  final String? requestNonce;
 
   static const ZorphyIntentDescriptor<ConfigureTracingIntent> descriptor =
       _ConfigureTracingIntentDescriptor._();
@@ -105,12 +99,7 @@ class ConfigureTracingIntent
     }
     if (mode == ZorphyWireMode.strict) {
       for (final key in rawMap.keys) {
-        if (!<String>{
-          'categories',
-          'destination',
-          'requestNonce',
-          'kind',
-        }.contains(key)) {
+        if (!<String>{'categories', 'destination', 'kind'}.contains(key)) {
           violations.add(
             FieldViolation(
               path: '/${ZorphyPatchWire.pointerToken(key)}',
@@ -153,15 +142,6 @@ class ConfigureTracingIntent
         violations,
       );
     }
-    final Object? raw_requestNonce = rawMap['requestNonce'];
-    String? _requestNonce;
-    if (raw_requestNonce != null) {
-      _requestNonce = _boundaryAs<String>(
-        raw_requestNonce,
-        '/requestNonce',
-        violations,
-      );
-    }
     if (violations.isNotEmpty) {
       return BoundaryErr<ConfigureTracingIntent>(
         targetType: 'ConfigureTracingIntent',
@@ -172,7 +152,6 @@ class ConfigureTracingIntent
       ConfigureTracingIntent(
         categories: _categories!,
         destination: _destination,
-        requestNonce: _requestNonce,
       ),
     );
   }
@@ -194,10 +173,6 @@ class ConfigureTracingIntent
         final _destination = this.destination;
         return _destination == null ? null : _destination;
       })(),
-      'requestNonce': (() {
-        final _requestNonce = this.requestNonce;
-        return _requestNonce == null ? null : _requestNonce;
-      })(),
     };
   }
 
@@ -206,10 +181,6 @@ class ConfigureTracingIntent
     'destination': (() {
       final _destination = this.destination;
       return _destination == null ? null : _destination;
-    })(),
-    'requestNonce': (() {
-      final _requestNonce = this.requestNonce;
-      return _requestNonce == null ? null : _requestNonce;
     })(),
   });
 }
@@ -245,7 +216,6 @@ class ConfigureTracingIntentMockData {
     return ConfigureTracingIntent(
       categories: ['categories-${seed}'],
       destination: 'destination-${seed}',
-      requestNonce: 'requestnonce-${seed}',
     );
   }
 
@@ -278,7 +248,6 @@ class ConfigureTracingIntentWireFixtures {
     maps.add(Map<String, Object?>.of(base)..remove('categories'));
     maps.add(Map<String, Object?>.of(base)..['categories'] = 'not-a-list');
     maps.add(Map<String, Object?>.of(base)..['destination'] = 12345);
-    maps.add(Map<String, Object?>.of(base)..['requestNonce'] = 12345);
     return maps;
   }
 }

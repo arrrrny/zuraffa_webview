@@ -27,11 +27,9 @@ class FindPreviousIntent
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
         ZorphyIntentDigestible {
-  FindPreviousIntent({required this.webViewId, this.requestNonce});
+  FindPreviousIntent({required this.webViewId});
 
   final String webViewId;
-
-  final String? requestNonce;
 
   static const ZorphyIntentDescriptor<FindPreviousIntent> descriptor =
       _FindPreviousIntentDescriptor._();
@@ -82,7 +80,7 @@ class FindPreviousIntent
     }
     if (mode == ZorphyWireMode.strict) {
       for (final key in rawMap.keys) {
-        if (!<String>{'webViewId', 'requestNonce', 'kind'}.contains(key)) {
+        if (!<String>{'webViewId', 'kind'}.contains(key)) {
           violations.add(
             FieldViolation(
               path: '/${ZorphyPatchWire.pointerToken(key)}',
@@ -100,15 +98,6 @@ class FindPreviousIntent
       '/webViewId',
       violations,
     );
-    final Object? raw_requestNonce = rawMap['requestNonce'];
-    String? _requestNonce;
-    if (raw_requestNonce != null) {
-      _requestNonce = _boundaryAs<String>(
-        raw_requestNonce,
-        '/requestNonce',
-        violations,
-      );
-    }
     if (violations.isNotEmpty) {
       return BoundaryErr<FindPreviousIntent>(
         targetType: 'FindPreviousIntent',
@@ -116,7 +105,7 @@ class FindPreviousIntent
       );
     }
     return BoundaryOk<FindPreviousIntent>(
-      FindPreviousIntent(webViewId: _webViewId!, requestNonce: _requestNonce),
+      FindPreviousIntent(webViewId: _webViewId!),
     );
   }
 
@@ -133,20 +122,11 @@ class FindPreviousIntent
     return <String, Object?>{
       'kind': 'find_previous_intent',
       'webViewId': this.webViewId,
-      'requestNonce': (() {
-        final _requestNonce = this.requestNonce;
-        return _requestNonce == null ? null : _requestNonce;
-      })(),
     };
   }
 
-  String intentDigest() => ZorphyIntentDigest.compute(intentName, {
-    'webViewId': this.webViewId,
-    'requestNonce': (() {
-      final _requestNonce = this.requestNonce;
-      return _requestNonce == null ? null : _requestNonce;
-    })(),
-  });
+  String intentDigest() =>
+      ZorphyIntentDigest.compute(intentName, {'webViewId': this.webViewId});
 }
 
 class _FindPreviousIntentDescriptor
@@ -175,10 +155,7 @@ class FindPreviousIntentMockData {
   FindPreviousIntentMockData._();
 
   static FindPreviousIntent single({int seed = 0, int depth = 0}) {
-    return FindPreviousIntent(
-      webViewId: 'webviewid-${seed}',
-      requestNonce: 'requestnonce-${seed}',
-    );
+    return FindPreviousIntent(webViewId: 'webviewid-${seed}');
   }
 
   static FindPreviousIntent? maybeSingle({int seed = 0, int depth = 0}) {
@@ -209,7 +186,6 @@ class FindPreviousIntentWireFixtures {
     final maps = <Map<String, Object?>>[];
     maps.add(Map<String, Object?>.of(base)..remove('webViewId'));
     maps.add(Map<String, Object?>.of(base)..['webViewId'] = 12345);
-    maps.add(Map<String, Object?>.of(base)..['requestNonce'] = 12345);
     return maps;
   }
 }
