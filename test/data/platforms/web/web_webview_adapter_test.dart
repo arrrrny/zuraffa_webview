@@ -12,7 +12,7 @@ import 'package:zorphy_annotation/zorphy_annotation.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/src/domain/entities/settings_report/settings_report.dart';
 import 'package:zuraffa_webview/src/data/platforms/host_webview_adapter.dart';
-import 'package:zuraffa_webview/src/data/datasources/headless_instance_registry.dart';
+import 'package:zuraffa_webview/src/data/datasources/headless_view_pool.dart';
 import 'package:zuraffa_webview/src/domain/intents/create_headless_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/entities/java_script_result/java_script_result.dart';
 import 'package:zuraffa_webview/src/domain/entities/interception_action/interception_action.dart';
@@ -573,7 +573,7 @@ void main() {
     expect(dispose.errorOrNull?.code, 'webview.storageUnavailable');
   });
   test('headless create over the cap queues the excess view', () async {
-    final registry = HeadlessInstanceRegistry(maxLiveInstances: 1);
+    final registry = HeadlessViewPool(maxLiveInstances: 1);
     final capped = HostWebViewAdapter(host, headless: registry);
     final intent = CreateHeadlessWebViewIntent(
       profileId: 'default',
@@ -597,7 +597,7 @@ void main() {
   });
 
   test('headless create above the cap succeeds as queued', () async {
-    final registry = HeadlessInstanceRegistry(maxLiveInstances: 1);
+    final registry = HeadlessViewPool(maxLiveInstances: 1);
     final capped = HostWebViewAdapter(host, headless: registry);
     final intent = CreateHeadlessWebViewIntent(
       profileId: 'default',
@@ -622,7 +622,7 @@ void main() {
   test(
     'headless create applies a valid cap and rejects an invalid one',
     () async {
-      final registry = HeadlessInstanceRegistry();
+      final registry = HeadlessViewPool();
       final capped = HostWebViewAdapter(host, headless: registry);
       CreateHeadlessWebViewIntent withCap(int? cap) =>
           CreateHeadlessWebViewIntent(

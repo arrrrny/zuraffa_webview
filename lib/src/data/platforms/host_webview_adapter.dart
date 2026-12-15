@@ -112,7 +112,7 @@ import '../datasources/bridge_runtime.dart';
 import '../datasources/capture_feed.dart';
 import '../datasources/capture_instrumentation_script.dart';
 import '../datasources/capture_session.dart';
-import '../datasources/headless_instance_registry.dart';
+import '../datasources/headless_view_pool.dart';
 import '../datasources/interception_evaluator.dart';
 import '../datasources/injection_content_resolver.dart';
 import '../datasources/javascript_evaluation.dart';
@@ -132,12 +132,12 @@ import 'webview_content_host.dart';
 final class HostWebViewAdapter implements WebViewPlatformPort {
   HostWebViewAdapter(
     this._host, {
-    HeadlessInstanceRegistry? headless,
+    HeadlessViewPool? headless,
     InjectionContentResolver? injectionResolver,
     DateTime Function()? clock,
     Duration defaultResponseTimeout = const Duration(minutes: 5),
     Timer Function(Duration, void Function())? timerFactory,
-  }) : _headless = headless ?? HeadlessInstanceRegistry(),
+  }) : _headless = headless ?? HeadlessViewPool(),
        _injection = injectionResolver ?? InjectionContentResolver(),
        _clock = clock ?? DateTime.now,
        _defaultResponseTimeout = defaultResponseTimeout,
@@ -147,7 +147,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   static const int maxJavaScriptResultBytes = 1024 * 1024;
 
   final WebViewContentHost _host;
-  final HeadlessInstanceRegistry _headless;
+  final HeadlessViewPool _headless;
   final InjectionContentResolver _injection;
   int _nextInjectionId = 0;
   final Map<String, Map<String, List<String>>> _scriptGroups =
@@ -577,7 +577,11 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     );
     if (created.isErr) return created;
     final id = created.valueOrNull!.id;
-    _headless.acquire(id);
+    _headless.acquire(
+      id,
+      context: context,
+      onAbandoned: (abandoned) => unawaited(_disposeView(abandoned)),
+    );
     return created;
   }
 
