@@ -45,6 +45,13 @@ void main() {
       );
     });
 
+    test('a non-v tag is not a release', () {
+      expect(
+        pushesReleaseTag('refs/tags/nightly aaa refs/tags/nightly bbb'),
+        isFalse,
+      );
+    });
+
     test('one tag among several refs is a release', () {
       expect(
         pushesReleaseTag(
