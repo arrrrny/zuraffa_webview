@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../hooks/tasks/hook_checks.dart';
@@ -64,6 +66,46 @@ void main() {
 
     test('empty stdin is not a release', () {
       expect(pushesReleaseTag(''), isFalse);
+    });
+
+    test('a tag deletion is not a release', () {
+      expect(
+        pushesReleaseTag(
+          '(delete) 0000000000000000000000000000000000000000 '
+          'refs/tags/v1.2.3 0000000000000000000000000000000000000000',
+        ),
+        isFalse,
+      );
+    });
+  });
+
+  group('commitMessageFileViolation', () {
+    test('accepts a conventional message file', () {
+      final file = File(
+        '${Directory.systemTemp.createTempSync('hook-checks').path}/msg',
+      )..writeAsStringSync('fix(webview): quote the staged paths\n');
+      expect(commitMessageFileViolation(file.path), isNull);
+    });
+
+    test('rejects a free-form message file', () {
+      final file = File(
+        '${Directory.systemTemp.createTempSync('hook-checks').path}/msg',
+      )..writeAsStringSync('update stuff\n');
+      expect(
+        commitMessageFileViolation(file.path),
+        'not a conventional commit: update stuff',
+      );
+    });
+
+    test('reports a missing file instead of throwing', () {
+      expect(
+        commitMessageFileViolation('/nonexistent/commit-message'),
+        startsWith('cannot read message file'),
+      );
+    });
+
+    test('reports a missing path argument', () {
+      expect(commitMessageFileViolation(null), 'git passed no message file');
     });
   });
 }

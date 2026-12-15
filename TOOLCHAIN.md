@@ -97,8 +97,8 @@ CLI stay documented.
 - **`sip run proof` is defined but red on `master`**: `zfa proof check`
   reports presentation-layer ZFA004/ZFA006/ZFA007 findings that
   arrrrny/zuraffa_webview#40 (PR #48) repairs. CI does not gate `proof` until
-  that lands; the `pre_push` hook does run it, so a push is blocked while the
-  tree is red.
+  that lands, and the `pre_push` hook runs it **advisory** (it prints the
+  findings without blocking the push) for the same reason.
 - **`sip run build macos|ios` needs a macOS host.** The native example builds
   run on the CI runners (macOS/Windows); only `build android` is exercisable on
   a Linux host.

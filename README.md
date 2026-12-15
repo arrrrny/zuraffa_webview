@@ -44,7 +44,7 @@ Every gate is defined once in [`scripts.yaml`](scripts.yaml) and run through
 the same command:
 
 ```bash
-dart pub global activate sip_cli   # once per machine
+dart pub global activate sip_cli 0.20.1   # once per machine (CI pins the same)
 flutter pub get
 sip validate                      # check scripts.yaml
 

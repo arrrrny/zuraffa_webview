@@ -19,7 +19,8 @@ fi
 
 version="$(sed -n 's/^version:[[:space:]]*//p' pubspec.yaml | head -1)"
 echo "release gate: version $version"
-if ! grep -qE "^## ${version//./\\.}([[:space:]]|$)" CHANGELOG.md; then
+version_re="$(printf '%s' "$version" | sed 's/[][\.^$*+?(){}|]/\\&/g')"
+if ! grep -qE "^## ${version_re}([[:space:]]|$)" CHANGELOG.md; then
   echo "release gate: version $version has no CHANGELOG.md section" >&2
   exit 1
 fi
@@ -27,15 +28,12 @@ fi
 flutter pub get --enforce-lockfile
 (cd example && flutter pub get --enforce-lockfile)
 
-dart format --output=none --set-exit-if-changed lib test tool hooks
-(cd example && dart format --output=none --set-exit-if-changed lib integration_test)
-
-flutter analyze --no-fatal-infos
-(cd example && flutter analyze --no-fatal-infos)
-
-flutter test --concurrency=2
-flutter test --coverage --concurrency=2
-bash tool/check_coverage.sh
-bash tool/check_provenance.sh
+# Call the sip definitions instead of restating them: the gate cannot drift
+# from CI or from what a developer runs locally.
+sip run format check
+sip run analyze
+sip run test
+sip run coverage
+sip run provenance
 
 echo "release gate: PASS ($version)"

@@ -8,9 +8,7 @@ void main(List<String> args) {
     stderr.writeln('commit-msg: no message file given');
     exit(1);
   }
-  final violation = conventionalCommitViolation(
-    File(args.first).readAsStringSync(),
-  );
+  final violation = commitMessageFileViolation(args.first);
   if (violation != null) {
     stderr.writeln('commit-msg: $violation');
     stderr.writeln(

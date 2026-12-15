@@ -22,7 +22,7 @@ Hook main() {
         ],
         commands: (filePaths) => [
           'dart format --output=none --set-exit-if-changed '
-              '${filePaths.join(' ')}',
+              '${filePaths.map((path) => "'${path.replaceAll("'", r"'\''")}'").join(' ')}',
         ],
       ),
       ShellTask.always(
