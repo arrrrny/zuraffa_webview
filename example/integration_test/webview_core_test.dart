@@ -31,9 +31,7 @@ void main() {
           ? createIosWebViewAdapter()
           : createMacosWebViewAdapter();
 
-      final created = await WebViewController.create(
-        port: adapter,
-      );
+      final created = await WebViewController.create(port: adapter);
       expect(created.isOk, isTrue, reason: '${created.errorOrNull}');
       final controller = created.valueOrNull!;
 
@@ -73,9 +71,7 @@ void main() {
         ? createIosWebViewAdapter()
         : createMacosWebViewAdapter();
 
-    final created = await WebViewController.create(
-      port: adapter,
-    );
+    final created = await WebViewController.create(port: adapter);
     expect(created.isOk, isTrue, reason: '${created.errorOrNull}');
     final controller = created.valueOrNull!;
 
@@ -114,9 +110,7 @@ void main() {
         ? createIosWebViewAdapter()
         : createMacosWebViewAdapter();
 
-    final created = await WebViewController.create(
-      port: adapter,
-    );
+    final created = await WebViewController.create(port: adapter);
     expect(created.isOk, isTrue, reason: '${created.errorOrNull}');
     final controller = created.valueOrNull!;
 
@@ -178,9 +172,8 @@ void main() {
     final adapter = defaultTargetPlatform == TargetPlatform.iOS
         ? createIosWebViewAdapter()
         : createMacosWebViewAdapter();
-    final controller = (await WebViewController.create(
-      port: adapter,
-    )).valueOrNull!;
+    final controller = (await WebViewController.create(port: adapter))
+        .valueOrNull!;
 
     final result = await controller.evaluateJavaScript(
       script: 'throw new Error("boom")',
@@ -244,12 +237,8 @@ void main() {
     final adapter = defaultTargetPlatform == TargetPlatform.iOS
         ? createIosWebViewAdapter()
         : createMacosWebViewAdapter();
-    final first = (await WebViewController.create(
-      port: adapter,
-    )).valueOrNull!;
-    final second = (await WebViewController.create(
-      port: adapter,
-    )).valueOrNull!;
+    final first = (await WebViewController.create(port: adapter)).valueOrNull!;
+    final second = (await WebViewController.create(port: adapter)).valueOrNull!;
 
     final added = await first.addUserScript(
       UserScript.fromTrusted(
@@ -291,9 +280,8 @@ void main() {
     final adapter = defaultTargetPlatform == TargetPlatform.iOS
         ? createIosWebViewAdapter()
         : createMacosWebViewAdapter();
-    final controller = (await WebViewController.create(
-      port: adapter,
-    )).valueOrNull!;
+    final controller = (await WebViewController.create(port: adapter))
+        .valueOrNull!;
 
     final loaded = controller.events
         .firstWhere(
@@ -437,9 +425,8 @@ void main() {
     final adapter = defaultTargetPlatform == TargetPlatform.iOS
         ? createIosWebViewAdapter()
         : createMacosWebViewAdapter();
-    final controller = (await WebViewController.create(
-      port: adapter,
-    )).valueOrNull!;
+    final controller = (await WebViewController.create(port: adapter))
+        .valueOrNull!;
 
     await tester.pumpWidget(
       Directionality(
