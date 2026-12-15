@@ -1,91 +1,76 @@
-import 'package:zorphy_annotation/zorphy_annotation.dart';
-
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:zorphy_annotation/zorphy_annotation.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 
-import '../../domain/entities/mixed_content_mode/mixed_content_mode.dart';
-import '../../domain/entities/web_view_settings/web_view_settings.dart';
-import '../../domain/entities/settings_report/settings_report.dart';
-import '../../domain/entities/effective_settings/effective_settings.dart';
-import '../../domain/entities/capture_log/capture_log.dart';
 import '../../domain/entities/auth_challenge_response/auth_challenge_response.dart';
 import '../../domain/entities/auth_credentials/auth_credentials.dart';
-import '../../domain/entities/cookie/cookie.dart';
-import '../../domain/entities/localhost_server/localhost_server.dart';
-import '../../domain/entities/print_job_info/print_job_info.dart';
-import '../../domain/entities/print_job_list/print_job_list.dart';
-import '../../domain/entities/proxy_settings/proxy_settings.dart';
-import '../../domain/entities/service_worker_info/service_worker_info.dart';
-import '../../domain/entities/service_worker_list/service_worker_list.dart';
-import '../../domain/entities/trace_event/trace_event.dart';
-import '../../domain/entities/tracing_settings/tracing_settings.dart';
-import '../../domain/entities/web_auth_session_result/web_auth_session_result.dart';
-import '../../domain/entities/cookie_collection/cookie_collection.dart';
-import '../../domain/entities/context_menu_entry/context_menu_entry.dart';
+import '../../domain/entities/capture_log/capture_log.dart';
 import '../../domain/entities/content_blocker_rule/content_blocker_rule.dart';
+import '../../domain/entities/context_menu_entry/context_menu_entry.dart';
+import '../../domain/entities/cookie/cookie.dart';
+import '../../domain/entities/cookie_collection/cookie_collection.dart';
 import '../../domain/entities/dropped_file/dropped_file.dart';
+import '../../domain/entities/effective_settings/effective_settings.dart';
 import '../../domain/entities/embedded_view_size/embedded_view_size.dart';
-import '../../domain/entities/java_script_dialog_response/java_script_dialog_response.dart';
 import '../../domain/entities/find_session/find_session.dart';
+import '../../domain/entities/injection_content/injection_content.dart';
 import '../../domain/entities/interception_action/interception_action.dart';
 import '../../domain/entities/interception_rule/interception_rule.dart';
-import '../../domain/entities/injection_content/injection_content.dart';
+import '../../domain/entities/java_script_dialog_response/java_script_dialog_response.dart';
 import '../../domain/entities/java_script_result/java_script_result.dart';
+import '../../domain/entities/localhost_server/localhost_server.dart';
 import '../../domain/entities/media_capture_state/media_capture_state.dart';
 import '../../domain/entities/navigation_state/navigation_state.dart';
 import '../../domain/entities/notification_permission/notification_permission.dart';
 import '../../domain/entities/page_info/page_info.dart';
-import '../../domain/entities/pdf_margins/pdf_margins.dart';
+import '../../domain/entities/passkey_result/passkey_result.dart';
 import '../../domain/entities/pdf_document/pdf_document.dart';
+import '../../domain/entities/pdf_margins/pdf_margins.dart';
 import '../../domain/entities/pdf_options/pdf_options.dart';
 import '../../domain/entities/pdf_page_size/pdf_page_size.dart';
+import '../../domain/entities/platform_capabilities/platform_capabilities.dart';
 import '../../domain/entities/print_job/print_job.dart';
+import '../../domain/entities/print_job_info/print_job_info.dart';
+import '../../domain/entities/print_job_list/print_job_list.dart';
 import '../../domain/entities/print_job_state/print_job_state.dart';
 import '../../domain/entities/print_settings/print_settings.dart';
-import '../../domain/entities/passkey_result/passkey_result.dart';
+import '../../domain/entities/proxy_settings/proxy_settings.dart';
 import '../../domain/entities/same_site_policy/same_site_policy.dart';
 import '../../domain/entities/screenshot/screenshot.dart';
 import '../../domain/entities/script_injection_time/script_injection_time.dart';
+import '../../domain/entities/service_worker_info/service_worker_info.dart';
+import '../../domain/entities/service_worker_list/service_worker_list.dart';
+import '../../domain/entities/settings_report/settings_report.dart';
+import '../../domain/entities/storage_snapshot/storage_snapshot.dart';
+import '../../domain/entities/trace_event/trace_event.dart';
+import '../../domain/entities/tracing_settings/tracing_settings.dart';
 import '../../domain/entities/user_script/user_script.dart';
 import '../../domain/entities/user_script_group/user_script_group.dart';
 import '../../domain/entities/web_archive/web_archive.dart';
+import '../../domain/entities/web_auth_session_result/web_auth_session_result.dart';
+import '../../domain/entities/web_history/web_history.dart';
+import '../../domain/entities/web_history_entry/web_history_entry.dart';
 import '../../domain/entities/web_message/web_message.dart';
 import '../../domain/entities/web_message_channel/web_message_channel.dart';
 import '../../domain/entities/web_notification/web_notification.dart';
-import '../../domain/entities/web_history/web_history.dart';
-import '../../domain/entities/web_history_entry/web_history_entry.dart';
-import '../../domain/entities/storage_snapshot/storage_snapshot.dart';
-import '../../domain/entities/platform_capabilities/platform_capabilities.dart';
 import '../../domain/entities/web_view_event/web_view_event.dart';
 import '../../domain/entities/web_view_handle/web_view_handle.dart';
-import '../../domain/intents/read_effective_settings_intent.dart';
+import '../../domain/entities/web_view_settings/web_view_settings.dart';
 import '../../domain/intents/apply_settings_intent.dart';
+import '../../domain/intents/cancel_print_job_intent/cancel_print_job_intent.dart';
 import '../../domain/intents/capture_screenshot_intent.dart';
 import '../../domain/intents/clear_find_intent.dart';
-import '../../domain/intents/cancel_print_job_intent/cancel_print_job_intent.dart';
 import '../../domain/intents/clear_proxy_intent/clear_proxy_intent.dart';
+import '../../domain/intents/clear_storage_intent.dart';
+import '../../domain/intents/close_browser_intent.dart';
 import '../../domain/intents/configure_tracing_intent/configure_tracing_intent.dart';
-import '../../domain/intents/delete_credentials_intent/delete_credentials_intent.dart';
-import '../../domain/intents/list_print_jobs_intent/list_print_jobs_intent.dart';
-import '../../domain/intents/list_service_workers_intent/list_service_workers_intent.dart';
-import '../../domain/intents/read_credentials_intent/read_credentials_intent.dart';
-import '../../domain/intents/read_proxy_intent/read_proxy_intent.dart';
-import '../../domain/intents/set_proxy_intent/set_proxy_intent.dart';
-import '../../domain/intents/start_localhost_server_intent/start_localhost_server_intent.dart';
-import '../../domain/intents/start_tracing_intent/start_tracing_intent.dart';
-import '../../domain/intents/start_web_auth_session_intent/start_web_auth_session_intent.dart';
-import '../../domain/intents/stop_localhost_server_intent/stop_localhost_server_intent.dart';
-import '../../domain/intents/stop_tracing_intent/stop_tracing_intent.dart';
-import '../../domain/intents/store_credentials_intent/store_credentials_intent.dart';
-import '../../domain/intents/unregister_service_worker_intent/unregister_service_worker_intent.dart';
 import '../../domain/intents/create_headless_webview_intent.dart';
 import '../../domain/intents/create_pdf_intent.dart';
 import '../../domain/intents/create_webview_intent.dart';
-import '../../domain/intents/clear_storage_intent.dart';
-import '../../domain/intents/close_browser_intent.dart';
 import '../../domain/intents/delete_cookie_intent.dart';
+import '../../domain/intents/delete_credentials_intent/delete_credentials_intent.dart';
 import '../../domain/intents/dispose_webview_intent.dart';
 import '../../domain/intents/evaluate_javascript_intent.dart';
 import '../../domain/intents/find_in_page_intent.dart';
@@ -94,24 +79,37 @@ import '../../domain/intents/find_previous_intent.dart';
 import '../../domain/intents/go_back_intent.dart';
 import '../../domain/intents/go_forward_intent.dart';
 import '../../domain/intents/go_to_history_entry_intent.dart';
+import '../../domain/intents/list_print_jobs_intent/list_print_jobs_intent.dart';
+import '../../domain/intents/list_service_workers_intent/list_service_workers_intent.dart';
 import '../../domain/intents/load_request_intent.dart';
+import '../../domain/intents/open_browser_intent.dart';
 import '../../domain/intents/open_web_archive_intent.dart';
 import '../../domain/intents/print_page_intent.dart';
-import '../../domain/intents/read_page_info_intent.dart';
-import '../../domain/intents/read_web_history_intent.dart';
-import '../../domain/intents/reload_from_origin_intent.dart';
-import '../../domain/intents/open_browser_intent.dart';
 import '../../domain/intents/read_captured_exchanges_intent.dart';
 import '../../domain/intents/read_cookies_intent.dart';
+import '../../domain/intents/read_credentials_intent/read_credentials_intent.dart';
+import '../../domain/intents/read_effective_settings_intent.dart';
 import '../../domain/intents/read_navigation_state_intent.dart';
+import '../../domain/intents/read_page_info_intent.dart';
+import '../../domain/intents/read_proxy_intent/read_proxy_intent.dart';
 import '../../domain/intents/read_storage_intent.dart';
+import '../../domain/intents/read_web_history_intent.dart';
+import '../../domain/intents/reload_from_origin_intent.dart';
 import '../../domain/intents/reload_intent.dart';
 import '../../domain/intents/save_web_archive_intent.dart';
 import '../../domain/intents/set_cookie_intent.dart';
+import '../../domain/intents/set_proxy_intent/set_proxy_intent.dart';
 import '../../domain/intents/start_capture_intent.dart';
+import '../../domain/intents/start_localhost_server_intent/start_localhost_server_intent.dart';
+import '../../domain/intents/start_tracing_intent/start_tracing_intent.dart';
+import '../../domain/intents/start_web_auth_session_intent/start_web_auth_session_intent.dart';
 import '../../domain/intents/stop_capture_intent.dart';
 import '../../domain/intents/stop_loading_intent.dart';
+import '../../domain/intents/stop_localhost_server_intent/stop_localhost_server_intent.dart';
 import '../../domain/intents/stop_media_capture_intent.dart';
+import '../../domain/intents/stop_tracing_intent/stop_tracing_intent.dart';
+import '../../domain/intents/store_credentials_intent/store_credentials_intent.dart';
+import '../../domain/intents/unregister_service_worker_intent/unregister_service_worker_intent.dart';
 import '../../domain/intents/write_storage_intent.dart';
 import '../../domain/ports/webview_platform_port.dart';
 import '../datasources/bridge_protocol.dart';
@@ -120,11 +118,11 @@ import '../datasources/capture_feed.dart';
 import '../datasources/capture_instrumentation_script.dart';
 import '../datasources/capture_session.dart';
 import '../datasources/headless_view_pool.dart';
-import '../datasources/interception_evaluator.dart';
 import '../datasources/injection_content_resolver.dart';
+import '../datasources/interception_evaluator.dart';
 import '../datasources/javascript_evaluation.dart';
-import '../datasources/navigation_scheme_policy.dart';
 import '../datasources/javascript_result_mapper.dart';
+import '../datasources/navigation_scheme_policy.dart';
 import '../datasources/web_view_settings_policy.dart';
 import '../datasources/webview_event_stream.dart';
 import 'webview_content_host.dart';
@@ -854,66 +852,83 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   }) => _run('readEffectiveSettings', intent.webViewId, () async {
     final result = await _host.readEffectiveSettings(intent.webViewId);
     if (result.isErr) return Result.err(result.errorOrNull!);
-    return Result.ok(_effectiveFrom(result.valueOrNull));
+    return _effectiveFrom(result.valueOrNull);
   });
 
-  /// Decodes a raw effective-settings reply, degrading to documented defaults.
-  EffectiveSettings _effectiveFrom(Object? raw) {
-    final map = raw is Map
-        ? raw.cast<Object?, Object?>()
-        : const <Object?, Object?>{};
-    return EffectiveSettings.fromTrusted(
-      settings: _settingsFrom(map['settings']),
-      report: _reportFrom(map['report']),
+  /// Decodes a raw effective-settings reply into its typed halves.
+  ///
+  /// The halves are decoded independently and every failure is returned typed,
+  /// naming the half and the offending field paths: a host that reports
+  /// defaults stays distinguishable from a host reply that does not decode.
+  Result<EffectiveSettings, AppFailure> _effectiveFrom(Object? raw) {
+    if (raw is! Map) {
+      return Result.err(
+        _platformFailure(
+          'readEffectiveSettings',
+          'answered with a ${raw.runtimeType}, not a map',
+        ),
+      );
+    }
+    final map = raw.cast<Object?, Object?>();
+    final settings = _settingsFrom(map['settings']);
+    if (settings.isErr) return Result.err(settings.errorOrNull!);
+    final report = _reportFrom(map['report']);
+    if (report.isErr) return Result.err(report.errorOrNull!);
+    return Result.ok(
+      EffectiveSettings.fromTrusted(
+        settings: settings.valueOrNull!,
+        report: report.valueOrNull!,
+      ),
     );
   }
 
-  WebViewSettings _settingsFrom(Object? raw) {
-    if (raw is Map) {
-      try {
-        return WebViewSettings.fromWire(
-          raw.cast<String, Object?>(),
-          mode: ZorphyWireMode.tolerant,
-        ).getOrThrow();
-      } on Object {
-        // Degrade to the documented defaults below.
-      }
+  Result<WebViewSettings, AppFailure> _settingsFrom(Object? raw) {
+    if (raw is! Map) {
+      return Result.err(
+        _platformFailure('readEffectiveSettings', 'reported no settings map'),
+      );
     }
-    return WebViewSettings.fromTrusted(
-      javaScriptEnabled: true,
-      domStorageEnabled: true,
-      userAgent: null,
-      mediaPlaybackRequiresUserGesture: true,
-      mixedContentMode: const NeverAllow.fromTrusted(),
-      supportZoom: true,
-      backgroundColor: 0,
-      debuggingEnabled: false,
-      bridgeEnabled: false,
-      bridgeAllowedOrigins: const [],
-      captureEnabled: false,
+    return WebViewSettings.fromWire(
+      raw.cast<String, Object?>(),
+      mode: ZorphyWireMode.tolerant,
+    ).fold<Result<WebViewSettings, AppFailure>>(
+      Result.ok,
+      (error) => Result.err(
+        _platformFailure(
+          'readEffectiveSettings',
+          'reported settings that do not decode '
+              '(${error.violations.map((violation) => violation.path).join(', ')})',
+        ),
+      ),
     );
   }
 
-  SettingsReport _reportFrom(Object? raw) {
-    if (raw is Map) {
-      try {
-        return SettingsReport.fromWire(
-          raw.cast<String, Object?>(),
-          mode: ZorphyWireMode.tolerant,
-        ).getOrThrow();
-      } on Object {
-        // Degrade to the empty report below.
-      }
+  Result<SettingsReport, AppFailure> _reportFrom(Object? raw) {
+    if (raw is! Map) {
+      return Result.err(
+        _platformFailure('readEffectiveSettings', 'reported no report map'),
+      );
     }
-    return SettingsReport.fromTrusted(
-      platform: '',
-      applied: const [],
-      unsupported: const [],
-      ignored: const [],
-      conflicts: const [],
-      effectiveJson: '{}',
+    return SettingsReport.fromWire(
+      raw.cast<String, Object?>(),
+      mode: ZorphyWireMode.tolerant,
+    ).fold<Result<SettingsReport, AppFailure>>(
+      Result.ok,
+      (error) => Result.err(
+        _platformFailure(
+          'readEffectiveSettings',
+          'reported a report that does not decode '
+              '(${error.violations.map((violation) => violation.path).join(', ')})',
+        ),
+      ),
     );
   }
+
+  AppFailure _platformFailure(String operation, String detail) =>
+      AppFailure.unexpected(
+        message: '$operation $detail',
+        code: 'webview.platformFailure',
+      );
 
   Future<Result<void, AppFailure>> respondToPasskey(
     String webViewId,

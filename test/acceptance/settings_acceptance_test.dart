@@ -4,6 +4,7 @@ import 'package:zuraffa_webview/src/data/platforms/host_webview_adapter.dart';
 import 'package:zuraffa_webview/src/presentation/webview/webview_controller.dart';
 
 import '../helpers/fake_webview_content_host.dart';
+import '../helpers/settings_wire_fixtures.dart';
 
 void main() {
   group('Settings acceptance (spec 003)', () {
@@ -50,15 +51,11 @@ void main() {
     test('A3 creating with a platform-unsupported setting succeeds and reports it by name', () async {
       host = FakeWebViewContentHost()
         ..effectiveSettingsResult = Result.ok(<String, Object?>{
-          'settings': <String, Object?>{},
-          'report': <String, Object?>{
-            'platform': 'macos',
-            'applied': <String>[],
-            'unsupported': <String>['forceDark'],
-            'ignored': <String>[],
-            'conflicts': <String>[],
-            'effectiveJson': '{}',
+          'settings': <String, Object?>{
+            ...requiredSettingsWire(),
+            'forceDark': 'AUTO',
           },
+          'report': settingsReportWire(unsupported: <String>['forceDark']),
         });
       final created = await WebViewController.create(
         port: HostWebViewAdapter(host),
@@ -70,10 +67,11 @@ void main() {
       final effective = await controller.readEffectiveSettings();
 
       expect(effective.isOk, isTrue, reason: '${effective.errorOrNull}');
-      expect(
-        effective.valueOrNull!.report.unsupported,
-        contains('forceDark'),
-      );
+      // The readback reached the host for this view, and the reply it
+      // produced decodes back into the effective profile and report.
+      expect(host.effectiveSettingsReads, [controller.handle.id]);
+      expect(effective.valueOrNull!.settings.forceDark, 'AUTO');
+      expect(effective.valueOrNull!.report.unsupported, contains('forceDark'));
     });
   });
 }

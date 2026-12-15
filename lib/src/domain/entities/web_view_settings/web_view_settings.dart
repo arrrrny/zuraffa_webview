@@ -3,6 +3,21 @@ import 'package:zuraffa_webview/src/domain/entities/mixed_content_mode/mixed_con
 
 part 'web_view_settings.zorphy.dart';
 
+/// The cross-platform settings profile: every setting any host accepts.
+///
+/// One flat entity by design. It mirrors the reference
+/// `InAppWebViewSettings` model field for field (provenance per field:
+/// `specs/003-macos-settings-parity/settings-inventory.md`), so every host
+/// receives the same payload and a null field means "the platform default".
+/// The 11 non-null fields are the legacy surface every host honors.
+///
+/// Which field means anything on which platform is a host property, not an
+/// entity one: each host reads the fields it implements, and the settings
+/// policy reports every other requested field as unsupported or ignored for
+/// that platform (see `WebViewSettingsCatalog` for the per-field concern,
+/// documented default, and the macOS support/mutability matrix). Splitting
+/// the entity per platform would fork the wire contract; the generated
+/// codec's size is the accepted cost of keeping it single.
 @ZorphyValue()
 abstract class $WebViewSettings {
   bool get javaScriptEnabled;
