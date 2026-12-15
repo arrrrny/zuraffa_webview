@@ -8,11 +8,13 @@ import 'package:zuraffa_webview/src/domain/intents/create_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/dispose_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/go_to_history_entry_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/load_request_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/read_effective_settings_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/read_page_info_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/read_web_history_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/reload_from_origin_intent.dart';
 
 import '../../helpers/fake_webview_content_host.dart';
+import '../../helpers/settings_wire_fixtures.dart';
 
 final context = ZfaContext.root(traceId: 't');
 
@@ -259,6 +261,143 @@ void main() {
         expect(page.hasOnlySecureContent, isFalse);
       },
     );
+
+    test('readEffectiveSettings refuses a non-map reply typed', () async {
+      final host = FakeWebViewContentHost()
+        ..effectiveSettingsResult = Result.ok(42);
+      final adapter = await liveAdapter(host: host);
+
+      final result = await adapter.readEffectiveSettings(
+        ReadEffectiveSettingsIntent(webViewId: 'w1', requestNonce: 'n'),
+        requestId: 'r',
+        context: context,
+      );
+
+      expect(result.isErr, isTrue);
+      expect(result.errorOrNull!.code, 'webview.platformFailure');
+      expect(result.errorOrNull!.message, contains('not a map'));
+      expect(host.effectiveSettingsReads, ['w1']);
+    });
+
+    test(
+      'readEffectiveSettings refuses a reply without a settings map',
+      () async {
+        final host = FakeWebViewContentHost()
+          ..effectiveSettingsResult = Result.ok(<String, Object?>{
+            'report': settingsReportWire(),
+          });
+        final adapter = await liveAdapter(host: host);
+
+        final result = await adapter.readEffectiveSettings(
+          ReadEffectiveSettingsIntent(webViewId: 'w1', requestNonce: 'n'),
+          requestId: 'r',
+          context: context,
+        );
+
+        expect(result.isErr, isTrue);
+        expect(result.errorOrNull!.code, 'webview.platformFailure');
+        expect(result.errorOrNull!.message, contains('no settings map'));
+      },
+    );
+
+    test(
+      'readEffectiveSettings names the fields of a malformed settings map',
+      () async {
+        final host = FakeWebViewContentHost()
+          ..effectiveSettingsResult = Result.ok(<String, Object?>{
+            'settings': <String, Object?>{
+              ...requiredSettingsWire(),
+              'javaScriptEnabled': null,
+            },
+            'report': settingsReportWire(),
+          });
+        final adapter = await liveAdapter(host: host);
+
+        final result = await adapter.readEffectiveSettings(
+          ReadEffectiveSettingsIntent(webViewId: 'w1', requestNonce: 'n'),
+          requestId: 'r',
+          context: context,
+        );
+
+        expect(result.isErr, isTrue);
+        expect(result.errorOrNull!.code, 'webview.platformFailure');
+        expect(
+          result.errorOrNull!.message,
+          contains('settings that do not decode (/javaScriptEnabled)'),
+        );
+      },
+    );
+
+    test(
+      'readEffectiveSettings refuses a reply without a report map',
+      () async {
+        final host = FakeWebViewContentHost()
+          ..effectiveSettingsResult = Result.ok(<String, Object?>{
+            'settings': requiredSettingsWire(),
+          });
+        final adapter = await liveAdapter(host: host);
+
+        final result = await adapter.readEffectiveSettings(
+          ReadEffectiveSettingsIntent(webViewId: 'w1', requestNonce: 'n'),
+          requestId: 'r',
+          context: context,
+        );
+
+        expect(result.isErr, isTrue);
+        expect(result.errorOrNull!.code, 'webview.platformFailure');
+        expect(result.errorOrNull!.message, contains('no report map'));
+      },
+    );
+
+    test('readEffectiveSettings refuses a malformed report', () async {
+      final host = FakeWebViewContentHost()
+        ..effectiveSettingsResult = Result.ok(<String, Object?>{
+          'settings': requiredSettingsWire(),
+          'report': <String, Object?>{'platform': 'macos'},
+        });
+      final adapter = await liveAdapter(host: host);
+
+      final result = await adapter.readEffectiveSettings(
+        ReadEffectiveSettingsIntent(webViewId: 'w1', requestNonce: 'n'),
+        requestId: 'r',
+        context: context,
+      );
+
+      expect(result.isErr, isTrue);
+      expect(result.errorOrNull!.code, 'webview.platformFailure');
+      expect(
+        result.errorOrNull!.message,
+        contains('report that does not decode'),
+      );
+    });
+
+    test('readEffectiveSettings decodes settings and report', () async {
+      final host = FakeWebViewContentHost()
+        ..effectiveSettingsResult = Result.ok(<String, Object?>{
+          'settings': <String, Object?>{
+            ...requiredSettingsWire(),
+            'forceDark': 'AUTO',
+          },
+          'report': settingsReportWire(
+            applied: <String>['javaScriptEnabled'],
+            unsupported: <String>['forceDark'],
+          ),
+        });
+      final adapter = await liveAdapter(host: host);
+
+      final result = await adapter.readEffectiveSettings(
+        ReadEffectiveSettingsIntent(webViewId: 'w1', requestNonce: 'n'),
+        requestId: 'r',
+        context: context,
+      );
+
+      final effective = result.valueOrNull!;
+      expect(effective.settings.javaScriptEnabled, isTrue);
+      expect(effective.settings.forceDark, 'AUTO');
+      expect(effective.report.platform, 'macos');
+      expect(effective.report.applied, ['javaScriptEnabled']);
+      expect(effective.report.unsupported, ['forceDark']);
+    });
 
     test(
       'an undeclared operation refuses typed and never reaches the host [U26]',

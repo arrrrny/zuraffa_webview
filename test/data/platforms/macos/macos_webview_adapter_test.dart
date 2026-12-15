@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
@@ -136,9 +134,8 @@ void main() {
           requestId: 'apply',
           context: ZfaContext.root(traceId: 'macos-test'),
         );
-        final report =
-            jsonDecode(applied.valueOrNull!.settingsReportJson!) as Map;
-        return (report['ignored'] as List).cast<String>();
+        final report = applied.valueOrNull!.settingsReport!;
+        return report.ignored;
       }
 
       // The host never receives a creation-only change, so the tracked profile

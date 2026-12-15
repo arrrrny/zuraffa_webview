@@ -281,7 +281,7 @@ final class HttpAuthProvided extends AuthChallengeResponse
 
   @override
   String toString() =>
-      'HttpAuthProvided(username: ${username}, password: ${password})';
+      'HttpAuthProvided(username: <redacted>, password: <redacted>)';
 
   static ZorphyBoundaryResult<HttpAuthProvided> fromWire(
     Map<String, Object?> raw, {
@@ -596,7 +596,7 @@ final class ClientCertProvided extends AuthChallengeResponse
 
   @override
   String toString() =>
-      'ClientCertProvided(certificateChainJson: ${certificateChainJson}, keyJson: ${keyJson})';
+      'ClientCertProvided(certificateChainJson: <redacted>, keyJson: <redacted>)';
 
   static ZorphyBoundaryResult<ClientCertProvided> fromWire(
     Map<String, Object?> raw, {

@@ -82,7 +82,7 @@ final class WebViewRequest
 
   @override
   String toString() =>
-      'WebViewRequest(loadType: ${loadType}, uri: ${uri}, method: ${method}, headers: ${headers}, body: ${body}, html: ${html}, baseUri: ${baseUri})';
+      'WebViewRequest(loadType: ${loadType}, uri: ${uri}, method: ${method}, headers: <redacted>, body: <redacted>, html: ${html}, baseUri: ${baseUri})';
 
   static ZorphyBoundaryResult<WebViewRequest> fromWire(
     Map<String, Object?> raw, {

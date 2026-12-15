@@ -48,7 +48,17 @@ final class PrintJobManager {
       List<PrintJob>.unmodifiable(_store.readAll(PrintJob.descriptor));
 
   /// The job [id], or null when it was never registered or was evicted.
-  PrintJob? job(String id) => _store.read(PrintJob.descriptor, id);
+  PrintJob? job(String id) => _byId(id);
+
+  /// The first stored job carrying [id].
+  ///
+  /// [PrintJob]'s principal key is `[webViewId, id]`, so a row is addressed by
+  /// its components map, never by the bare id: the id-only API resolves
+  /// through a query instead.
+  PrintJob? _byId(String id) => _store
+      .query(PrintJob.descriptor)
+      .where(PrintJobFields.id.equals(id))
+      .firstOrNull();
 
   /// Whether [state] is terminal (no later state exists).
   static bool isTerminal(PrintJobState state) =>
@@ -61,10 +71,11 @@ final class PrintJobManager {
     if (job.id.isEmpty) {
       return Result.err(_invalid('A print job needs an id'));
     }
-    if (_store.read(PrintJob.descriptor, job.id) != null) {
+    if (_byId(job.id) != null) {
       return Result.err(_conflict('Print job ${job.id} is already tracked'));
     }
     final queued = PrintJob.fromTrusted(
+      webViewId: job.webViewId,
       id: job.id,
       name: job.name,
       state: PrintJobQueued(),
@@ -76,7 +87,7 @@ final class PrintJobManager {
 
   /// Moves job [id] to [next].
   Result<PrintJob, AppFailure> transition(String id, PrintJobState next) {
-    final current = _store.read(PrintJob.descriptor, id);
+    final current = _byId(id);
     if (current == null) {
       return Result.err(_notFound('No print job $id'));
     }
@@ -104,11 +115,11 @@ final class PrintJobManager {
       final retained = _store.readAll(PrintJob.descriptor);
       final terminal = retained
           .where((candidate) => isTerminal(candidate.state))
-          .map((candidate) => candidate.id)
           .toList();
+      final evicted = terminal.isEmpty ? retained.first : terminal.first;
       _store.delete(
         PrintJob.descriptor,
-        terminal.isEmpty ? retained.first.id : terminal.first,
+        PrintJob.descriptor.zfaPrincipalKeyOf(evicted),
       );
     }
     if (!_changes.isClosed) _changes.add(job);

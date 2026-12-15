@@ -248,223 +248,223 @@ final class WebViewModule extends ZfaModule {
   void register(ZuraffaBootstrap bootstrap) {
     _register<CreateWebViewIntent, WebViewHandle>(
       bootstrap,
-      'CreateWebViewIntent',
+      CreateWebViewIntent.descriptor.intentName,
       CreateWebViewIntent.fromWire,
       CreateWebViewUseCase(port),
     );
     _register<CreateHeadlessWebViewIntent, WebViewHandle>(
       bootstrap,
-      'CreateHeadlessWebViewIntent',
+      CreateHeadlessWebViewIntent.descriptor.intentName,
       CreateHeadlessWebViewIntent.fromWire,
       CreateHeadlessWebViewUseCase(port),
     );
     _register<DisposeWebViewIntent, WebViewHandle>(
       bootstrap,
-      'DisposeWebViewIntent',
+      DisposeWebViewIntent.descriptor.intentName,
       DisposeWebViewIntent.fromWire,
       DisposeWebViewUseCase(port),
     );
     _register<LoadRequestIntent, NavigationState>(
       bootstrap,
-      'LoadRequestIntent',
+      LoadRequestIntent.descriptor.intentName,
       LoadRequestIntent.fromWire,
       LoadRequestUseCase(port),
     );
     _register<ReloadIntent, NavigationState>(
       bootstrap,
-      'ReloadIntent',
+      ReloadIntent.descriptor.intentName,
       ReloadIntent.fromWire,
       ReloadUseCase(port),
     );
     _register<StopLoadingIntent, NavigationState>(
       bootstrap,
-      'StopLoadingIntent',
+      StopLoadingIntent.descriptor.intentName,
       StopLoadingIntent.fromWire,
       StopLoadingUseCase(port),
     );
     _register<ReadNavigationStateIntent, NavigationState>(
       bootstrap,
-      'ReadNavigationStateIntent',
+      ReadNavigationStateIntent.descriptor.intentName,
       ReadNavigationStateIntent.fromWire,
       ReadNavigationStateUseCase(port),
     );
     _register<GoBackIntent, NavigationState>(
       bootstrap,
-      'GoBackIntent',
+      GoBackIntent.descriptor.intentName,
       GoBackIntent.fromWire,
       GoBackUseCase(port),
     );
     _register<GoForwardIntent, NavigationState>(
       bootstrap,
-      'GoForwardIntent',
+      GoForwardIntent.descriptor.intentName,
       GoForwardIntent.fromWire,
       GoForwardUseCase(port),
     );
     _register<EvaluateJavaScriptIntent, JavaScriptResult>(
       bootstrap,
-      'EvaluateJavaScriptIntent',
+      EvaluateJavaScriptIntent.descriptor.intentName,
       EvaluateJavaScriptIntent.fromWire,
       EvaluateJavaScriptUseCase(port),
     );
     _register<SetCookieIntent, Cookie>(
       bootstrap,
-      'SetCookieIntent',
+      SetCookieIntent.descriptor.intentName,
       SetCookieIntent.fromWire,
       SetCookieUseCase(port),
     );
     _register<ReadCookiesIntent, CookieCollection>(
       bootstrap,
-      'ReadCookiesIntent',
+      ReadCookiesIntent.descriptor.intentName,
       ReadCookiesIntent.fromWire,
       ReadCookiesUseCase(port),
     );
     _register<DeleteCookieIntent, WebViewHandle>(
       bootstrap,
-      'DeleteCookieIntent',
+      DeleteCookieIntent.descriptor.intentName,
       DeleteCookieIntent.fromWire,
       DeleteCookieUseCase(port),
     );
     _register<WriteStorageIntent, StorageSnapshot>(
       bootstrap,
-      'WriteStorageIntent',
+      WriteStorageIntent.descriptor.intentName,
       WriteStorageIntent.fromWire,
       WriteStorageUseCase(port),
     );
     _register<ReadStorageIntent, StorageSnapshot>(
       bootstrap,
-      'ReadStorageIntent',
+      ReadStorageIntent.descriptor.intentName,
       ReadStorageIntent.fromWire,
       ReadStorageUseCase(port),
     );
     _register<ClearStorageIntent, StorageSnapshot>(
       bootstrap,
-      'ClearStorageIntent',
+      ClearStorageIntent.descriptor.intentName,
       ClearStorageIntent.fromWire,
       ClearStorageUseCase(port),
     );
     _register<StartCaptureIntent, CaptureLog>(
       bootstrap,
-      'StartCaptureIntent',
+      StartCaptureIntent.descriptor.intentName,
       StartCaptureIntent.fromWire,
       StartCaptureUseCase(port),
     );
     _register<StopCaptureIntent, CaptureLog>(
       bootstrap,
-      'StopCaptureIntent',
+      StopCaptureIntent.descriptor.intentName,
       StopCaptureIntent.fromWire,
       StopCaptureUseCase(port),
     );
     _register<ReadCapturedExchangesIntent, CaptureLog>(
       bootstrap,
-      'ReadCapturedExchangesIntent',
+      ReadCapturedExchangesIntent.descriptor.intentName,
       ReadCapturedExchangesIntent.fromWire,
       ReadCapturedExchangesUseCase(port),
     );
     _register<OpenBrowserIntent, WebViewHandle>(
       bootstrap,
-      'OpenBrowserIntent',
+      OpenBrowserIntent.descriptor.intentName,
       OpenBrowserIntent.fromWire,
       OpenBrowserUseCase(port),
     );
     _register<SetProxyIntent, ProxySettings>(
       bootstrap,
-      'SetProxyIntent',
+      SetProxyIntent.descriptor.intentName,
       SetProxyIntent.fromWire,
       SetProxyUseCase(port),
     );
     _register<ReadProxyIntent, ProxySettings>(
       bootstrap,
-      'ReadProxyIntent',
+      ReadProxyIntent.descriptor.intentName,
       ReadProxyIntent.fromWire,
       ReadProxyUseCase(port),
     );
     _register<ClearProxyIntent, ProxySettings>(
       bootstrap,
-      'ClearProxyIntent',
+      ClearProxyIntent.descriptor.intentName,
       ClearProxyIntent.fromWire,
       ClearProxyUseCase(port),
     );
     _register<StoreCredentialsIntent, AuthCredentials>(
       bootstrap,
-      'StoreCredentialsIntent',
+      StoreCredentialsIntent.descriptor.intentName,
       StoreCredentialsIntent.fromWire,
       StoreCredentialsUseCase(port),
     );
     _register<ReadCredentialsIntent, AuthCredentials>(
       bootstrap,
-      'ReadCredentialsIntent',
+      ReadCredentialsIntent.descriptor.intentName,
       ReadCredentialsIntent.fromWire,
       ReadCredentialsUseCase(port),
     );
     _register<DeleteCredentialsIntent, AuthCredentials>(
       bootstrap,
-      'DeleteCredentialsIntent',
+      DeleteCredentialsIntent.descriptor.intentName,
       DeleteCredentialsIntent.fromWire,
       DeleteCredentialsUseCase(port),
     );
     _register<StartLocalhostServerIntent, LocalhostServer>(
       bootstrap,
-      'StartLocalhostServerIntent',
+      StartLocalhostServerIntent.descriptor.intentName,
       StartLocalhostServerIntent.fromWire,
       StartLocalhostServerUseCase(port),
     );
     _register<StopLocalhostServerIntent, LocalhostServer>(
       bootstrap,
-      'StopLocalhostServerIntent',
+      StopLocalhostServerIntent.descriptor.intentName,
       StopLocalhostServerIntent.fromWire,
       StopLocalhostServerUseCase(port),
     );
     _register<ListServiceWorkersIntent, ServiceWorkerList>(
       bootstrap,
-      'ListServiceWorkersIntent',
+      ListServiceWorkersIntent.descriptor.intentName,
       ListServiceWorkersIntent.fromWire,
       ListServiceWorkersUseCase(port),
     );
     _register<UnregisterServiceWorkerIntent, ServiceWorkerList>(
       bootstrap,
-      'UnregisterServiceWorkerIntent',
+      UnregisterServiceWorkerIntent.descriptor.intentName,
       UnregisterServiceWorkerIntent.fromWire,
       UnregisterServiceWorkerUseCase(port),
     );
     _register<ConfigureTracingIntent, TracingSettings>(
       bootstrap,
-      'ConfigureTracingIntent',
+      ConfigureTracingIntent.descriptor.intentName,
       ConfigureTracingIntent.fromWire,
       ConfigureTracingUseCase(port),
     );
     _register<StartTracingIntent, TracingSettings>(
       bootstrap,
-      'StartTracingIntent',
+      StartTracingIntent.descriptor.intentName,
       StartTracingIntent.fromWire,
       StartTracingUseCase(port),
     );
     _register<StopTracingIntent, TracingSettings>(
       bootstrap,
-      'StopTracingIntent',
+      StopTracingIntent.descriptor.intentName,
       StopTracingIntent.fromWire,
       StopTracingUseCase(port),
     );
     _register<StartWebAuthSessionIntent, WebAuthSessionResult>(
       bootstrap,
-      'StartWebAuthSessionIntent',
+      StartWebAuthSessionIntent.descriptor.intentName,
       StartWebAuthSessionIntent.fromWire,
       StartWebAuthSessionUseCase(port),
     );
     _register<ListPrintJobsIntent, PrintJobList>(
       bootstrap,
-      'ListPrintJobsIntent',
+      ListPrintJobsIntent.descriptor.intentName,
       ListPrintJobsIntent.fromWire,
       ListPrintJobsUseCase(port),
     );
     _register<CancelPrintJobIntent, PrintJobList>(
       bootstrap,
-      'CancelPrintJobIntent',
+      CancelPrintJobIntent.descriptor.intentName,
       CancelPrintJobIntent.fromWire,
       CancelPrintJobUseCase(port),
     );
     _register<CloseBrowserIntent, WebViewHandle>(
       bootstrap,
-      'CloseBrowserIntent',
+      CloseBrowserIntent.descriptor.intentName,
       CloseBrowserIntent.fromWire,
       CloseBrowserUseCase(port),
     );

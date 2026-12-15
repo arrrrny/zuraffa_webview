@@ -4,6 +4,7 @@ part 'context_menu_entry.zorphy.dart';
 
 @ZorphyValue()
 abstract class $ContextMenuEntry {
+  @ZorphyMock(preset: ZorphyMockPresets.uuid)
   String get id;
   String get label;
 }
