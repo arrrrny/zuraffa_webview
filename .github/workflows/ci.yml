@@ -52,6 +52,22 @@ jobs:
       - name: Coverage
         run: sip run coverage
 
+  proof:
+    name: proof
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - name: Zuraffa three-layer skew
+        run: dart run zuraffa_codegen:zfa proof skew
+      - name: Package manifest
+        run: dart run zuraffa_codegen:zfa app --dry-run
+      - name: Consumer application proof
+        run: dart run zuraffa_codegen:zfa proof check --app example
+
   test-web:
     name: test-web
     runs-on: ubuntu-latest

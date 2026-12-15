@@ -5,6 +5,8 @@ import android.graphics.Bitmap
 import android.os.Handler
 import android.os.Looper
 import android.webkit.CookieManager
+import android.webkit.JavascriptInterface
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
@@ -70,6 +72,9 @@ private class WebViewHost {
     private val views = mutableMapOf<String, WebView>()
     private val progressById = mutableMapOf<String, Double>()
     private val userScripts = mutableMapOf<String, MutableMap<String, Pair<String, String>>>()
+    private val bridgeEnabled = mutableSetOf<String>()
+    private val bridgeInterfaces = mutableSetOf<String>()
+    private val bridgeNonces = mutableMapOf<String, String>()
     private var nextId = 0
 
     fun handle(op: String, payload: Map<String, Any?>, result: MethodChannel.Result) {
@@ -236,18 +241,16 @@ private class WebViewHost {
                     val payloadJson = payload["payloadJson"] as? String
                     if (handler == null || payloadJson == null) {
                         reject(result, "invalidRequest", "Missing bridge message")
+                    } else if (!isJson(payloadJson)) {
+                        reject(result, "invalidRequest", "payloadJson is not valid JSON")
                     } else {
-                        val script =
-                            "window.dispatchEvent(new CustomEvent('zuraffaWebview.message', " +
-                                "{detail: {handler: ${JSONObject.quote(handler)}, " +
-                                "payloadJson: ${JSONObject.quote(payloadJson)}}}));"
-                        webView.evaluateJavascript(script) { _ ->
+                        dispatchReply(webView, handler, payloadJson) { _ ->
                             main.post { result.success(ok(null)) }
                         }
                     }
                 }
             "applySettings" ->
-                withView(payload, result) { webView, _ ->
+                withView(payload, result) { webView, id ->
                     val raw = payload["settingsJson"] as? String
                     val settings = raw?.let {
                         try {
@@ -266,6 +269,13 @@ private class WebViewHost {
                         (settings["supportZoom"] as? Boolean)?.let { web.setSupportZoom(it) }
                         (settings["debuggingEnabled"] as? Boolean)?.let {
                             WebView.setWebContentsDebuggingEnabled(it)
+                        }
+                        (settings["bridgeEnabled"] as? Boolean)?.let { enabled ->
+                            if (enabled) {
+                                enableBridge(webView, id)
+                            } else {
+                                disableBridge(webView, id)
+                            }
                         }
                         result.success(ok(null))
                     }
@@ -313,6 +323,13 @@ private class WebViewHost {
         }
         main.post {
             val id = "android-${nextId++}"
+            val settingsMap = (payload["settingsJson"] as? String)?.let {
+                try {
+                    JSONObject(it).toMap()
+                } catch (error: JSONException) {
+                    null
+                }
+            } ?: emptyMap()
             val webView = WebView(ctx).apply {
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
@@ -320,12 +337,16 @@ private class WebViewHost {
                     override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                         progressById[id] = 0.0
                         injectUserScripts(view, id, "documentStart")
+                        if (bridgeEnabled.contains(id)) injectBridge(view, id, rotateNonce = true)
                         emit(id, "loadStarted", mapOf("url" to url))
                     }
 
                     override fun onPageFinished(view: WebView?, url: String?) {
                         progressById[id] = 1.0
                         injectUserScripts(view, id, "documentEnd")
+                        // Safety net: a documentStart injection can race the new
+                        // document; the shim is idempotent, the nonce is kept.
+                        if (bridgeEnabled.contains(id)) injectBridge(view, id)
                         emit(id, "loadStopped", mapOf("url" to url, "title" to view?.title))
                     }
 
@@ -349,6 +370,7 @@ private class WebViewHost {
                 }
             }
             views[id] = webView
+            if (settingsMap["bridgeEnabled"] == true) enableBridge(webView, id)
             (payload["initialUrl"] as? String)?.let { webView.loadUrl(it) }
             emit(id, "created", emptyMap<String, Any?>())
             result.success(ok(id))
@@ -361,6 +383,11 @@ private class WebViewHost {
             val webView = id?.let { views.remove(it) }
             progressById.remove(id)
             userScripts.remove(id)
+            if (id != null) {
+                bridgeEnabled.remove(id)
+                bridgeInterfaces.remove(id)
+                bridgeNonces.remove(id)
+            }
             webView?.stopLoading()
             webView?.destroy()
             if (id != null) emit(id, "disposed", emptyMap<String, Any?>())
@@ -378,6 +405,147 @@ private class WebViewHost {
             if (script.second == injectionTime) {
                 view?.evaluateJavascript(script.first, null)
             }
+        }
+    }
+
+    private fun enableBridge(webView: WebView, id: String) {
+        bridgeEnabled.add(id)
+        if (bridgeInterfaces.add(id)) {
+            webView.addJavascriptInterface(BridgeEndpoint(id), BRIDGE_INTERFACE_NAME)
+        }
+        injectBridge(webView, id, rotateNonce = true)
+    }
+
+    private fun disableBridge(webView: WebView, id: String) {
+        bridgeEnabled.remove(id)
+        // The nonce is deliberately kept: an already-loaded document keeps its
+        // shim and JS interface (removeJavascriptInterface only affects later
+        // documents), so a page call after disable still passes the nonce check
+        // in onBridgeMessage and is answered with the typed
+        // webview.bridgeDisabled error instead of being dropped silently.
+        if (bridgeInterfaces.remove(id)) {
+            webView.removeJavascriptInterface(BRIDGE_INTERFACE_NAME)
+        }
+    }
+
+    /**
+     * Installs the page shim. Rotating [bridgeNonces] invalidates every shim of
+     * an earlier document, so only the main frame that ran this injection can
+     * post: the JS interface itself is visible to every frame.
+     */
+    private fun injectBridge(webView: WebView?, id: String, rotateNonce: Boolean = false) {
+        if (rotateNonce || !bridgeNonces.containsKey(id)) {
+            bridgeNonces[id] = java.util.UUID.randomUUID().toString()
+        }
+        val nonce = bridgeNonces[id] ?: return
+        // The shim reads the nonce at send time, so publishing it here also
+        // reaches an already-installed shim: the shim's early return keeps the
+        // old closure, and a re-enable that rotated the nonce stays in sync
+        // instead of leaving every postMessage with a stale nonce.
+        webView?.evaluateJavascript(
+            "window.__zuraffaBridgeNonce = ${JSONObject.quote(nonce)};\n" +
+                bridgeShim.replace("__NONCE__", nonce),
+            null,
+        )
+    }
+
+    /** One page-to-host message from the shim, dispatched as a bridge event. */
+    private fun onBridgeMessage(id: String, raw: String) {
+        val webView = views[id] ?: return
+        // A cheap bound before parsing: the payload cap below only applies after
+        // JSONObject(raw) has already run on the main thread, so a multi-megabyte
+        // page message would block the UI thread first. A UTF-8 char is never
+        // shorter than one byte, so this also bounds the decoded size.
+        if (raw.length > MAX_BRIDGE_MESSAGE_CHARS) return
+        val body = try {
+            JSONObject(raw)
+        } catch (error: JSONException) {
+            return
+        }
+        if (body.optString("nonce") != bridgeNonces[id]) return
+        val messageId = body.optString("id")
+        val handler = body.optString("handler")
+        val payloadJson = body.optString("payloadJson", "{}")
+        if (messageId.isEmpty() || handler.isEmpty()) return
+        if (!bridgeEnabled.contains(id)) {
+            dispatchReplyError(
+                webView, messageId, "webview.bridgeDisabled", "The page bridge is disabled")
+            return
+        }
+        if (payloadJson.toByteArray(Charsets.UTF_8).size > MAX_BRIDGE_PAYLOAD_BYTES) {
+            dispatchReplyError(
+                webView, messageId, "webview.resultTooLarge",
+                "The payload exceeds $MAX_BRIDGE_PAYLOAD_BYTES bytes")
+            return
+        }
+        emit(id, "bridgeMessage", mapOf(
+            "messageId" to messageId,
+            "handler" to handler,
+            "payloadJson" to payloadJson,
+            "origin" to originOf(webView),
+        ))
+    }
+
+    private fun originOf(webView: WebView): String {
+        val uri = webView.url?.let { android.net.Uri.parse(it) } ?: return ""
+        val scheme = uri.scheme ?: return ""
+        // A host-less URL (about:blank, data:) has no origin; the bare scheme
+        // is rejected by the Dart allowlist normalizer, which is the intent.
+        val host = uri.host ?: return scheme
+        // location.origin drops the scheme's default port; keeping it would
+        // deny a legitimate origin when the allowlist compares strings.
+        val defaultPort = when (scheme) {
+            "https" -> 443
+            "http" -> 80
+            else -> -1
+        }
+        val port = if (uri.port >= 0 && uri.port != defaultPort) ":${uri.port}" else ""
+        return "$scheme://$host$port"
+    }
+
+    private fun dispatchReply(
+        webView: WebView,
+        handler: String,
+        replyJson: String,
+        callback: ValueCallback<String>? = null,
+    ) {
+        // The reply travels as a quoted JS string and is parsed in the page:
+        // interpolating it as source would let a JSON value with trailing text
+        // ("1, x: alert(1)") execute as injected JavaScript.
+        val script =
+            "window.dispatchEvent(new CustomEvent('zuraffaWebview.reply', " +
+                "{detail: {handler: ${JSONObject.quote(handler)}, " +
+                "reply: JSON.parse(${JSONObject.quote(replyJson)})}}));"
+        webView.evaluateJavascript(script, callback)
+    }
+
+    private fun dispatchReplyError(
+        webView: WebView,
+        replyTo: String,
+        code: String,
+        message: String,
+    ) {
+        dispatchReply(
+            webView,
+            "",
+            """{"replyTo": ${JSONObject.quote(replyTo)}, "error": {"code": ${JSONObject.quote(code)}, "message": ${JSONObject.quote(message)}}}""",
+        )
+    }
+
+    /** True only when the WHOLE string is one JSON value (no trailing text). */
+    private fun isJson(raw: String): Boolean = try {
+        val tokener = JSONTokener(raw)
+        tokener.nextValue()
+        tokener.nextClean() == '\u0000'
+    } catch (error: JSONException) {
+        false
+    }
+
+    /** The `window.zuraffaWebviewNative` surface: one message per page call. */
+    private inner class BridgeEndpoint(private val id: String) {
+        @JavascriptInterface
+        fun postMessage(message: String) {
+            main.post { onBridgeMessage(id, message) }
         }
     }
 
@@ -457,6 +625,9 @@ private class WebViewHost {
                 it.destroy()
             }
             views.clear()
+            bridgeEnabled.clear()
+            bridgeInterfaces.clear()
+            bridgeNonces.clear()
         }
     }
 
@@ -464,6 +635,57 @@ private class WebViewHost {
 
     private fun reject(result: MethodChannel.Result, code: String, message: String) {
         result.success(mapOf("ok" to false, "code" to code, "message" to message))
+    }
+
+    private companion object {
+        const val BRIDGE_INTERFACE_NAME = "zuraffaWebviewNative"
+        const val MAX_BRIDGE_PAYLOAD_BYTES = 1024 * 1024
+
+        /** Raw message bound checked before parsing: the payload cap plus envelope headroom. */
+        const val MAX_BRIDGE_MESSAGE_CHARS = MAX_BRIDGE_PAYLOAD_BYTES + 64 * 1024
+
+        /** The page shim: mirrors the macOS/iOS `window.zuraffaWebview`. */
+        val bridgeShim = """
+(function () {
+  if (window.zuraffaWebview) return;
+  var nonce = "__NONCE__";
+  var pending = {};
+  function send(message) {
+    message.nonce = window.__zuraffaBridgeNonce || nonce;
+    window.zuraffaWebviewNative.postMessage(JSON.stringify(message));
+  }
+  function parse(json, fallback) {
+    try { return JSON.parse(json); } catch (_) { return fallback; }
+  }
+  window.zuraffaWebview = {
+    version: 2,
+    callHandler: function (handler, payload) {
+      return new Promise(function (resolve, reject) {
+        var id = 'p-' + Math.random().toString(36).slice(2) + Date.now();
+        pending[id] = { resolve: resolve, reject: reject };
+        send({
+          id: id,
+          handler: handler,
+          payloadJson: JSON.stringify(payload === undefined ? null : payload)
+        });
+      });
+    }
+  };
+  window.addEventListener('zuraffaWebview.reply', function (event) {
+    var reply = event.detail && event.detail.reply;
+    if (!reply) return;
+    var entry = pending[reply.replyTo];
+    if (!entry) return;
+    delete pending[reply.replyTo];
+    if (reply.error) {
+      entry.reject(new Error(reply.error.code || 'webview.bridgeError'));
+      return;
+    }
+    entry.resolve(parse(reply.payloadJson, reply.payloadJson));
+  });
+})();
+"""
+
     }
 }
 

@@ -1774,6 +1774,17 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     }
     final problem = _unavailableFailure(webViewId);
     if (problem != null) return Result.err(problem);
+    // The capture instrumentation posts through the page bridge
+    // (window.zuraffaWebview.callHandler); without it the script would install
+    // and silently record nothing.
+    if (!_bridgeProtocols.containsKey(webViewId)) {
+      return Result.err(
+        AppFailure.policyDenied(
+          message: 'Capture posts through the page bridge; enable bridgeEnabled',
+          code: 'webview.bridgeDisabled',
+        ),
+      );
+    }
     final session = _captureSessions.putIfAbsent(
       webViewId,
       () => CaptureSession(
