@@ -910,7 +910,7 @@ final class WebViewFactory: NSObject, FlutterPlatformViewFactory {
     return WebViewPlatformView(webView: webView)
   }
 
-  func createArgsCodec() -> (FlutterMessageCodec & NSObjectProtocol)? {
+  func createArgsCodec() -> FlutterMessageCodec & NSObjectProtocol {
     FlutterStandardMessageCodec.sharedInstance()
   }
 }
