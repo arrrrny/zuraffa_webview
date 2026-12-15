@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/src/data/platforms/host_webview_adapter.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
 import 'package:zuraffa_webview/src/presentation/webview/webview_controller.dart';
@@ -55,9 +56,9 @@ void main() {
 
     test('A3 progress events end in a terminal loadStopped at 100%', () async {
       final progresses = <double>[];
-      controller.navigationState.addListener(
-        () => progresses.add(controller.navigationState.value.progress),
-      );
+      final recorder = ZfaEffect(controller, () {
+        progresses.add(controller.navigationState.value.progress);
+      });
       host.emit(
         LoadStarted.fromTrusted(
           webViewId: 'w1',
@@ -80,6 +81,7 @@ void main() {
       expect(last.url, Uri.parse('https://a.test/x'));
       expect(last.title, 'X');
       expect(progresses, containsAllInOrder([0.4, 1.0]));
+      recorder.dispose();
     });
 
     test(
