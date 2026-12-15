@@ -10,6 +10,7 @@ import android.util.Base64
 import android.webkit.CookieManager
 import android.webkit.HttpAuthHandler
 import android.webkit.JavascriptInterface
+import android.webkit.JsPromptResult
 import android.webkit.JsResult
 import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
@@ -133,7 +134,7 @@ private class WebViewHost {
     private val reloadGenerations = mutableMapOf<String, Int>()
     /** The cache mode to restore after an origin reload, per view. */
     private val reloadCacheModes =
-        mutableMapOf<String, android.webkit.WebSettings.CacheMode>()
+        mutableMapOf<String, Int>()
 
     /** Registers a pending request and the view that has to answer it. */
     private fun <T> putPending(
@@ -456,16 +457,25 @@ private class WebViewHost {
             "listStorageOrigins" ->
                 withView(payload, result) { webView, _ ->
                     val area = payload["area"] as? String
-                    val origins = sortedSetOf<String>()
-                    if (area == null || area == "local") {
-                        WebStorage.getInstance().origins.forEach {
-                            origins.add(it.origin)
+                    fun addSessionOrigin(origins: MutableSet<String>) {
+                        webView.url?.let { url ->
+                            originOfUrl(url)?.let { origins.add(it) }
                         }
                     }
-                    if (area == null || area == "session") {
-                        webView.url?.let { origins.add(originOfUrl(it)) }
+                    if (area == null || area == "local") {
+                        // WebStorage serves origins only through this
+                        // callback, so the reply is sent from it.
+                        WebStorage.getInstance().getOrigins { stored ->
+                            val origins = sortedSetOf<String>()
+                            stored?.keys?.forEach { origins.add(it.toString()) }
+                            if (area == null) addSessionOrigin(origins)
+                            result.success(ok(origins.toList()))
+                        }
+                    } else {
+                        val origins = sortedSetOf<String>()
+                        addSessionOrigin(origins)
+                        result.success(ok(origins.toList()))
                     }
-                    result.success(ok(origins.toList()))
                 }
             "readOriginStorage" ->
                 withView(payload, result) { webView, _ ->
@@ -541,7 +551,7 @@ private class WebViewHost {
                     val text = payload["text"] as? String
                     if (accepted) {
                         if (pending.kind == "prompt" && text != null) {
-                            pending.jsResult.confirm(text)
+                            (pending.jsResult as JsPromptResult).confirm(text)
                         } else {
                             pending.jsResult.confirm()
                         }
@@ -559,7 +569,7 @@ private class WebViewHost {
                     reject(result, "invalidRequest", "Unknown permission request")
                 } else {
                     if (payload["granted"] as? Boolean == true) {
-                        request.grant(*request.resources)
+                        request.grant(request.resources)
                     } else {
                         request.deny()
                     }
@@ -832,7 +842,7 @@ private class WebViewHost {
 
                     override fun onJsPrompt(
                         view: WebView?, url: String?, message: String?,
-                        defaultValue: String?, jsResult: JsResult?,
+                        defaultValue: String?, jsResult: JsPromptResult?,
                     ): Boolean =
                         enqueueDialog(
                             id, "prompt", message ?: "", defaultValue ?: "",
