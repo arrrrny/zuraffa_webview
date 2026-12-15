@@ -261,4 +261,33 @@ void main() {
       'error': {'code': 'webview.bridgeOriginDenied'},
     });
   });
+
+  test('the descriptor declares the mobile interactive surface', () {
+    final capabilities =
+        createAndroidWebViewAdapter().capabilities.supportedOperations;
+
+    expect(
+      capabilities,
+      containsAll(<String>[
+        'readPageInfo',
+        'readWebHistory',
+        'goToHistoryEntry',
+        'reloadFromOrigin',
+        'respondToJavaScriptDialog',
+        'respondToWindow',
+        'respondToAuthChallenge',
+        'respondToDownload',
+        'respondToPermission',
+        'respondToFileChooser',
+        'setPullToRefresh',
+        'captureScreenshot',
+        'addContentBlockerRules',
+        'removeContentBlockerRules',
+        'listStorageOrigins',
+        'readOriginStorage',
+        'deleteOriginStorage',
+        'deleteAllStorage',
+      ]),
+    );
+  });
 }

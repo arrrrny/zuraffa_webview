@@ -48,10 +48,10 @@ Every `WebViewPlatformPort` operation against every platform descriptor. `yes` m
 | `sendBridgeMessage` | yes | yes | yes | yes | yes | yes |
 | `openBrowser` | yes | yes | yes | yes | yes | no |
 | `closeBrowser` | yes | yes | yes | yes | yes | no |
-| `goToHistoryEntry` | yes | no | no | no | yes | yes |
-| `readWebHistory` | yes | no | no | no | yes | yes |
-| `reloadFromOrigin` | yes | no | no | no | no | yes |
-| `readPageInfo` | yes | no | no | no | yes | yes |
+| `goToHistoryEntry` | yes | yes | yes | no | yes | yes |
+| `readWebHistory` | yes | yes | yes | no | yes | yes |
+| `reloadFromOrigin` | yes | yes | yes | no | no | yes |
+| `readPageInfo` | yes | yes | yes | no | yes | yes |
 | `setProxy` | yes | no | no | no | no | no |
 | `readProxy` | yes | no | no | no | no | no |
 | `clearProxy` | yes | no | no | no | no | no |
@@ -72,33 +72,33 @@ Every `WebViewPlatformPort` operation against every platform descriptor. `yes` m
 | `injectJavaScript` | yes | yes | yes | no | no | no |
 | `addUserScriptGroup` | yes | yes | yes | no | no | no |
 | `removeUserScriptGroup` | yes | yes | yes | no | no | no |
-| `listStorageOrigins` | yes | no | no | no | no | no |
-| `readOriginStorage` | yes | no | no | no | no | no |
-| `deleteOriginStorage` | yes | no | no | no | no | no |
-| `deleteAllStorage` | yes | no | no | no | no | no |
+| `listStorageOrigins` | yes | yes | yes | no | no | no |
+| `readOriginStorage` | yes | yes | yes | no | no | no |
+| `deleteOriginStorage` | yes | yes | yes | no | no | no |
+| `deleteAllStorage` | yes | yes | yes | no | no | no |
 | `createWebMessageChannel` | yes | no | no | no | no | no |
 | `postWebMessage` | yes | no | no | no | no | no |
 | `closeWebMessageChannel` | yes | no | no | no | no | no |
-| `setPullToRefresh` | yes | no | no | no | no | no |
+| `setPullToRefresh` | yes | yes | yes | no | no | no |
 | `takeDroppedFiles` | yes | no | no | no | no | no |
 | `setContextMenuEntries` | no | no | no | no | no | no |
 | `reportViewSize` | yes | no | no | no | no | no |
 | `insertText` | yes | no | no | no | no | no |
 | `respondToPasskey` | yes | no | no | no | no | no |
-| `respondToAuthChallenge` | yes | no | no | no | no | no |
+| `respondToAuthChallenge` | yes | yes | yes | no | no | no |
 | `respondToNotificationPermission` | yes | no | no | no | no | no |
-| `respondToJavaScriptDialog` | yes | no | no | no | no | no |
-| `respondToPermission` | yes | no | no | no | no | no |
-| `respondToWindow` | yes | no | no | no | no | no |
-| `respondToFileChooser` | yes | no | no | no | no | no |
-| `respondToDownload` | yes | no | no | no | no | no |
+| `respondToJavaScriptDialog` | yes | yes | yes | no | no | no |
+| `respondToPermission` | yes | yes | yes | no | no | no |
+| `respondToWindow` | yes | yes | yes | no | no | no |
+| `respondToFileChooser` | yes | yes | yes | no | no | no |
+| `respondToDownload` | yes | yes | yes | no | no | no |
 | `respondToContextMenu` | yes | no | no | no | no | no |
-| `addContentBlockerRules` | yes | no | no | no | no | no |
-| `removeContentBlockerRules` | yes | no | no | no | no | no |
+| `addContentBlockerRules` | yes | yes | yes | no | no | no |
+| `removeContentBlockerRules` | yes | yes | yes | no | no | no |
 | `showNotification` | yes | no | no | no | no | no |
 | `printPage` | yes | no | no | no | no | no |
 | `createPdf` | yes | no | no | no | no | no |
-| `captureScreenshot` | yes | no | no | no | no | no |
+| `captureScreenshot` | yes | yes | yes | no | no | no |
 | `saveWebArchive` | yes | no | no | no | no | no |
 | `openWebArchive` | yes | no | no | no | no | no |
 | `findInPage` | yes | no | no | no | no | no |
@@ -118,14 +118,14 @@ A missing operation is a typed refusal (`webview.unsupported`), never a silent n
 Not declared: `setContextMenuEntries`, `readEffectiveSettings`.
 
 ### iOS
-> The iOS host does not serve history or page-info operations.
+> The iOS host serves navigation, page info, storage enumeration and the interactive delegates. Proxy, credentials, localhost service, service workers, tracing, web-auth, printing, find, media capture, web messages and dropped files remain unserved.
 
-Not declared: `goToHistoryEntry`, `readWebHistory`, `reloadFromOrigin`, `readPageInfo`, `setProxy`, `readProxy`, `clearProxy`, `storeCredentials`, `readCredentials`, `deleteCredentials`, `startLocalhostServer`, `stopLocalhostServer`, `listServiceWorkers`, `unregisterServiceWorker`, `configureTracing`, `startTracing`, `stopTracing`, `startWebAuthSession`, `listPrintJobs`, `cancelPrintJob`, `listStorageOrigins`, `readOriginStorage`, `deleteOriginStorage`, `deleteAllStorage`, `createWebMessageChannel`, `postWebMessage`, `closeWebMessageChannel`, `setPullToRefresh`, `takeDroppedFiles`, `setContextMenuEntries`, `reportViewSize`, `insertText`, `respondToPasskey`, `respondToAuthChallenge`, `respondToNotificationPermission`, `respondToJavaScriptDialog`, `respondToPermission`, `respondToWindow`, `respondToFileChooser`, `respondToDownload`, `respondToContextMenu`, `addContentBlockerRules`, `removeContentBlockerRules`, `showNotification`, `printPage`, `createPdf`, `captureScreenshot`, `saveWebArchive`, `openWebArchive`, `findInPage`, `findNext`, `findPrevious`, `clearFind`, `stopMediaCapture`, `readEffectiveSettings`.
+Not declared: `setProxy`, `readProxy`, `clearProxy`, `storeCredentials`, `readCredentials`, `deleteCredentials`, `startLocalhostServer`, `stopLocalhostServer`, `listServiceWorkers`, `unregisterServiceWorker`, `configureTracing`, `startTracing`, `stopTracing`, `startWebAuthSession`, `listPrintJobs`, `cancelPrintJob`, `createWebMessageChannel`, `postWebMessage`, `closeWebMessageChannel`, `takeDroppedFiles`, `setContextMenuEntries`, `reportViewSize`, `insertText`, `respondToPasskey`, `respondToNotificationPermission`, `respondToContextMenu`, `showNotification`, `printPage`, `createPdf`, `saveWebArchive`, `openWebArchive`, `findInPage`, `findNext`, `findPrevious`, `clearFind`, `stopMediaCapture`, `readEffectiveSettings`.
 
 ### Android
-> The Android host does not serve history or page-info operations. Capture requires the page bridge (bridgeEnabled).
+> The Android host serves navigation, page info, storage enumeration and the interactive delegates. Capture requires the page bridge (bridgeEnabled). Proxy, credentials, localhost service, service workers, tracing, web-auth, printing, find, media capture, web messages and dropped files remain unserved.
 
-Not declared: `goToHistoryEntry`, `readWebHistory`, `reloadFromOrigin`, `readPageInfo`, `setProxy`, `readProxy`, `clearProxy`, `storeCredentials`, `readCredentials`, `deleteCredentials`, `startLocalhostServer`, `stopLocalhostServer`, `listServiceWorkers`, `unregisterServiceWorker`, `configureTracing`, `startTracing`, `stopTracing`, `startWebAuthSession`, `listPrintJobs`, `cancelPrintJob`, `listStorageOrigins`, `readOriginStorage`, `deleteOriginStorage`, `deleteAllStorage`, `createWebMessageChannel`, `postWebMessage`, `closeWebMessageChannel`, `setPullToRefresh`, `takeDroppedFiles`, `setContextMenuEntries`, `reportViewSize`, `insertText`, `respondToPasskey`, `respondToAuthChallenge`, `respondToNotificationPermission`, `respondToJavaScriptDialog`, `respondToPermission`, `respondToWindow`, `respondToFileChooser`, `respondToDownload`, `respondToContextMenu`, `addContentBlockerRules`, `removeContentBlockerRules`, `showNotification`, `printPage`, `createPdf`, `captureScreenshot`, `saveWebArchive`, `openWebArchive`, `findInPage`, `findNext`, `findPrevious`, `clearFind`, `stopMediaCapture`, `readEffectiveSettings`.
+Not declared: `setProxy`, `readProxy`, `clearProxy`, `storeCredentials`, `readCredentials`, `deleteCredentials`, `startLocalhostServer`, `stopLocalhostServer`, `listServiceWorkers`, `unregisterServiceWorker`, `configureTracing`, `startTracing`, `stopTracing`, `startWebAuthSession`, `listPrintJobs`, `cancelPrintJob`, `createWebMessageChannel`, `postWebMessage`, `closeWebMessageChannel`, `takeDroppedFiles`, `setContextMenuEntries`, `reportViewSize`, `insertText`, `respondToPasskey`, `respondToNotificationPermission`, `respondToContextMenu`, `showNotification`, `printPage`, `createPdf`, `saveWebArchive`, `openWebArchive`, `findInPage`, `findNext`, `findPrevious`, `clearFind`, `stopMediaCapture`, `readEffectiveSettings`.
 
 ### Web
 > The Web adapter is an iframe: cross-origin pages are opaque.

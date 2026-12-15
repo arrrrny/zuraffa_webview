@@ -42,4 +42,33 @@ void main() {
     expect(capabilities.supportedOperations, contains('createView'));
     expect(capabilities.supportsEmbedded, isTrue);
   });
+
+  test('the descriptor declares the mobile interactive surface', () {
+    final capabilities =
+        createIosWebViewAdapter().capabilities.supportedOperations;
+
+    expect(
+      capabilities,
+      containsAll(<String>[
+        'readPageInfo',
+        'readWebHistory',
+        'goToHistoryEntry',
+        'reloadFromOrigin',
+        'respondToJavaScriptDialog',
+        'respondToWindow',
+        'respondToAuthChallenge',
+        'respondToDownload',
+        'respondToPermission',
+        'respondToFileChooser',
+        'setPullToRefresh',
+        'captureScreenshot',
+        'addContentBlockerRules',
+        'removeContentBlockerRules',
+        'listStorageOrigins',
+        'readOriginStorage',
+        'deleteOriginStorage',
+        'deleteAllStorage',
+      ]),
+    );
+  });
 }
