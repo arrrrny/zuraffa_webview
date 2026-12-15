@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/zuraffa_webview.dart';
 
 void main() => runApp(const ExampleApp());
@@ -35,9 +36,13 @@ class _WebViewDemoPageState extends State<WebViewDemoPage> {
     unawaited(_open());
   }
 
+  /// Subscribes the demo page to the controller's navigation signal.
+  ZfaEffect? _stateEffect;
+
   @override
   void dispose() {
-    _controller?.navigationState.removeListener(_onState);
+    _stateEffect?.dispose();
+    _stateEffect = null;
     unawaited(_controller?.dispose());
     _url.dispose();
     super.dispose();
@@ -64,11 +69,17 @@ class _WebViewDemoPageState extends State<WebViewDemoPage> {
           ? 'Opened ${created.valueOrNull!.handle.id}'
           : 'Open failed: ${created.errorOrNull!.message}';
     });
-    _controller?.navigationState.addListener(_onState);
+    if (created.isOk) {
+      _stateEffect?.dispose();
+      _stateEffect = ZfaEffect(this, _onState);
+    }
   }
 
   void _onState() {
-    final state = _controller!.navigationState.value;
+    final controller = _controller;
+    // A failed open leaves no controller; the effect must not dereference it.
+    if (controller == null) return;
+    final state = controller.navigationState.value;
     setState(() {
       final url = state.url;
       if (url != null) _url.text = url.toString();

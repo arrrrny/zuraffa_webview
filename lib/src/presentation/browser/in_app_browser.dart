@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:zuraffa_flutter/zuraffa_flutter.dart';
 
 import '../../domain/entities/browser_chrome_options/browser_chrome_options.dart';
 import '../../domain/entities/navigation_state/navigation_state.dart';
@@ -143,7 +144,7 @@ final class _InAppBrowserState extends State<InAppBrowser> {
   void initState() {
     super.initState();
     _checkUniqueIds();
-    widget.controller.navigationState.addListener(_onNavigation);
+    _navigationEffect = ZfaEffect(this, _onNavigation);
     widget.onEvent?.call(const BrowserOpened());
   }
 
@@ -151,6 +152,14 @@ final class _InAppBrowserState extends State<InAppBrowser> {
   void didUpdateWidget(InAppBrowser oldWidget) {
     super.didUpdateWidget(oldWidget);
     _checkUniqueIds();
+    if (!identical(oldWidget.controller, widget.controller)) {
+      // The effect tracks the signal its callback reads, so it must be
+      // re-created when the controller is swapped: reusing it would keep it
+      // subscribed to the old controller's signal until that signal changed.
+      _navigationEffect?.dispose();
+      _navigationStarted = false;
+      _navigationEffect = ZfaEffect(this, _onNavigation);
+    }
   }
 
   /// Rejects duplicate ids before they become duplicate widget keys.
@@ -174,14 +183,25 @@ final class _InAppBrowserState extends State<InAppBrowser> {
 
   @override
   void dispose() {
-    widget.controller.navigationState.removeListener(_onNavigation);
+    _navigationEffect?.dispose();
+    _navigationEffect = null;
     super.dispose();
   }
 
+  /// The effect subscribing this browser to the controller's navigation
+  /// signal for the widget's lifetime.
+  ZfaEffect? _navigationEffect;
+
+  /// Whether the effect's first run (which fires on creation) is done.
+  bool _navigationStarted = false;
+
   void _onNavigation() {
-    widget.onEvent?.call(
-      BrowserPageChanged(widget.controller.navigationState.value),
-    );
+    final state = widget.controller.navigationState.value;
+    if (!_navigationStarted) {
+      _navigationStarted = true;
+      return;
+    }
+    widget.onEvent?.call(BrowserPageChanged(state));
   }
 
   void _close() {
@@ -214,9 +234,9 @@ final class _InAppBrowserState extends State<InAppBrowser> {
     final content = Column(
       children: [
         if (chrome == null || chrome.showToolbar)
-          ValueListenableBuilder<NavigationState>(
-            valueListenable: widget.controller.navigationState,
-            builder: (context, state, _) => _Toolbar(
+          ZfaSignalBuilder<NavigationState>(
+            signal: widget.controller.navigationState,
+            builder: (context, state) => _Toolbar(
               state: state,
               title: chrome?.title,
               foreground: foreground,

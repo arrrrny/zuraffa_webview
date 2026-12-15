@@ -340,8 +340,17 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
     loadIntent = intent;
     requestIds.add(requestId);
     lastContext = context;
+    if (loadError != null) throw loadError!;
+    if (loadGate != null) return loadGate!.future;
     return loadResult;
   }
+
+  /// When set, [loadRequest] throws it instead of answering: a raw error
+  /// escaping a use case.
+  Object? loadError;
+
+  /// When set, [loadRequest] waits for it: lets a test order two dispatches.
+  Completer<Result<NavigationState, AppFailure>>? loadGate;
 
   @override
   Future<Result<NavigationState, AppFailure>> reload(
@@ -890,8 +899,12 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
     readWebHistoryIntent = intent;
     requestIds.add(requestId);
     lastContext = context;
+    if (readWebHistoryGate != null) return readWebHistoryGate!.future;
     return readWebHistoryResult;
   }
+
+  /// When set, [readWebHistory] waits for it: lets a test order two reads.
+  Completer<Result<WebHistory, AppFailure>>? readWebHistoryGate;
 
   @override
   Future<Result<NavigationState, AppFailure>> reloadFromOrigin(
@@ -916,8 +929,12 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
     readPageInfoIntent = intent;
     requestIds.add(requestId);
     lastContext = context;
+    if (readPageInfoGate != null) return readPageInfoGate!.future;
     return readPageInfoResult;
   }
+
+  /// When set, [readPageInfo] waits for it: lets a test order two reads.
+  Completer<Result<PageInfo, AppFailure>>? readPageInfoGate;
 
   Result<EffectiveSettings, AppFailure> readEffectiveSettingsResult =
       Result.err(

@@ -18,6 +18,13 @@
   the single source of truth for macOS, iOS, Android, Web, Windows and Linux,
   and a shared parity matrix asserts descriptor/behavior agreement for every
   operation on every testable adapter.
+* The presentation surface is reactive: `WebViewController` implements the
+  `ZfaController` contract and exposes `navigationState`, `pageInfo`,
+  `webHistory` and `navigationSlice` as `ZfaSignal`s, with `canGoBack`,
+  `canGoForward` and `isLoading` as `ZfaComputed` projections. This is a
+  breaking change for consumers of the published API: `navigationState` was a
+  `ValueListenable<NavigationState>`, so `ValueListenableBuilder` and
+  `addListener` call sites must move to `ZfaSignalBuilder` / `ZfaEffect`.
 
 ## 8.0.0-dev.38
 
