@@ -1362,13 +1362,8 @@ final class WebViewController
   Future<Result<EffectiveSettings, AppFailure>> readEffectiveSettings() {
     final refusal = _refuseIfDisposed<EffectiveSettings>();
     if (refusal != null) return Future.value(refusal);
-    return ReadEffectiveSettingsUseCase(_port).call(
-      ReadEffectiveSettingsIntent(
-        webViewId: handle.id,
-        requestNonce: 'effective-settings-${_instanceCounter++}',
-      ),
-      _context,
-    );
+    return ReadEffectiveSettingsUseCase(_port)
+        .call(ReadEffectiveSettingsIntent(webViewId: handle.id), _context);
   }
 
   /// Captures the viewport, or the [x],[y],[width],[height] region.

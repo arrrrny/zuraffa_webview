@@ -23,7 +23,7 @@ void main() {
       final useCase = ReadEffectiveSettingsUseCase(port);
 
       final result = await useCase.call(
-        ReadEffectiveSettingsIntent(webViewId: 'w1', requestNonce: 'n1'),
+        ReadEffectiveSettingsIntent(webViewId: 'w1'),
         ZfaContext.root(traceId: 'eff-1'),
       );
 
@@ -43,7 +43,7 @@ void main() {
       final useCase = ReadEffectiveSettingsUseCase(port);
 
       final result = await useCase.call(
-        ReadEffectiveSettingsIntent(webViewId: 'w1', requestNonce: 'n2'),
+        ReadEffectiveSettingsIntent(webViewId: 'w1'),
         ZfaContext.root(traceId: 'eff-2'),
       );
 
@@ -57,11 +57,11 @@ void main() {
       final useCase = ReadEffectiveSettingsUseCase(port);
 
       await useCase.call(
-        ReadEffectiveSettingsIntent(webViewId: 'w1', requestNonce: 'n3'),
+        ReadEffectiveSettingsIntent(webViewId: 'w1'),
         ZfaContext.root(traceId: 'eff-3'),
       );
       await useCase.call(
-        ReadEffectiveSettingsIntent(webViewId: 'w1', requestNonce: 'n4'),
+        ReadEffectiveSettingsIntent(webViewId: 'w1'),
         ZfaContext.root(traceId: 'eff-4'),
       );
 

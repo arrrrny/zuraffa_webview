@@ -268,7 +268,7 @@ void main() {
       final adapter = await liveAdapter(host: host);
 
       final result = await adapter.readEffectiveSettings(
-        ReadEffectiveSettingsIntent(webViewId: 'w1', requestNonce: 'n'),
+        ReadEffectiveSettingsIntent(webViewId: 'w1'),
         requestId: 'r',
         context: context,
       );
@@ -289,7 +289,7 @@ void main() {
         final adapter = await liveAdapter(host: host);
 
         final result = await adapter.readEffectiveSettings(
-          ReadEffectiveSettingsIntent(webViewId: 'w1', requestNonce: 'n'),
+          ReadEffectiveSettingsIntent(webViewId: 'w1'),
           requestId: 'r',
           context: context,
         );
@@ -314,7 +314,7 @@ void main() {
         final adapter = await liveAdapter(host: host);
 
         final result = await adapter.readEffectiveSettings(
-          ReadEffectiveSettingsIntent(webViewId: 'w1', requestNonce: 'n'),
+          ReadEffectiveSettingsIntent(webViewId: 'w1'),
           requestId: 'r',
           context: context,
         );
@@ -338,7 +338,7 @@ void main() {
         final adapter = await liveAdapter(host: host);
 
         final result = await adapter.readEffectiveSettings(
-          ReadEffectiveSettingsIntent(webViewId: 'w1', requestNonce: 'n'),
+          ReadEffectiveSettingsIntent(webViewId: 'w1'),
           requestId: 'r',
           context: context,
         );
@@ -358,7 +358,7 @@ void main() {
       final adapter = await liveAdapter(host: host);
 
       final result = await adapter.readEffectiveSettings(
-        ReadEffectiveSettingsIntent(webViewId: 'w1', requestNonce: 'n'),
+        ReadEffectiveSettingsIntent(webViewId: 'w1'),
         requestId: 'r',
         context: context,
       );
@@ -386,7 +386,7 @@ void main() {
       final adapter = await liveAdapter(host: host);
 
       final result = await adapter.readEffectiveSettings(
-        ReadEffectiveSettingsIntent(webViewId: 'w1', requestNonce: 'n'),
+        ReadEffectiveSettingsIntent(webViewId: 'w1'),
         requestId: 'r',
         context: context,
       );
