@@ -55,7 +55,9 @@ PlatformCapabilities androidWebViewCapabilities() =>
       supportsCapture: true,
       supportsInterception: true,
       supportsFileAccess: true,
-      notes: 'The Android host does not serve history or page-info operations.',
+      notes:
+          'The Android host does not serve history or page-info operations. '
+          'Capture requires the page bridge (bridgeEnabled).',
     );
 
 /// Builds the Android adapter over its method channel.

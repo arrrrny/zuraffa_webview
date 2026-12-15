@@ -418,7 +418,11 @@ private class WebViewHost {
 
     private fun disableBridge(webView: WebView, id: String) {
         bridgeEnabled.remove(id)
-        bridgeNonces.remove(id)
+        // The nonce is deliberately kept: an already-loaded document keeps its
+        // shim and JS interface (removeJavascriptInterface only affects later
+        // documents), so a page call after disable still passes the nonce check
+        // in onBridgeMessage and is answered with the typed
+        // webview.bridgeDisabled error instead of being dropped silently.
         if (bridgeInterfaces.remove(id)) {
             webView.removeJavascriptInterface(BRIDGE_INTERFACE_NAME)
         }
@@ -434,12 +438,25 @@ private class WebViewHost {
             bridgeNonces[id] = java.util.UUID.randomUUID().toString()
         }
         val nonce = bridgeNonces[id] ?: return
-        webView?.evaluateJavascript(bridgeShim.replace("__NONCE__", nonce), null)
+        // The shim reads the nonce at send time, so publishing it here also
+        // reaches an already-installed shim: the shim's early return keeps the
+        // old closure, and a re-enable that rotated the nonce stays in sync
+        // instead of leaving every postMessage with a stale nonce.
+        webView?.evaluateJavascript(
+            "window.__zuraffaBridgeNonce = ${JSONObject.quote(nonce)};\n" +
+                bridgeShim.replace("__NONCE__", nonce),
+            null,
+        )
     }
 
     /** One page-to-host message from the shim, dispatched as a bridge event. */
     private fun onBridgeMessage(id: String, raw: String) {
         val webView = views[id] ?: return
+        // A cheap bound before parsing: the payload cap below only applies after
+        // JSONObject(raw) has already run on the main thread, so a multi-megabyte
+        // page message would block the UI thread first. A UTF-8 char is never
+        // shorter than one byte, so this also bounds the decoded size.
+        if (raw.length > MAX_BRIDGE_MESSAGE_CHARS) return
         val body = try {
             JSONObject(raw)
         } catch (error: JSONException) {
@@ -472,8 +489,17 @@ private class WebViewHost {
     private fun originOf(webView: WebView): String {
         val uri = webView.url?.let { android.net.Uri.parse(it) } ?: return ""
         val scheme = uri.scheme ?: return ""
+        // A host-less URL (about:blank, data:) has no origin; the bare scheme
+        // is rejected by the Dart allowlist normalizer, which is the intent.
         val host = uri.host ?: return scheme
-        val port = if (uri.port >= 0) ":${uri.port}" else ""
+        // location.origin drops the scheme's default port; keeping it would
+        // deny a legitimate origin when the allowlist compares strings.
+        val defaultPort = when (scheme) {
+            "https" -> 443
+            "http" -> 80
+            else -> -1
+        }
+        val port = if (uri.port >= 0 && uri.port != defaultPort) ":${uri.port}" else ""
         return "$scheme://$host$port"
     }
 
@@ -483,9 +509,13 @@ private class WebViewHost {
         replyJson: String,
         callback: ValueCallback<String>? = null,
     ) {
+        // The reply travels as a quoted JS string and is parsed in the page:
+        // interpolating it as source would let a JSON value with trailing text
+        // ("1, x: alert(1)") execute as injected JavaScript.
         val script =
             "window.dispatchEvent(new CustomEvent('zuraffaWebview.reply', " +
-                "{detail: {handler: ${JSONObject.quote(handler)}, reply: $replyJson}}));"
+                "{detail: {handler: ${JSONObject.quote(handler)}, " +
+                "reply: JSON.parse(${JSONObject.quote(replyJson)})}}));"
         webView.evaluateJavascript(script, callback)
     }
 
@@ -502,9 +532,11 @@ private class WebViewHost {
         )
     }
 
+    /** True only when the WHOLE string is one JSON value (no trailing text). */
     private fun isJson(raw: String): Boolean = try {
-        JSONTokener(raw).nextValue()
-        true
+        val tokener = JSONTokener(raw)
+        tokener.nextValue()
+        tokener.nextClean() == '\u0000'
     } catch (error: JSONException) {
         false
     }
@@ -609,6 +641,9 @@ private class WebViewHost {
         const val BRIDGE_INTERFACE_NAME = "zuraffaWebviewNative"
         const val MAX_BRIDGE_PAYLOAD_BYTES = 1024 * 1024
 
+        /** Raw message bound checked before parsing: the payload cap plus envelope headroom. */
+        const val MAX_BRIDGE_MESSAGE_CHARS = MAX_BRIDGE_PAYLOAD_BYTES + 64 * 1024
+
         /** The page shim: mirrors the macOS/iOS `window.zuraffaWebview`. */
         val bridgeShim = """
 (function () {
@@ -616,7 +651,7 @@ private class WebViewHost {
   var nonce = "__NONCE__";
   var pending = {};
   function send(message) {
-    message.nonce = nonce;
+    message.nonce = window.__zuraffaBridgeNonce || nonce;
     window.zuraffaWebviewNative.postMessage(JSON.stringify(message));
   }
   function parse(json, fallback) {

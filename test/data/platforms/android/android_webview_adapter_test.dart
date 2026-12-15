@@ -172,6 +172,30 @@ void main() {
     expect(stopped.valueOrNull!.exchanges, hasLength(1));
   });
 
+  test('capture without the page bridge is a typed refusal', () async {
+    mockHost();
+    final adapter = createAndroidWebViewAdapter();
+    final created = await adapter.createView(
+      CreateWebViewIntent(
+        profileId: 'default',
+        initialUrl: 'https://a.test/',
+        settingsJson: '{}',
+      ),
+      requestId: 'create',
+      context: context,
+    );
+    final id = created.valueOrNull!.id;
+
+    final started = await adapter.startCapture(
+      StartCaptureIntent(webViewId: id),
+      requestId: 'start',
+      context: context,
+    );
+
+    expect(started.isErr, isTrue);
+    expect(started.errorOrNull?.code, 'webview.bridgeDisabled');
+  });
+
   test('a registered bridge handler answers the page over the host', () async {
     final calls = mockHost();
     final adapter = createAndroidWebViewAdapter();
