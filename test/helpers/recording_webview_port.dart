@@ -937,6 +937,7 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
     lastContext = context;
     return readEffectiveSettingsResult;
   }
+
   /// Every platform-service intent received, in call order.
   final List<Object> serviceIntents = <Object>[];
 

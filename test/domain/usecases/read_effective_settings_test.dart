@@ -13,11 +13,15 @@ void main() {
       proof = <ReadEffectiveSettingsUseCase>[];
       expect(proof, isEmpty);
     });
-    test('execute applies ReadEffectiveSettingsIntent to EffectiveSettings', () {
-      // TODO: construct ReadEffectiveSettingsUseCase with the fakes its
-      // dependencies need, call execute with a
-      // ReadEffectiveSettingsIntent and a ZfaContext, and assert
-      // the EffectiveSettings it produces.
-    }, skip: 'scaffold: wire the generated use-case body');
+    test(
+      'execute applies ReadEffectiveSettingsIntent to EffectiveSettings',
+      () {
+        // TODO: construct ReadEffectiveSettingsUseCase with the fakes its
+        // dependencies need, call execute with a
+        // ReadEffectiveSettingsIntent and a ZfaContext, and assert
+        // the EffectiveSettings it produces.
+      },
+      skip: 'scaffold: wire the generated use-case body',
+    );
   });
 }

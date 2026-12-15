@@ -183,6 +183,7 @@ abstract interface class WebViewContentHost {
 
   /// Reads the effective settings and the last apply report of [webViewId].
   Future<Result<Object?, AppFailure>> readEffectiveSettings(String webViewId);
+
   /// Answers passkey ceremony [requestId] with the encoded [result].
   ///
   /// [result] carries `status` (`credential`, `cancelled`, `failed`) and the
