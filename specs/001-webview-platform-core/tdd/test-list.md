@@ -116,7 +116,7 @@ Grouped by the component from `plan.md` that owns each behavior.
 | U13 | A remote request requires an absolute http(s) URI | FR-002 | example | DONE | `test/data/platforms/web/web_webview_adapter_test.dart` |
 | U14 | An HTML-string request requires html and rejects a URI | FR-002 | example | DONE | `test/data/platforms/web/web_webview_adapter_test.dart`, `test/data/platforms/channel/method_channel_web_content_host_test.dart` |
 | U15 | A POST requires a body; a GET never carries one | FR-002 | example | DONE | `test/data/platforms/web/web_webview_adapter_test.dart` |
-| U16 | The headers map cannot be mutated through the entity | FR-002 | example | PENDING | |
+| U16 | The headers map cannot be mutated through the entity | FR-002 | example | DONE | `test/domain/entities/web_view_request/web_view_request_invariants_test.dart` |
 
 ### `lib/src/domain/entities/webview_configuration/`
 

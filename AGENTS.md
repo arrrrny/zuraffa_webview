@@ -25,8 +25,9 @@ Read `.specify/memory/constitution.md` for the non-negotiable principles and
 
 ## Toolchain
 
-The latest prerelease toolchain is used. Two upstream defects require a
-documented workaround; see [TOOLCHAIN.md](TOOLCHAIN.md) before running `zfa`.
+The latest prerelease toolchain is used. Upstream defects that still require a
+documented workaround are listed in [TOOLCHAIN.md](TOOLCHAIN.md); read it before
+running `zfa`.
 
 Quick version:
 
