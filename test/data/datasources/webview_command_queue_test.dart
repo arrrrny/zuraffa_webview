@@ -137,8 +137,7 @@ void main() {
       expect(result.errorOrNull, isA<TimeoutFailure>());
     });
 
-    test('cancelling while queued settles the command without running it',
-        () async {
+    test('a context cancelled while queued never runs the command', () async {
       final queue = WebViewCommandQueue();
       final gate = Completer<void>();
       final token = CancellationToken();
@@ -156,10 +155,10 @@ void main() {
       );
 
       token.cancel('no longer needed');
-
-      expect((await second).errorOrNull, isA<CancelledFailure>());
       gate.complete();
+
       expect((await first).valueOrNull, 'first');
+      expect((await second).errorOrNull, isA<CancelledFailure>());
       expect(ranSecond, isFalse);
     });
 

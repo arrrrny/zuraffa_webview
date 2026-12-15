@@ -11,10 +11,9 @@ import 'package:zuraffa_core/zuraffa_core.dart';
 /// rejects everything after it with `webview.disposed` (FR-044).
 ///
 /// A command run under a [ZfaContext] is bound to that context's lifetime:
-/// it is refused when the context is already done, it settles with the typed
-/// abort the moment the context is cancelled, expires or runs out of budget
-/// while it waits, and a live context is re-checked at dispatch and after the
-/// command answers.
+/// it is refused when the context is already done, it is re-checked when its
+/// turn comes, and an otherwise successful answer is rejected when the
+/// context ended while it ran.
 final class WebViewCommandQueue {
   Future<void> _tail = Future<void>.value();
   bool _closed = false;
@@ -52,15 +51,6 @@ final class WebViewCommandQueue {
       return Future.value(Result.err(earlyAbort));
     }
     final completer = Completer<Result<T, AppFailure>>();
-    void Function()? removeCancelListener;
-    if (context != null) {
-      removeCancelListener = context.cancellation.addCancelListener(() {
-        final abort = context.abortFailure;
-        if (abort != null && !completer.isCompleted) {
-          completer.complete(Result.err(abort));
-        }
-      });
-    }
     if (supersedable) {
       _supersedeCurrent?.call(
         AppFailure.cancelled(
@@ -73,13 +63,13 @@ final class WebViewCommandQueue {
       };
     }
     _tail = _tail.then((_) async {
+      if (completer.isCompleted) return;
+      final dispatchAbort = context?.abortFailure;
+      if (dispatchAbort != null) {
+        completer.complete(Result.err(dispatchAbort));
+        return;
+      }
       try {
-        if (completer.isCompleted) return;
-        final dispatchAbort = context?.abortFailure;
-        if (dispatchAbort != null) {
-          completer.complete(Result.err(dispatchAbort));
-          return;
-        }
         final result = await command();
         if (completer.isCompleted) return;
         final afterAbort = context?.abortFailure;
@@ -92,8 +82,6 @@ final class WebViewCommandQueue {
         if (!completer.isCompleted) {
           completer.complete(Result.err(AppFailure.from(error, stackTrace)));
         }
-      } finally {
-        removeCancelListener?.call();
       }
     });
     return completer.future;
