@@ -1,313 +1,88 @@
 # Gap Analysis: `zikzak_inappwebview` vs `zuraffa_webview`
 
-**Created**: 2026-12-14
-**Reference**: `arrrrny/zikzak_inappwebview` monorepo at `~/Developer/zikzak_inappwebview`
-(umbrella `6.7.1`, macOS package `6.7.1`).
-**Subject**: `zuraffa_webview` `8.0.0-dev.38` on `master` + spec 002.
-**Related**: [`zikzak-parity-roadmap.md`](./zikzak-parity-roadmap.md)
+**Created**: 2026-12-14  
+**Updated**: 2026-12-15 (post-PR #39 `master` audit & v8 transition review)  
+**Reference**: `arrrrny/zikzak_inappwebview` monorepo (`6.7.1`).  
+**Subject**: `zuraffa_webview` `8.0.0-dev.38` on `master` (specs `001`–`014` merged).  
+**Related**: [`zikzak-parity-roadmap.md`](./zikzak-parity-roadmap.md) | [`v8-transition-implementation-plan.md`](./v8-transition-implementation-plan.md)
 
 ---
 
 ## 1. Method
 
-Every number below was measured from source on 2026-12-14, not estimated:
+Every figure below was measured from source on `origin/master` (2026-12-15) and `~/Developer/zik_zak`:
 
-- Reference surfaces were counted in the umbrella package and
-  `zikzak_inappwebview_platform_interface` (the shared API all platform
-  packages implement), plus `zikzak_inappwebview_macos` for the native host.
-- Subject surfaces were counted in `lib/` of this repository.
-- "Parity" is judged at the **capability** level, not the API level. The
-  constitution forbids API compatibility with the reference; the goal is the
-  same user-facing capability set on the typed Zuraffa surface.
-
-What is counted: settings fields, controller methods, widget callbacks,
-public exports, native lines. What is not counted: private helpers, generated
-code volume, per-platform overrides of the same shared API.
+- Reference surfaces come from `zikzak_inappwebview` `6.7.1`.
+- Subject surfaces come from `arrrrny/zuraffa_webview` `master` (`doc/platform-parity.md`, `lib/src/domain/ports/webview_platform_port.dart`, `lib/src/domain/usecases/`, `macos/zuraffa_webview/Sources/zuraffa_webview/ZuraffaWebviewPlugin.swift`).
+- Consumer demand comes from `~/Developer/zik_zak/lib/` (30 `zikzak_inappwebview` touchpoints) and `~/Developer/scraper_configs/configs/` (1,773 endpoint configs).
+- "Parity" is judged at the **capability** level, not the API level.
 
 ---
 
-## 2. Executive summary
+## 2. Executive Summary
 
-`zuraffa_webview` is a **v8 re-architecture with a deliberately smaller
-surface**, not a port. On macOS it currently covers the core embedding,
-navigation, page-state, JavaScript, cookies/storage, interception and capture
-paths. The largest gaps are settings depth, the UI-delegate surface, the
-authentication/security stack, media/print services, and the platform-service
-layer (proxy, credentials database, localhost server, service worker,
-tracing, web-auth session, print jobs, passkeys).
+Specs `002` through `014` (PRs #13, #26–#39) landed on `zuraffa_webview` `master`, expanding the plugin from 35 port operations / 843 Swift lines to **88 `WebViewPlatformPort` operations**, **52 generated use cases**, and **4,016 macOS Swift lines**. On **macOS**, `zuraffa_webview` has reached near-complete capability parity (87/88 port operations; only `setContextMenuEntries` is unsupported).
 
-The reference is a **121,809-line Dart monorepo across 11 packages** backed by
-a **10,274-line Swift macOS host**. The subject is **43,403 Dart lines** in one
-package backed by an **843-line Swift host**. Roughly 3x less Dart and 12x
-less native macOS code than the reference.
+**Verdict (2026-12-15)**: macOS parity is effectively closed, **but three critical gaps remain before `zikzak_inappwebview` can be retired from `dart_web_scraper` and `zik_zak`**:
 
-**Verdict**: not at feature parity on macOS. Spec 002 closed navigation and
-page-state. The remaining work is 13 specs (003-014), of which 003-005 are the
-macOS critical path.
+1. **iOS & Android native parity gap**: Per `doc/platform-parity.md` on `master`, iOS and Android still refuse ~37–42 of the 88 port operations with `webview.unsupported` (most critically Android `startCapture`/`registerBridgeHandler` for Phase 1 scraping, and iOS/Android `readPageInfo`/history/dialogs/windows/auth/downloads/screenshots/content-blockers for Phase 2 interactive screens).
+2. **`zuraffa_core` / `zuraffa_codegen` / `zorphy` v3.9.1 under-adoption**: Every one of the 52 use cases is generated as `ZfaDurableUseCase` with a synthetic `requestNonce` workaround (`zuraffa_codegen#574`, now closed); `WebViewModule` has an empty `configure()`, omits ~15 use cases, and hand-rolls `HeadlessInstanceRegistry` instead of `ZfaPool`, `ZfaStore`, `ZfaPipeline`, `ZfaReactionBus`, `@ZorphyRedacted()`, `ZorphyPatch`, and `ZfaController`/`ZfaSignal`.
+3. **`dart_web_scraper` `BrowserTransport` integration gap**: No v8 `dart_web_scraper_flutter` package exists yet over `zuraffa_webview`, and `dws_contract.BrowserRequest`/`BrowserPage` + `FetchExecutor._openBrowser` drop headers, user-agent, cookies, POST body, and captured network response bodies.
 
 ---
 
-## 3. Measured surface metrics
+## 3. Measured Surface Metrics (`master` 2026-12-15)
 
-| Measure | `zikzak_inappwebview` | `zuraffa_webview` | Gap |
+| Measure | `zikzak_inappwebview` (`6.7.1`) | `zuraffa_webview` (`master` 2026-12-15) | Remaining Gap |
 | --- | --- | --- | --- |
-| Packages / platform hosts | 11 packages; Android, iOS, macOS, Web, Windows, Linux, OHOS | 1 package; Android, iOS, macOS, Web, Windows (WebView2), Linux (channel adapter) | OHOS absent; Linux native host pending |
-| Dart lines (non-test) | 121,809 | 43,403 | ~78k |
-| macOS Swift lines | 10,274 (80 files) | 843 (1 plugin file) | ~9.4k |
-| Public exported files | platform interface + umbrella + sessions | 100 | n/a |
-| WebView settings fields | 154 | 11 | 143 |
-| Browser settings fields | 33 | 3 chrome fields | 30 |
-| Controller methods | 109 | ~30 controller surface; 35 port operations | ~79 |
-| Widget callbacks (`on*`) | 56 | 12 typed event leaves | 44 callbacks → typed events |
-| Major public types | 325 distinct classes in the platform interface (settings, challenges, requests, responses, managers, ASN.1) | 28 entity groups | large |
-| Platform services | 13 managers/controllers | 0 dedicated managers (cookies/storage via port ops) | 13 |
-| Test lines | large per-platform suites | 11,380 | n/a |
-
-> Controller-method and callback counts are the reference's shared platform
-> interface, so they apply to macOS too; per-platform packages override some.
+| Platform hosts | Android, iOS, macOS, Web, Windows, Linux, OHOS | Android, iOS, macOS, Web, Windows (WebView2), Linux (channel adapter) | iOS/Android native parity behind macOS; OHOS out of scope |
+| Port / controller operations | ~109–112 | 88 `WebViewPlatformPort` operations; 52 generated use cases | ~15 use cases missing from `WebViewModule` registration; mobile host handlers |
+| macOS Swift host | 10,274 lines (80 files) | 4,016 lines (`ZuraffaWebviewPlugin.swift`) | macOS near-complete (87/88 port ops) |
+| iOS & Android hosts | Full mobile parity | Headless/nav/settings/cookies/storage/scripts live; UI delegates, auth, history, page-info, capture/bridge (Android) missing | **Blocks `zik_zak` Phase 1 (Android capture/bridge) & Phase 2 (interactive screens)** |
+| `zik_zak` `BrowserTransport` bridge | `dart_web_scraper_flutter` 5.11.4 + `HeadlessWebViewSlots` | None (`flutter/` still v5.11.4 on `zikzak_inappwebview`) | **Blocks `dart_web_scraper` detachment from `zikzak_inappwebview`** |
+| Zuraffa v8 / Zorphy v3 adoption | v7 / hand-written | `zuraffa_core ^8.0.0-dev.37` / `zorphy ^3.8.2`; durable-only `requestNonce` | **Specs 015–019** (lockstep `dev.40`/`3.9.1`, `ZfaUseCase`/`ZfaStreamUseCase`, `ZfaPool`, `ZfaStore`, `ZfaController`, `@ZorphyRedacted`, `ZorphyPatch`) |
 
 ---
 
-## 4. Capability matrix
+## 4. Detailed Remaining Gaps (Prioritized for `dart_web_scraper` & `zik_zak`)
 
-Legend: **Y** complete, **P** partial, **N** absent.
+### 4.1 Mobile Scraping Parity — Phase 1 Blocker (`zik_zak#1069`)
 
-| Area | Reference macOS | Subject now | Spec |
-| --- | --- | --- | --- |
-| Embedded view + platform view | Y | P | 012 |
-| Headless view + live cap | Y | P | 009 |
-| In-app browser window/chrome | Y | P | 009 |
-| Navigation: URL/file/data/POST/goTo/history | Y | Y (spec 002) | 002 |
-| Page state: title/url/progress/canGoBack/canGoForward | Y | Y (spec 002) | 002 |
-| Settings applied to WKWebView | 154 fields | P (11) | 003 |
-| JavaScript evaluation + async calls | Y | P | 004 |
-| User scripts + CSS/JS injection | Y | P | 004 |
-| JS handlers + web message channel/listener | Y | P | 004 |
-| Cookies (manager, profiles, incognito) | Y | P | 005 |
-| Web storage (local/session) | Y | Y (Dart) | 005 |
-| UI delegate: dialogs, console, context menu, file chooser, permissions, fullscreen, download | Y | N | 006 |
-| Auth: HTTP auth, client cert, server trust, SSL, safe browsing | Y | N | 007 |
-| Media capture, print, PDF, screenshot, archive, find-in-page | Y | P (screenshot/capture only) | 008 |
-| Proxy, credential DB, localhost server, service worker, tracing, web-auth session, print-job manager | Y | N | 010 |
-| Passkeys, web notifications | Y | N | 011 |
-| Keep-alive, pull-to-refresh, file drop, embedding input | Y | N | 012 |
-| Content blockers | Y | P (interception rules) | 006 |
-| Cross-platform contract (Android/iOS/Web) | Y | P | 013 |
-| Windows / Linux hosts | Y | P | 014 (deferred) |
+In `~/Developer/scraper_configs/configs/` (1,773 endpoints):
+- `434` (`24.5%`) use `PUPPETEER_CLIENT` (falls back to on-device WebView on mobile, `zik_zak#759`).
+- `35` (`2.0%`) use `WEB_VIEW_CLIENT`.
+- `533` (`30.1%`) use `AUTO` (escalates to WebView on `403`/JS-challenge).
 
----
+**What works today across macOS, iOS, and Android**: `createHeadlessView`, `loadRequest`, `evaluateJavaScript`, `applySettings`, `addUserScript`, `injectStyle`, `injectJavaScript`, `setCookie`/`readCookies`/`deleteCookie`/`clearCookies`, `readStorage`/`writeStorage`/`clearStorage`.
 
-## 5. Detailed gap findings
+**What is missing for Phase 1**:
+1. **Android network capture & JS bridge**: `ZuraffaWebviewPlugin.kt` / `AndroidWebViewAdapter` currently refuses `startCapture`, `stopCapture`, `readCapturedExchanges`, `registerBridgeHandler`, and `unregisterBridgeHandler`.
+2. **`dws_contract.BrowserTransport` richness**: `BrowserRequest` / `BrowserPage` / `BrowserNetworkEntry` and `FetchExecutor._openBrowser` must carry headers, user-agent, cookies/`sessionScope`, HTTP method/body, wait selectors, and network response bodies.
+3. **Thin v8 `dart_web_scraper_flutter`**: A new `ZuraffaWebViewBrowserTransport implements BrowserTransport` backed by `zuraffa_webview` + `ZfaPool` + `SessionService`, replacing `SharedWebViewPool` (`zikzak_inappwebview`) and `HeadlessWebViewSlots` (`zik_zak`).
 
-### 5.1 Settings (spec 003) - largest single gap
+### 4.2 Mobile Interactive Parity — Phase 2 Blocker (`zik_zak#1072` -> `#1071`)
 
-- Reference: 154 fields on `InAppWebViewSettings` covering JavaScript, media,
-  scrolling/bounce, user agent, content blockers, file access, iframe
-  permissions, network capture, force-dark, authentication, and per-platform
-  flags; 33 fields on `InAppBrowserSettings`.
-- Subject: 11 fields (`javaScriptEnabled`, `domStorageEnabled`, `userAgent`,
-  `mediaPlaybackRequiresUserGesture`, `mixedContentMode`, `supportZoom`,
-  `backgroundColor`, `debuggingEnabled`, `bridgeEnabled`,
-  `bridgeAllowedOrigins`, `captureEnabled`).
-- Gap: 143 fields, their defaults, their diff/apply semantics, and mapping to
-  `WKWebViewConfiguration` / `WKWebView`.
-- Why it matters: settings gate most other features (media, auth, downloads,
-  JS dialogs). This is why 003 comes before the delegate/auth specs.
+`zik_zak` currently has 30 `zikzak_inappwebview` touchpoints across ~15 visible interactive screens (`in_app_web_view_page`, `account_connect_web_view`, `custom_recipe_recorder_screen`, `custom_retailer_setup_screen`, `price_check_verification_view`, `order_agent_run_page`, `WebViewSessionService`).
 
-### 5.2 JavaScript and messaging (spec 004)
+**Missing on iOS & Android (`doc/platform-parity.md` on `master`)**:
+- Navigation & page info: `readPageInfo`, `readWebHistory`, `goToHistoryEntry`, `reloadFromOrigin`.
+- Interactive delegates: `respondToJavaScriptDialog`, `respondToWindow` (OAuth popups), `respondToAuthChallenge`, `respondToDownload`, `respondToPermission`, `respondToFileChooser`.
+- UX & filtering: `setPullToRefresh`, `captureScreenshot`, `addContentBlockerRules` / `removeContentBlockerRules`, origin storage enumeration (`listStorageOrigins`/`readOriginStorage`/`deleteOriginStorage`/`deleteAllStorage`).
+- Session harvest/restore: `WebViewSessionService` adapter over `zuraffa_webview` + `zuraffa_core.SessionService` (replacing v7 `zuraffa_session` + `zikzak_inappwebview`).
 
-- Reference: `evaluateJavascript`, `callAsyncJavaScript`,
-  `addJavaScriptHandler` / `removeJavaScriptHandler`, script groups with
-  `addUserScript`/`removeUserScript`/`removeAllUserScripts`, CSS injection,
-  `WebMessageChannel` / `WebMessageListener`, plus content-world support.
-- Subject: `evaluateJavaScript`, `addUserScript`/`removeUserScript`/
-  `userScripts`, `registerBridgeHandler`/`unregisterBridgeHandler`,
-  `sendBridgeMessage`, `BridgeMessageReceived`.
-- Gap: async JS with arguments and structured results, script groups,
-  injection from asset/URL, CSS injection, web message channel/listener,
-  content worlds.
+### 4.3 Zuraffa v8 / Zorphy v3.9.1 Maximization Gap (Specs `015`–`019`)
 
-### 5.3 Cookies, storage and profiles (spec 005)
-
-- Reference: `CookieManager` with `setCookie`, `getCookies`, `deleteCookie`,
-  `deleteCookies`, `deleteAllCookies`, expiring cookies, HTTP-only handling
-  and per-profile / incognito data stores; `WebStorageManager` with
-  `getOrigins`, `fetchData`, `deleteData`, `deleteAllData`;
-  `WebViewEnvironment`-style profile stores on macOS.
-- Subject: `setCookie`, `readCookies`, `clearCookies`, `deleteCookie`,
-  `readStorage`, `writeStorage`, `clearStorage`.
-- Gap: cookie expiry/HTTP-only semantics, cookie manager queries by origin,
-  per-profile persistent stores, incognito isolation, web-storage origin
-  enumeration.
-
-### 5.4 UI delegate and events (spec 006)
-
-- Reference: 56 `on*` callbacks including `onJsAlert`, `onJsConfirm`,
-  `onJsPrompt`, `onConsoleMessage`, `onDownloadStartRequest`,
-  `onPermissionRequest`, `onCreateWindow`, `onCloseWindow`,
-  `onEnterFullscreen`/`onExitFullscreen`, `onGeolocationPermissionsShowPrompt`,
-  `onReceivedError`, `onReceivedHttpError`, `onFormResubmission`,
-  `onContextMenu` equivalents, `onReceivedIcon`, `onPrintRequest`,
-  `onProcessTerminated`.
-- Subject: 12 typed event leaves (`Created`, `LoadStarted`,
-  `ProgressChanged`, `LoadStopped`, `LoadFailed`, `NavigationStateChanged`,
-  `BridgeMessageReceived`, `CaptureRecorded`, `Disposed`,
-  `PageTitleChanged`, `PageUrlChanged`, `HistoryChanged`).
-- Gap: JS dialog handling, console messages, context menus, file chooser,
-  permission requests, new-window requests, fullscreen, downloads, HTTP error
-  events, icon/favicon, process termination, geolocation prompts.
-
-### 5.5 Authentication and security (spec 007)
-
-- Reference: HTTP auth challenges with credentials database, client
-  certificate challenges and responses, server-trust challenges, SSL error
-  handling, safe-browsing hits, X.509 certificate types and ASN.1 utilities.
-- Subject: none.
-- Gap: entire area.
-
-### 5.6 Media, print and capture (spec 008)
-
-- Reference: media capture (camera/mic state), print controller and
-  `PrintJobManager`, PDF creation, screenshot, web archive, find-in-page
-  interaction.
-- Subject: `startCapture`/`stopCapture`/`readCapturedExchanges` (network
-  capture) only.
-- Gap: print, PDF, full-page screenshot, web archive, find-in-page, media
-  capture permissions.
-
-### 5.7 Browser and headless (spec 009)
-
-- Reference: `InAppBrowser` with full settings, `ChromeSafariBrowser`,
-  headless manager with configurable live-view cap.
-- Subject: `openBrowser`/`closeBrowser` with 3 chrome fields,
-  `createHeadlessWebView` with a Dart registry and cap.
-- Gap: browser settings, menus/action buttons, secondary toolbar, headless
-  native manager parity.
-
-### 5.8 Platform services (spec 010)
-
-- Reference managers: `CookieManager`, `WebStorageManager`,
-  `ProxyController`, `HttpAuthCredentialsDatabase`,
-  `InAppLocalhostServer`, `ServiceWorkerController`, `TracingController`,
-  `WebAuthenticationSession`, `PrintJobManager`, `ProcessGlobalConfig`,
-  `WebViewEnvironment`, `FindInteractionController`, `ContentBlocker`.
-- Subject: none beyond port-level cookie/storage ops.
-- Gap: entire area.
-
-### 5.9 Passkeys and notifications (spec 011)
-
-- Reference: passkey bridge and web notification handling on macOS.
-- Subject: none. Entire area absent.
-
-### 5.10 Embedding UX (spec 012)
-
-- Reference: platform view, keep-alive webviews, pull-to-refresh, file drop,
-  input/context-menu UX, insets.
-- Subject: platform view basics per platform; no keep-alive, pull-to-refresh,
-  file drop.
-- Gap: the UX layer.
-
-### 5.11 Cross-platform contract (spec 013)
-
-- Reference: Android, iOS, Web, Windows, Linux, OHOS implementations behind
-  one interface.
-- Subject: Android, iOS, macOS, Web, Windows (WebView2), Linux channel adapter;
-  capability descriptors per platform; Windows/Linux excluded from the
-  coverage gate because they cannot run on macOS.
-- Gap: iOS/Android/Web catch-up to the macOS feature set; OHOS absent.
-
-### 5.12 Windows / Linux hosts (spec 014, deferred)
-
-- Reference: native WK/Chromium/WebKitGTK hosts per platform.
-- Subject: Windows via `webview_windows` (WebView2), Linux channel adapter
-  with native host pending.
-- Gap: native Linux host; Windows parity beyond WebView2 basics.
+1. **All 52 use cases use `ZfaDurableUseCase` + `requestNonce`**: Every command/read (`goBack`, `readCookies`, `evaluateJavaScript`) persists durable task records and adds a synthetic `requestNonce` field. Now that `zuraffa_codegen#574` is closed, ephemeral commands/reads belong on `ZfaUseCase<I, O>`, streams on `ZfaStreamUseCase<I, O>`, and pure checks on `ZfaSyncUseCase<I, O>`.
+2. **`WebViewModule` under-wired**: Implements rather than extends `ZfaModule`; `configure(ZfaBootstrapBuilder)` is empty; registers only `WebViewHandle.descriptor`; omits ~15 spec 002–012 use cases; does not hook `WebViewFailureMapper` into `ZfaChainedFailureClassifier` or `ZfaReactionBus`.
+3. **Zorphy v3.9.1 features unused**: Secrets (`Cookie.value`, `AuthCredentials.password`/`username`) lack `@ZorphyRedacted()`; `WebViewController` parses `_settingsReportJson` with `jsonDecode` instead of typed `SettingsReport` + `ZorphyPatch<WebViewSettings>`; persisted entities lack composite `principalKey` and `schemaVersion`/`migrateWire`.
+4. **Hand-rolled runtime/testing primitives**: `HeadlessInstanceRegistry` duplicates `ZfaPool`; `ProfileStoreRegistry`/`PrintJobManager` duplicate `ZfaStore` + `zfaStoreIndex`; `WebViewController` is not a `ZfaController` with `ZfaSignal`/`ZfaComputed`/`AsyncSlice` + `ZfaSignalLeakDetector`; tests do not yet use `ZfaVirtualClock`, `ZfaBoundaryFuzzRunner`, `MockScenarioPolicy`, `FaultInjectingStoreAdapter`, or `zuraffa_mutation_gate`.
 
 ---
 
-## 6. Architectural differences (not gaps)
+## 5. Recommended Sequence (`015`–`020`)
 
-These are intentional and should not be "closed":
+Full details live in [`v8-transition-implementation-plan.md`](./v8-transition-implementation-plan.md) and [`zikzak-parity-roadmap.md`](./zikzak-parity-roadmap.md):
 
-| Dimension | Reference | Subject |
-| --- | --- | --- |
-| Architecture | Platform-interface plugin with direct controller API | Clean Architecture: Zorphy entities, generated Zuraffa use cases, ports/adapters |
-| API style | Imperative controller (`controller.loadUrl(...)`) | Typed intents + use cases (`LoadRequestIntent`) |
-| Events | 56 callback props | Typed sealed union (`WebViewEvent`) |
-| Platform branching | Method-channel plugin per platform | Capability descriptor + typed `webview.unsupported` refusal |
-| Compatibility | n/a | Explicitly no API compatibility with the reference |
-
-The subject's event model is a strength: 12 typed leaves replace 56 loosely
-typed callbacks, at the cost of breadth that specs 006 and 007 must restore as
-typed events.
-
----
-
-## 7. Quality posture
-
-| Check | Reference | Subject |
-| --- | --- | --- |
-| Unit/integration tests | per-platform suites | 491 passed / 26 skipped; 11,380 test lines |
-| Line coverage | not gated in this fleet | 100% of hand-written Dart (1833/1833), gated by `tool/check_coverage.sh` |
-| Generated code provenance | n/a | gated by `tool/check_provenance.sh` |
-| Analyzer | per package | `flutter analyze` clean |
-| TDD evidence | n/a | per-spec `tdd/test-list.md` + `tdd/cycle-log.md` |
-| Docs | website + README | `doc/` architecture, API, roadmap, this analysis |
-
-The subject's quality gates are stricter; the reference's breadth is larger.
-Neither difference substitutes for the missing capabilities.
-
----
-
-## 8. Risks to closing the gap
-
-1. **Settings-first dependency**: 003 blocks meaningful work in 005-008
-   because media, auth and download behavior are settings-gated.
-2. **Native surface growth**: going from 843 to ~10k Swift lines re-introduces
-   the complexity the rewrite escaped; keep the port boundary typed and test
-   the Dart side at 100% coverage.
-3. **Delegate breadth explosion**: 56 callbacks → typed events can produce a
-   large union; model them by family (dialogs, navigation errors, permissions,
-   media) rather than one leaf per callback.
-4. **Platform parity drift**: Android/iOS/Web will lag macOS; the capability
-   descriptor must keep refusing unbuilt operations honestly rather than
-   silently no-op.
-5. **Windows/Linux validation**: cannot be verified on this machine; do not
-   claim them complete from macOS-only evidence.
-
----
-
-## 9. Recommended sequence
-
-| Spec | Slug | Closes | Definition of done |
-| --- | --- | --- | --- |
-| 003 | `macos-settings-parity` | 5.1 | Full settings model with defaults/diffing applied to `WKWebViewConfiguration`/`WKWebView`; every field round-trips; macOS host applies it |
-| 004 | `macos-javascript-messaging-parity` | 5.2 | Async JS, script groups, CSS/JS injection, JS handlers, web message channel/listener |
-| 005 | `macos-cookie-storage-profile-parity` | 5.3 | Cookie manager semantics, profiles/incognito, web-storage manager |
-| 006 | `macos-ui-delegate-events` | 5.4 | Typed dialog/console/context-menu/file-chooser/permission/fullscreen/download/error events |
-| 007 | `macos-authentication-security` | 5.5 | HTTP auth, client cert, server trust, SSL, safe browsing |
-| 008 | `macos-media-print-capture` | 5.6 | Media capture, print, PDF, screenshot, archive, find-in-page |
-| 009 | `macos-browser-headless-parity` | 5.7 | Browser settings/menus and native headless manager |
-| 010 | `macos-platform-services` | 5.8 | Proxy, credential DB, localhost server, service worker, tracing, web-auth session, print jobs |
-| 011 | `macos-passkeys-notifications` | 5.9 | Passkey bridge and web notifications |
-| 012 | `macos-embedding-input-ux` | 5.10 | Keep-alive, pull-to-refresh, file drop, input/context-menu UX |
-| 013 | `cross-platform-parity-contract` | 5.11 | Android, iOS, Web behind the same contract |
-| 014 | `windows-linux-hosts` | 5.12 | Windows WebView2 and Linux WPE hosts (deferred) |
-
-Every spec follows the same delivery rules as spec 002: branch + spec →
-`/skill:spec-whole` (plan → tasks → TDD plan → red-green → implement →
-verify) → green suite + coverage + analyzer + provenance + macOS example
-build → one PR linked to the spec directory.
-
----
-
-## 10. Bottom line
-
-- The subject is a **working, well-gated core** with macOS navigation and
-  page-state parity delivered in spec 002.
-- It is **not feature-complete** against the reference on macOS: the largest
-  measured deficits are settings (143 fields), the UI-delegate surface (44
-  callbacks), the auth/security stack, media/print services and the
-  platform-service layer.
-- Closing the gap is a **13-spec program**, not a single change. Spec 003
-  (settings) is the next critical-path item.
+1. **Spec 015 (`v8-toolchain-lockstep-alignment`)** + **Spec 020A (Android capture/bridge + v8 `dart_web_scraper_flutter`)** -> unblocks `zik_zak#1069` Phase 1 cutover (removes `zikzak_inappwebview` from `dart_web_scraper`).
+2. **Specs 016 -> 017 -> 018 -> 019** -> maximizes `zuraffa_core`, `zuraffa_codegen`, and `zorphy` v3.9.1 across `zuraffa_webview`.
+3. **Spec 020B** -> iOS & Android interactive parity + `SessionService` bridge -> unblocks `zik_zak#1072` & `#1071` Phase 2 cutover (deletes `zikzak_inappwebview` completely).

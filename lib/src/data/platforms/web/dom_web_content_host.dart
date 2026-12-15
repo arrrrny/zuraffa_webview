@@ -164,6 +164,8 @@ final class DomWebViewContentHost implements WebViewContentHost {
       Future.value(Result.err(_unsupported('readPageInfo')));
 
   @override
+  Future<Result<Object?, AppFailure>> readEffectiveSettings(String webViewId) =>
+      Future.value(Result.err(_unsupported('readEffectiveSettings')));
   Future<Result<Object?, AppFailure>> printPage(
     String webViewId,
     String jobName,

@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:zuraffa_core/zuraffa_core.dart';
+import 'package:zuraffa_webview/src/domain/intents/read_effective_settings_intent.dart';
+import 'package:zuraffa_webview/src/domain/entities/effective_settings/effective_settings.dart';
 import 'package:zuraffa_webview/src/domain/entities/auth_challenge_response/auth_challenge_response.dart';
 import 'package:zuraffa_webview/src/domain/entities/capture_log/capture_log.dart';
 import 'package:zuraffa_webview/src/domain/entities/cookie/cookie.dart';
@@ -933,6 +935,25 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
 
   /// When set, [readPageInfo] waits for it: lets a test order two reads.
   Completer<Result<PageInfo, AppFailure>>? readPageInfoGate;
+
+  Result<EffectiveSettings, AppFailure> readEffectiveSettingsResult =
+      Result.err(
+        AppFailure.unexpected(
+          message: 'readEffectiveSettings not stubbed',
+          code: 'test.notStubbed',
+        ),
+      );
+
+  @override
+  Future<Result<EffectiveSettings, AppFailure>> readEffectiveSettings(
+    ReadEffectiveSettingsIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    requestIds.add(requestId);
+    lastContext = context;
+    return readEffectiveSettingsResult;
+  }
 
   /// Every platform-service intent received, in call order.
   final List<Object> serviceIntents = <Object>[];

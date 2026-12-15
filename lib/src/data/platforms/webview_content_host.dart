@@ -181,6 +181,9 @@ abstract interface class WebViewContentHost {
   /// Reads one atomic page snapshot of [webViewId] as a raw engine map.
   Future<Result<Object?, AppFailure>> readPageInfo(String webViewId);
 
+  /// Reads the effective settings and the last apply report of [webViewId].
+  Future<Result<Object?, AppFailure>> readEffectiveSettings(String webViewId);
+
   /// Answers passkey ceremony [requestId] with the encoded [result].
   ///
   /// [result] carries `status` (`credential`, `cancelled`, `failed`) and the
