@@ -355,12 +355,8 @@ final class WebViewSettingsPolicy {
   /// The [MixedContentMode] variant named by a catalog wire value.
   static MixedContentMode _mixedContentMode(Object? value) {
     final mode = _mixedContentModes[value];
-    if (mode != null) return mode;
-    throw ArgumentError.value(
-      value,
-      'mixedContentMode',
-      'not a WebViewSettingsCatalog.mixedContentMode value',
-    );
+    assert(mode != null, 'no MixedContentMode variant for $value');
+    return mode!;
   }
 
   Map<String, Object?>? _effectiveLenient(String settingsJson) {
