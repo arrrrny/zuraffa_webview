@@ -110,6 +110,28 @@ mandate, each was reported before the workaround was applied.
 - **Workaround**: intents carry primitives (the union case as a `String`); the typed
   unions live on the domain entities and the adapter converts at the boundary.
 
+## 8. Sip and hooksman gates
+
+- **`sip_cli` 0.20.1** owns the gate definitions in `scripts.yaml`. A sip script
+  key cannot contain `:` (its key pattern is
+  `^_?([a-z][a-z0-9_.\-]*)?(?<=[a-z0-9_])$`), so the issue's `build:macos`,
+  `release:clean-gate` and friends are spelled as nested scripts:
+  `sip run build macos`, `sip run release clean-gate`. `sip validate` is the
+  gate on the file itself and runs in CI.
+- **`hooksman` 3.3.1** owns the Git hooks in `hooks/`. The compiled hooks live in
+  `.dart_tool/hooksman/executables/` and the shims in `hooks/_/` (managed,
+  gitignored), so **every clone must run `dart run hooksman register` once**
+  after `flutter pub get`. `hooks/_/.gitignore` and `hooks/_/README.md` are
+  committed; the shims are not.
+- **`sip run proof` is defined but red on `master`**: `zfa proof check`
+  reports presentation-layer ZFA004/ZFA006/ZFA007 findings that
+  arrrrny/zuraffa_webview#40 (PR #48) repairs. CI does not gate `proof` until
+  that lands; the `pre_push` hook does run it, so a push is blocked while the
+  tree is red.
+- **`sip run build macos|ios` needs a macOS host.** The native example builds
+  run on the CI runners (macOS/Windows); only `build android` is exercisable on
+  a Linux host.
+
 ## Audit of the filed reports (2026-12-13)
 
 | Report | Latest source | Action |

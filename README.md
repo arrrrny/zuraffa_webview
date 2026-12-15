@@ -39,13 +39,50 @@ Rules (see [constitution](.specify/memory/constitution.md)):
 
 ## Development
 
+Every gate is defined once in [`scripts.yaml`](scripts.yaml) and run through
+[`sip`](https://pub.dev/packages/sip_cli), so a developer, an agent and CI run
+the same command:
+
 ```bash
+dart pub global activate sip_cli   # once per machine
 flutter pub get
+sip validate                      # check scripts.yaml
 
-# Test (no native code, no device)
-flutter test --concurrency=2
-flutter test --coverage && bash tool/check_coverage.sh
+sip run format                    # format the plugin and example/
+sip run analyze                   # analyze the plugin and example/
+sip run test                      # flutter test --concurrency=2
+sip run coverage                  # coverage run + tool/check_coverage.sh
+sip run provenance                # generated-file provenance gate
+sip run proof                     # zfa proof check + zfa doctor --strict
+sip run build macos               # native example builds (macOS host)
+sip run build ios                 # (macOS host)
+sip run build android
+sip run release clean-gate        # pristine-clone CI simulation before a release
+sip run release publish           # clean gate, then flutter pub publish
+```
 
+`sip list` prints every script, `sip run <script> --help` its subscripts.
+
+### Git hooks
+
+[`hooksman`](https://pub.dev/packages/hooksman) owns the hooks in
+[`hooks/`](hooks); register them once per clone:
+
+```bash
+dart run hooksman register        # compiles hooks/ and sets core.hooksPath
+```
+
+- `pre_commit.dart` — staged `dart format` check, the provenance gate, and a
+  no-foreign-`src/`-import / secret-literal scan.
+- `pre_push.dart` — `sip run analyze`, `sip run proof`, `sip run test`, and the
+  release clean-checkout gate when a `v*` tag is pushed.
+- `commit_msg.dart` — conventional commit messages.
+
+Set `HOOKSMAN=0` (or `SKIP=1`) to bypass a hook for one command.
+
+### Direct commands
+
+```bash
 # Regenerate the domain (the v8 generator workflow)
 PATH="$HOME/.pub-cache/bin:$PATH" zfa make entity:<Name> --spec '{"archetype":"value","fields":{...}}'
 dart run build_runner build

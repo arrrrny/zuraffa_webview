@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+# Ubuntu jobs call the same sip definitions developers run locally
+# (scripts.yaml). macOS and Windows runners keep their commands inline: the
+# native SDKs there are the point of those jobs, and `dart run hooksman` /
+# `sip` are only registered on the Linux runners.
+
 jobs:
   analyze:
     name: analyze
@@ -17,11 +22,17 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+      - name: Install sip
+        run: |
+          dart pub global activate sip_cli 0.20.1
+          echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
+      - name: Validate scripts.yaml
+        run: sip validate
       - run: flutter pub get
-      - run: dart format --output=none --set-exit-if-changed lib test
-      - run: flutter analyze --no-fatal-infos
+      - run: sip run format check
+      - run: sip run analyze root
       - name: Provenance gate
-        run: bash tool/check_provenance.sh
+        run: sip run provenance
 
   test:
     name: test
@@ -31,13 +42,15 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+      - name: Install sip
+        run: |
+          dart pub global activate sip_cli 0.20.1
+          echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
       - run: flutter pub get
       - name: Unit and contract suite (no native code, no device)
-        run: flutter test --concurrency=2
+        run: sip run test
       - name: Coverage
-        run: flutter test --coverage --concurrency=2
-      - name: Coverage gate (100% of lib/)
-        run: bash tool/check_coverage.sh
+        run: sip run coverage
 
   test-web:
     name: test-web
@@ -47,9 +60,13 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+      - name: Install sip
+        run: |
+          dart pub global activate sip_cli 0.20.1
+          echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
       - run: flutter pub get
       - name: Browser suite (dart:js_interop)
-        run: flutter test --platform chrome test/web/dom_web_content_host_browser.dart
+        run: sip run test web
 
   contract-windows:
     name: contract-windows
@@ -76,12 +93,13 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+      - name: Install sip
+        run: |
+          dart pub global activate sip_cli 0.20.1
+          echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
       - run: flutter pub get
       - name: Shared port contract and descriptor drift (Linux)
-        run: >-
-          flutter test --concurrency=2
-          test/data/platforms/linux
-          test/data/platforms/platform_matrix_test.dart
+        run: sip run test linux
 
   build-macos:
     name: build-macos
@@ -119,12 +137,15 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+      - name: Install sip
+        run: |
+          dart pub global activate sip_cli 0.20.1
+          echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
       - run: flutter pub get
       - name: Compile the Android host
-        working-directory: example
-        run: flutter build apk --debug
+        run: sip run build android
       - name: Android adapter contract on the Android runner
-        run: flutter test --concurrency=2 test/data/platforms/android
+        run: sip run test android
 
   build-windows:
     name: build-windows
