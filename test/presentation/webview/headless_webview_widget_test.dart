@@ -44,4 +44,37 @@ void main() {
 
     expect(controller.isDisposed, isFalse);
   });
+
+  testWidgets('a controller swap resubscribes to the new controller', (
+    tester,
+  ) async {
+    final first = (await WebViewController.create(
+      port: RecordingWebViewPort(),
+      runner: testTaskRunner(),
+    )).valueOrNull!;
+    final second = (await WebViewController.create(
+      port: RecordingWebViewPort(),
+      runner: testTaskRunner(),
+    )).valueOrNull!;
+    addTearDown(first.dispose);
+    addTearDown(second.dispose);
+
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: HeadlessWebView(controller: first),
+      ),
+    );
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: HeadlessWebView(controller: second),
+      ),
+    );
+
+    expect(
+      tester.widget<HeadlessWebView>(find.byType(HeadlessWebView)).controller,
+      same(second),
+    );
+  });
 }
