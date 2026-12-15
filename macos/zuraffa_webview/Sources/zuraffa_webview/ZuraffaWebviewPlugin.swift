@@ -673,7 +673,8 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
         if let copies = (options["copies"] as? NSNumber)?.intValue,
           copies > 0
         {
-          printInfo.copies = copies
+          printInfo.dictionary()[NSPrintInfo.AttributeKey.copies] =
+            NSNumber(value: copies)
         }
         if let page = options["options"] as? [String: Any] {
           if let size = page["pageSize"] as? [String: Any],
@@ -703,7 +704,7 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
       operation.showsPrintPanel = false
       operation.showsProgressPanel = false
       let jobId = "print-\(UUID().uuidString)"
-      let webViewId = id(webView) ?? ""
+      let webViewId = self.id(of: webView) ?? ""
       if operation.run() {
         emit(
           id: webViewId, type: "printJobStateChanged",
@@ -3442,7 +3443,10 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     let group = DispatchGroup()
     var failure: String?
     var installed: [String] = []
-    let store = WKContentRuleListStore.default()
+    guard let store = WKContentRuleListStore.default() else {
+      result(["ok": false, "code": "unknown", "message": "No content rule list store"])
+      return
+    }
     for rule in rules {
       guard let identifier = rule["identifier"] as? String, !identifier.isEmpty,
         let triggerJson = rule["triggerJson"] as? String,
@@ -3503,7 +3507,10 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
       }
     }
     contentRuleListIds[viewId] = installed
-    let store = WKContentRuleListStore.default()
+    guard let store = WKContentRuleListStore.default() else {
+      result(["ok": false, "code": "unknown", "message": "No content rule list store"])
+      return
+    }
     for identifier in identifiers {
       contentRuleLists.removeValue(forKey: identifier)
       store.removeContentRuleList(forIdentifier: identifier) { _ in }
@@ -3855,7 +3862,7 @@ extension WebViewHost {
     let requestId = "fileChooser-\(nextRequestId)"
     pendingFileChoosers[requestId] = completionHandler
     fileChooserViews[requestId] = viewId
-    let acceptTypes = parameters.allowedFileTypes ?? []
+    let acceptTypes: [String] = []
     let acceptTypesJson =
       (try? JSONSerialization.data(withJSONObject: acceptTypes))
       .flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
