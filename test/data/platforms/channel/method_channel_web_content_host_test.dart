@@ -602,14 +602,17 @@ void main() {
     await h.readWebHistory('w1');
     await h.reloadFromOrigin('w1');
     await h.readPageInfo('w1');
+    await h.readEffectiveSettings('w1');
     expect(ops, [
       'goToHistoryEntry',
       'readWebHistory',
       'reloadFromOrigin',
       'readPageInfo',
+      'readEffectiveSettings',
     ]);
     expect(payloads['goToHistoryEntry'], {'webViewId': 'w1', 'index': 3});
     expect(payloads['readWebHistory'], {'webViewId': 'w1'});
+    expect(payloads['readEffectiveSettings'], {'webViewId': 'w1'});
   });
 
   test('message channel operations send their envelopes', () async {

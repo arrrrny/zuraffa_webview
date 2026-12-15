@@ -8,6 +8,7 @@ import 'package:zuraffa_webview/src/domain/intents/create_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/dispose_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/go_to_history_entry_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/load_request_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/read_effective_settings_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/read_page_info_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/read_web_history_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/reload_from_origin_intent.dart';
@@ -257,6 +258,32 @@ void main() {
         expect(page.progress, 0);
         expect(page.isLoading, isFalse);
         expect(page.hasOnlySecureContent, isFalse);
+      },
+    );
+
+    test(
+      'readEffectiveSettings degrades a non-map reply to defaults',
+      () async {
+        final host = FakeWebViewContentHost()
+          ..effectiveSettingsResult = Result.ok(42);
+        final adapter = await liveAdapter(host: host);
+
+        final result = await adapter.readEffectiveSettings(
+          ReadEffectiveSettingsIntent(webViewId: 'w1', requestNonce: 'n'),
+          requestId: 'r',
+          context: context,
+        );
+
+        final effective = result.valueOrNull!;
+        expect(effective.settings.javaScriptEnabled, isTrue);
+        expect(effective.settings.domStorageEnabled, isTrue);
+        expect(effective.report.platform, isEmpty);
+        expect(effective.report.applied, isEmpty);
+        expect(effective.report.unsupported, isEmpty);
+        expect(effective.report.ignored, isEmpty);
+        expect(effective.report.conflicts, isEmpty);
+        expect(effective.report.effectiveJson, '{}');
+        expect(host.effectiveSettingsReads, ['w1']);
       },
     );
 
