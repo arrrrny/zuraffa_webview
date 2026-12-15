@@ -180,8 +180,10 @@ final class WebViewModule extends ZfaModule {
 
   @override
   void registerDescriptors(ZfaTypeRegistry registry) {
-    // WebViewHandle is the package's only @ZorphyEntity; every other domain
-    // type is a value or a union and is never persisted by principal key.
+    // WebViewHandle is the app-facing persisted entity of the bootstrap store;
+    // the datasource-local stores (print jobs, profile store keys, pending
+    // credential challenges) register their own descriptors where they are
+    // built.
     registry.register(WebViewHandle.descriptor);
   }
 
