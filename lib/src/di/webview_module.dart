@@ -144,8 +144,16 @@ final class WebViewModule extends ZfaModule {
     required this.runner,
     int maxHeadlessInstances = 3,
     this.failureMapper = const WebViewFailureMapper(),
+    ZfaTaskRetryPolicy? retryPolicy,
+    this.onTelemetry,
     void Function(String webViewId)? onDisposed,
-  }) : _pool = ZfaPool(maxHeadlessInstances),
+  }) : retryPolicy =
+           retryPolicy ??
+           ZfaTaskRetryPolicy.linear(
+             maxAttempts: 2,
+             retryBackoff: const Duration(milliseconds: 50),
+           ),
+       _pool = ZfaPool(maxHeadlessInstances),
        _onDisposed = onDisposed;
 
   bool _started = false;
@@ -159,6 +167,13 @@ final class WebViewModule extends ZfaModule {
 
   /// The classifier this module registers on the bootstrap.
   final WebViewFailureMapper failureMapper;
+
+  /// The retry schedule every registered use case runs under.
+  final ZfaTaskRetryPolicy retryPolicy;
+
+  /// Receives the pipeline's `start` / `ok` / `error` events, or `null` for
+  /// no telemetry.
+  final void Function(String event, ZfaContext context)? onTelemetry;
 
   /// The pool bounding live headless WebViews (FIFO, bounded slots).
   ZfaPool get headlessPool => _pool;
@@ -564,6 +579,30 @@ final class WebViewModule extends ZfaModule {
 
   final List<String> _registeredIntentNames = <String>[];
 
+  /// Wraps [useCase] in the runtime onion every registered use case runs
+  /// through: telemetry outermost, then in-flight dedupe of identical intents,
+  /// then the bounded retry schedule ([retryPolicy]).
+  ///
+  /// The onion is composed once per registration and its middleware list is
+  /// frozen, so every call of one use case intercepts in the same order.
+  @visibleForTesting
+  ZfaUseCase<I, O> compose<I extends ZorphyIntentBase, O>(
+    ZfaDurableUseCase<I, O> useCase,
+  ) {
+    final pipeline = ZfaPipeline<I, O>(
+      middlewares: <ZfaMiddleware<I, O>>[
+        TelemetryMiddleware<I, O>(onEvent: onTelemetry),
+        DedupeMiddleware<I, O>(),
+        RetryMiddleware<I, O>(
+          maxAttempts: retryPolicy.maxAttempts,
+          backoff: retryPolicy.backoff,
+          jitter: retryPolicy.jitter,
+        ),
+      ],
+    );
+    return _PipelineUseCase<I, O>(pipeline, useCase.toUseCase());
+  }
+
   void _register<I extends ZorphyIntentBase, O>(
     ZuraffaBootstrap bootstrap,
     String intentName,
@@ -574,7 +613,30 @@ final class WebViewModule extends ZfaModule {
     bootstrap.registerUseCase<I, O>(
       intentName: intentName,
       decodeIntent: codec(fromWire),
-      useCase: useCase.toUseCase(),
+      useCase: compose(useCase),
     );
+  }
+}
+
+/// Runs a use case through its [ZfaPipeline] onion.
+///
+/// [ZfaUseCase.call] already owns the cancellation checkpoint and the
+/// typed-failure boundary, so [execute] only has to unwrap the pipeline's
+/// [Result] back into the value-or-throw shape the base class expects.
+final class _PipelineUseCase<I extends ZorphyIntentBase, O>
+    extends ZfaUseCase<I, O> {
+  _PipelineUseCase(this._pipeline, this._inner);
+
+  final ZfaPipeline<I, O> _pipeline;
+  final ZfaUseCase<I, O> _inner;
+
+  @override
+  Future<O> execute(I intent, ZfaContext ctx) async {
+    final result = await _pipeline.run(
+      intent,
+      ctx,
+      handler: (input, context) => _inner.call(input, context),
+    );
+    return result.fold((value) => value, (failure) => throw failure);
   }
 }

@@ -99,5 +99,105 @@ void main() {
       expect((await inFlight).errorOrNull?.code, 'webview.disposed');
       gate.complete();
     });
+
+    test('an already-done context never runs its command', () async {
+      final queue = WebViewCommandQueue();
+      var ran = false;
+      final token = CancellationToken()..cancel('operator stopped');
+
+      final result = await queue.run(
+        () async {
+          ran = true;
+          return Result.ok(1);
+        },
+        context: ZfaContext.root(cancellation: token),
+      );
+
+      expect(ran, isFalse);
+      expect(result.errorOrNull?.code, isNull);
+      expect(result.errorOrNull, isA<CancelledFailure>());
+      expect(result.errorOrNull!.message, contains('operator stopped'));
+    });
+
+    test('an expired context is refused as a timeout', () async {
+      final queue = WebViewCommandQueue();
+      var ran = false;
+
+      final result = await queue.run(
+        () async {
+          ran = true;
+          return Result.ok(1);
+        },
+        context: ZfaContext.root(
+          deadline: DateTime.now().subtract(const Duration(seconds: 1)),
+        ),
+      );
+
+      expect(ran, isFalse);
+      expect(result.errorOrNull, isA<TimeoutFailure>());
+    });
+
+    test('cancelling while queued settles the command without running it',
+        () async {
+      final queue = WebViewCommandQueue();
+      final gate = Completer<void>();
+      final token = CancellationToken();
+      final first = queue.run(() async {
+        await gate.future;
+        return Result.ok('first');
+      });
+      var ranSecond = false;
+      final second = queue.run(
+        () async {
+          ranSecond = true;
+          return Result.ok('second');
+        },
+        context: ZfaContext.root(cancellation: token),
+      );
+
+      token.cancel('no longer needed');
+
+      expect((await second).errorOrNull, isA<CancelledFailure>());
+      gate.complete();
+      expect((await first).valueOrNull, 'first');
+      expect(ranSecond, isFalse);
+    });
+
+    test('a context that ends during the command rejects its success',
+        () async {
+      final queue = WebViewCommandQueue();
+      final token = CancellationToken();
+
+      final result = await queue.run(
+        () async {
+          token.cancel('finished meanwhile');
+          return Result.ok(1);
+        },
+        context: ZfaContext.root(cancellation: token),
+      );
+
+      expect(result.isErr, isTrue);
+      expect(result.errorOrNull, isA<CancelledFailure>());
+    });
+
+    test('a live context leaves the command result untouched', () async {
+      final queue = WebViewCommandQueue();
+
+      final result = await queue.run(
+        () async => Result.ok(7),
+        context: ZfaContext.root(),
+      );
+
+      expect(result.valueOrNull, 7);
+      expect(
+        (await queue.run(
+          () async => Result.err(
+            AppFailure.network(message: 'offline'),
+          ),
+          context: ZfaContext.root(),
+        )).errorOrNull?.message,
+        'offline',
+      );
+    });
   });
 }

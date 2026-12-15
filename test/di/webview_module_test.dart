@@ -7,6 +7,7 @@ import 'package:zuraffa_webview/src/di/webview_module.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_handle/web_view_handle.dart';
 import 'package:zuraffa_webview/src/domain/intents/create_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/dispose_webview_intent.dart';
+import 'package:zuraffa_webview/src/domain/usecases/dispose_web_view.dart';
 
 import '../helpers/recording_webview_port.dart';
 
@@ -265,5 +266,101 @@ void main() {
 
     expect(intent.profileId, 'default');
     expect(() => decode({'profileId': 1}), throwsA(anything));
+  });
+
+  group('compose', () {
+    test('runs the onion: telemetry, in-flight dedupe and a retry', () async {
+      final events = <String>[];
+      final port = RecordingWebViewPort(
+        disposeResult: Result.ok(WebViewHandle.fromTrusted(id: 'w1')),
+      );
+      final module = WebViewModule(
+        port: port,
+        runner: testTaskRunner(),
+        onTelemetry: (event, _) => events.add(event),
+      );
+      final useCase = module.compose(
+        DisposeWebViewUseCase(module.runner, port),
+      );
+      final intent = DisposeWebViewIntent(webViewId: 'w1');
+
+      final results = await Future.wait(<Future<Result<WebViewHandle, AppFailure>>>[
+        useCase.call(intent, ZfaContext.root()),
+        useCase.call(intent, ZfaContext.root()),
+      ]);
+
+      expect(results.every((result) => result.isOk), isTrue);
+      expect(port.disposeCalls, 1);
+      expect(events, <String>['start', 'start', 'ok', 'ok']);
+    });
+
+    test('retries a retryable failure up to the policy bound', () async {
+      final port = RecordingWebViewPort(
+        disposeResult: Result.err(
+          AppFailure.network(message: 'the host went away'),
+        ),
+      );
+      final module = WebViewModule(
+        port: port,
+        runner: testTaskRunner(),
+        retryPolicy: ZfaTaskRetryPolicy.linear(
+          maxAttempts: 3,
+          retryBackoff: Duration.zero,
+        ),
+      );
+      final useCase = module.compose(
+        DisposeWebViewUseCase(module.runner, port),
+      );
+
+      final result = await useCase.call(
+        DisposeWebViewIntent(webViewId: 'w1'),
+        ZfaContext.root(),
+      );
+
+      expect(result.isErr, isTrue);
+      expect(port.disposeCalls, 3);
+    });
+
+    test('does not retry a non-retryable failure', () async {
+      final events = <String>[];
+      final port = RecordingWebViewPort(
+        disposeResult: Result.err(
+          AppFailure.notFound(message: 'already gone'),
+        ),
+      );
+      final module = WebViewModule(
+        port: port,
+        runner: testTaskRunner(),
+        onTelemetry: (event, _) => events.add(event),
+      );
+      final useCase = module.compose(
+        DisposeWebViewUseCase(module.runner, port),
+      );
+
+      final result = await useCase.call(
+        DisposeWebViewIntent(webViewId: 'w1'),
+        ZfaContext.root(),
+      );
+
+      expect(result.isErr, isTrue);
+      expect(port.disposeCalls, 1);
+      expect(events, <String>['start', 'error']);
+    });
+
+    test('a cancelled context never reaches the port', () async {
+      final port = RecordingWebViewPort();
+      final module = WebViewModule(port: port, runner: testTaskRunner());
+      final useCase = module.compose(
+        DisposeWebViewUseCase(module.runner, port),
+      );
+
+      final result = await useCase.call(
+        DisposeWebViewIntent(webViewId: 'w1'),
+        ZfaContext.root(cancellation: CancellationToken()..cancel()),
+      );
+
+      expect(result.isErr, isTrue);
+      expect(port.disposeCalls, 0);
+    });
   });
 }
