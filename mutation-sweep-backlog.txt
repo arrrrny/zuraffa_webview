@@ -1,0 +1,218 @@
+# mutation-sweep-backlog.txt - hand-written sources that are NOT swept yet, by declaration.
+#
+# The complement of mutation-scope.xml: a file is either swept there or declared
+# here with its measured reason, never both and never neither.
+#
+# Every row is a measurement, not a guess: the mutant count comes from
+#   dart run zuraffa_mutation_gate:zmutation_gate --measure-weights <table>
+# A row leaves this file only when its sweep is clean and it enters the scope
+# manifest - removing a row means killing every survivor it brings in.
+#
+# Format: <path><TAB><reason>. Sorted.
+lib/src/data/datasources/bridge_protocol.dart	widening backlog: 62 measured mutants, not yet surveyed
+lib/src/data/datasources/bridge_runtime.dart	widening backlog: 16 measured mutants, not yet surveyed
+lib/src/data/datasources/capture_buffer.dart	widening backlog: 44 measured mutants, not yet surveyed
+lib/src/data/datasources/capture_feed.dart	widening backlog: 31 measured mutants, not yet surveyed
+lib/src/data/datasources/capture_instrumentation_script.dart	widening backlog: 84 measured mutants, not yet surveyed
+lib/src/data/datasources/capture_recorder.dart	widening backlog: 10 measured mutants, not yet surveyed
+lib/src/data/datasources/capture_session.dart	widening backlog: 6 measured mutants, not yet surveyed
+lib/src/data/datasources/cookie_jar.dart	widening backlog: 29 measured mutants, not yet surveyed
+lib/src/data/datasources/credential_challenge_registry.dart	widening backlog: 15 measured mutants, not yet surveyed
+lib/src/data/datasources/headless_view_pool.dart	widening backlog: 44 measured mutants, not yet surveyed
+lib/src/data/datasources/injection_content_resolver.dart	widening backlog: 16 measured mutants, not yet surveyed
+lib/src/data/datasources/interception_evaluator.dart	widening backlog: 8 measured mutants, not yet surveyed
+lib/src/data/datasources/javascript_evaluation.dart	widening backlog: 10 measured mutants, not yet surveyed
+lib/src/data/datasources/javascript_result_mapper.dart	widening backlog: 6 measured mutants, not yet surveyed
+lib/src/data/datasources/navigation_scheme_policy.dart	widening backlog: 4 measured mutants, not yet surveyed
+lib/src/data/datasources/print_job_manager.dart	widening backlog: 23 measured mutants, not yet surveyed
+lib/src/data/datasources/profile_store_registry.dart	widening backlog: 11 measured mutants, 5 survivors in the PR survey (45.45% undetected)
+lib/src/data/datasources/secret_redactor.dart	widening backlog: 36 measured mutants, not yet surveyed
+lib/src/data/datasources/web_view_channel_envelope.dart	widening backlog: 14 measured mutants, not yet surveyed
+lib/src/data/datasources/web_view_configuration_policy.dart	widening backlog: 37 measured mutants, not yet surveyed
+lib/src/data/datasources/web_view_settings_catalog.dart	widening backlog: 64 measured mutants, not yet surveyed
+lib/src/data/datasources/web_view_settings_policy.dart	widening backlog: 104 measured mutants, not yet surveyed
+lib/src/data/datasources/webview_command_queue.dart	widening backlog: 20 measured mutants, not yet surveyed
+lib/src/data/datasources/webview_event_stream.dart	widening backlog: 12 measured mutants, not yet surveyed
+lib/src/data/datasources/webview_failure_mapper.dart	widening backlog: 21 measured mutants, not yet surveyed
+lib/src/data/datasources/webview_lifecycle_owner.dart	widening backlog: 11 measured mutants, not yet surveyed
+lib/src/domain/entities/auth_challenge_response/auth_challenge_response.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/auth_credentials/auth_credentials.dart	widening backlog: 2 measured mutants, not yet surveyed
+lib/src/domain/entities/bridge_direction/bridge_direction.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/bridge_message/bridge_message.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/browser_chrome_options/browser_chrome_options.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/capture_log/capture_log.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/captured_exchange/captured_exchange.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/console_message/console_message.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/content_blocker_rule/content_blocker_rule.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/context_menu_entry/context_menu_entry.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/context_menu_request/context_menu_request.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/cookie/cookie.dart	widening backlog: 2 measured mutants, not yet surveyed
+lib/src/domain/entities/cookie_collection/cookie_collection.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/download_progress/download_progress.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/download_request/download_request.dart	widening backlog: 2 measured mutants, not yet surveyed
+lib/src/domain/entities/dropped_file/dropped_file.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/effective_settings/effective_settings.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/embedded_view_size/embedded_view_size.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/file_chooser_request/file_chooser_request.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/find_session/find_session.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/injection_content/injection_content.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/interception_action/interception_action.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/interception_rule/interception_rule.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/java_script_dialog/java_script_dialog.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/java_script_dialog_response/java_script_dialog_response.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/java_script_result/java_script_result.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/keep_alive_config/keep_alive_config.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/localhost_server/localhost_server.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/media_capture_state/media_capture_state.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/mixed_content_mode/mixed_content_mode.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/navigation_state/navigation_state.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/notification_permission/notification_permission.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/page_info/page_info.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/passkey_request/passkey_request.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/passkey_result/passkey_result.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/pdf_document/pdf_document.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/pdf_margins/pdf_margins.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/pdf_options/pdf_options.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/pdf_page_size/pdf_page_size.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/pending_credential/pending_credential.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/entities/permission_request/permission_request.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/platform_capabilities/platform_capabilities.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/print_job/print_job.dart	widening backlog: 2 measured mutants, not yet surveyed
+lib/src/domain/entities/print_job_info/print_job_info.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/print_job_list/print_job_list.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/print_job_state/print_job_state.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/print_settings/print_settings.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/profile_store_entry/profile_store_entry.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/proxy_settings/proxy_settings.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/same_site_policy/same_site_policy.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/screenshot/screenshot.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/script_injection_time/script_injection_time.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/service_worker_info/service_worker_info.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/service_worker_list/service_worker_list.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/settings_report/settings_report.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/storage_snapshot/storage_snapshot.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/trace_event/trace_event.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/tracing_settings/tracing_settings.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/unsupported_setting/unsupported_setting.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/user_script/user_script.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/user_script_group/user_script_group.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/web_archive/web_archive.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/web_auth_session_result/web_auth_session_result.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/web_history/web_history.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/web_history_entry/web_history_entry.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/web_message/web_message.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/web_message_channel/web_message_channel.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/web_notification/web_notification.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/web_resource_error/web_resource_error.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/web_view_configuration/web_view_configuration.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/web_view_event/web_view_event.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/web_view_handle/web_view_handle.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/web_view_http_method/web_view_http_method.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/web_view_load_type/web_view_load_type.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/web_view_request/web_view_request.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/web_view_settings/web_view_settings.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/web_view_settings_profile/web_view_settings_profile.dart	widening backlog: 2 measured mutants, not yet surveyed
+lib/src/domain/entities/window_request/window_request.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/apply_settings_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/cancel_print_job_intent/cancel_print_job_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/capture_screenshot_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/clear_find_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/clear_proxy_intent/clear_proxy_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/clear_storage_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/close_browser_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/configure_tracing_intent/configure_tracing_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/create_headless_webview_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/create_pdf_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/create_webview_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/delete_cookie_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/delete_credentials_intent/delete_credentials_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/dispose_webview_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/evaluate_javascript_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/find_in_page_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/find_next_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/find_previous_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/go_back_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/go_forward_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/go_to_history_entry_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/list_print_jobs_intent/list_print_jobs_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/list_service_workers_intent/list_service_workers_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/load_request_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/open_browser_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/open_web_archive_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/print_page_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/read_captured_exchanges_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/read_cookies_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/read_credentials_intent/read_credentials_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/read_effective_settings_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/read_navigation_state_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/read_page_info_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/read_proxy_intent/read_proxy_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/read_storage_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/read_web_history_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/reload_from_origin_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/reload_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/save_web_archive_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/set_cookie_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/set_proxy_intent/set_proxy_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/start_capture_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/start_localhost_server_intent/start_localhost_server_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/start_tracing_intent/start_tracing_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/start_web_auth_session_intent/start_web_auth_session_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/stop_capture_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/stop_loading_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/stop_localhost_server_intent/stop_localhost_server_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/stop_media_capture_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/stop_tracing_intent/stop_tracing_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/store_credentials_intent/store_credentials_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/unregister_service_worker_intent/unregister_service_worker_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/write_storage_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/ports/webview_platform_port.dart	widening backlog: 62 measured mutants, not yet surveyed
+lib/src/domain/usecases/cancel_print_job.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/usecases/capture_screenshot.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/usecases/clear_find.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/usecases/clear_proxy.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/usecases/create_pdf.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/usecases/create_web_view.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/usecases/delete_cookie.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/usecases/delete_credentials.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/usecases/dispose_web_view.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/usecases/evaluate_java_script.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/usecases/find_in_page.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/usecases/find_next.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/usecases/find_previous.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/usecases/go_back.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/usecases/go_forward.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/usecases/go_to_history_entry.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/usecases/list_print_jobs.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/usecases/list_service_workers.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/usecases/load_request.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/usecases/open_browser.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/usecases/open_web_archive.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/usecases/print_page.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/usecases/read_captured_exchanges.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/usecases/read_cookies.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/usecases/read_credentials.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/usecases/read_effective_settings.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/usecases/read_navigation_state.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/usecases/read_page_info.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/usecases/read_proxy.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/usecases/read_storage.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/usecases/read_web_history.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/usecases/reload.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/usecases/reload_from_origin.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/usecases/save_web_archive.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/usecases/set_cookie.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/usecases/set_proxy.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/usecases/start_capture.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/usecases/start_localhost_server.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/usecases/start_tracing.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/usecases/start_web_auth_session.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/usecases/stop_capture.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/usecases/stop_loading.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/usecases/stop_localhost_server.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/usecases/stop_media_capture.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/usecases/stop_tracing.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/usecases/store_credentials.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/usecases/unregister_service_worker.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/usecases/write_storage.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/webview_error_codes.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence

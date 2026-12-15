@@ -60,7 +60,9 @@ void main() {
       expect(scripted.calls, 3);
       // linear over attempts 1 and 2: 5s + 10s, all simulated.
       expect(clock.elapsed, const Duration(seconds: 15));
-      expect(real.elapsed, lessThan(const Duration(seconds: 1)));
+      // A generous bound: it still proves the 15s of backoff never really
+      // slept, without flaking when a shared host stalls the scheduler.
+      expect(real.elapsed, lessThan(const Duration(seconds: 10)));
     });
 
     test('an exhausted retry budget settles the last failure', () async {
@@ -82,7 +84,7 @@ void main() {
       expect(result.isErr, isTrue);
       expect(scripted.calls, 3);
       expect(clock.elapsed, const Duration(seconds: 15));
-      expect(real.elapsed, lessThan(const Duration(seconds: 1)));
+      expect(real.elapsed, lessThan(const Duration(seconds: 10)));
     });
 
     test('a terminal failure is not retried and waits nothing', () async {

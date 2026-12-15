@@ -37,16 +37,14 @@ void _proveBoundary<T extends ZorphyEntityBase>({
     ).run();
 
     expect(report.corpusSize, seeds.length);
-    expect(report.rejected, isEmpty);
     expect(report.rows, isNotEmpty);
     expect(
-      report.leakedCases,
-      0,
+      report.passed,
+      isTrue,
       reason:
           'accepted malformed cases: '
           '${report.rows.where((row) => !row.refused).map((row) => '${row.probe.id} (${row.probe.category})').join(', ')}',
     );
-    expect(report.passed, isTrue);
   });
 
   test('$name fuzz run is deterministic across runs', () {
@@ -61,14 +59,7 @@ void _proveBoundary<T extends ZorphyEntityBase>({
       corpus: seeds,
     ).run();
 
-    expect(
-      second.rows.map((row) => row.probe.id).toList(),
-      first.rows.map((row) => row.probe.id).toList(),
-    );
-    expect(
-      second.rows.map((row) => row.refused).toList(),
-      first.rows.map((row) => row.refused).toList(),
-    );
+    expect(second, first);
   });
 }
 

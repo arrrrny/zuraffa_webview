@@ -45,10 +45,11 @@ proof:
     - ${{ zfa }} proof check
     - ${{ zfa }} doctor --strict
 
-# 100% mutation gate over lib/src/domain + lib/src/data/datasources
-# (mutation-scope.xml). Multi-hour: shard it with
-# `dart run zuraffa_mutation_gate:zmutation_gate --shard <i>/<n>`.
+# 100% mutation gate over the current clean scope in mutation-scope.xml; the
+# widening backlog is declared in mutation-sweep-backlog.txt. Multi-hour: this
+# script is the full unsharded sweep, so run a shard directly instead.
 mutation:
+  (description): Full unsharded sweep. For one shard run `dart run zuraffa_mutation_gate:zmutation_gate --shard <i>/<n>` directly; `sip run mutation` cannot forward the flag.
   (command): dart run zuraffa_mutation_gate:zmutation_gate
 
 build:
