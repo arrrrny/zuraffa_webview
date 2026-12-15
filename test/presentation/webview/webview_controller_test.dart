@@ -653,6 +653,7 @@ void main() {
         'forward': await controller.goForward(),
         'closeBrowser': await controller.closeBrowser(),
         'applySettings': await controller.applySettings(settingsJson: '{}'),
+        'readEffectiveSettings': await controller.readEffectiveSettings(),
         'clearCookies': await controller.clearCookies(),
       };
 
@@ -855,19 +856,22 @@ void main() {
       ],
     );
 
-    test('goToHistoryEntry reads history then sends the index once [A1] [U35]', () async {
-      final port = RecordingWebViewPort()
-        ..readWebHistoryResult = Result.ok(threeEntries());
-      final controller = await live(port);
+    test(
+      'goToHistoryEntry reads history then sends the index once [A1] [U35]',
+      () async {
+        final port = RecordingWebViewPort()
+          ..readWebHistoryResult = Result.ok(threeEntries());
+        final controller = await live(port);
 
-      final result = await controller.goToHistoryEntry(1);
+        final result = await controller.goToHistoryEntry(1);
 
-      expect(result.isOk, isTrue);
-      expect(port.readWebHistoryCalls, 1);
-      expect(port.goToHistoryEntryCalls, 1);
-      expect(port.goToHistoryEntryIntent?.index, 1);
-      await controller.dispose();
-    });
+        expect(result.isOk, isTrue);
+        expect(port.readWebHistoryCalls, 1);
+        expect(port.goToHistoryEntryCalls, 1);
+        expect(port.goToHistoryEntryIntent?.index, 1);
+        await controller.dispose();
+      },
+    );
 
     test('goToHistoryEntry refuses an out-of-range or negative index before the port [A4] [U36]', () async {
       final port = RecordingWebViewPort()
@@ -927,18 +931,21 @@ void main() {
       await controller.dispose();
     });
 
-    test('a successful goToHistoryEntry invalidates the cache [A2] [U42]', () async {
-      final port = RecordingWebViewPort()
-        ..readWebHistoryResult = Result.ok(threeEntries());
-      final controller = await live(port);
+    test(
+      'a successful goToHistoryEntry invalidates the cache [A2] [U42]',
+      () async {
+        final port = RecordingWebViewPort()
+          ..readWebHistoryResult = Result.ok(threeEntries());
+        final controller = await live(port);
 
-      await controller.readWebHistory();
-      await controller.goToHistoryEntry(1);
-      await controller.goToHistoryEntry(1);
+        await controller.readWebHistory();
+        await controller.goToHistoryEntry(1);
+        await controller.goToHistoryEntry(1);
 
-      expect(port.readWebHistoryCalls, 2);
-      await controller.dispose();
-    });
+        expect(port.readWebHistoryCalls, 2);
+        await controller.dispose();
+      },
+    );
 
     test('reloadFromOrigin dispatches once [A3] [U39]', () async {
       final port = RecordingWebViewPort();
@@ -952,31 +959,34 @@ void main() {
       await controller.dispose();
     });
 
-    test('readPageInfo reports the atomic snapshot [A6] [A7] [A8] [U40]', () async {
-      final port = RecordingWebViewPort()
-        ..readPageInfoResult = Result.ok(
-          PageInfo.fromTrusted(
-            url: Uri.parse('https://a.test/after'),
-            originalUrl: Uri.parse('https://a.test/before'),
-            title: 'After',
-            progress: 0.5,
-            isLoading: true,
-            hasOnlySecureContent: false,
-          ),
-        );
-      final controller = await live(port);
+    test(
+      'readPageInfo reports the atomic snapshot [A6] [A7] [A8] [U40]',
+      () async {
+        final port = RecordingWebViewPort()
+          ..readPageInfoResult = Result.ok(
+            PageInfo.fromTrusted(
+              url: Uri.parse('https://a.test/after'),
+              originalUrl: Uri.parse('https://a.test/before'),
+              title: 'After',
+              progress: 0.5,
+              isLoading: true,
+              hasOnlySecureContent: false,
+            ),
+          );
+        final controller = await live(port);
 
-      final page = (await controller.readPageInfo()).valueOrNull!;
+        final page = (await controller.readPageInfo()).valueOrNull!;
 
-      expect(page.url, Uri.parse('https://a.test/after'));
-      expect(page.originalUrl, Uri.parse('https://a.test/before'));
-      expect(page.url, isNot(equals(page.originalUrl)));
-      expect(page.title, 'After');
-      expect(page.progress, 0.5);
-      expect(page.isLoading, isTrue);
-      expect(page.hasOnlySecureContent, isFalse);
-      await controller.dispose();
-    });
+        expect(page.url, Uri.parse('https://a.test/after'));
+        expect(page.originalUrl, Uri.parse('https://a.test/before'));
+        expect(page.url, isNot(equals(page.originalUrl)));
+        expect(page.title, 'After');
+        expect(page.progress, 0.5);
+        expect(page.isLoading, isTrue);
+        expect(page.hasOnlySecureContent, isFalse);
+        await controller.dispose();
+      },
+    );
 
     test('readPageInfo defaults for a page that never loaded [A9]', () async {
       final port = RecordingWebViewPort();
@@ -991,21 +1001,24 @@ void main() {
       await controller.dispose();
     });
 
-    test('all four operations refuse after disposal [A5] [A10] [U41]', () async {
-      final port = RecordingWebViewPort();
-      final controller = await live(port);
-      await controller.dispose();
+    test(
+      'all four operations refuse after disposal [A5] [A10] [U41]',
+      () async {
+        final port = RecordingWebViewPort();
+        final controller = await live(port);
+        await controller.dispose();
 
-      for (final result in <Result<Object?, AppFailure>>[
-        await controller.goToHistoryEntry(0),
-        await controller.readWebHistory(),
-        await controller.reloadFromOrigin(),
-        await controller.readPageInfo(),
-      ]) {
-        expect(result.errorOrNull?.code, 'webview.disposed');
-      }
-      expect(port.goToHistoryEntryCalls, 0);
-      expect(port.reloadFromOriginCalls, 0);
-    });
+        for (final result in <Result<Object?, AppFailure>>[
+          await controller.goToHistoryEntry(0),
+          await controller.readWebHistory(),
+          await controller.reloadFromOrigin(),
+          await controller.readPageInfo(),
+        ]) {
+          expect(result.errorOrNull?.code, 'webview.disposed');
+        }
+        expect(port.goToHistoryEntryCalls, 0);
+        expect(port.reloadFromOriginCalls, 0);
+      },
+    );
   });
 }
