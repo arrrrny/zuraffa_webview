@@ -27,11 +27,9 @@ class ReadEffectiveSettingsIntent
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
         ZorphyIntentDigestible {
-  ReadEffectiveSettingsIntent({required this.webViewId, this.requestNonce});
+  ReadEffectiveSettingsIntent({required this.webViewId});
 
   final String webViewId;
-
-  final String? requestNonce;
 
   static const ZorphyIntentDescriptor<ReadEffectiveSettingsIntent> descriptor =
       _ReadEffectiveSettingsIntentDescriptor._();
@@ -80,9 +78,19 @@ class ReadEffectiveSettingsIntent
         ],
       );
     }
+    final Object? tag = rawMap['kind'];
+    if (tag != 'read_effective_settings_intent') {
+      violations.add(
+        FieldViolation(
+          path: '/kind',
+          expected: 'read_effective_settings_intent',
+          actual: _boundaryDescribe(tag),
+        ),
+      );
+    }
     if (mode == ZorphyWireMode.strict) {
       for (final key in rawMap.keys) {
-        if (!<String>{'webViewId', 'requestNonce', 'kind'}.contains(key)) {
+        if (!<String>{'webViewId', 'kind'}.contains(key)) {
           violations.add(
             FieldViolation(
               path: '/${ZorphyPatchWire.pointerToken(key)}',
@@ -100,15 +108,6 @@ class ReadEffectiveSettingsIntent
       '/webViewId',
       violations,
     );
-    final Object? raw_requestNonce = rawMap['requestNonce'];
-    String? _requestNonce;
-    if (raw_requestNonce != null) {
-      _requestNonce = _boundaryAs<String>(
-        raw_requestNonce,
-        '/requestNonce',
-        violations,
-      );
-    }
     if (violations.isNotEmpty) {
       return BoundaryErr<ReadEffectiveSettingsIntent>(
         targetType: 'ReadEffectiveSettingsIntent',
@@ -116,10 +115,7 @@ class ReadEffectiveSettingsIntent
       );
     }
     return BoundaryOk<ReadEffectiveSettingsIntent>(
-      ReadEffectiveSettingsIntent(
-        webViewId: _webViewId!,
-        requestNonce: _requestNonce,
-      ),
+      ReadEffectiveSettingsIntent(webViewId: _webViewId!),
     );
   }
 
@@ -136,20 +132,11 @@ class ReadEffectiveSettingsIntent
     return <String, Object?>{
       'kind': 'read_effective_settings_intent',
       'webViewId': this.webViewId,
-      'requestNonce': (() {
-        final _requestNonce = this.requestNonce;
-        return _requestNonce == null ? null : _requestNonce;
-      })(),
     };
   }
 
-  String intentDigest() => ZorphyIntentDigest.compute(intentName, {
-    'webViewId': this.webViewId,
-    'requestNonce': (() {
-      final _requestNonce = this.requestNonce;
-      return _requestNonce == null ? null : _requestNonce;
-    })(),
-  });
+  String intentDigest() =>
+      ZorphyIntentDigest.compute(intentName, {'webViewId': this.webViewId});
 }
 
 class _ReadEffectiveSettingsIntentDescriptor
@@ -180,10 +167,7 @@ class ReadEffectiveSettingsIntentMockData {
   ReadEffectiveSettingsIntentMockData._();
 
   static ReadEffectiveSettingsIntent single({int seed = 0, int depth = 0}) {
-    return ReadEffectiveSettingsIntent(
-      webViewId: 'webviewid-${seed}',
-      requestNonce: 'requestnonce-${seed}',
-    );
+    return ReadEffectiveSettingsIntent(webViewId: 'webviewid-${seed}');
   }
 
   static ReadEffectiveSettingsIntent? maybeSingle({
@@ -217,7 +201,6 @@ class ReadEffectiveSettingsIntentWireFixtures {
     final maps = <Map<String, Object?>>[];
     maps.add(Map<String, Object?>.of(base)..remove('webViewId'));
     maps.add(Map<String, Object?>.of(base)..['webViewId'] = 12345);
-    maps.add(Map<String, Object?>.of(base)..['requestNonce'] = 12345);
     return maps;
   }
 }
