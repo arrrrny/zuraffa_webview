@@ -3,7 +3,7 @@ import 'package:zuraffa_webview/src/domain/entities/mixed_content_mode/mixed_con
 
 part 'web_view_settings.zorphy.dart';
 
-@ZorphyValue()
+@ZorphyState()
 abstract class $WebViewSettings {
   bool get javaScriptEnabled;
   bool get domStorageEnabled;

@@ -4837,7 +4837,7 @@ final class PasskeyRequested extends WebViewEvent
 
   @override
   String toString() =>
-      'PasskeyRequested(webViewId: ${webViewId}, requestId: ${requestId}, requestKind: ${requestKind}, relyingParty: ${relyingParty}, challenge: ${challenge}, userJson: ${userJson}, optionsJson: ${optionsJson})';
+      'PasskeyRequested(webViewId: ${webViewId}, requestId: ${requestId}, requestKind: ${requestKind}, relyingParty: ${relyingParty}, challenge: <redacted>, userJson: <redacted>, optionsJson: <redacted>)';
 
   static ZorphyBoundaryResult<PasskeyRequested> fromWire(
     Map<String, Object?> raw, {

@@ -13,7 +13,7 @@ bool _zorphyCopyWithIdentical(Object? a, Object? b) {
 }
 
 final class WebViewSettings
-    implements ZorphyValueBase, ZorphyBoundedWireEncodable {
+    implements ZorphyStateBase, ZorphyBoundedWireEncodable {
   WebViewSettings.fromTrusted({
     required this.javaScriptEnabled,
     required this.domStorageEnabled,
@@ -26,7 +26,7 @@ final class WebViewSettings
     required this.bridgeEnabled,
     required List<String> bridgeAllowedOrigins,
     required this.captureEnabled,
-  }) : bridgeAllowedOrigins = List<String>.unmodifiable(bridgeAllowedOrigins);
+  }) : bridgeAllowedOrigins = List<String>.of(bridgeAllowedOrigins);
 
   final bool javaScriptEnabled;
 
@@ -510,6 +510,823 @@ final class _WebViewSettingsCopyWith implements WebViewSettingsCopyWith {
   }
 }
 
+final class WebViewSettingsPatch implements ZorphyPatch<WebViewSettings> {
+  WebViewSettingsPatch({
+    PatchValue<bool> javaScriptEnabled = const PatchValue.unchanged(),
+    PatchValue<bool> domStorageEnabled = const PatchValue.unchanged(),
+    PatchValue<String?> userAgent = const PatchValue.unchanged(),
+    PatchValue<bool> mediaPlaybackRequiresUserGesture =
+        const PatchValue.unchanged(),
+    PatchValue<MixedContentMode> mixedContentMode =
+        const PatchValue.unchanged(),
+    PatchValue<bool> supportZoom = const PatchValue.unchanged(),
+    PatchValue<int> backgroundColor = const PatchValue.unchanged(),
+    PatchValue<bool> debuggingEnabled = const PatchValue.unchanged(),
+    PatchValue<bool> bridgeEnabled = const PatchValue.unchanged(),
+    PatchValue<List<String>> bridgeAllowedOrigins =
+        const PatchValue.unchanged(),
+    PatchValue<bool> captureEnabled = const PatchValue.unchanged(),
+  }) : javaScriptEnabled = javaScriptEnabled,
+       domStorageEnabled = domStorageEnabled,
+       userAgent = userAgent,
+       mediaPlaybackRequiresUserGesture = mediaPlaybackRequiresUserGesture,
+       mixedContentMode = mixedContentMode,
+       supportZoom = supportZoom,
+       backgroundColor = backgroundColor,
+       debuggingEnabled = debuggingEnabled,
+       bridgeEnabled = bridgeEnabled,
+       bridgeAllowedOrigins = bridgeAllowedOrigins,
+       captureEnabled = captureEnabled;
+
+  final PatchValue<bool> javaScriptEnabled;
+
+  final PatchValue<bool> domStorageEnabled;
+
+  final PatchValue<String?> userAgent;
+
+  final PatchValue<bool> mediaPlaybackRequiresUserGesture;
+
+  final PatchValue<MixedContentMode> mixedContentMode;
+
+  final PatchValue<bool> supportZoom;
+
+  final PatchValue<int> backgroundColor;
+
+  final PatchValue<bool> debuggingEnabled;
+
+  final PatchValue<bool> bridgeEnabled;
+
+  final PatchValue<List<String>> bridgeAllowedOrigins;
+
+  final PatchValue<bool> captureEnabled;
+
+  WebViewSettingsPatch withJavaScriptEnabled(bool value) {
+    return WebViewSettingsPatch(
+      javaScriptEnabled: PatchValue.set(value),
+      domStorageEnabled: this.domStorageEnabled,
+      userAgent: this.userAgent,
+      mediaPlaybackRequiresUserGesture: this.mediaPlaybackRequiresUserGesture,
+      mixedContentMode: this.mixedContentMode,
+      supportZoom: this.supportZoom,
+      backgroundColor: this.backgroundColor,
+      debuggingEnabled: this.debuggingEnabled,
+      bridgeEnabled: this.bridgeEnabled,
+      bridgeAllowedOrigins: this.bridgeAllowedOrigins,
+      captureEnabled: this.captureEnabled,
+    );
+  }
+
+  WebViewSettingsPatch withDomStorageEnabled(bool value) {
+    return WebViewSettingsPatch(
+      javaScriptEnabled: this.javaScriptEnabled,
+      domStorageEnabled: PatchValue.set(value),
+      userAgent: this.userAgent,
+      mediaPlaybackRequiresUserGesture: this.mediaPlaybackRequiresUserGesture,
+      mixedContentMode: this.mixedContentMode,
+      supportZoom: this.supportZoom,
+      backgroundColor: this.backgroundColor,
+      debuggingEnabled: this.debuggingEnabled,
+      bridgeEnabled: this.bridgeEnabled,
+      bridgeAllowedOrigins: this.bridgeAllowedOrigins,
+      captureEnabled: this.captureEnabled,
+    );
+  }
+
+  WebViewSettingsPatch withUserAgent(String? value) {
+    return WebViewSettingsPatch(
+      javaScriptEnabled: this.javaScriptEnabled,
+      domStorageEnabled: this.domStorageEnabled,
+      userAgent: PatchValue.set(value),
+      mediaPlaybackRequiresUserGesture: this.mediaPlaybackRequiresUserGesture,
+      mixedContentMode: this.mixedContentMode,
+      supportZoom: this.supportZoom,
+      backgroundColor: this.backgroundColor,
+      debuggingEnabled: this.debuggingEnabled,
+      bridgeEnabled: this.bridgeEnabled,
+      bridgeAllowedOrigins: this.bridgeAllowedOrigins,
+      captureEnabled: this.captureEnabled,
+    );
+  }
+
+  WebViewSettingsPatch withMediaPlaybackRequiresUserGesture(bool value) {
+    return WebViewSettingsPatch(
+      javaScriptEnabled: this.javaScriptEnabled,
+      domStorageEnabled: this.domStorageEnabled,
+      userAgent: this.userAgent,
+      mediaPlaybackRequiresUserGesture: PatchValue.set(value),
+      mixedContentMode: this.mixedContentMode,
+      supportZoom: this.supportZoom,
+      backgroundColor: this.backgroundColor,
+      debuggingEnabled: this.debuggingEnabled,
+      bridgeEnabled: this.bridgeEnabled,
+      bridgeAllowedOrigins: this.bridgeAllowedOrigins,
+      captureEnabled: this.captureEnabled,
+    );
+  }
+
+  WebViewSettingsPatch withMixedContentMode(MixedContentMode value) {
+    return WebViewSettingsPatch(
+      javaScriptEnabled: this.javaScriptEnabled,
+      domStorageEnabled: this.domStorageEnabled,
+      userAgent: this.userAgent,
+      mediaPlaybackRequiresUserGesture: this.mediaPlaybackRequiresUserGesture,
+      mixedContentMode: PatchValue.set(value),
+      supportZoom: this.supportZoom,
+      backgroundColor: this.backgroundColor,
+      debuggingEnabled: this.debuggingEnabled,
+      bridgeEnabled: this.bridgeEnabled,
+      bridgeAllowedOrigins: this.bridgeAllowedOrigins,
+      captureEnabled: this.captureEnabled,
+    );
+  }
+
+  WebViewSettingsPatch withSupportZoom(bool value) {
+    return WebViewSettingsPatch(
+      javaScriptEnabled: this.javaScriptEnabled,
+      domStorageEnabled: this.domStorageEnabled,
+      userAgent: this.userAgent,
+      mediaPlaybackRequiresUserGesture: this.mediaPlaybackRequiresUserGesture,
+      mixedContentMode: this.mixedContentMode,
+      supportZoom: PatchValue.set(value),
+      backgroundColor: this.backgroundColor,
+      debuggingEnabled: this.debuggingEnabled,
+      bridgeEnabled: this.bridgeEnabled,
+      bridgeAllowedOrigins: this.bridgeAllowedOrigins,
+      captureEnabled: this.captureEnabled,
+    );
+  }
+
+  WebViewSettingsPatch withBackgroundColor(int value) {
+    return WebViewSettingsPatch(
+      javaScriptEnabled: this.javaScriptEnabled,
+      domStorageEnabled: this.domStorageEnabled,
+      userAgent: this.userAgent,
+      mediaPlaybackRequiresUserGesture: this.mediaPlaybackRequiresUserGesture,
+      mixedContentMode: this.mixedContentMode,
+      supportZoom: this.supportZoom,
+      backgroundColor: PatchValue.set(value),
+      debuggingEnabled: this.debuggingEnabled,
+      bridgeEnabled: this.bridgeEnabled,
+      bridgeAllowedOrigins: this.bridgeAllowedOrigins,
+      captureEnabled: this.captureEnabled,
+    );
+  }
+
+  WebViewSettingsPatch withDebuggingEnabled(bool value) {
+    return WebViewSettingsPatch(
+      javaScriptEnabled: this.javaScriptEnabled,
+      domStorageEnabled: this.domStorageEnabled,
+      userAgent: this.userAgent,
+      mediaPlaybackRequiresUserGesture: this.mediaPlaybackRequiresUserGesture,
+      mixedContentMode: this.mixedContentMode,
+      supportZoom: this.supportZoom,
+      backgroundColor: this.backgroundColor,
+      debuggingEnabled: PatchValue.set(value),
+      bridgeEnabled: this.bridgeEnabled,
+      bridgeAllowedOrigins: this.bridgeAllowedOrigins,
+      captureEnabled: this.captureEnabled,
+    );
+  }
+
+  WebViewSettingsPatch withBridgeEnabled(bool value) {
+    return WebViewSettingsPatch(
+      javaScriptEnabled: this.javaScriptEnabled,
+      domStorageEnabled: this.domStorageEnabled,
+      userAgent: this.userAgent,
+      mediaPlaybackRequiresUserGesture: this.mediaPlaybackRequiresUserGesture,
+      mixedContentMode: this.mixedContentMode,
+      supportZoom: this.supportZoom,
+      backgroundColor: this.backgroundColor,
+      debuggingEnabled: this.debuggingEnabled,
+      bridgeEnabled: PatchValue.set(value),
+      bridgeAllowedOrigins: this.bridgeAllowedOrigins,
+      captureEnabled: this.captureEnabled,
+    );
+  }
+
+  WebViewSettingsPatch withBridgeAllowedOrigins(List<String> value) {
+    return WebViewSettingsPatch(
+      javaScriptEnabled: this.javaScriptEnabled,
+      domStorageEnabled: this.domStorageEnabled,
+      userAgent: this.userAgent,
+      mediaPlaybackRequiresUserGesture: this.mediaPlaybackRequiresUserGesture,
+      mixedContentMode: this.mixedContentMode,
+      supportZoom: this.supportZoom,
+      backgroundColor: this.backgroundColor,
+      debuggingEnabled: this.debuggingEnabled,
+      bridgeEnabled: this.bridgeEnabled,
+      bridgeAllowedOrigins: PatchValue.set(value),
+      captureEnabled: this.captureEnabled,
+    );
+  }
+
+  WebViewSettingsPatch withCaptureEnabled(bool value) {
+    return WebViewSettingsPatch(
+      javaScriptEnabled: this.javaScriptEnabled,
+      domStorageEnabled: this.domStorageEnabled,
+      userAgent: this.userAgent,
+      mediaPlaybackRequiresUserGesture: this.mediaPlaybackRequiresUserGesture,
+      mixedContentMode: this.mixedContentMode,
+      supportZoom: this.supportZoom,
+      backgroundColor: this.backgroundColor,
+      debuggingEnabled: this.debuggingEnabled,
+      bridgeEnabled: this.bridgeEnabled,
+      bridgeAllowedOrigins: this.bridgeAllowedOrigins,
+      captureEnabled: PatchValue.set(value),
+    );
+  }
+
+  @override
+  bool get isEmpty {
+    return javaScriptEnabled.isUnchanged &&
+        domStorageEnabled.isUnchanged &&
+        userAgent.isUnchanged &&
+        mediaPlaybackRequiresUserGesture.isUnchanged &&
+        mixedContentMode.isUnchanged &&
+        supportZoom.isUnchanged &&
+        backgroundColor.isUnchanged &&
+        debuggingEnabled.isUnchanged &&
+        bridgeEnabled.isUnchanged &&
+        bridgeAllowedOrigins.isUnchanged &&
+        captureEnabled.isUnchanged;
+  }
+
+  @override
+  bool get isNotEmpty {
+    return !isEmpty;
+  }
+
+  @override
+  Set<String> get changedPaths {
+    final paths = <String>{};
+    for (final pointer in this.javaScriptEnabled.changedPaths) {
+      paths.add(
+        pointer.isEmpty
+            ? WebViewSettings.javaScriptEnabledPointer
+            : '${WebViewSettings.javaScriptEnabledPointer}$pointer',
+      );
+    }
+    for (final pointer in this.domStorageEnabled.changedPaths) {
+      paths.add(
+        pointer.isEmpty
+            ? WebViewSettings.domStorageEnabledPointer
+            : '${WebViewSettings.domStorageEnabledPointer}$pointer',
+      );
+    }
+    for (final pointer in this.userAgent.changedPaths) {
+      paths.add(
+        pointer.isEmpty
+            ? WebViewSettings.userAgentPointer
+            : '${WebViewSettings.userAgentPointer}$pointer',
+      );
+    }
+    for (final pointer in this.mediaPlaybackRequiresUserGesture.changedPaths) {
+      paths.add(
+        pointer.isEmpty
+            ? WebViewSettings.mediaPlaybackRequiresUserGesturePointer
+            : '${WebViewSettings.mediaPlaybackRequiresUserGesturePointer}$pointer',
+      );
+    }
+    for (final pointer in this.mixedContentMode.changedPaths) {
+      paths.add(
+        pointer.isEmpty
+            ? WebViewSettings.mixedContentModePointer
+            : '${WebViewSettings.mixedContentModePointer}$pointer',
+      );
+    }
+    for (final pointer in this.supportZoom.changedPaths) {
+      paths.add(
+        pointer.isEmpty
+            ? WebViewSettings.supportZoomPointer
+            : '${WebViewSettings.supportZoomPointer}$pointer',
+      );
+    }
+    for (final pointer in this.backgroundColor.changedPaths) {
+      paths.add(
+        pointer.isEmpty
+            ? WebViewSettings.backgroundColorPointer
+            : '${WebViewSettings.backgroundColorPointer}$pointer',
+      );
+    }
+    for (final pointer in this.debuggingEnabled.changedPaths) {
+      paths.add(
+        pointer.isEmpty
+            ? WebViewSettings.debuggingEnabledPointer
+            : '${WebViewSettings.debuggingEnabledPointer}$pointer',
+      );
+    }
+    for (final pointer in this.bridgeEnabled.changedPaths) {
+      paths.add(
+        pointer.isEmpty
+            ? WebViewSettings.bridgeEnabledPointer
+            : '${WebViewSettings.bridgeEnabledPointer}$pointer',
+      );
+    }
+    for (final pointer in this.bridgeAllowedOrigins.changedPaths) {
+      paths.add(
+        pointer.isEmpty
+            ? WebViewSettings.bridgeAllowedOriginsPointer
+            : '${WebViewSettings.bridgeAllowedOriginsPointer}$pointer',
+      );
+    }
+    for (final pointer in this.captureEnabled.changedPaths) {
+      paths.add(
+        pointer.isEmpty
+            ? WebViewSettings.captureEnabledPointer
+            : '${WebViewSettings.captureEnabledPointer}$pointer',
+      );
+    }
+    return paths;
+  }
+
+  @override
+  WebViewSettings apply(covariant WebViewSettings target) {
+    if (isEmpty) return target;
+    return target.copyWith(
+      javaScriptEnabled: this.javaScriptEnabled.isUnchanged
+          ? target.javaScriptEnabled
+          : this.javaScriptEnabled.valueOrNull,
+      domStorageEnabled: this.domStorageEnabled.isUnchanged
+          ? target.domStorageEnabled
+          : this.domStorageEnabled.valueOrNull,
+      userAgent: this.userAgent.isUnchanged
+          ? target.userAgent
+          : this.userAgent.valueOrNull,
+      mediaPlaybackRequiresUserGesture:
+          this.mediaPlaybackRequiresUserGesture.isUnchanged
+          ? target.mediaPlaybackRequiresUserGesture
+          : this.mediaPlaybackRequiresUserGesture.valueOrNull,
+      mixedContentMode: this.mixedContentMode.isUnchanged
+          ? target.mixedContentMode
+          : this.mixedContentMode.valueOrNull,
+      supportZoom: this.supportZoom.isUnchanged
+          ? target.supportZoom
+          : this.supportZoom.valueOrNull,
+      backgroundColor: this.backgroundColor.isUnchanged
+          ? target.backgroundColor
+          : this.backgroundColor.valueOrNull,
+      debuggingEnabled: this.debuggingEnabled.isUnchanged
+          ? target.debuggingEnabled
+          : this.debuggingEnabled.valueOrNull,
+      bridgeEnabled: this.bridgeEnabled.isUnchanged
+          ? target.bridgeEnabled
+          : this.bridgeEnabled.valueOrNull,
+      bridgeAllowedOrigins: this.bridgeAllowedOrigins.isUnchanged
+          ? target.bridgeAllowedOrigins
+          : this.bridgeAllowedOrigins.valueOrNull,
+      captureEnabled: this.captureEnabled.isUnchanged
+          ? target.captureEnabled
+          : this.captureEnabled.valueOrNull,
+    );
+  }
+
+  @override
+  WebViewSettingsPatch compose(ZorphyPatch<WebViewSettings> next) {
+    if (next.isEmpty) return this;
+    if (next is! WebViewSettingsPatch) {
+      throw ArgumentError.value(
+        next,
+        'next',
+        'WebViewSettingsPatch cannot compose ${next.runtimeType}',
+      );
+    }
+    if (isEmpty) return next;
+    return WebViewSettingsPatch(
+      javaScriptEnabled: next.javaScriptEnabled.isUnchanged
+          ? this.javaScriptEnabled
+          : next.javaScriptEnabled,
+      domStorageEnabled: next.domStorageEnabled.isUnchanged
+          ? this.domStorageEnabled
+          : next.domStorageEnabled,
+      userAgent: next.userAgent.isUnchanged ? this.userAgent : next.userAgent,
+      mediaPlaybackRequiresUserGesture:
+          next.mediaPlaybackRequiresUserGesture.isUnchanged
+          ? this.mediaPlaybackRequiresUserGesture
+          : next.mediaPlaybackRequiresUserGesture,
+      mixedContentMode: next.mixedContentMode.isUnchanged
+          ? this.mixedContentMode
+          : next.mixedContentMode,
+      supportZoom: next.supportZoom.isUnchanged
+          ? this.supportZoom
+          : next.supportZoom,
+      backgroundColor: next.backgroundColor.isUnchanged
+          ? this.backgroundColor
+          : next.backgroundColor,
+      debuggingEnabled: next.debuggingEnabled.isUnchanged
+          ? this.debuggingEnabled
+          : next.debuggingEnabled,
+      bridgeEnabled: next.bridgeEnabled.isUnchanged
+          ? this.bridgeEnabled
+          : next.bridgeEnabled,
+      bridgeAllowedOrigins: next.bridgeAllowedOrigins.isUnchanged
+          ? this.bridgeAllowedOrigins
+          : next.bridgeAllowedOrigins,
+      captureEnabled: next.captureEnabled.isUnchanged
+          ? this.captureEnabled
+          : next.captureEnabled,
+    );
+  }
+
+  @override
+  WebViewSettingsPatch invert(WebViewSettings before) {
+    return WebViewSettingsPatch(
+      javaScriptEnabled: this.javaScriptEnabled.isUnchanged
+          ? const PatchValue.unchanged()
+          : PatchValue.set(before.javaScriptEnabled),
+      domStorageEnabled: this.domStorageEnabled.isUnchanged
+          ? const PatchValue.unchanged()
+          : PatchValue.set(before.domStorageEnabled),
+      userAgent: this.userAgent.isUnchanged
+          ? const PatchValue.unchanged()
+          : PatchValue.set(before.userAgent),
+      mediaPlaybackRequiresUserGesture:
+          this.mediaPlaybackRequiresUserGesture.isUnchanged
+          ? const PatchValue.unchanged()
+          : PatchValue.set(before.mediaPlaybackRequiresUserGesture),
+      mixedContentMode: this.mixedContentMode.isUnchanged
+          ? const PatchValue.unchanged()
+          : PatchValue.set(before.mixedContentMode),
+      supportZoom: this.supportZoom.isUnchanged
+          ? const PatchValue.unchanged()
+          : PatchValue.set(before.supportZoom),
+      backgroundColor: this.backgroundColor.isUnchanged
+          ? const PatchValue.unchanged()
+          : PatchValue.set(before.backgroundColor),
+      debuggingEnabled: this.debuggingEnabled.isUnchanged
+          ? const PatchValue.unchanged()
+          : PatchValue.set(before.debuggingEnabled),
+      bridgeEnabled: this.bridgeEnabled.isUnchanged
+          ? const PatchValue.unchanged()
+          : PatchValue.set(before.bridgeEnabled),
+      bridgeAllowedOrigins: this.bridgeAllowedOrigins.isUnchanged
+          ? const PatchValue.unchanged()
+          : PatchValue.set(before.bridgeAllowedOrigins),
+      captureEnabled: this.captureEnabled.isUnchanged
+          ? const PatchValue.unchanged()
+          : PatchValue.set(before.captureEnabled),
+    );
+  }
+
+  @override
+  Map<String, Object?> toWire() {
+    final wire = <String, Object?>{};
+    if (this.javaScriptEnabled.isSet)
+      wire['javaScriptEnabled'] = this.javaScriptEnabled.valueOrNull;
+    if (this.domStorageEnabled.isSet)
+      wire['domStorageEnabled'] = this.domStorageEnabled.valueOrNull;
+    if (this.userAgent.isSet) wire['userAgent'] = this.userAgent.valueOrNull;
+    if (this.mediaPlaybackRequiresUserGesture.isSet)
+      wire['mediaPlaybackRequiresUserGesture'] =
+          this.mediaPlaybackRequiresUserGesture.valueOrNull;
+    if (this.mixedContentMode.isSet)
+      wire['mixedContentMode'] = this.mixedContentMode.valueOrNull?.toWire();
+    if (this.supportZoom.isSet)
+      wire['supportZoom'] = this.supportZoom.valueOrNull;
+    if (this.backgroundColor.isSet)
+      wire['backgroundColor'] = this.backgroundColor.valueOrNull;
+    if (this.debuggingEnabled.isSet)
+      wire['debuggingEnabled'] = this.debuggingEnabled.valueOrNull;
+    if (this.bridgeEnabled.isSet)
+      wire['bridgeEnabled'] = this.bridgeEnabled.valueOrNull;
+    if (this.bridgeAllowedOrigins.isSet)
+      wire['bridgeAllowedOrigins'] = this.bridgeAllowedOrigins.valueOrNull
+          ?.map((element) => element)
+          .toList();
+    if (this.captureEnabled.isSet)
+      wire['captureEnabled'] = this.captureEnabled.valueOrNull;
+    return wire;
+  }
+
+  Map<String, Object?> toEnvelope({Object? principalKey}) {
+    return <String, Object?>{
+      'entityType': 'WebViewSettings',
+      'patchKind': 'WebViewSettings',
+      'principalKey': principalKey,
+      'ops': toWire(),
+    };
+  }
+
+  static WebViewSettingsPatch diff(
+    WebViewSettings previous,
+    WebViewSettings next,
+  ) {
+    if (identical(previous, next)) return WebViewSettingsPatch();
+    final patch_javaScriptEnabled =
+        previous.javaScriptEnabled != next.javaScriptEnabled
+        ? PatchValue<bool>.set(next.javaScriptEnabled)
+        : const PatchValue<bool>.unchanged();
+    final patch_domStorageEnabled =
+        previous.domStorageEnabled != next.domStorageEnabled
+        ? PatchValue<bool>.set(next.domStorageEnabled)
+        : const PatchValue<bool>.unchanged();
+    final patch_userAgent = previous.userAgent != next.userAgent
+        ? PatchValue<String?>.set(next.userAgent)
+        : const PatchValue<String?>.unchanged();
+    final patch_mediaPlaybackRequiresUserGesture =
+        previous.mediaPlaybackRequiresUserGesture !=
+            next.mediaPlaybackRequiresUserGesture
+        ? PatchValue<bool>.set(next.mediaPlaybackRequiresUserGesture)
+        : const PatchValue<bool>.unchanged();
+    final patch_mixedContentMode =
+        previous.mixedContentMode != next.mixedContentMode
+        ? PatchValue<MixedContentMode>.set(next.mixedContentMode)
+        : const PatchValue<MixedContentMode>.unchanged();
+    final patch_supportZoom = previous.supportZoom != next.supportZoom
+        ? PatchValue<bool>.set(next.supportZoom)
+        : const PatchValue<bool>.unchanged();
+    final patch_backgroundColor =
+        previous.backgroundColor != next.backgroundColor
+        ? PatchValue<int>.set(next.backgroundColor)
+        : const PatchValue<int>.unchanged();
+    final patch_debuggingEnabled =
+        previous.debuggingEnabled != next.debuggingEnabled
+        ? PatchValue<bool>.set(next.debuggingEnabled)
+        : const PatchValue<bool>.unchanged();
+    final patch_bridgeEnabled = previous.bridgeEnabled != next.bridgeEnabled
+        ? PatchValue<bool>.set(next.bridgeEnabled)
+        : const PatchValue<bool>.unchanged();
+    final patch_bridgeAllowedOrigins =
+        !zorphyCollectionEquals(
+          previous.bridgeAllowedOrigins,
+          next.bridgeAllowedOrigins,
+        )
+        ? PatchValue<List<String>>.set(next.bridgeAllowedOrigins)
+        : const PatchValue<List<String>>.unchanged();
+    final patch_captureEnabled = previous.captureEnabled != next.captureEnabled
+        ? PatchValue<bool>.set(next.captureEnabled)
+        : const PatchValue<bool>.unchanged();
+    return WebViewSettingsPatch(
+      javaScriptEnabled: patch_javaScriptEnabled,
+      domStorageEnabled: patch_domStorageEnabled,
+      userAgent: patch_userAgent,
+      mediaPlaybackRequiresUserGesture: patch_mediaPlaybackRequiresUserGesture,
+      mixedContentMode: patch_mixedContentMode,
+      supportZoom: patch_supportZoom,
+      backgroundColor: patch_backgroundColor,
+      debuggingEnabled: patch_debuggingEnabled,
+      bridgeEnabled: patch_bridgeEnabled,
+      bridgeAllowedOrigins: patch_bridgeAllowedOrigins,
+      captureEnabled: patch_captureEnabled,
+    );
+  }
+
+  static ZorphyBoundaryResult<WebViewSettingsPatch> fromWire(
+    Map<String, Object?> raw,
+  ) {
+    final violations = <FieldViolation>[];
+    final ops = ZorphyPatchWire.opsOf(raw, '', violations);
+    final prefix = ZorphyPatchWire.opsPathOf(raw);
+    PatchValue<bool>? javaScriptEnabledValue;
+    if (ops != null && ops.containsKey('javaScriptEnabled')) {
+      final Object? rawValue = ZorphyPatchWire.fieldValue(
+        ops['javaScriptEnabled'],
+        '$prefix/javaScriptEnabled',
+        violations,
+      );
+      javaScriptEnabledValue = (() {
+        final javaScriptEnabledDecoded = ZorphyPatchWire.as<bool>(
+          rawValue,
+          '$prefix/javaScriptEnabled',
+          violations,
+        );
+        return javaScriptEnabledDecoded == null
+            ? null
+            : PatchValue<bool>.set(javaScriptEnabledDecoded);
+      })();
+    }
+    PatchValue<bool>? domStorageEnabledValue;
+    if (ops != null && ops.containsKey('domStorageEnabled')) {
+      final Object? rawValue = ZorphyPatchWire.fieldValue(
+        ops['domStorageEnabled'],
+        '$prefix/domStorageEnabled',
+        violations,
+      );
+      domStorageEnabledValue = (() {
+        final domStorageEnabledDecoded = ZorphyPatchWire.as<bool>(
+          rawValue,
+          '$prefix/domStorageEnabled',
+          violations,
+        );
+        return domStorageEnabledDecoded == null
+            ? null
+            : PatchValue<bool>.set(domStorageEnabledDecoded);
+      })();
+    }
+    PatchValue<String?>? userAgentValue;
+    if (ops != null && ops.containsKey('userAgent')) {
+      final Object? rawValue = ZorphyPatchWire.fieldValue(
+        ops['userAgent'],
+        '$prefix/userAgent',
+        violations,
+      );
+      userAgentValue = (() {
+        if (rawValue == null) return PatchValue<String?>.set(null);
+        final userAgentDecoded = ZorphyPatchWire.as<String>(
+          rawValue,
+          '$prefix/userAgent',
+          violations,
+        );
+        return userAgentDecoded == null
+            ? null
+            : PatchValue<String?>.set(userAgentDecoded);
+      })();
+    }
+    PatchValue<bool>? mediaPlaybackRequiresUserGestureValue;
+    if (ops != null && ops.containsKey('mediaPlaybackRequiresUserGesture')) {
+      final Object? rawValue = ZorphyPatchWire.fieldValue(
+        ops['mediaPlaybackRequiresUserGesture'],
+        '$prefix/mediaPlaybackRequiresUserGesture',
+        violations,
+      );
+      mediaPlaybackRequiresUserGestureValue = (() {
+        final mediaPlaybackRequiresUserGestureDecoded =
+            ZorphyPatchWire.as<bool>(
+              rawValue,
+              '$prefix/mediaPlaybackRequiresUserGesture',
+              violations,
+            );
+        return mediaPlaybackRequiresUserGestureDecoded == null
+            ? null
+            : PatchValue<bool>.set(mediaPlaybackRequiresUserGestureDecoded);
+      })();
+    }
+    PatchValue<MixedContentMode>? mixedContentModeValue;
+    if (ops != null && ops.containsKey('mixedContentMode')) {
+      final Object? rawValue = ZorphyPatchWire.fieldValue(
+        ops['mixedContentMode'],
+        '$prefix/mixedContentMode',
+        violations,
+      );
+      mixedContentModeValue = (() {
+        final mixedContentModeDecoded = (() {
+          final map = ZorphyPatchWire.asObject(
+            rawValue,
+            '$prefix/mixedContentMode',
+            violations,
+          );
+          return map == null
+              ? null
+              : MixedContentMode.fromWire(map)
+                    .fold<MixedContentMode?>((decoded) => decoded, (error) {
+                      violations.addAll(
+                        ZorphyPatchWire.prefix(
+                          error.violations,
+                          '$prefix/mixedContentMode',
+                        ),
+                      );
+                      return null;
+                    });
+        })();
+        return mixedContentModeDecoded == null
+            ? null
+            : PatchValue<MixedContentMode>.set(mixedContentModeDecoded);
+      })();
+    }
+    PatchValue<bool>? supportZoomValue;
+    if (ops != null && ops.containsKey('supportZoom')) {
+      final Object? rawValue = ZorphyPatchWire.fieldValue(
+        ops['supportZoom'],
+        '$prefix/supportZoom',
+        violations,
+      );
+      supportZoomValue = (() {
+        final supportZoomDecoded = ZorphyPatchWire.as<bool>(
+          rawValue,
+          '$prefix/supportZoom',
+          violations,
+        );
+        return supportZoomDecoded == null
+            ? null
+            : PatchValue<bool>.set(supportZoomDecoded);
+      })();
+    }
+    PatchValue<int>? backgroundColorValue;
+    if (ops != null && ops.containsKey('backgroundColor')) {
+      final Object? rawValue = ZorphyPatchWire.fieldValue(
+        ops['backgroundColor'],
+        '$prefix/backgroundColor',
+        violations,
+      );
+      backgroundColorValue = (() {
+        final backgroundColorDecoded = ZorphyPatchWire.as<int>(
+          rawValue,
+          '$prefix/backgroundColor',
+          violations,
+        );
+        return backgroundColorDecoded == null
+            ? null
+            : PatchValue<int>.set(backgroundColorDecoded);
+      })();
+    }
+    PatchValue<bool>? debuggingEnabledValue;
+    if (ops != null && ops.containsKey('debuggingEnabled')) {
+      final Object? rawValue = ZorphyPatchWire.fieldValue(
+        ops['debuggingEnabled'],
+        '$prefix/debuggingEnabled',
+        violations,
+      );
+      debuggingEnabledValue = (() {
+        final debuggingEnabledDecoded = ZorphyPatchWire.as<bool>(
+          rawValue,
+          '$prefix/debuggingEnabled',
+          violations,
+        );
+        return debuggingEnabledDecoded == null
+            ? null
+            : PatchValue<bool>.set(debuggingEnabledDecoded);
+      })();
+    }
+    PatchValue<bool>? bridgeEnabledValue;
+    if (ops != null && ops.containsKey('bridgeEnabled')) {
+      final Object? rawValue = ZorphyPatchWire.fieldValue(
+        ops['bridgeEnabled'],
+        '$prefix/bridgeEnabled',
+        violations,
+      );
+      bridgeEnabledValue = (() {
+        final bridgeEnabledDecoded = ZorphyPatchWire.as<bool>(
+          rawValue,
+          '$prefix/bridgeEnabled',
+          violations,
+        );
+        return bridgeEnabledDecoded == null
+            ? null
+            : PatchValue<bool>.set(bridgeEnabledDecoded);
+      })();
+    }
+    PatchValue<List<String>>? bridgeAllowedOriginsValue;
+    if (ops != null && ops.containsKey('bridgeAllowedOrigins')) {
+      final Object? rawValue = ZorphyPatchWire.fieldValue(
+        ops['bridgeAllowedOrigins'],
+        '$prefix/bridgeAllowedOrigins',
+        violations,
+      );
+      bridgeAllowedOriginsValue = (() {
+        final bridgeAllowedOriginsDecoded = ZorphyPatchWire.listValue<String>(
+          rawValue,
+          '$prefix/bridgeAllowedOrigins',
+          violations,
+          (element, elementPath, violations) =>
+              ZorphyPatchWire.as<String>(element, elementPath, violations),
+        );
+        return bridgeAllowedOriginsDecoded == null
+            ? null
+            : PatchValue<List<String>>.set(bridgeAllowedOriginsDecoded);
+      })();
+    }
+    PatchValue<bool>? captureEnabledValue;
+    if (ops != null && ops.containsKey('captureEnabled')) {
+      final Object? rawValue = ZorphyPatchWire.fieldValue(
+        ops['captureEnabled'],
+        '$prefix/captureEnabled',
+        violations,
+      );
+      captureEnabledValue = (() {
+        final captureEnabledDecoded = ZorphyPatchWire.as<bool>(
+          rawValue,
+          '$prefix/captureEnabled',
+          violations,
+        );
+        return captureEnabledDecoded == null
+            ? null
+            : PatchValue<bool>.set(captureEnabledDecoded);
+      })();
+    }
+    if (violations.isNotEmpty) {
+      return BoundaryErr<WebViewSettingsPatch>(
+        targetType: 'WebViewSettingsPatch',
+        violations: violations,
+      );
+    }
+    return BoundaryOk<WebViewSettingsPatch>(
+      WebViewSettingsPatch(
+        javaScriptEnabled:
+            javaScriptEnabledValue ?? const PatchValue<bool>.unchanged(),
+        domStorageEnabled:
+            domStorageEnabledValue ?? const PatchValue<bool>.unchanged(),
+        userAgent: userAgentValue ?? const PatchValue<String?>.unchanged(),
+        mediaPlaybackRequiresUserGesture:
+            mediaPlaybackRequiresUserGestureValue ??
+            const PatchValue<bool>.unchanged(),
+        mixedContentMode:
+            mixedContentModeValue ??
+            const PatchValue<MixedContentMode>.unchanged(),
+        supportZoom: supportZoomValue ?? const PatchValue<bool>.unchanged(),
+        backgroundColor:
+            backgroundColorValue ?? const PatchValue<int>.unchanged(),
+        debuggingEnabled:
+            debuggingEnabledValue ?? const PatchValue<bool>.unchanged(),
+        bridgeEnabled: bridgeEnabledValue ?? const PatchValue<bool>.unchanged(),
+        bridgeAllowedOrigins:
+            bridgeAllowedOriginsValue ??
+            const PatchValue<List<String>>.unchanged(),
+        captureEnabled:
+            captureEnabledValue ?? const PatchValue<bool>.unchanged(),
+      ),
+    );
+  }
+}
+
 class WebViewSettingsMockData {
   WebViewSettingsMockData._();
 
@@ -754,202 +1571,6 @@ final class WebViewSettingsLenses {
         get: _getCaptureEnabled,
         set: _setCaptureEnabled,
       );
-
-  static bool _getCaptureEnabled(WebViewSettings root) => root.captureEnabled;
-
-  static WebViewSettings _setCaptureEnabled(WebViewSettings root, bool value) =>
-      root.copyWith(captureEnabled: value);
-}
-
-/// Typed field descriptors over [WebViewSettings] — one
-/// `ZorphyField` per payload field, inherited fields
-/// included (issue #247).
-///
-/// Query with the predicate methods, sort with `asc` /
-/// `desc`, resolve wire pointers through
-/// `WebViewSettingsFields.all`.
-abstract final class WebViewSettingsFields {
-  static const ZorphyField<WebViewSettings, bool> javaScriptEnabled =
-      ZorphyField<WebViewSettings, bool>(
-        name: 'javaScriptEnabled',
-        jsonKey: 'javaScriptEnabled',
-        pointer: WebViewSettings.javaScriptEnabledPointer,
-        get: _getJavaScriptEnabled,
-        set: _setJavaScriptEnabled,
-      );
-
-  static const ZorphyField<WebViewSettings, bool> domStorageEnabled =
-      ZorphyField<WebViewSettings, bool>(
-        name: 'domStorageEnabled',
-        jsonKey: 'domStorageEnabled',
-        pointer: WebViewSettings.domStorageEnabledPointer,
-        get: _getDomStorageEnabled,
-        set: _setDomStorageEnabled,
-      );
-
-  static const ZorphyField<WebViewSettings, String?> userAgent =
-      ZorphyField<WebViewSettings, String?>(
-        name: 'userAgent',
-        jsonKey: 'userAgent',
-        pointer: WebViewSettings.userAgentPointer,
-        get: _getUserAgent,
-        set: _setUserAgent,
-      );
-
-  static const ZorphyField<WebViewSettings, bool>
-  mediaPlaybackRequiresUserGesture = ZorphyField<WebViewSettings, bool>(
-    name: 'mediaPlaybackRequiresUserGesture',
-    jsonKey: 'mediaPlaybackRequiresUserGesture',
-    pointer: WebViewSettings.mediaPlaybackRequiresUserGesturePointer,
-    get: _getMediaPlaybackRequiresUserGesture,
-    set: _setMediaPlaybackRequiresUserGesture,
-  );
-
-  static const ZorphyField<WebViewSettings, MixedContentMode> mixedContentMode =
-      ZorphyField<WebViewSettings, MixedContentMode>(
-        name: 'mixedContentMode',
-        jsonKey: 'mixedContentMode',
-        pointer: WebViewSettings.mixedContentModePointer,
-        get: _getMixedContentMode,
-        set: _setMixedContentMode,
-      );
-
-  static const ZorphyField<WebViewSettings, bool> supportZoom =
-      ZorphyField<WebViewSettings, bool>(
-        name: 'supportZoom',
-        jsonKey: 'supportZoom',
-        pointer: WebViewSettings.supportZoomPointer,
-        get: _getSupportZoom,
-        set: _setSupportZoom,
-      );
-
-  static const ZorphyField<WebViewSettings, int> backgroundColor =
-      ZorphyField<WebViewSettings, int>(
-        name: 'backgroundColor',
-        jsonKey: 'backgroundColor',
-        pointer: WebViewSettings.backgroundColorPointer,
-        get: _getBackgroundColor,
-        set: _setBackgroundColor,
-      );
-
-  static const ZorphyField<WebViewSettings, bool> debuggingEnabled =
-      ZorphyField<WebViewSettings, bool>(
-        name: 'debuggingEnabled',
-        jsonKey: 'debuggingEnabled',
-        pointer: WebViewSettings.debuggingEnabledPointer,
-        get: _getDebuggingEnabled,
-        set: _setDebuggingEnabled,
-      );
-
-  static const ZorphyField<WebViewSettings, bool> bridgeEnabled =
-      ZorphyField<WebViewSettings, bool>(
-        name: 'bridgeEnabled',
-        jsonKey: 'bridgeEnabled',
-        pointer: WebViewSettings.bridgeEnabledPointer,
-        get: _getBridgeEnabled,
-        set: _setBridgeEnabled,
-      );
-
-  static const ZorphyField<WebViewSettings, List<String>> bridgeAllowedOrigins =
-      ZorphyField<WebViewSettings, List<String>>(
-        name: 'bridgeAllowedOrigins',
-        jsonKey: 'bridgeAllowedOrigins',
-        pointer: WebViewSettings.bridgeAllowedOriginsPointer,
-        get: _getBridgeAllowedOrigins,
-        set: _setBridgeAllowedOrigins,
-      );
-
-  static const ZorphyField<WebViewSettings, bool> captureEnabled =
-      ZorphyField<WebViewSettings, bool>(
-        name: 'captureEnabled',
-        jsonKey: 'captureEnabled',
-        pointer: WebViewSettings.captureEnabledPointer,
-        get: _getCaptureEnabled,
-        set: _setCaptureEnabled,
-      );
-
-  static final List<ZorphyField<WebViewSettings, Object?>> all =
-      List.unmodifiable([
-        javaScriptEnabled.asObject,
-        domStorageEnabled.asObject,
-        userAgent.asObject,
-        mediaPlaybackRequiresUserGesture.asObject,
-        mixedContentMode.asObject,
-        supportZoom.asObject,
-        backgroundColor.asObject,
-        debuggingEnabled.asObject,
-        bridgeEnabled.asObject,
-        bridgeAllowedOrigins.asObject,
-        captureEnabled.asObject,
-      ]);
-
-  static bool _getJavaScriptEnabled(WebViewSettings root) =>
-      root.javaScriptEnabled;
-
-  static WebViewSettings _setJavaScriptEnabled(
-    WebViewSettings root,
-    bool value,
-  ) => root.copyWith(javaScriptEnabled: value);
-
-  static bool _getDomStorageEnabled(WebViewSettings root) =>
-      root.domStorageEnabled;
-
-  static WebViewSettings _setDomStorageEnabled(
-    WebViewSettings root,
-    bool value,
-  ) => root.copyWith(domStorageEnabled: value);
-
-  static String? _getUserAgent(WebViewSettings root) => root.userAgent;
-
-  static WebViewSettings _setUserAgent(WebViewSettings root, String? value) =>
-      root.copyWith(userAgent: value);
-
-  static bool _getMediaPlaybackRequiresUserGesture(WebViewSettings root) =>
-      root.mediaPlaybackRequiresUserGesture;
-
-  static WebViewSettings _setMediaPlaybackRequiresUserGesture(
-    WebViewSettings root,
-    bool value,
-  ) => root.copyWith(mediaPlaybackRequiresUserGesture: value);
-
-  static MixedContentMode _getMixedContentMode(WebViewSettings root) =>
-      root.mixedContentMode;
-
-  static WebViewSettings _setMixedContentMode(
-    WebViewSettings root,
-    MixedContentMode value,
-  ) => root.copyWith(mixedContentMode: value);
-
-  static bool _getSupportZoom(WebViewSettings root) => root.supportZoom;
-
-  static WebViewSettings _setSupportZoom(WebViewSettings root, bool value) =>
-      root.copyWith(supportZoom: value);
-
-  static int _getBackgroundColor(WebViewSettings root) => root.backgroundColor;
-
-  static WebViewSettings _setBackgroundColor(WebViewSettings root, int value) =>
-      root.copyWith(backgroundColor: value);
-
-  static bool _getDebuggingEnabled(WebViewSettings root) =>
-      root.debuggingEnabled;
-
-  static WebViewSettings _setDebuggingEnabled(
-    WebViewSettings root,
-    bool value,
-  ) => root.copyWith(debuggingEnabled: value);
-
-  static bool _getBridgeEnabled(WebViewSettings root) => root.bridgeEnabled;
-
-  static WebViewSettings _setBridgeEnabled(WebViewSettings root, bool value) =>
-      root.copyWith(bridgeEnabled: value);
-
-  static List<String> _getBridgeAllowedOrigins(WebViewSettings root) =>
-      root.bridgeAllowedOrigins;
-
-  static WebViewSettings _setBridgeAllowedOrigins(
-    WebViewSettings root,
-    List<String> value,
-  ) => root.copyWith(bridgeAllowedOrigins: value);
 
   static bool _getCaptureEnabled(WebViewSettings root) => root.captureEnabled;
 

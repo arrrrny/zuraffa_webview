@@ -6,7 +6,9 @@ part 'proxy_settings.zorphy.dart';
 abstract class $ProxySettings {
   String? get host;
   int? get port;
+  @ZorphyRedacted()
   String? get username;
+  @ZorphyRedacted()
   String? get password;
   List<String> get bypassList;
 }

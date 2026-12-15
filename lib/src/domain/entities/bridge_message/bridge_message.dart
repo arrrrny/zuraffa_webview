@@ -5,6 +5,7 @@ part 'bridge_message.zorphy.dart';
 
 @ZorphyValue()
 abstract class $BridgeMessage {
+  @ZorphyMock(preset: ZorphyMockPresets.uuid)
   String get id;
   String get handler;
   String get origin;

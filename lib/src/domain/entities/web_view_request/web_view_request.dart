@@ -9,7 +9,9 @@ abstract class $WebViewRequest {
   WebViewLoadType get loadType;
   Uri? get uri;
   WebViewHttpMethod get method;
+  @ZorphyRedacted()
   Map<String, String> get headers;
+  @ZorphyRedacted()
   String? get body;
   String? get html;
   Uri? get baseUri;

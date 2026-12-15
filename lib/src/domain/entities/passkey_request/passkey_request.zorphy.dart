@@ -75,7 +75,7 @@ final class PasskeyRequest
 
   @override
   String toString() =>
-      'PasskeyRequest(requestId: ${requestId}, kind: ${kind}, relyingParty: ${relyingParty}, challenge: ${challenge}, userJson: ${userJson}, optionsJson: ${optionsJson})';
+      'PasskeyRequest(requestId: ${requestId}, kind: ${kind}, relyingParty: ${relyingParty}, challenge: <redacted>, userJson: <redacted>, optionsJson: <redacted>)';
 
   static ZorphyBoundaryResult<PasskeyRequest> fromWire(
     Map<String, Object?> raw, {

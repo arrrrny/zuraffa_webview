@@ -122,7 +122,7 @@ class ReadStorageIntent
 
   String get intentName => r'ReadStorageIntent';
 
-  bool get replaySafe => false;
+  bool get replaySafe => true;
 
   Map<String, Object?> toWire({int depth = 0, int maxDepth = 64}) {
     if (depth > maxDepth) {
@@ -157,7 +157,7 @@ class _ReadStorageIntentDescriptor
 
   String get intentName => r'ReadStorageIntent';
 
-  bool get replaySafe => false;
+  bool get replaySafe => true;
 
   String get discriminator => r'kind';
 

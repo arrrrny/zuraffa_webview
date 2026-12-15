@@ -7,7 +7,9 @@ abstract class $AuthChallengeResponse {}
 
 @ZorphyUnion()
 abstract class $HttpAuthProvided implements $AuthChallengeResponse {
+  @ZorphyRedacted()
   String get username;
+  @ZorphyRedacted()
   String get password;
 }
 
@@ -16,7 +18,9 @@ abstract class $HttpAuthCancelled implements $AuthChallengeResponse {}
 
 @ZorphyUnion()
 abstract class $ClientCertProvided implements $AuthChallengeResponse {
+  @ZorphyRedacted()
   String get certificateChainJson;
+  @ZorphyRedacted()
   String? get keyJson;
 }
 
