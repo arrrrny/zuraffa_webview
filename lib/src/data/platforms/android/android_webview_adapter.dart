@@ -38,6 +38,10 @@ PlatformCapabilities androidWebViewCapabilities() =>
         'writeStorage',
         'readStorage',
         'clearStorage',
+        'listStorageOrigins',
+        'readOriginStorage',
+        'deleteOriginStorage',
+        'deleteAllStorage',
         'setInterceptionRules',
         'startCapture',
         'stopCapture',
@@ -47,6 +51,20 @@ PlatformCapabilities androidWebViewCapabilities() =>
         'sendBridgeMessage',
         'openBrowser',
         'closeBrowser',
+        'goToHistoryEntry',
+        'readWebHistory',
+        'reloadFromOrigin',
+        'readPageInfo',
+        'setPullToRefresh',
+        'respondToAuthChallenge',
+        'respondToJavaScriptDialog',
+        'respondToPermission',
+        'respondToWindow',
+        'respondToFileChooser',
+        'respondToDownload',
+        'addContentBlockerRules',
+        'removeContentBlockerRules',
+        'captureScreenshot',
       ],
       supportsEmbedded: true,
       supportsHeadless: true,
@@ -56,8 +74,11 @@ PlatformCapabilities androidWebViewCapabilities() =>
       supportsInterception: true,
       supportsFileAccess: true,
       notes:
-          'The Android host does not serve history or page-info operations. '
-          'Capture requires the page bridge (bridgeEnabled).',
+          'The Android host serves navigation, page info, storage enumeration '
+          'and the interactive delegates. Capture requires the page bridge '
+          '(bridgeEnabled). Proxy, credentials, localhost service, service '
+          'workers, tracing, web-auth, printing, find, media capture, web '
+          'messages and dropped files remain unserved.',
     );
 
 /// Builds the Android adapter over its method channel.

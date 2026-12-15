@@ -122,6 +122,7 @@ export 'src/data/datasources/javascript_result_mapper.dart';
 export 'src/data/datasources/secret_redactor.dart';
 export 'src/data/datasources/webview_failure_mapper.dart';
 export 'src/data/datasources/webview_lifecycle_owner.dart';
+export 'src/data/datasources/web_view_session_service.dart';
 export 'src/presentation/browser/in_app_browser.dart';
 export 'src/presentation/webview/headless_webview.dart';
 export 'src/domain/entities/capture_log/capture_log.dart';

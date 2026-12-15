@@ -38,6 +38,10 @@ PlatformCapabilities iosWebViewCapabilities() =>
         'writeStorage',
         'readStorage',
         'clearStorage',
+        'listStorageOrigins',
+        'readOriginStorage',
+        'deleteOriginStorage',
+        'deleteAllStorage',
         'setInterceptionRules',
         'startCapture',
         'stopCapture',
@@ -47,6 +51,20 @@ PlatformCapabilities iosWebViewCapabilities() =>
         'sendBridgeMessage',
         'openBrowser',
         'closeBrowser',
+        'goToHistoryEntry',
+        'readWebHistory',
+        'reloadFromOrigin',
+        'readPageInfo',
+        'setPullToRefresh',
+        'respondToAuthChallenge',
+        'respondToJavaScriptDialog',
+        'respondToPermission',
+        'respondToWindow',
+        'respondToFileChooser',
+        'respondToDownload',
+        'addContentBlockerRules',
+        'removeContentBlockerRules',
+        'captureScreenshot',
       ],
       supportsEmbedded: true,
       supportsHeadless: true,
@@ -55,7 +73,11 @@ PlatformCapabilities iosWebViewCapabilities() =>
       supportsCapture: true,
       supportsInterception: true,
       supportsFileAccess: true,
-      notes: 'The iOS host does not serve history or page-info operations.',
+      notes:
+          'The iOS host serves navigation, page info, storage enumeration and '
+          'the interactive delegates. Proxy, credentials, localhost service, '
+          'service workers, tracing, web-auth, printing, find, media capture, '
+          'web messages and dropped files remain unserved.',
     );
 
 /// Builds the iOS adapter over its method channel.

@@ -1,5 +1,6 @@
 import CryptoKit
 import Flutter
+import Security
 import UIKit
 import WebKit
 
@@ -50,7 +51,9 @@ public class ZuraffaWebviewPlugin: NSObject, FlutterPlugin {
 ///
 /// Views are created headless so automation works without any UI; embedding is a
 /// presentation concern. Every failure crosses the channel as a typed envelope.
-final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
+final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
+  WKUIDelegate, WKDownloadDelegate
+{
   private let channel: FlutterMethodChannel
   private var webViews: [String: WKWebView] = [:]
   private var progressObservers: [String: NSKeyValueObservation] = [:]
@@ -58,6 +61,48 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
   private var userScripts: [String: [String: WKUserScript]] = [:]
   private var bridgeEnabledViews: Set<String> = []
   private var dataStores: [String: WKWebsiteDataStore] = [:]
+  /// Request id sequence for UI delegate events.
+  private var nextRequestId = 0
+  /// Views whose JS pull-to-refresh shim is enabled.
+  private var pullToRefreshViews: Set<String> = []
+  /// JavaScript dialogs waiting for the app: request id -> the completion.
+  private var pendingDialogs: [String: (Bool, String?) -> Void] = [:]
+  /// The view of each pending dialog.
+  private var dialogViews: [String: String] = [:]
+  /// Media-capture permission decisions waiting for the app.
+  private var pendingPermissionDecisions: [String: (WKPermissionDecision) -> Void] = [:]
+  private var permissionDecisionViews: [String: String] = [:]
+  /// New-window requests waiting for the app: request id -> (view, url).
+  private var pendingWindows: [String: (String, URL)] = [:]
+  /// File choosers waiting for the app: request id -> the completion.
+  private var pendingFileChoosers: [String: ([URL]?) -> Void] = [:]
+  private var fileChooserViews: [String: String] = [:]
+  /// Downloads waiting for the app: request id -> (filename, completion).
+  private var pendingDownloads: [String: (String, (URL?) -> Void)] = [:]
+  /// Answers that arrived before the download delegate asked for a destination.
+  private var downloadAnswers: [String: Bool] = [:]
+  private var downloadDestinations: [String: URL] = [:]
+  /// The request id of each live download object.
+  private var downloadRequestIds: [ObjectIdentifier: String] = [:]
+  private var downloadViews: [String: String] = [:]
+  private var downloadObservers: [String: NSKeyValueObservation] = [:]
+  /// The last navigation response of each view: MIME type, filename, URL.
+  private var lastResponseInfo: [String: (String, String, String)] = [:]
+  /// Compiled content blocker lists by identifier.
+  private var contentRuleLists: [String: WKContentRuleList] = [:]
+  /// The content blocker identifiers installed on each view.
+  private var contentRuleListIds: [String: Set<String>] = [:]
+  /// Authentication challenges held for the app's answer, by challenge id.
+  private var pendingAuthChallenges: [String: PendingAuthChallenge] = [:]
+  private var authChallengeCounter = 0
+
+  /// One authentication challenge held for the app's answer.
+  private struct PendingAuthChallenge {
+    let viewId: String
+    let kind: String
+    let challenge: URLAuthenticationChallenge
+    let completion: (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
+  }
 
   /// The data store of a profile: `default` is the app default, every other
   /// profile gets its own persistent store (non-persistent before iOS 17 /
@@ -341,6 +386,236 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
     case "readNavigationState":
       guard let webView = view(payload, result) else { return }
       result(Self.ok(Self.snapshot(webView)))
+    case "goToHistoryEntry":
+      guard let webView = view(payload, result) else { return }
+      guard let index = payload["index"] as? Int,
+        let item = webView.backForwardList.item(at: index)
+      else {
+        result([
+          "ok": false, "code": "invalidRequest",
+          "message": "History index is out of range",
+        ])
+        return
+      }
+      webView.go(to: item)
+      result(Self.ok(NSNull()))
+    case "readWebHistory":
+      guard let webView = view(payload, result) else { return }
+      result(Self.ok(Self.history(webView)))
+    case "reloadFromOrigin":
+      guard let webView = view(payload, result) else { return }
+      webView.reloadFromOrigin()
+      result(Self.ok(NSNull()))
+    case "readPageInfo":
+      guard let webView = view(payload, result) else { return }
+      result(Self.ok(Self.pageInfo(webView)))
+    case "listStorageOrigins":
+      guard let webView = view(payload, result) else { return }
+      listStorageOrigins(
+        webView: webView, area: payload["area"] as? String, result: result)
+    case "readOriginStorage":
+      guard let webView = view(payload, result),
+        let origin = payload["origin"] as? String,
+        let area = payload["area"] as? String
+      else { return }
+      readOriginStorage(
+        webView: webView, origin: origin, area: area, result: result)
+    case "deleteOriginStorage":
+      guard let webView = view(payload, result),
+        let origin = payload["origin"] as? String
+      else { return }
+      deleteOriginStorage(
+        webView: webView, origin: origin, area: payload["area"] as? String,
+        result: result)
+    case "deleteAllStorage":
+      guard let webView = view(payload, result) else { return }
+      deleteAllStorage(webView: webView, result: result)
+    case "setPullToRefresh":
+      guard let id = payload["webViewId"] as? String, let webView = webViews[id]
+      else {
+        result([
+          "ok": false, "code": "disposed", "message": "Unknown WebView",
+        ])
+        return
+      }
+      let enabled = payload["enabled"] as? Bool ?? false
+      if enabled {
+        pullToRefreshViews.insert(id)
+      } else {
+        pullToRefreshViews.remove(id)
+      }
+      webView.evaluateJavaScript(
+        "window.__zuraffaPullToRefresh && window.__zuraffaPullToRefresh.set(\(enabled));"
+      ) { _, _ in
+        result(Self.ok(NSNull()))
+      }
+    case "respondToJavaScriptDialog":
+      guard let requestId = payload["requestId"] as? String,
+        let answer = pendingDialogs.removeValue(forKey: requestId)
+      else {
+        result([
+          "ok": false, "code": "invalidRequest",
+          "message": "Unknown dialog request",
+        ])
+        return
+      }
+      dialogViews.removeValue(forKey: requestId)
+      answer(payload["accepted"] as? Bool ?? false, payload["text"] as? String)
+      result(Self.ok(NSNull()))
+    case "respondToPermission":
+      guard let requestId = payload["requestId"] as? String,
+        let decision = pendingPermissionDecisions.removeValue(forKey: requestId)
+      else {
+        result([
+          "ok": false, "code": "invalidRequest",
+          "message": "Unknown permission request",
+        ])
+        return
+      }
+      permissionDecisionViews.removeValue(forKey: requestId)
+      decision((payload["granted"] as? Bool ?? false) ? .grant : .deny)
+      result(Self.ok(NSNull()))
+    case "respondToWindow":
+      guard let requestId = payload["requestId"] as? String,
+        let pending = pendingWindows.removeValue(forKey: requestId)
+      else {
+        result([
+          "ok": false, "code": "invalidRequest",
+          "message": "Unknown window request",
+        ])
+        return
+      }
+      if payload["allow"] as? Bool == true, let webView = webViews[pending.0] {
+        webView.load(URLRequest(url: pending.1))
+      }
+      result(Self.ok(NSNull()))
+    case "respondToFileChooser":
+      guard let requestId = payload["requestId"] as? String,
+        let answer = pendingFileChoosers.removeValue(forKey: requestId)
+      else {
+        result([
+          "ok": false, "code": "invalidRequest",
+          "message": "Unknown file chooser request",
+        ])
+        return
+      }
+      fileChooserViews.removeValue(forKey: requestId)
+      let paths = payload["paths"] as? [String] ?? []
+      answer(paths.isEmpty ? nil : paths.map { URL(fileURLWithPath: $0) })
+      result(Self.ok(NSNull()))
+    case "respondToDownload":
+      guard let requestId = payload["requestId"] as? String else {
+        result([
+          "ok": false, "code": "invalidRequest",
+          "message": "Unknown download request",
+        ])
+        return
+      }
+      let allow = payload["allow"] as? Bool ?? false
+      let requested = (payload["destinationPath"] as? String).flatMap {
+        $0.isEmpty ? nil : URL(fileURLWithPath: $0)
+      }
+      if let (suggestedFilename, answer) = pendingDownloads.removeValue(
+        forKey: requestId)
+      {
+        if !allow {
+          answer(nil)
+        } else if let requested = requested {
+          answer(
+            Self.downloadDestination(
+              requested, suggestedFilename: suggestedFilename))
+        } else {
+          answer(
+            Self.downloadsDirectory()
+              .appendingPathComponent(suggestedFilename))
+        }
+      } else {
+        downloadAnswers[requestId] = allow
+        if let requested = requested {
+          downloadDestinations[requestId] = requested
+        }
+      }
+      result(Self.ok(NSNull()))
+    case "addContentBlockerRules":
+      addContentBlockerRules(payload: payload, result: result)
+    case "removeContentBlockerRules":
+      removeContentBlockerRules(payload: payload, result: result)
+    case "respondToAuthChallenge":
+      guard let viewId = payload["webViewId"] as? String,
+        let challengeId = payload["challengeId"] as? String,
+        let response = payload["response"] as? [String: Any]
+      else {
+        result([
+          "ok": false, "code": "invalidRequest",
+          "message": "A view, challenge and response are required",
+        ])
+        return
+      }
+      guard webViews[viewId] != nil else {
+        result([
+          "ok": false, "code": "disposed", "message": "Unknown WebView",
+        ])
+        return
+      }
+      if let pending = pendingAuthChallenges[challengeId] {
+        guard pending.viewId == viewId else {
+          result([
+            "ok": false, "code": "invalidRequest",
+            "message": "The challenge belongs to another WebView",
+          ])
+          return
+        }
+        let status = response["status"] as? String ?? ""
+        let answered = answer(pending, status: status, response: response)
+        pendingAuthChallenges.removeValue(forKey: challengeId)
+        result(
+          answered
+            ? Self.ok(NSNull())
+            : [
+              "ok": false, "code": "invalidRequest",
+              "message":
+                "The response did not answer the \(pending.kind) challenge",
+            ])
+        return
+      }
+      result([
+        "ok": false, "code": "staleChallenge",
+        "message": "The challenge is stale or already answered",
+      ])
+    case "captureScreenshot":
+      guard let webView = view(payload, result) else { return }
+      let configuration = WKSnapshotConfiguration()
+      if let x = payload["x"] as? NSNumber,
+        let y = payload["y"] as? NSNumber,
+        let width = payload["width"] as? NSNumber,
+        let height = payload["height"] as? NSNumber
+      {
+        configuration.rect = CGRect(
+          x: x.doubleValue, y: y.doubleValue,
+          width: width.doubleValue, height: height.doubleValue)
+      }
+      webView.takeSnapshot(with: configuration) { image, error in
+        if let error = error {
+          result([
+            "ok": false, "code": "unknown",
+            "message": error.localizedDescription,
+          ])
+          return
+        }
+        guard let image = image, let png = image.pngData() else {
+          result([
+            "ok": false, "code": "unknown",
+            "message": "The snapshot produced no image",
+          ])
+          return
+        }
+        result(
+          Self.ok([
+            "bytes": png.base64EncodedString(),
+            "width": Int(image.size.width),
+            "height": Int(image.size.height),
+          ]))
+      }
     default:
       result([
         "ok": false, "code": "unsupported",
@@ -366,8 +641,14 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
           source: Self.bridgeShim, injectionTime: .atDocumentStart,
           forMainFrameOnly: true))
     }
+    // Injected per document, so the shim survives every navigation.
+    configuration.userContentController.addUserScript(
+      WKUserScript(
+        source: Self.pullToRefreshShim, injectionTime: .atDocumentStart,
+        forMainFrameOnly: false))
     let webView = WKWebView(frame: .zero, configuration: configuration)
     webView.navigationDelegate = self
+    webView.uiDelegate = self
     webViews[id] = webView
     progressObservers[id] = webView.observe(\.estimatedProgress, options: [.new]) {
       [weak self] view, _ in
@@ -395,6 +676,37 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
     progressObservers.removeValue(forKey: id)?.invalidate()
     userScripts.removeValue(forKey: id)
     bridgeEnabledViews.remove(id)
+    // Every pending request holds a completion owned by this view: clear
+    // them so a disposed view does not leak them for the process lifetime.
+    for requestId in dialogViews.filter({ $0.value == id }).map({ $0.key }) {
+      dialogViews.removeValue(forKey: requestId)
+      pendingDialogs.removeValue(forKey: requestId)
+    }
+    for requestId in permissionDecisionViews
+      .filter({ $0.value == id }).map({ $0.key }) {
+      permissionDecisionViews.removeValue(forKey: requestId)
+      pendingPermissionDecisions.removeValue(forKey: requestId)
+    }
+    for requestId in fileChooserViews
+      .filter({ $0.value == id }).map({ $0.key }) {
+      fileChooserViews.removeValue(forKey: requestId)
+      pendingFileChoosers.removeValue(forKey: requestId)
+    }
+    for requestId in pendingWindows
+      .filter({ $0.value.0 == id }).map({ $0.key }) {
+      pendingWindows.removeValue(forKey: requestId)
+    }
+    for requestId in downloadViews.filter({ $0.value == id }).map({ $0.key }) {
+      downloadViews.removeValue(forKey: requestId)
+      downloadObservers.removeValue(forKey: requestId)?.invalidate()
+      pendingDownloads.removeValue(forKey: requestId)
+      downloadAnswers.removeValue(forKey: requestId)
+      downloadDestinations.removeValue(forKey: requestId)
+    }
+    for challengeId in pendingAuthChallenges
+      .filter({ $0.value.viewId == id }).map({ $0.key }) {
+      pendingAuthChallenges.removeValue(forKey: challengeId)
+    }
     webView.stopLoading()
     webView.configuration.userContentController.removeScriptMessageHandler(
       forName: "zuraffaWebview")
@@ -467,6 +779,12 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
 
   func webView(_ webView: WKWebView, didFinish: WKNavigation!) {
     guard let id = id(of: webView) else { return }
+    if pullToRefreshViews.contains(id) {
+      // A new document starts with the shim disabled; restore the state.
+      webView.evaluateJavaScript(
+        "window.__zuraffaPullToRefresh && window.__zuraffaPullToRefresh.set(true);",
+        completionHandler: nil)
+    }
     emit(
       id: id, type: "loadStopped",
       payload: [
@@ -487,6 +805,26 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
   ) {
     fail(webView, error)
   }
+  /// A page-side pull-to-refresh: a downward wheel at the top reloads once.
+  static let pullToRefreshShim = #"""
+  (function () {
+    if (window.__zuraffaPullToRefresh) return;
+    var enabled = false;
+    var pulled = 0;
+    window.__zuraffaPullToRefresh = {
+      set: function (value) { enabled = value; pulled = 0; }
+    };
+    window.addEventListener('wheel', function (event) {
+      if (!enabled || window.scrollY > 0) { pulled = 0; return; }
+      if (event.deltaY > 0) { pulled = 0; return; }
+      pulled += -event.deltaY;
+      if (pulled < 80) return;
+      pulled = 0;
+      location.reload();
+    }, { passive: true });
+  })();
+  """#
+
   static let bridgeShim = #"""
   (function () {
     if (window.zuraffaWebview) return;
@@ -589,4 +927,883 @@ final class WebViewPlatformView: NSObject, FlutterPlatformView {
 
   func view() -> UIView { webView }
 
+}
+
+// MARK: - Mobile parity: navigation, storage, filtering, interactive delegates
+
+extension WebViewHost {
+  // MARK: Navigation and page info
+
+  /// The session history with absolute indices and exactly one current entry.
+  static func history(_ webView: WKWebView) -> [String: Any] {
+    let list = webView.backForwardList
+    var entries: [[String: Any]] = []
+    for item in list.backList {
+      entries.append([
+        "index": entries.count, "url": item.url.absoluteString,
+        "title": item.title ?? NSNull(), "isCurrent": false,
+      ])
+    }
+    let currentIndex: Int
+    if let current = list.currentItem {
+      currentIndex = entries.count
+      entries.append([
+        "index": currentIndex,
+        "url": current.url.absoluteString,
+        "title": current.title ?? NSNull(), "isCurrent": true,
+      ])
+    } else {
+      // Before the first load there is no current item: an empty history is
+      // currentIndex -1, not a fabricated 0.
+      currentIndex = -1
+    }
+    for item in list.forwardList {
+      entries.append([
+        "index": entries.count, "url": item.url.absoluteString,
+        "title": item.title ?? NSNull(), "isCurrent": false,
+      ])
+    }
+    return ["currentIndex": currentIndex, "entries": entries]
+  }
+
+  /// One atomic page snapshot read from the same `WKWebView`.
+  static func pageInfo(_ webView: WKWebView) -> [String: Any] {
+    [
+      "url": webView.url?.absoluteString ?? NSNull(),
+      "originalUrl": webView.url?.absoluteString ?? NSNull(),
+      "title": webView.title ?? NSNull(),
+      "progress": webView.estimatedProgress,
+      "isLoading": webView.isLoading,
+      "hasOnlySecureContent": webView.hasOnlySecureContent,
+    ]
+  }
+
+  // MARK: Storage origins
+
+  /// The `scheme://host[:port]` origin of the view's current page.
+  func origin(of webView: WKWebView) -> String? {
+    guard let url = webView.url, let scheme = url.scheme, let host = url.host else {
+      return nil
+    }
+    let port = url.port.map { ":\($0)" } ?? ""
+    return "\(scheme)://\(host)\(port)"
+  }
+
+  /// The JS storage object of [area].
+  static func storageObject(_ area: String) -> String {
+    area == "session" ? "sessionStorage" : "localStorage"
+  }
+
+  /// The origin WebKit attributes a storage record to.
+  static func storageOrigin(_ record: WKWebsiteDataRecord) -> String {
+    let name = record.displayName
+    return name.contains("://") ? name : "https://\(name)"
+  }
+
+  /// Lists the origins holding [area] data in the view's profile.
+  func listStorageOrigins(
+    webView: WKWebView, area: String?, result: @escaping FlutterResult
+  ) {
+    let store = webView.configuration.websiteDataStore
+    store.fetchDataRecords(ofTypes: [WKWebsiteDataTypeLocalStorage]) { records in
+      var origins = Set<String>()
+      if area == nil || area == "local" {
+        for record in records
+        where record.dataTypes.contains(WKWebsiteDataTypeLocalStorage) {
+          origins.insert(Self.storageOrigin(record))
+        }
+      }
+      if area == nil || area == "session", let current = self.origin(of: webView) {
+        origins.insert(current)
+      }
+      DispatchQueue.main.async {
+        result(["ok": true, "value": Array(origins).sorted()])
+      }
+    }
+  }
+
+  /// Reads [area] of [origin] in the view's profile.
+  func readOriginStorage(
+    webView: WKWebView, origin: String, area: String,
+    result: @escaping FlutterResult
+  ) {
+    // Session storage is per-page: a temporary page can never see another
+    // origin's session area, so refuse instead of returning an empty snapshot.
+    if area == "session", self.origin(of: webView) != origin {
+      DispatchQueue.main.async {
+        result([
+          "ok": false, "code": "storage",
+          "message":
+            "Session storage is only readable from the view's current origin",
+        ])
+      }
+      return
+    }
+    let script =
+      "JSON.stringify(Object.fromEntries(Object.entries(\(Self.storageObject(area)))))"
+    withStoragePage(webView: webView, origin: origin) { page, error in
+      guard let page = page else {
+        DispatchQueue.main.async {
+          result([
+            "ok": false, "code": "storage",
+            "message": error ?? "Origin unavailable",
+          ])
+        }
+        return
+      }
+      page.evaluateJavaScript(script) { value, error in
+        if let error = error {
+          DispatchQueue.main.async {
+            result([
+              "ok": false, "code": "storage",
+              "message": error.localizedDescription,
+            ])
+          }
+        } else {
+          DispatchQueue.main.async { result(["ok": true, "value": value ?? "{}"]) }
+        }
+      }
+    }
+  }
+
+  /// Runs [body] on a page of [origin]: the view itself when it is already
+  /// there, otherwise a temporary view sharing the profile's data store.
+  func withStoragePage(
+    webView: WKWebView,
+    origin: String,
+    body: @escaping (WKWebView?, String?) -> Void
+  ) {
+    if self.origin(of: webView) == origin {
+      body(webView, nil)
+      return
+    }
+    guard let url = URL(string: origin) else {
+      body(nil, "Invalid origin")
+      return
+    }
+    let configuration = WKWebViewConfiguration()
+    configuration.websiteDataStore = webView.configuration.websiteDataStore
+    let page = WKWebView(frame: .zero, configuration: configuration)
+    var settled = false
+    let settle: (WKWebView?, String?) -> Void = { page, error in
+      guard !settled else { return }
+      settled = true
+      body(page, error)
+    }
+    var delegate: NavigationOnce?
+    delegate = NavigationOnce { error in
+      // Break the delegate -> closure -> delegate cycle once settled.
+      let kept = delegate
+      delegate = nil
+      _ = kept
+      if let error = error {
+        settle(nil, error.localizedDescription)
+        return
+      }
+      settle(page, nil)
+    }
+    page.navigationDelegate = delegate
+    page.load(URLRequest(url: url))
+    // A load that never settles would leak the page and hang the Dart future.
+    DispatchQueue.main.asyncAfter(deadline: .now() + 10) {
+      guard !settled else { return }
+      page.stopLoading()
+      page.navigationDelegate = nil
+      delegate = nil
+      settle(nil, "Timed out loading \(origin)")
+    }
+  }
+
+  /// Deletes [area] of [origin] (every area when null) from the profile.
+  func deleteOriginStorage(
+    webView: WKWebView, origin: String, area: String?,
+    result: @escaping FlutterResult
+  ) {
+    // The live page's session area is per-page: a foreign origin cannot be
+    // cleared from here, so refuse instead of reporting a no-op as success.
+    if area == "session", self.origin(of: webView) != origin {
+      DispatchQueue.main.async {
+        result([
+          "ok": false, "code": "storage",
+          "message":
+            "Session storage is only deletable from the view's current origin",
+        ])
+      }
+      return
+    }
+    let store = webView.configuration.websiteDataStore
+    var types = Set<String>()
+    if area == nil || area == "local" {
+      types.insert(WKWebsiteDataTypeLocalStorage)
+    }
+    if area == nil || area == "session" {
+      types.insert(WKWebsiteDataTypeSessionStorage)
+    }
+    store.fetchDataRecords(ofTypes: types) { records in
+      let matching = records.filter {
+        Self.storageOrigin($0) == origin && !$0.dataTypes.isDisjoint(with: types)
+      }
+      store.removeData(ofTypes: types, for: matching) {
+        // Session storage of a live view is not a data record: clear it there.
+        if (area == nil || area == "session"), self.origin(of: webView) == origin {
+          webView.evaluateJavaScript("sessionStorage.clear()") { _, _ in
+            DispatchQueue.main.async { result(["ok": true, "value": NSNull()]) }
+          }
+        } else {
+          DispatchQueue.main.async { result(["ok": true, "value": NSNull()]) }
+        }
+      }
+    }
+  }
+
+  /// Deletes every storage origin of the view's profile.
+  func deleteAllStorage(webView: WKWebView, result: @escaping FlutterResult) {
+    let store = webView.configuration.websiteDataStore
+    let types: Set<String> = [
+      WKWebsiteDataTypeLocalStorage, WKWebsiteDataTypeSessionStorage,
+    ]
+    store.removeData(ofTypes: types, modifiedSince: .distantPast) {
+      webView.evaluateJavaScript("localStorage.clear(); sessionStorage.clear()") {
+        _, _ in
+        DispatchQueue.main.async { result(["ok": true, "value": NSNull()]) }
+      }
+    }
+  }
+
+  // MARK: Content blockers
+
+  func addContentBlockerRules(
+    payload: [String: Any], result: @escaping FlutterResult
+  ) {
+    guard let webView = view(payload, result),
+      let viewId = id(of: webView),
+      let rules = payload["rules"] as? [[String: Any]]
+    else { return }
+    let group = DispatchGroup()
+    var failure: String?
+    var installed: [String] = []
+    guard let store = WKContentRuleListStore.default() else {
+      result([
+        "ok": false, "code": "unknown",
+        "message": "No content rule list store",
+      ])
+      return
+    }
+    for rule in rules {
+      guard let identifier = rule["identifier"] as? String, !identifier.isEmpty,
+        let triggerJson = rule["triggerJson"] as? String,
+        let actionJson = rule["actionJson"] as? String
+      else {
+        result([
+          "ok": false, "code": "invalidRequest",
+          "message": "A content blocker rule needs an identifier and JSON",
+        ])
+        return
+      }
+      let encoded = "[{\"trigger\": \(triggerJson), \"action\": \(actionJson)}]"
+      group.enter()
+      store.compileContentRuleList(
+        forIdentifier: identifier, encodedContentRuleList: encoded
+      ) { list, error in
+        DispatchQueue.main.async {
+          if let error = error {
+            failure = error.localizedDescription
+          } else if let list = list {
+            self.contentRuleLists[identifier] = list
+            installed.append(identifier)
+          }
+          group.leave()
+        }
+      }
+    }
+    group.notify(queue: .main) {
+      if let failure = failure {
+        result(["ok": false, "code": "unknown", "message": failure])
+        return
+      }
+      let controller = webView.configuration.userContentController
+      for identifier in installed {
+        if let list = self.contentRuleLists[identifier] {
+          controller.add(list)
+        }
+        self.contentRuleListIds[viewId, default: []].insert(identifier)
+      }
+      result(Self.ok(NSNull()))
+    }
+  }
+
+  /// Removes content blocker rules from the view and the store.
+  func removeContentBlockerRules(
+    payload: [String: Any], result: @escaping FlutterResult
+  ) {
+    guard let webView = view(payload, result),
+      let viewId = id(of: webView),
+      let identifiers = payload["identifiers"] as? [String]
+    else { return }
+    var installed = contentRuleListIds[viewId] ?? []
+    let controller = webView.configuration.userContentController
+    controller.removeAllContentRuleLists()
+    for identifier in identifiers {
+      installed.remove(identifier)
+    }
+    for identifier in installed {
+      if let list = contentRuleLists[identifier] {
+        controller.add(list)
+      }
+    }
+    contentRuleListIds[viewId] = installed
+    guard let store = WKContentRuleListStore.default() else {
+      result([
+        "ok": false, "code": "unknown",
+        "message": "No content rule list store",
+      ])
+      return
+    }
+    for identifier in identifiers {
+      contentRuleLists.removeValue(forKey: identifier)
+      store.removeContentRuleList(forIdentifier: identifier) { _ in }
+    }
+    result(Self.ok(NSNull()))
+  }
+
+  // MARK: Authentication challenges
+
+  func nextAuthChallengeId() -> String {
+    authChallengeCounter += 1
+    return "auth-\(authChallengeCounter)"
+  }
+
+  /// Answers one held authentication challenge. Returns whether the response
+  /// was applied; the challenge is answered either way, never left held.
+  private func answer(
+    _ pending: PendingAuthChallenge, status: String, response: [String: Any]
+  ) -> Bool {
+    switch pending.kind {
+    case "httpAuth":
+      if status == "provided", let username = response["username"] as? String,
+        let password = response["password"] as? String
+      {
+        pending.completion(
+          .useCredential,
+          URLCredential(user: username, password: password, persistence: .none))
+        return true
+      }
+      if status == "cancelled" {
+        pending.completion(.cancelAuthenticationChallenge, nil)
+        return true
+      }
+    case "serverTrust":
+      if status == "accepted",
+        let trust = pending.challenge.protectionSpace.serverTrust
+      {
+        pending.completion(.useCredential, URLCredential(trust: trust))
+        return true
+      }
+      if status == "rejected" {
+        pending.completion(.cancelAuthenticationChallenge, nil)
+        return true
+      }
+    case "clientCert":
+      if status == "cancelled" {
+        pending.completion(.cancelAuthenticationChallenge, nil)
+        return true
+      }
+    default:
+      break
+    }
+    pending.completion(.cancelAuthenticationChallenge, nil)
+    return false
+  }
+
+  static func protectedSpace(of space: URLProtectionSpace) -> String {
+    let scheme = space.protocol ?? "https"
+    return "\(scheme)://\(space.host):\(space.port)"
+  }
+
+  static func schemeName(_ method: String) -> String {
+    switch method {
+    case NSURLAuthenticationMethodHTTPBasic: return "basic"
+    case NSURLAuthenticationMethodHTTPDigest: return "digest"
+    case NSURLAuthenticationMethodNTLM: return "ntlm"
+    case NSURLAuthenticationMethodNegotiate: return "negotiate"
+    default: return method
+    }
+  }
+
+  static func certificateJson(_ trust: SecTrust) -> String {
+    let certificates = SecTrustCopyCertificateChain(trust) as? [SecCertificate]
+      ?? []
+    var result: [String: Any] = [
+      "chain": certificates.map { certificateJson($0) },
+    ]
+    var trustError: CFError?
+    if !SecTrustEvaluateWithError(trust, &trustError), let trustError = trustError {
+      result["trustError"] = CFErrorCopyDescription(trustError) as String? ?? ""
+    }
+    return jsonString(result)
+  }
+
+  static func certificateJson(_ certificate: SecCertificate) -> [String: Any] {
+    [
+      "subject": SecCertificateCopySubjectSummary(certificate) as String? ?? "",
+      "sha256": fingerprint(certificate),
+    ]
+  }
+
+  static func fingerprint(_ certificate: SecCertificate) -> String {
+    let der = SecCertificateCopyData(certificate) as Data
+    return SHA256.hash(data: der).map { String(format: "%02x", $0) }.joined()
+  }
+
+  static func authoritiesJson(_ names: [Data]?) -> String {
+    jsonString((names ?? []).map { $0.base64EncodedString() })
+  }
+
+  static func jsonString(_ object: Any) -> String {
+    guard let data = try? JSONSerialization.data(withJSONObject: object),
+      let text = String(data: data, encoding: .utf8)
+    else { return "{}" }
+    return text
+  }
+
+  // MARK: Downloads
+
+  func beginDownload(_ download: WKDownload, in webView: WKWebView) {
+    guard let viewId = id(of: webView) else {
+      download.cancel(nil)
+      return
+    }
+    nextRequestId += 1
+    let requestId = "download-\(nextRequestId)"
+    download.delegate = self
+    downloadRequestIds[ObjectIdentifier(download)] = requestId
+    downloadViews[requestId] = viewId
+    let info = lastResponseInfo[viewId]
+    emit(
+      id: viewId, type: "downloadRequested",
+      payload: [
+        "requestId": requestId,
+        "url": info?.2 ?? "",
+        "mimeType": info?.0 ?? "",
+        "filename": info?.1 ?? "",
+        "disposition": "attachment",
+      ])
+    downloadObservers[requestId] = download.progress.observe(
+      \.completedUnitCount, options: [.new]
+    ) { [weak self] progress, _ in
+      guard let self, let viewId = self.downloadViews[requestId] else { return }
+      self.emit(
+        id: viewId, type: "downloadProgress",
+        payload: [
+          "downloadId": requestId,
+          "receivedBytes": progress.completedUnitCount,
+          "totalBytes": progress.totalUnitCount,
+          "done": progress.isFinished,
+        ])
+    }
+  }
+
+  func finishDownload(_ download: WKDownload) {
+    guard let requestId = downloadRequestIds.removeValue(
+      forKey: ObjectIdentifier(download))
+    else { return }
+    downloadObservers.removeValue(forKey: requestId)?.invalidate()
+    downloadViews.removeValue(forKey: requestId)
+    pendingDownloads.removeValue(forKey: requestId)
+    downloadAnswers.removeValue(forKey: requestId)
+    downloadDestinations.removeValue(forKey: requestId)
+  }
+
+  static func downloadsDirectory() -> URL {
+    // `.downloadsDirectory` is not served on iOS: downloads live under the
+    // app's Documents container.
+    FileManager.default.urls(
+      for: .documentDirectory, in: .userDomainMask
+    )[0].appendingPathComponent("Downloads", isDirectory: true)
+  }
+
+  /// The file to write: [requested] itself when it is a file, or
+  /// `requested/<suggestedFilename>` when it is a directory.
+  ///
+  /// `URL.hasDirectoryPath` is lexical, so an existing directory without a
+  /// trailing slash would be mistaken for a file; the resource value stats
+  /// the path instead.
+  static func downloadDestination(
+    _ requested: URL, suggestedFilename: String
+  ) -> URL {
+    let values = try? requested.resourceValues(forKeys: [.isDirectoryKey])
+    let isDirectory = values?.isDirectory ?? false
+    return isDirectory
+      ? requested.appendingPathComponent(suggestedFilename)
+      : requested
+  }
+}
+
+// MARK: - WKUIDelegate / WKDownloadDelegate / WKNavigationDelegate conformance
+
+extension WebViewHost {
+  // MARK: JavaScript dialogs
+
+  func webView(
+    _ webView: WKWebView,
+    runJavaScriptAlertPanelWithMessage message: String,
+    initiatedByFrame frame: WKFrameInfo,
+    completionHandler: @escaping () -> Void
+  ) {
+    enqueueDialog(webView, kind: "alert", message: message, defaultText: "") {
+      _, _ in completionHandler()
+    }
+  }
+
+  func webView(
+    _ webView: WKWebView,
+    runJavaScriptConfirmPanelWithMessage message: String,
+    initiatedByFrame frame: WKFrameInfo,
+    completionHandler: @escaping (Bool) -> Void
+  ) {
+    enqueueDialog(webView, kind: "confirm", message: message, defaultText: "") {
+      accepted, _ in completionHandler(accepted)
+    }
+  }
+
+  func webView(
+    _ webView: WKWebView,
+    runJavaScriptTextInputPanelWithPrompt prompt: String,
+    defaultText: String?,
+    initiatedByFrame frame: WKFrameInfo,
+    completionHandler: @escaping (String?) -> Void
+  ) {
+    enqueueDialog(
+      webView, kind: "prompt", message: prompt, defaultText: defaultText ?? ""
+    ) { accepted, text in completionHandler(accepted ? text : nil) }
+  }
+
+  /// Registers one dialog and tells the app. The documented default (dismiss)
+  /// is applied by the Dart adapter when the app does not answer.
+  func enqueueDialog(
+    _ webView: WKWebView,
+    kind: String,
+    message: String,
+    defaultText: String,
+    answer: @escaping (Bool, String?) -> Void
+  ) {
+    guard let viewId = id(of: webView) else {
+      answer(false, nil)
+      return
+    }
+    nextRequestId += 1
+    let requestId = "dialog-\(nextRequestId)"
+    pendingDialogs[requestId] = answer
+    dialogViews[requestId] = viewId
+    emit(
+      id: viewId, type: "javaScriptDialog",
+      payload: [
+        "requestId": requestId, "dialogKind": kind,
+        "message": message, "defaultText": defaultText,
+      ])
+  }
+
+  // MARK: New windows
+
+  func webView(
+    _ webView: WKWebView,
+    createWebViewWith configuration: WKWebViewConfiguration,
+    for navigationAction: WKNavigationAction,
+    windowFeatures: WKWindowFeatures
+  ) -> WKWebView? {
+    guard let viewId = id(of: webView),
+      let url = navigationAction.request.url
+    else { return nil }
+    nextRequestId += 1
+    let requestId = "window-\(nextRequestId)"
+    pendingWindows[requestId] = (viewId, url)
+    emit(
+      id: viewId, type: "windowRequested",
+      payload: [
+        "requestId": requestId,
+        "targetUrl": url.absoluteString,
+        "windowFeaturesJson": Self.windowFeaturesJson(windowFeatures),
+      ])
+    // The host opens nothing by itself: an allowed window loads in the
+    // requesting view (the documented fallback).
+    return nil
+  }
+
+  static func windowFeaturesJson(_ features: WKWindowFeatures) -> String {
+    var map: [String: Any] = [:]
+    if let value = features.x { map["x"] = value }
+    if let value = features.y { map["y"] = value }
+    if let value = features.width { map["width"] = value }
+    if let value = features.height { map["height"] = value }
+    if let value = features.menuBarVisibility { map["menuBarVisibility"] = value }
+    if let value = features.statusBarVisibility {
+      map["statusBarVisibility"] = value
+    }
+    if let value = features.toolbarsVisibility {
+      map["toolbarsVisibility"] = value
+    }
+    if let value = features.allowsResizing { map["allowsResizing"] = value }
+    return jsonString(map)
+  }
+
+  // MARK: File chooser
+
+  /// iOS 18.4 added the open-panel hook; older systems keep WebKit's own
+  /// picker (the documented fallback).
+  @available(iOS 18.4, *)
+  func webView(
+    _ webView: WKWebView,
+    runOpenPanelWith parameters: WKOpenPanelParameters,
+    initiatedByFrame frame: WKFrameInfo,
+    completionHandler: @escaping ([URL]?) -> Void
+  ) {
+    guard let viewId = id(of: webView) else {
+      completionHandler(nil)
+      return
+    }
+    nextRequestId += 1
+    let requestId = "fileChooser-\(nextRequestId)"
+    pendingFileChoosers[requestId] = completionHandler
+    fileChooserViews[requestId] = viewId
+    let acceptTypes: [String] = []
+    let acceptTypesJson =
+      (try? JSONSerialization.data(withJSONObject: acceptTypes))
+      .flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
+    emit(
+      id: viewId, type: "fileChooserRequested",
+      payload: [
+        "requestId": requestId,
+        "acceptTypesJson": acceptTypesJson,
+        "allowsMultiple": parameters.allowsMultipleSelection,
+      ])
+  }
+
+  // MARK: Permission requests
+
+  /// Asks the app before the page gets camera or microphone access.
+  func webView(
+    _ webView: WKWebView,
+    requestMediaCapturePermissionFor origin: WKSecurityOrigin,
+    initiatedByFrame frame: WKFrameInfo,
+    type: WKMediaCaptureType,
+    decisionHandler: @escaping (WKPermissionDecision) -> Void
+  ) {
+    guard let viewId = id(of: webView) else {
+      decisionHandler(.prompt)
+      return
+    }
+    nextRequestId += 1
+    let requestId = "permission-\(nextRequestId)"
+    pendingPermissionDecisions[requestId] = decisionHandler
+    permissionDecisionViews[requestId] = viewId
+    let resource: String
+    switch type {
+    case .camera: resource = "camera"
+    case .microphone: resource = "microphone"
+    case .cameraAndMicrophone: resource = "cameraAndMicrophone"
+    @unknown default: resource = "unknown"
+    }
+    let port = origin.port
+    let originText =
+      "\(origin.protocol)://\(origin.host)\(port > 0 ? ":\(port)" : "")"
+    emit(
+      id: viewId, type: "permissionRequested",
+      payload: [
+        "requestId": requestId, "resource": resource, "origin": originText,
+      ])
+  }
+
+  // MARK: Downloads
+
+  func webView(
+    _ webView: WKWebView,
+    navigationAction: WKNavigationAction,
+    didBecome download: WKDownload
+  ) {
+    beginDownload(download, in: webView)
+  }
+
+  func webView(
+    _ webView: WKWebView,
+    navigationResponse: WKNavigationResponse,
+    didBecome download: WKDownload
+  ) {
+    beginDownload(download, in: webView)
+  }
+
+  func download(
+    _ download: WKDownload,
+    decideDestinationUsing response: URLResponse,
+    suggestedFilename: String,
+    completionHandler: @escaping (URL?) -> Void
+  ) {
+    guard let requestId = downloadRequestIds[ObjectIdentifier(download)]
+    else {
+      completionHandler(nil)
+      return
+    }
+    if let allow = downloadAnswers.removeValue(forKey: requestId) {
+      let requested = downloadDestinations.removeValue(forKey: requestId)
+      guard allow else {
+        completionHandler(nil)
+        return
+      }
+      let destination = requested ?? Self.downloadsDirectory()
+      completionHandler(
+        Self.downloadDestination(
+          destination, suggestedFilename: suggestedFilename))
+      return
+    }
+    pendingDownloads[requestId] = (suggestedFilename, completionHandler)
+  }
+
+  func downloadDidFinish(_ download: WKDownload) {
+    finishDownload(download)
+  }
+
+  func download(
+    _ download: WKDownload, didFailWithError error: Error,
+    resumeData: Data?
+  ) {
+    finishDownload(download)
+  }
+
+  // MARK: Navigation policy
+
+  func webView(
+    _ webView: WKWebView,
+    decidePolicyFor navigationResponse: WKNavigationResponse,
+    decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void
+  ) {
+    if let id = id(of: webView) {
+      lastResponseInfo[id] = (
+        navigationResponse.response.mimeType ?? "",
+        navigationResponse.response.suggestedFilename ?? "",
+        navigationResponse.response.url?.absoluteString ?? ""
+      )
+      if let http = navigationResponse.response as? HTTPURLResponse,
+        http.statusCode >= 400
+      {
+        emit(
+          id: id, type: "httpError",
+          payload: [
+            "url": http.url?.absoluteString ?? "",
+            "statusCode": http.statusCode,
+          ])
+      }
+    }
+    decisionHandler(navigationResponse.canShowMIMEType ? .allow : .download)
+  }
+
+  func webView(
+    _ webView: WKWebView,
+    decidePolicyFor navigationAction: WKNavigationAction,
+    decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
+  ) {
+    decisionHandler(navigationAction.shouldPerformDownload ? .download : .allow)
+  }
+
+  // MARK: Authentication challenge
+
+  func webView(
+    _ webView: WKWebView,
+    didReceive challenge: URLAuthenticationChallenge,
+    completionHandler: @escaping (
+      URLSession.AuthChallengeDisposition, URLCredential?
+    ) -> Void
+  ) {
+    guard let viewId = id(of: webView) else {
+      completionHandler(.performDefaultHandling, nil)
+      return
+    }
+    let space = challenge.protectionSpace
+    switch space.authenticationMethod {
+    case NSURLAuthenticationMethodHTTPBasic,
+      NSURLAuthenticationMethodHTTPDigest,
+      NSURLAuthenticationMethodNTLM,
+      NSURLAuthenticationMethodNegotiate:
+      let challengeId = nextAuthChallengeId()
+      pendingAuthChallenges[challengeId] = PendingAuthChallenge(
+        viewId: viewId, kind: "httpAuth", challenge: challenge,
+        completion: completionHandler)
+      emit(
+        id: viewId, type: "httpAuthRequested",
+        payload: [
+          "challengeId": challengeId,
+          "host": space.host,
+          "realm": space.realm ?? "",
+          "scheme": Self.schemeName(space.authenticationMethod),
+          "previousFailure": challenge.previousFailureCount > 0,
+        ])
+    case NSURLAuthenticationMethodServerTrust:
+      guard let trust = space.serverTrust else {
+        completionHandler(.performDefaultHandling, nil)
+        return
+      }
+      var trustError: CFError?
+      if SecTrustEvaluateWithError(trust, &trustError) {
+        completionHandler(.performDefaultHandling, nil)
+        return
+      }
+      let challengeId = nextAuthChallengeId()
+      pendingAuthChallenges[challengeId] = PendingAuthChallenge(
+        viewId: viewId, kind: "serverTrust", challenge: challenge,
+        completion: completionHandler)
+      emit(
+        id: viewId, type: "serverTrustRequested",
+        payload: [
+          "challengeId": challengeId,
+          "protectedSpace": Self.protectedSpace(of: space),
+          "certificateJson": Self.certificateJson(trust),
+        ])
+    case NSURLAuthenticationMethodClientCertificate:
+      let challengeId = nextAuthChallengeId()
+      pendingAuthChallenges[challengeId] = PendingAuthChallenge(
+        viewId: viewId, kind: "clientCert", challenge: challenge,
+        completion: completionHandler)
+      emit(
+        id: viewId, type: "clientCertRequested",
+        payload: [
+          "challengeId": challengeId,
+          "protectedSpace": Self.protectedSpace(of: space),
+          "certificateAuthoritiesJson": Self.authoritiesJson(
+            space.distinguishedNames),
+        ])
+    default:
+      completionHandler(.performDefaultHandling, nil)
+    }
+  }
+}
+
+/// Settles once when a one-shot navigation finishes or fails.
+final class NavigationOnce: NSObject, WKNavigationDelegate {
+  init(_ completion: @escaping (Error?) -> Void) {
+    self.completion = completion
+  }
+
+  private let completion: (Error?) -> Void
+  private var settled = false
+
+  private func finish(_ error: Error?) {
+    guard !settled else { return }
+    settled = true
+    completion(error)
+  }
+
+  func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+    finish(nil)
+  }
+
+  func webView(
+    _ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error
+  ) {
+    finish(error)
+  }
+
+  func webView(
+    _ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!,
+    withError error: Error
+  ) {
+    finish(error)
+  }
 }
