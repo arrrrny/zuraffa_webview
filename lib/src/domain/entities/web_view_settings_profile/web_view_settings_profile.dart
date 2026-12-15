@@ -2,7 +2,11 @@ import 'package:zorphy_annotation/zorphy_annotation.dart';
 
 part 'web_view_settings_profile.zorphy.dart';
 
-@ZorphyValue()
+@ZorphyEntity(
+  principalKey: [#persistentStoreIdentifier, #userAgent],
+  schemaVersion: 2,
+  migrateWireName: #migrateWebViewSettingsProfileWire,
+)
 abstract class $WebViewSettingsProfile {
   bool? get useShouldOverrideUrlLoading;
   bool? get useOnLoadResource;
@@ -162,4 +166,19 @@ abstract class $WebViewSettingsProfile {
   bool? get bridgeEnabled;
   List<String>? get bridgeAllowedOrigins;
   bool? get captureEnabled;
+}
+
+/// Upcasts a persisted settings profile written before schema v2.
+///
+/// v1 stored no `incognito` flag; a stored profile is non-incognito unless it
+/// says otherwise.
+Map<String, Object?> migrateWebViewSettingsProfileWire(
+  Map<String, Object?> raw,
+  int fromVersion,
+) {
+  final migrated = Map<String, Object?>.of(raw);
+  if (fromVersion < 2) {
+    migrated['incognito'] ??= false;
+  }
+  return migrated;
 }

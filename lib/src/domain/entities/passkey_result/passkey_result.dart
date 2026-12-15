@@ -7,6 +7,7 @@ abstract class $PasskeyResult {}
 
 @ZorphyUnion()
 abstract class $PasskeyCredential implements $PasskeyResult {
+  @ZorphyRedacted()
   String get credentialJson;
 }
 

@@ -68,7 +68,7 @@ final class ProxySettings
 
   @override
   String toString() =>
-      'ProxySettings(host: ${host}, port: ${port}, username: ${username}, password: ${password}, bypassList: ${bypassList})';
+      'ProxySettings(host: ${host}, port: ${port}, username: <redacted>, password: <redacted>, bypassList: ${bypassList})';
 
   static ZorphyBoundaryResult<ProxySettings> fromWire(
     Map<String, Object?> raw, {

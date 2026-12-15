@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:zorphy_annotation/zorphy_annotation.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 
 import '../../data/datasources/print_job_manager.dart';
@@ -142,30 +141,16 @@ final class WebViewController {
   final WebViewHandle handle;
 
   /// The settings report of the latest settings call, when it carried one.
-  String? _settingsReportJson;
+  SettingsReport? _settingsReport;
 
   /// The effective settings report of this view (FR-007).
   ///
   /// It is the creation plan until a successful [applySettings] replaces it,
-  /// so a runtime change is visible here right after the call.
-  SettingsReport? get settingsReport {
-    final json = _settingsReportJson ?? handle.settingsReportJson;
-    if (json == null) return null;
-    try {
-      final decoded = jsonDecode(json);
-      if (decoded is! Map) return null;
-      return SettingsReport.fromWire(
-        decoded.cast<String, Object?>(),
-        mode: ZorphyWireMode.tolerant,
-      ).getOrThrow();
-    } on FormatException {
-      return null;
-    } on StateError {
-      // The generated decoder rejects the map: the report is unreadable, so
-      // the getter's nullable contract returns null instead of throwing.
-      return null;
-    }
-  }
+  /// so a runtime change is visible here right after the call. The report is
+  /// already typed on the handle: the platform boundary decodes it once, and
+  /// this getter never re-parses JSON.
+  SettingsReport? get settingsReport =>
+      _settingsReport ?? handle.settingsReport;
 
   final WebViewPlatformPort _port;
   final ZfaContext _context;
@@ -658,7 +643,7 @@ final class WebViewController {
         )
         .then((result) {
           final updated = result.valueOrNull;
-          if (updated != null) _settingsReportJson = updated.settingsReportJson;
+          if (updated != null) _settingsReport = updated.settingsReport;
           return result;
         });
   }

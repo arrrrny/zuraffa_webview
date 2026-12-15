@@ -12,7 +12,10 @@ bool _zorphyCopyWithIdentical(Object? a, Object? b) {
   return identical(a, b);
 }
 
-final class Cookie implements ZorphyValueBase, ZorphyBoundedWireEncodable {
+typedef CookieKey = ({String domain, String path, String name});
+
+final class Cookie
+    implements ZorphyEntityBase<CookieKey>, ZorphyBoundedWireEncodable {
   const Cookie.fromTrusted({
     required this.name,
     required this.value,
@@ -41,6 +44,9 @@ final class Cookie implements ZorphyValueBase, ZorphyBoundedWireEncodable {
   final SameSitePolicy sameSite;
 
   static const CookieLenses lenses = CookieLenses();
+
+  static const ZorphyCompositeKeyDescriptor<Cookie, CookieKey> descriptor =
+      _CookieDescriptor._();
 
   static const String namePointer = '/name';
 
@@ -88,7 +94,9 @@ final class Cookie implements ZorphyValueBase, ZorphyBoundedWireEncodable {
 
   @override
   String toString() =>
-      'Cookie(name: ${name}, value: ${value}, domain: ${domain}, path: ${path}, expiresAt: ${expiresAt}, secure: ${secure}, httpOnly: ${httpOnly}, sameSite: ${sameSite})';
+      'Cookie(name: ${name}, value: <redacted>, domain: ${domain}, path: ${path}, expiresAt: ${expiresAt}, secure: ${secure}, httpOnly: ${httpOnly}, sameSite: ${sameSite})';
+
+  CookieKey get principalKey => (domain: domain, path: path, name: name);
 
   static ZorphyBoundaryResult<Cookie> fromWire(
     Map<String, Object?> raw, {
@@ -107,16 +115,16 @@ final class Cookie implements ZorphyValueBase, ZorphyBoundedWireEncodable {
           actual: _boundaryDescribe(persistedVersion),
         ),
       );
-    } else if (persistedVersion > 1) {
+    } else if (persistedVersion > 2) {
       violations.add(
         FieldViolation(
           path: '/schemaVersion',
-          expected: 'int <= 1',
+          expected: 'int <= 2',
           actual: _boundaryDescribe(persistedVersion),
         ),
       );
-    } else if (persistedVersion < 1) {
-      rawMap = rawMap;
+    } else if (persistedVersion < 2) {
+      rawMap = migrateCookieWire(rawMap, persistedVersion);
     }
     if (rawMap.containsKey('schemaVersion')) {
       rawMap = Map<String, Object?>.of(rawMap)..remove('schemaVersion');
@@ -248,6 +256,7 @@ final class Cookie implements ZorphyValueBase, ZorphyBoundedWireEncodable {
       );
     }
     final map = <String, Object?>{};
+    map['schemaVersion'] = 2;
     map['name'] = this.name;
     map['value'] = this.value;
     map['domain'] = this.domain;
@@ -385,10 +394,541 @@ final class _CookieCopyWith implements CookieCopyWith {
   }
 }
 
+final class CookiePatch implements ZorphyPatch<Cookie> {
+  CookiePatch({
+    PatchValue<String> name = const PatchValue.unchanged(),
+    PatchValue<String> value = const PatchValue.unchanged(),
+    PatchValue<String> domain = const PatchValue.unchanged(),
+    PatchValue<String> path = const PatchValue.unchanged(),
+    PatchValue<DateTime?> expiresAt = const PatchValue.unchanged(),
+    PatchValue<bool> secure = const PatchValue.unchanged(),
+    PatchValue<bool> httpOnly = const PatchValue.unchanged(),
+    PatchValue<SameSitePolicy> sameSite = const PatchValue.unchanged(),
+  }) : name = name,
+       value = value,
+       domain = domain,
+       path = path,
+       expiresAt = expiresAt,
+       secure = secure,
+       httpOnly = httpOnly,
+       sameSite = sameSite;
+
+  final PatchValue<String> name;
+
+  final PatchValue<String> value;
+
+  final PatchValue<String> domain;
+
+  final PatchValue<String> path;
+
+  final PatchValue<DateTime?> expiresAt;
+
+  final PatchValue<bool> secure;
+
+  final PatchValue<bool> httpOnly;
+
+  final PatchValue<SameSitePolicy> sameSite;
+
+  CookiePatch withName(String value) {
+    return CookiePatch(
+      name: PatchValue.set(value),
+      value: this.value,
+      domain: this.domain,
+      path: this.path,
+      expiresAt: this.expiresAt,
+      secure: this.secure,
+      httpOnly: this.httpOnly,
+      sameSite: this.sameSite,
+    );
+  }
+
+  CookiePatch withValue(String value) {
+    return CookiePatch(
+      name: this.name,
+      value: PatchValue.set(value),
+      domain: this.domain,
+      path: this.path,
+      expiresAt: this.expiresAt,
+      secure: this.secure,
+      httpOnly: this.httpOnly,
+      sameSite: this.sameSite,
+    );
+  }
+
+  CookiePatch withDomain(String value) {
+    return CookiePatch(
+      name: this.name,
+      value: this.value,
+      domain: PatchValue.set(value),
+      path: this.path,
+      expiresAt: this.expiresAt,
+      secure: this.secure,
+      httpOnly: this.httpOnly,
+      sameSite: this.sameSite,
+    );
+  }
+
+  CookiePatch withPath(String value) {
+    return CookiePatch(
+      name: this.name,
+      value: this.value,
+      domain: this.domain,
+      path: PatchValue.set(value),
+      expiresAt: this.expiresAt,
+      secure: this.secure,
+      httpOnly: this.httpOnly,
+      sameSite: this.sameSite,
+    );
+  }
+
+  CookiePatch withExpiresAt(DateTime? value) {
+    return CookiePatch(
+      name: this.name,
+      value: this.value,
+      domain: this.domain,
+      path: this.path,
+      expiresAt: PatchValue.set(value),
+      secure: this.secure,
+      httpOnly: this.httpOnly,
+      sameSite: this.sameSite,
+    );
+  }
+
+  CookiePatch withSecure(bool value) {
+    return CookiePatch(
+      name: this.name,
+      value: this.value,
+      domain: this.domain,
+      path: this.path,
+      expiresAt: this.expiresAt,
+      secure: PatchValue.set(value),
+      httpOnly: this.httpOnly,
+      sameSite: this.sameSite,
+    );
+  }
+
+  CookiePatch withHttpOnly(bool value) {
+    return CookiePatch(
+      name: this.name,
+      value: this.value,
+      domain: this.domain,
+      path: this.path,
+      expiresAt: this.expiresAt,
+      secure: this.secure,
+      httpOnly: PatchValue.set(value),
+      sameSite: this.sameSite,
+    );
+  }
+
+  CookiePatch withSameSite(SameSitePolicy value) {
+    return CookiePatch(
+      name: this.name,
+      value: this.value,
+      domain: this.domain,
+      path: this.path,
+      expiresAt: this.expiresAt,
+      secure: this.secure,
+      httpOnly: this.httpOnly,
+      sameSite: PatchValue.set(value),
+    );
+  }
+
+  @override
+  bool get isEmpty {
+    return name.isUnchanged &&
+        value.isUnchanged &&
+        domain.isUnchanged &&
+        path.isUnchanged &&
+        expiresAt.isUnchanged &&
+        secure.isUnchanged &&
+        httpOnly.isUnchanged &&
+        sameSite.isUnchanged;
+  }
+
+  @override
+  bool get isNotEmpty {
+    return !isEmpty;
+  }
+
+  @override
+  Set<String> get changedPaths {
+    final paths = <String>{};
+    for (final pointer in this.name.changedPaths) {
+      paths.add(
+        pointer.isEmpty ? Cookie.namePointer : '${Cookie.namePointer}$pointer',
+      );
+    }
+    for (final pointer in this.value.changedPaths) {
+      paths.add(
+        pointer.isEmpty
+            ? Cookie.valuePointer
+            : '${Cookie.valuePointer}$pointer',
+      );
+    }
+    for (final pointer in this.domain.changedPaths) {
+      paths.add(
+        pointer.isEmpty
+            ? Cookie.domainPointer
+            : '${Cookie.domainPointer}$pointer',
+      );
+    }
+    for (final pointer in this.path.changedPaths) {
+      paths.add(
+        pointer.isEmpty ? Cookie.pathPointer : '${Cookie.pathPointer}$pointer',
+      );
+    }
+    for (final pointer in this.expiresAt.changedPaths) {
+      paths.add(
+        pointer.isEmpty
+            ? Cookie.expiresAtPointer
+            : '${Cookie.expiresAtPointer}$pointer',
+      );
+    }
+    for (final pointer in this.secure.changedPaths) {
+      paths.add(
+        pointer.isEmpty
+            ? Cookie.securePointer
+            : '${Cookie.securePointer}$pointer',
+      );
+    }
+    for (final pointer in this.httpOnly.changedPaths) {
+      paths.add(
+        pointer.isEmpty
+            ? Cookie.httpOnlyPointer
+            : '${Cookie.httpOnlyPointer}$pointer',
+      );
+    }
+    for (final pointer in this.sameSite.changedPaths) {
+      paths.add(
+        pointer.isEmpty
+            ? Cookie.sameSitePointer
+            : '${Cookie.sameSitePointer}$pointer',
+      );
+    }
+    return paths;
+  }
+
+  @override
+  Cookie apply(covariant Cookie target) {
+    if (isEmpty) return target;
+    return target.copyWith(
+      name: this.name.isUnchanged ? target.name : this.name.valueOrNull,
+      value: this.value.isUnchanged ? target.value : this.value.valueOrNull,
+      domain: this.domain.isUnchanged ? target.domain : this.domain.valueOrNull,
+      path: this.path.isUnchanged ? target.path : this.path.valueOrNull,
+      expiresAt: this.expiresAt.isUnchanged
+          ? target.expiresAt
+          : this.expiresAt.valueOrNull,
+      secure: this.secure.isUnchanged ? target.secure : this.secure.valueOrNull,
+      httpOnly: this.httpOnly.isUnchanged
+          ? target.httpOnly
+          : this.httpOnly.valueOrNull,
+      sameSite: this.sameSite.isUnchanged
+          ? target.sameSite
+          : this.sameSite.valueOrNull,
+    );
+  }
+
+  @override
+  CookiePatch compose(ZorphyPatch<Cookie> next) {
+    if (next.isEmpty) return this;
+    if (next is! CookiePatch) {
+      throw ArgumentError.value(
+        next,
+        'next',
+        'CookiePatch cannot compose ${next.runtimeType}',
+      );
+    }
+    if (isEmpty) return next;
+    return CookiePatch(
+      name: next.name.isUnchanged ? this.name : next.name,
+      value: next.value.isUnchanged ? this.value : next.value,
+      domain: next.domain.isUnchanged ? this.domain : next.domain,
+      path: next.path.isUnchanged ? this.path : next.path,
+      expiresAt: next.expiresAt.isUnchanged ? this.expiresAt : next.expiresAt,
+      secure: next.secure.isUnchanged ? this.secure : next.secure,
+      httpOnly: next.httpOnly.isUnchanged ? this.httpOnly : next.httpOnly,
+      sameSite: next.sameSite.isUnchanged ? this.sameSite : next.sameSite,
+    );
+  }
+
+  @override
+  CookiePatch invert(Cookie before) {
+    return CookiePatch(
+      name: this.name.isUnchanged
+          ? const PatchValue.unchanged()
+          : PatchValue.set(before.name),
+      value: this.value.isUnchanged
+          ? const PatchValue.unchanged()
+          : PatchValue.set(before.value),
+      domain: this.domain.isUnchanged
+          ? const PatchValue.unchanged()
+          : PatchValue.set(before.domain),
+      path: this.path.isUnchanged
+          ? const PatchValue.unchanged()
+          : PatchValue.set(before.path),
+      expiresAt: this.expiresAt.isUnchanged
+          ? const PatchValue.unchanged()
+          : PatchValue.set(before.expiresAt),
+      secure: this.secure.isUnchanged
+          ? const PatchValue.unchanged()
+          : PatchValue.set(before.secure),
+      httpOnly: this.httpOnly.isUnchanged
+          ? const PatchValue.unchanged()
+          : PatchValue.set(before.httpOnly),
+      sameSite: this.sameSite.isUnchanged
+          ? const PatchValue.unchanged()
+          : PatchValue.set(before.sameSite),
+    );
+  }
+
+  @override
+  Map<String, Object?> toWire() {
+    final wire = <String, Object?>{};
+    if (this.name.isSet) wire['name'] = this.name.valueOrNull;
+    if (this.value.isSet) wire['value'] = this.value.valueOrNull;
+    if (this.domain.isSet) wire['domain'] = this.domain.valueOrNull;
+    if (this.path.isSet) wire['path'] = this.path.valueOrNull;
+    if (this.expiresAt.isSet)
+      wire['expiresAt'] = this.expiresAt.valueOrNull?.toIso8601String();
+    if (this.secure.isSet) wire['secure'] = this.secure.valueOrNull;
+    if (this.httpOnly.isSet) wire['httpOnly'] = this.httpOnly.valueOrNull;
+    if (this.sameSite.isSet)
+      wire['sameSite'] = this.sameSite.valueOrNull?.toWire();
+    return wire;
+  }
+
+  Map<String, Object?> toEnvelope({Object? principalKey}) {
+    return <String, Object?>{
+      'entityType': 'Cookie',
+      'patchKind': 'Cookie',
+      'principalKey': principalKey,
+      'ops': toWire(),
+    };
+  }
+
+  static CookiePatch diff(Cookie previous, Cookie next) {
+    if (identical(previous, next)) return CookiePatch();
+    final patch_name = previous.name != next.name
+        ? PatchValue<String>.set(next.name)
+        : const PatchValue<String>.unchanged();
+    final patch_value = previous.value != next.value
+        ? PatchValue<String>.set(next.value)
+        : const PatchValue<String>.unchanged();
+    final patch_domain = previous.domain != next.domain
+        ? PatchValue<String>.set(next.domain)
+        : const PatchValue<String>.unchanged();
+    final patch_path = previous.path != next.path
+        ? PatchValue<String>.set(next.path)
+        : const PatchValue<String>.unchanged();
+    final patch_expiresAt = previous.expiresAt != next.expiresAt
+        ? PatchValue<DateTime?>.set(next.expiresAt)
+        : const PatchValue<DateTime?>.unchanged();
+    final patch_secure = previous.secure != next.secure
+        ? PatchValue<bool>.set(next.secure)
+        : const PatchValue<bool>.unchanged();
+    final patch_httpOnly = previous.httpOnly != next.httpOnly
+        ? PatchValue<bool>.set(next.httpOnly)
+        : const PatchValue<bool>.unchanged();
+    final patch_sameSite = previous.sameSite != next.sameSite
+        ? PatchValue<SameSitePolicy>.set(next.sameSite)
+        : const PatchValue<SameSitePolicy>.unchanged();
+    return CookiePatch(
+      name: patch_name,
+      value: patch_value,
+      domain: patch_domain,
+      path: patch_path,
+      expiresAt: patch_expiresAt,
+      secure: patch_secure,
+      httpOnly: patch_httpOnly,
+      sameSite: patch_sameSite,
+    );
+  }
+
+  static ZorphyBoundaryResult<CookiePatch> fromWire(Map<String, Object?> raw) {
+    final violations = <FieldViolation>[];
+    final ops = ZorphyPatchWire.opsOf(raw, '', violations);
+    final prefix = ZorphyPatchWire.opsPathOf(raw);
+    PatchValue<String>? nameValue;
+    if (ops != null && ops.containsKey('name')) {
+      final Object? rawValue = ZorphyPatchWire.fieldValue(
+        ops['name'],
+        '$prefix/name',
+        violations,
+      );
+      nameValue = (() {
+        final nameDecoded = ZorphyPatchWire.as<String>(
+          rawValue,
+          '$prefix/name',
+          violations,
+        );
+        return nameDecoded == null ? null : PatchValue<String>.set(nameDecoded);
+      })();
+    }
+    PatchValue<String>? valueValue;
+    if (ops != null && ops.containsKey('value')) {
+      final Object? rawValue = ZorphyPatchWire.fieldValue(
+        ops['value'],
+        '$prefix/value',
+        violations,
+      );
+      valueValue = (() {
+        final valueDecoded = ZorphyPatchWire.as<String>(
+          rawValue,
+          '$prefix/value',
+          violations,
+        );
+        return valueDecoded == null
+            ? null
+            : PatchValue<String>.set(valueDecoded);
+      })();
+    }
+    PatchValue<String>? domainValue;
+    if (ops != null && ops.containsKey('domain')) {
+      final Object? rawValue = ZorphyPatchWire.fieldValue(
+        ops['domain'],
+        '$prefix/domain',
+        violations,
+      );
+      domainValue = (() {
+        final domainDecoded = ZorphyPatchWire.as<String>(
+          rawValue,
+          '$prefix/domain',
+          violations,
+        );
+        return domainDecoded == null
+            ? null
+            : PatchValue<String>.set(domainDecoded);
+      })();
+    }
+    PatchValue<String>? pathValue;
+    if (ops != null && ops.containsKey('path')) {
+      final Object? rawValue = ZorphyPatchWire.fieldValue(
+        ops['path'],
+        '$prefix/path',
+        violations,
+      );
+      pathValue = (() {
+        final pathDecoded = ZorphyPatchWire.as<String>(
+          rawValue,
+          '$prefix/path',
+          violations,
+        );
+        return pathDecoded == null ? null : PatchValue<String>.set(pathDecoded);
+      })();
+    }
+    PatchValue<DateTime?>? expiresAtValue;
+    if (ops != null && ops.containsKey('expiresAt')) {
+      final Object? rawValue = ZorphyPatchWire.fieldValue(
+        ops['expiresAt'],
+        '$prefix/expiresAt',
+        violations,
+      );
+      expiresAtValue = (() {
+        if (rawValue == null) return PatchValue<DateTime?>.set(null);
+        final expiresAtDecoded = ZorphyPatchWire.asDateTime(
+          rawValue,
+          '$prefix/expiresAt',
+          violations,
+        );
+        return expiresAtDecoded == null
+            ? null
+            : PatchValue<DateTime?>.set(expiresAtDecoded);
+      })();
+    }
+    PatchValue<bool>? secureValue;
+    if (ops != null && ops.containsKey('secure')) {
+      final Object? rawValue = ZorphyPatchWire.fieldValue(
+        ops['secure'],
+        '$prefix/secure',
+        violations,
+      );
+      secureValue = (() {
+        final secureDecoded = ZorphyPatchWire.as<bool>(
+          rawValue,
+          '$prefix/secure',
+          violations,
+        );
+        return secureDecoded == null
+            ? null
+            : PatchValue<bool>.set(secureDecoded);
+      })();
+    }
+    PatchValue<bool>? httpOnlyValue;
+    if (ops != null && ops.containsKey('httpOnly')) {
+      final Object? rawValue = ZorphyPatchWire.fieldValue(
+        ops['httpOnly'],
+        '$prefix/httpOnly',
+        violations,
+      );
+      httpOnlyValue = (() {
+        final httpOnlyDecoded = ZorphyPatchWire.as<bool>(
+          rawValue,
+          '$prefix/httpOnly',
+          violations,
+        );
+        return httpOnlyDecoded == null
+            ? null
+            : PatchValue<bool>.set(httpOnlyDecoded);
+      })();
+    }
+    PatchValue<SameSitePolicy>? sameSiteValue;
+    if (ops != null && ops.containsKey('sameSite')) {
+      final Object? rawValue = ZorphyPatchWire.fieldValue(
+        ops['sameSite'],
+        '$prefix/sameSite',
+        violations,
+      );
+      sameSiteValue = (() {
+        final sameSiteDecoded = (() {
+          final map = ZorphyPatchWire.asObject(
+            rawValue,
+            '$prefix/sameSite',
+            violations,
+          );
+          return map == null
+              ? null
+              : SameSitePolicy.fromWire(map)
+                    .fold<SameSitePolicy?>((decoded) => decoded, (error) {
+                      violations.addAll(
+                        ZorphyPatchWire.prefix(
+                          error.violations,
+                          '$prefix/sameSite',
+                        ),
+                      );
+                      return null;
+                    });
+        })();
+        return sameSiteDecoded == null
+            ? null
+            : PatchValue<SameSitePolicy>.set(sameSiteDecoded);
+      })();
+    }
+    if (violations.isNotEmpty) {
+      return BoundaryErr<CookiePatch>(
+        targetType: 'CookiePatch',
+        violations: violations,
+      );
+    }
+    return BoundaryOk<CookiePatch>(
+      CookiePatch(
+        name: nameValue ?? const PatchValue<String>.unchanged(),
+        value: valueValue ?? const PatchValue<String>.unchanged(),
+        domain: domainValue ?? const PatchValue<String>.unchanged(),
+        path: pathValue ?? const PatchValue<String>.unchanged(),
+        expiresAt: expiresAtValue ?? const PatchValue<DateTime?>.unchanged(),
+        secure: secureValue ?? const PatchValue<bool>.unchanged(),
+        httpOnly: httpOnlyValue ?? const PatchValue<bool>.unchanged(),
+        sameSite: sameSiteValue ?? const PatchValue<SameSitePolicy>.unchanged(),
+      ),
+    );
+  }
+}
+
 class CookieMockData {
   CookieMockData._();
 
-  static Cookie single({int seed = 0, int depth = 0}) {
+  static Cookie single({int seed = 0, int depth = 0, CookieKey? key}) {
     throw UnsupportedError(
       'CookieMockData has no seedable value: sameSite is SameSitePolicy, which this emitter cannot seed',
     );
@@ -404,6 +944,48 @@ class CookieMockData {
 
   static List<Cookie> list({int count = 10}) {
     return List<Cookie>.generate(count, (index) => single(seed: index));
+  }
+
+  static CookiePatch samplePatch() {
+    var patch = CookiePatch();
+    patch = patch.withName('name-${0}');
+    patch = patch.withValue('value-${0}');
+    patch = patch.withDomain('domain-${0}');
+    patch = patch.withPath('path-${0}');
+    patch = patch.withExpiresAt(
+      DateTime.utc(2026, 1, 1).add(Duration(hours: 0 + 919)),
+    );
+    patch = patch.withSecure((0 + 367) % 2 == 0);
+    patch = patch.withHttpOnly(0.isEven);
+    return patch;
+  }
+}
+
+class CookieWireFixtures {
+  CookieWireFixtures._();
+
+  static Map<String, Object?> validMap({int seed = 0}) {
+    return CookieMockData.single(seed: seed).toWire();
+  }
+
+  static List<Map<String, Object?>> corruptMaps() {
+    final base = validMap();
+    final maps = <Map<String, Object?>>[];
+    maps.add(Map<String, Object?>.of(base)..remove('name'));
+    maps.add(Map<String, Object?>.of(base)..['name'] = 12345);
+    maps.add(Map<String, Object?>.of(base)..remove('value'));
+    maps.add(Map<String, Object?>.of(base)..['value'] = 12345);
+    maps.add(Map<String, Object?>.of(base)..remove('domain'));
+    maps.add(Map<String, Object?>.of(base)..['domain'] = 12345);
+    maps.add(Map<String, Object?>.of(base)..remove('path'));
+    maps.add(Map<String, Object?>.of(base)..['path'] = 12345);
+    maps.add(Map<String, Object?>.of(base)..['expiresAt'] = 'not-a-datetime');
+    maps.add(Map<String, Object?>.of(base)..remove('secure'));
+    maps.add(Map<String, Object?>.of(base)..['secure'] = 'not-a-bool');
+    maps.add(Map<String, Object?>.of(base)..remove('httpOnly'));
+    maps.add(Map<String, Object?>.of(base)..['httpOnly'] = 'not-a-bool');
+    maps.add(Map<String, Object?>.of(base)..remove('sameSite'));
+    return maps;
   }
 }
 
@@ -661,6 +1243,8 @@ abstract final class CookieFields {
     sameSite.asObject,
   ]);
 
+  static const CookieKeyField key = CookieKeyField();
+
   static String _getName(Cookie root) => root.name;
 
   static Cookie _setName(Cookie root, String value) =>
@@ -700,4 +1284,271 @@ abstract final class CookieFields {
 
   static Cookie _setSameSite(Cookie root, SameSitePolicy value) =>
       root.copyWith(sameSite: value);
+}
+
+/// The composite principal-key field of [Cookie]
+/// (zorphy#997).
+final class CookieKeyField {
+  const CookieKeyField();
+
+  ZorphyFilter<Cookie> equals({
+    required String domain,
+    required String path,
+    required String name,
+  }) {
+    return ZorphyAnd<Cookie>(<ZorphyFilter<Cookie>>[
+      CookieFields.domain.equals(domain),
+      CookieFields.path.equals(path),
+      CookieFields.name.equals(name),
+    ]);
+  }
+
+  ZorphyFilter<Cookie> isIn(Iterable<CookieKey> keys) {
+    return ZorphyOr<Cookie>([
+      for (final key in keys)
+        equals(domain: key.domain, path: key.path, name: key.name),
+    ]);
+  }
+
+  ZorphyKeySort<Cookie> asc({bool nullsFirst = false}) {
+    return ZorphyKeySort<Cookie>(
+      components: [
+        CookieFields.domain.asObject,
+        CookieFields.path.asObject,
+        CookieFields.name.asObject,
+      ],
+      nullsFirst: nullsFirst,
+    );
+  }
+
+  ZorphyKeySort<Cookie> desc({bool nullsFirst = false}) {
+    return ZorphyKeySort<Cookie>(
+      components: [
+        CookieFields.domain.asObject,
+        CookieFields.path.asObject,
+        CookieFields.name.asObject,
+      ],
+      descending: true,
+      nullsFirst: nullsFirst,
+    );
+  }
+}
+
+/// The reflection-free descriptor for [Cookie] (issue #251).
+final class _CookieDescriptor
+    implements ZorphyCompositeKeyDescriptor<Cookie, CookieKey> {
+  const _CookieDescriptor._();
+
+  String get typeName {
+    return 'Cookie';
+  }
+
+  int get schemaVersion {
+    return 2;
+  }
+
+  Map<String, Object?> Function(Map<String, Object?> raw, int fromVersion)?
+  get migrateWire {
+    return migrateCookieWire;
+  }
+
+  List<Field<Cookie, Object?>> get principalKeyFields {
+    return [
+      Field<Cookie, Object?>(
+        'domain',
+        (entity) => entity.domain,
+        (entity, value) => entity.copyWith(domain: value as String),
+      ),
+      Field<Cookie, Object?>(
+        'path',
+        (entity) => entity.path,
+        (entity, value) => entity.copyWith(path: value as String),
+      ),
+      Field<Cookie, Object?>(
+        'name',
+        (entity) => entity.name,
+        (entity, value) => entity.copyWith(name: value as String),
+      ),
+    ];
+  }
+
+  Map<String, Object?> encodeKey(Cookie entity) {
+    return <String, Object?>{
+      'domain': entity.domain,
+      'path': entity.path,
+      'name': entity.name,
+    };
+  }
+
+  ZorphyBoundaryResult<void> validateKey(Cookie entity) {
+    final violations = <FieldViolation>[];
+    if (violations.isEmpty) return const BoundaryOk<void>(null);
+    return BoundaryErr<void>(
+      targetType: 'Cookie',
+      violations: List<FieldViolation>.unmodifiable(violations),
+    );
+  }
+
+  String keyDigest(Cookie entity) {
+    return _keySegment('domain', entity.domain) +
+        _keySegment('path', entity.path) +
+        _keySegment('name', entity.name);
+  }
+
+  static String _keySegment(String field, Object? value) {
+    final text = value == null ? '' : value.toString();
+    final tag = value == null ? '~' : '=';
+    return '${field.length}:$field^@$tag${text.length}:$text|';
+  }
+
+  Object? keyComponent(Cookie entity, String field) {
+    switch (field) {
+      case 'domain':
+        return entity.domain;
+      case 'path':
+        return entity.path;
+      case 'name':
+        return entity.name;
+    }
+    return null;
+  }
+
+  ZorphyBoundaryResult<CookieKey> decodeKey(Map<String, Object?> key) {
+    final violations = <FieldViolation>[];
+    final c0 = key['domain'];
+    if (c0 is! String) {
+      violations.add(
+        FieldViolation(
+          path: Cookie.domainPointer,
+          expected: 'String',
+          actual: c0 == null ? 'null' : c0.runtimeType.toString(),
+          code: c0 == null ? 'missing_principal_key' : 'invalid_principal_key',
+        ),
+      );
+    }
+    final c1 = key['path'];
+    if (c1 is! String) {
+      violations.add(
+        FieldViolation(
+          path: Cookie.pathPointer,
+          expected: 'String',
+          actual: c1 == null ? 'null' : c1.runtimeType.toString(),
+          code: c1 == null ? 'missing_principal_key' : 'invalid_principal_key',
+        ),
+      );
+    }
+    final c2 = key['name'];
+    if (c2 is! String) {
+      violations.add(
+        FieldViolation(
+          path: Cookie.namePointer,
+          expected: 'String',
+          actual: c2 == null ? 'null' : c2.runtimeType.toString(),
+          code: c2 == null ? 'missing_principal_key' : 'invalid_principal_key',
+        ),
+      );
+    }
+    if (violations.isNotEmpty) {
+      return BoundaryErr(
+        targetType: 'Cookie',
+        violations: List<FieldViolation>.unmodifiable(violations),
+      );
+    }
+    return BoundaryOk((
+      domain: c0 as String,
+      path: c1 as String,
+      name: c2 as String,
+    ));
+  }
+
+  List<Field<Cookie, Object?>> get fields {
+    return [
+      Field<Cookie, Object?>(
+        'name',
+        (entity) => entity.name,
+        (entity, value) => entity.copyWith(name: value as String),
+      ),
+      Field<Cookie, Object?>(
+        'value',
+        (entity) => entity.value,
+        (entity, value) => entity.copyWith(value: value as String),
+      ),
+      Field<Cookie, Object?>(
+        'domain',
+        (entity) => entity.domain,
+        (entity, value) => entity.copyWith(domain: value as String),
+      ),
+      Field<Cookie, Object?>(
+        'path',
+        (entity) => entity.path,
+        (entity, value) => entity.copyWith(path: value as String),
+      ),
+      Field<Cookie, Object?>(
+        'expiresAt',
+        (entity) => entity.expiresAt,
+        (entity, value) => entity.copyWith(expiresAt: value as DateTime?),
+      ),
+      Field<Cookie, Object?>(
+        'secure',
+        (entity) => entity.secure,
+        (entity, value) => entity.copyWith(secure: value as bool),
+      ),
+      Field<Cookie, Object?>(
+        'httpOnly',
+        (entity) => entity.httpOnly,
+        (entity, value) => entity.copyWith(httpOnly: value as bool),
+      ),
+      Field<Cookie, Object?>(
+        'sameSite',
+        (entity) => entity.sameSite,
+        (entity, value) => entity.copyWith(sameSite: value as SameSitePolicy),
+      ),
+    ];
+  }
+
+  List<ZorphyIndex<Cookie>> get indexes {
+    return const <ZorphyIndex<Cookie>>[];
+  }
+
+  ZorphyPatch<Cookie> diff(Cookie previous, Cookie next) {
+    return CookiePatch.diff(previous, next);
+  }
+
+  Cookie applyPatch(Cookie entity, ZorphyPatch<Cookie> patch) {
+    return patch.apply(entity);
+  }
+
+  Map<String, Object?> toWire(Cookie entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<Cookie> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return Cookie.fromWire(raw, mode: mode);
+  }
+
+  Field<Cookie, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
+
+  Set<String> conflictingPaths(ZorphyPatch<Cookie> a, ZorphyPatch<Cookie> b) {
+    final mine = a.toWire().keys.toSet();
+    final theirs = b.toWire().keys.toSet();
+    return <String>{for (final key in mine.intersection(theirs)) '/$key'};
+  }
+
+  ZorphyPatch<Cookie> composePatches(
+    ZorphyPatch<Cookie> base,
+    ZorphyPatch<Cookie> next,
+  ) {
+    return base.compose(next);
+  }
 }

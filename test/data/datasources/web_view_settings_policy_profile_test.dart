@@ -470,8 +470,14 @@ void main() {
       ).getOrThrow();
 
       expect(decoded, equals(profile));
+      final wire = profile.toWire();
+      // The persisted envelope carries its schema version beside the fields.
       expect(
-        profile.toWire().length,
+        wire.remove('schemaVersion'),
+        WebViewSettingsProfile.descriptor.schemaVersion,
+      );
+      expect(
+        wire.length,
         sampleAll().values.where((value) => value != null).length,
       );
     });
@@ -500,7 +506,7 @@ void main() {
     test(
       'a map the profile decoder rejects is a typed failure, not a throw',
       () {
-        final failure = policy.profile('{"schemaVersion": 2}').errorOrNull!;
+        final failure = policy.profile('{"schemaVersion": 3}').errorOrNull!;
 
         expect(failure.code, 'webview.invalidRequest');
         expect(failure.message, contains('schemaVersion'));

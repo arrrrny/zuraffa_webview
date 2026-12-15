@@ -157,7 +157,7 @@ final class PasskeyCredential extends PasskeyResult
   int get hashCode => Object.hashAll([credentialJson]);
 
   @override
-  String toString() => 'PasskeyCredential(credentialJson: ${credentialJson})';
+  String toString() => 'PasskeyCredential(credentialJson: <redacted>)';
 
   static ZorphyBoundaryResult<PasskeyCredential> fromWire(
     Map<String, Object?> raw, {
