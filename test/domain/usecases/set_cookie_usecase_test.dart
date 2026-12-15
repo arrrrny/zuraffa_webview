@@ -21,7 +21,7 @@ void main() {
   group('SetCookieUseCase (FR-019)', () {
     test('forwards the cookie and returns the stored value', () async {
       final port = RecordingWebViewPort();
-      final useCase = SetCookieUseCase(testTaskRunner(), port);
+      final useCase = SetCookieUseCase(port);
 
       final result = await useCase.call(
         intent(),
@@ -39,7 +39,7 @@ void main() {
       final failure = AppFailure.storage(message: 'disk');
       final port = RecordingWebViewPort()
         ..setCookieResult = Result.err(failure);
-      final useCase = SetCookieUseCase(testTaskRunner(), port);
+      final useCase = SetCookieUseCase(port);
 
       final result = await useCase.call(
         intent(),
@@ -53,7 +53,7 @@ void main() {
     test('a cancelled context never reaches the port', () async {
       final token = CancellationToken()..cancel();
       final port = RecordingWebViewPort();
-      final useCase = SetCookieUseCase(testTaskRunner(), port);
+      final useCase = SetCookieUseCase(port);
 
       final result = await useCase.call(
         intent(),

@@ -10,26 +10,12 @@ String _boundaryDescribe(Object? value) {
   return '${value.runtimeType} ("$clipped")';
 }
 
-T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
-  violations.add(
-    FieldViolation(
-      path: path,
-      expected: '$T',
-      actual: _boundaryDescribe(value),
-    ),
-  );
-  return null;
-}
-
 class ListPrintJobsIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
         ZorphyIntentDigestible {
-  ListPrintJobsIntent({this.requestNonce});
-
-  final String? requestNonce;
+  ListPrintJobsIntent();
 
   static const ZorphyIntentDescriptor<ListPrintJobsIntent> descriptor =
       _ListPrintJobsIntentDescriptor._();
@@ -80,7 +66,7 @@ class ListPrintJobsIntent
     }
     if (mode == ZorphyWireMode.strict) {
       for (final key in rawMap.keys) {
-        if (!<String>{'requestNonce', 'kind'}.contains(key)) {
+        if (!<String>{'kind'}.contains(key)) {
           violations.add(
             FieldViolation(
               path: '/${ZorphyPatchWire.pointerToken(key)}',
@@ -92,24 +78,13 @@ class ListPrintJobsIntent
         }
       }
     }
-    final Object? raw_requestNonce = rawMap['requestNonce'];
-    String? _requestNonce;
-    if (raw_requestNonce != null) {
-      _requestNonce = _boundaryAs<String>(
-        raw_requestNonce,
-        '/requestNonce',
-        violations,
-      );
-    }
     if (violations.isNotEmpty) {
       return BoundaryErr<ListPrintJobsIntent>(
         targetType: 'ListPrintJobsIntent',
         violations: violations,
       );
     }
-    return BoundaryOk<ListPrintJobsIntent>(
-      ListPrintJobsIntent(requestNonce: _requestNonce),
-    );
+    return BoundaryOk<ListPrintJobsIntent>(ListPrintJobsIntent());
   }
 
   String get intentName => r'ListPrintJobsIntent';
@@ -122,21 +97,10 @@ class ListPrintJobsIntent
         'max_depth_exceeded: depth $depth > maxDepth $maxDepth while encoding $intentName',
       );
     }
-    return <String, Object?>{
-      'kind': 'list_print_jobs_intent',
-      'requestNonce': (() {
-        final _requestNonce = this.requestNonce;
-        return _requestNonce == null ? null : _requestNonce;
-      })(),
-    };
+    return <String, Object?>{'kind': 'list_print_jobs_intent'};
   }
 
-  String intentDigest() => ZorphyIntentDigest.compute(intentName, {
-    'requestNonce': (() {
-      final _requestNonce = this.requestNonce;
-      return _requestNonce == null ? null : _requestNonce;
-    })(),
-  });
+  String intentDigest() => ZorphyIntentDigest.compute(intentName, {});
 }
 
 class _ListPrintJobsIntentDescriptor
@@ -165,7 +129,7 @@ class ListPrintJobsIntentMockData {
   ListPrintJobsIntentMockData._();
 
   static ListPrintJobsIntent single({int seed = 0, int depth = 0}) {
-    return ListPrintJobsIntent(requestNonce: 'requestnonce-${seed}');
+    return ListPrintJobsIntent();
   }
 
   static ListPrintJobsIntent? maybeSingle({int seed = 0, int depth = 0}) {
@@ -194,7 +158,6 @@ class ListPrintJobsIntentWireFixtures {
   static List<Map<String, Object?>> corruptMaps() {
     final base = validMap();
     final maps = <Map<String, Object?>>[];
-    maps.add(Map<String, Object?>.of(base)..['requestNonce'] = 12345);
     return maps;
   }
 }

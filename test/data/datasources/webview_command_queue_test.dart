@@ -105,13 +105,10 @@ void main() {
       var ran = false;
       final token = CancellationToken()..cancel('operator stopped');
 
-      final result = await queue.run(
-        () async {
-          ran = true;
-          return Result.ok(1);
-        },
-        context: ZfaContext.root(cancellation: token),
-      );
+      final result = await queue.run(() async {
+        ran = true;
+        return Result.ok(1);
+      }, context: ZfaContext.root(cancellation: token));
 
       expect(ran, isFalse);
       expect(result.errorOrNull?.code, isNull);
@@ -146,13 +143,10 @@ void main() {
         return Result.ok('first');
       });
       var ranSecond = false;
-      final second = queue.run(
-        () async {
-          ranSecond = true;
-          return Result.ok('second');
-        },
-        context: ZfaContext.root(cancellation: token),
-      );
+      final second = queue.run(() async {
+        ranSecond = true;
+        return Result.ok('second');
+      }, context: ZfaContext.root(cancellation: token));
 
       token.cancel('no longer needed');
       gate.complete();
@@ -162,22 +156,21 @@ void main() {
       expect(ranSecond, isFalse);
     });
 
-    test('a context that ends during the command rejects its success',
-        () async {
-      final queue = WebViewCommandQueue();
-      final token = CancellationToken();
+    test(
+      'a context that ends during the command rejects its success',
+      () async {
+        final queue = WebViewCommandQueue();
+        final token = CancellationToken();
 
-      final result = await queue.run(
-        () async {
+        final result = await queue.run(() async {
           token.cancel('finished meanwhile');
           return Result.ok(1);
-        },
-        context: ZfaContext.root(cancellation: token),
-      );
+        }, context: ZfaContext.root(cancellation: token));
 
-      expect(result.isErr, isTrue);
-      expect(result.errorOrNull, isA<CancelledFailure>());
-    });
+        expect(result.isErr, isTrue);
+        expect(result.errorOrNull, isA<CancelledFailure>());
+      },
+    );
 
     test('a live context leaves the command result untouched', () async {
       final queue = WebViewCommandQueue();
@@ -190,9 +183,7 @@ void main() {
       expect(result.valueOrNull, 7);
       expect(
         (await queue.run(
-          () async => Result.err(
-            AppFailure.network(message: 'offline'),
-          ),
+          () async => Result.err(AppFailure.network(message: 'offline')),
           context: ZfaContext.root(),
         )).errorOrNull?.message,
         'offline',

@@ -27,11 +27,9 @@ class ClearFindIntent
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
         ZorphyIntentDigestible {
-  ClearFindIntent({required this.webViewId, this.requestNonce});
+  ClearFindIntent({required this.webViewId});
 
   final String webViewId;
-
-  final String? requestNonce;
 
   static const ZorphyIntentDescriptor<ClearFindIntent> descriptor =
       _ClearFindIntentDescriptor._();
@@ -82,7 +80,7 @@ class ClearFindIntent
     }
     if (mode == ZorphyWireMode.strict) {
       for (final key in rawMap.keys) {
-        if (!<String>{'webViewId', 'requestNonce', 'kind'}.contains(key)) {
+        if (!<String>{'webViewId', 'kind'}.contains(key)) {
           violations.add(
             FieldViolation(
               path: '/${ZorphyPatchWire.pointerToken(key)}',
@@ -100,24 +98,13 @@ class ClearFindIntent
       '/webViewId',
       violations,
     );
-    final Object? raw_requestNonce = rawMap['requestNonce'];
-    String? _requestNonce;
-    if (raw_requestNonce != null) {
-      _requestNonce = _boundaryAs<String>(
-        raw_requestNonce,
-        '/requestNonce',
-        violations,
-      );
-    }
     if (violations.isNotEmpty) {
       return BoundaryErr<ClearFindIntent>(
         targetType: 'ClearFindIntent',
         violations: violations,
       );
     }
-    return BoundaryOk<ClearFindIntent>(
-      ClearFindIntent(webViewId: _webViewId!, requestNonce: _requestNonce),
-    );
+    return BoundaryOk<ClearFindIntent>(ClearFindIntent(webViewId: _webViewId!));
   }
 
   String get intentName => r'ClearFindIntent';
@@ -133,20 +120,11 @@ class ClearFindIntent
     return <String, Object?>{
       'kind': 'clear_find_intent',
       'webViewId': this.webViewId,
-      'requestNonce': (() {
-        final _requestNonce = this.requestNonce;
-        return _requestNonce == null ? null : _requestNonce;
-      })(),
     };
   }
 
-  String intentDigest() => ZorphyIntentDigest.compute(intentName, {
-    'webViewId': this.webViewId,
-    'requestNonce': (() {
-      final _requestNonce = this.requestNonce;
-      return _requestNonce == null ? null : _requestNonce;
-    })(),
-  });
+  String intentDigest() =>
+      ZorphyIntentDigest.compute(intentName, {'webViewId': this.webViewId});
 }
 
 class _ClearFindIntentDescriptor
@@ -175,10 +153,7 @@ class ClearFindIntentMockData {
   ClearFindIntentMockData._();
 
   static ClearFindIntent single({int seed = 0, int depth = 0}) {
-    return ClearFindIntent(
-      webViewId: 'webviewid-${seed}',
-      requestNonce: 'requestnonce-${seed}',
-    );
+    return ClearFindIntent(webViewId: 'webviewid-${seed}');
   }
 
   static ClearFindIntent? maybeSingle({int seed = 0, int depth = 0}) {
@@ -209,7 +184,6 @@ class ClearFindIntentWireFixtures {
     final maps = <Map<String, Object?>>[];
     maps.add(Map<String, Object?>.of(base)..remove('webViewId'));
     maps.add(Map<String, Object?>.of(base)..['webViewId'] = 12345);
-    maps.add(Map<String, Object?>.of(base)..['requestNonce'] = 12345);
     return maps;
   }
 }

@@ -120,37 +120,35 @@ final class HeadlessViewPool {
       _queued.add(id);
       _pending++;
     }
-    _pool
-        .withResource<void>(() async {
-          if (_disposed) return;
-          if (_releasedWhileQueued.remove(id)) {
-            if (!admittedNow) _pending--;
-            return;
-          }
-          final abort = context?.abortFailure;
-          if (abort != null) {
-            _queued.remove(id);
-            _holds.remove(id);
-            if (admittedNow) {
-              // The id was admitted before this callback ran, so its live
-              // slot is ours to give back; release() never touches _live.
-              _live.remove(id);
-            } else {
-              _pending--;
-            }
-            onAbandoned?.call(id);
-            return;
-          }
-          if (!admittedNow) {
-            _queued.remove(id);
-            _pending--;
-            _live.add(id);
-            _resumed?.add(id);
-          }
-          await hold.future;
+    _pool.withResource<void>(() async {
+      if (_disposed) return;
+      if (_releasedWhileQueued.remove(id)) {
+        if (!admittedNow) _pending--;
+        return;
+      }
+      final abort = context?.abortFailure;
+      if (abort != null) {
+        _queued.remove(id);
+        _holds.remove(id);
+        if (admittedNow) {
+          // The id was admitted before this callback ran, so its live
+          // slot is ours to give back; release() never touches _live.
           _live.remove(id);
-        })
-        .ignore();
+        } else {
+          _pending--;
+        }
+        onAbandoned?.call(id);
+        return;
+      }
+      if (!admittedNow) {
+        _queued.remove(id);
+        _pending--;
+        _live.add(id);
+        _resumed?.add(id);
+      }
+      await hold.future;
+      _live.remove(id);
+    }).ignore();
   }
 
   /// Releases [id], promoting the oldest queued view when a live slot frees.

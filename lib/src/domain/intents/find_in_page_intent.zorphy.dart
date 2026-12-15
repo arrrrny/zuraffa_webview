@@ -27,17 +27,11 @@ class FindInPageIntent
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
         ZorphyIntentDigestible {
-  FindInPageIntent({
-    required this.webViewId,
-    required this.query,
-    this.requestNonce,
-  });
+  FindInPageIntent({required this.webViewId, required this.query});
 
   final String webViewId;
 
   final String query;
-
-  final String? requestNonce;
 
   static const ZorphyIntentDescriptor<FindInPageIntent> descriptor =
       _FindInPageIntentDescriptor._();
@@ -88,12 +82,7 @@ class FindInPageIntent
     }
     if (mode == ZorphyWireMode.strict) {
       for (final key in rawMap.keys) {
-        if (!<String>{
-          'webViewId',
-          'query',
-          'requestNonce',
-          'kind',
-        }.contains(key)) {
+        if (!<String>{'webViewId', 'query', 'kind'}.contains(key)) {
           violations.add(
             FieldViolation(
               path: '/${ZorphyPatchWire.pointerToken(key)}',
@@ -113,15 +102,6 @@ class FindInPageIntent
     );
     final Object? raw_query = rawMap['query'];
     final String? _query = _boundaryAs<String>(raw_query, '/query', violations);
-    final Object? raw_requestNonce = rawMap['requestNonce'];
-    String? _requestNonce;
-    if (raw_requestNonce != null) {
-      _requestNonce = _boundaryAs<String>(
-        raw_requestNonce,
-        '/requestNonce',
-        violations,
-      );
-    }
     if (violations.isNotEmpty) {
       return BoundaryErr<FindInPageIntent>(
         targetType: 'FindInPageIntent',
@@ -129,11 +109,7 @@ class FindInPageIntent
       );
     }
     return BoundaryOk<FindInPageIntent>(
-      FindInPageIntent(
-        webViewId: _webViewId!,
-        query: _query!,
-        requestNonce: _requestNonce,
-      ),
+      FindInPageIntent(webViewId: _webViewId!, query: _query!),
     );
   }
 
@@ -151,20 +127,12 @@ class FindInPageIntent
       'kind': 'find_in_page_intent',
       'webViewId': this.webViewId,
       'query': this.query,
-      'requestNonce': (() {
-        final _requestNonce = this.requestNonce;
-        return _requestNonce == null ? null : _requestNonce;
-      })(),
     };
   }
 
   String intentDigest() => ZorphyIntentDigest.compute(intentName, {
     'webViewId': this.webViewId,
     'query': this.query,
-    'requestNonce': (() {
-      final _requestNonce = this.requestNonce;
-      return _requestNonce == null ? null : _requestNonce;
-    })(),
   });
 }
 
@@ -197,7 +165,6 @@ class FindInPageIntentMockData {
     return FindInPageIntent(
       webViewId: 'webviewid-${seed}',
       query: 'query-${seed}',
-      requestNonce: 'requestnonce-${seed}',
     );
   }
 
@@ -231,7 +198,6 @@ class FindInPageIntentWireFixtures {
     maps.add(Map<String, Object?>.of(base)..['webViewId'] = 12345);
     maps.add(Map<String, Object?>.of(base)..remove('query'));
     maps.add(Map<String, Object?>.of(base)..['query'] = 12345);
-    maps.add(Map<String, Object?>.of(base)..['requestNonce'] = 12345);
     return maps;
   }
 }

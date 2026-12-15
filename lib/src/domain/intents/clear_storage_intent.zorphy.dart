@@ -30,15 +30,12 @@ class ClearStorageIntent
   ClearStorageIntent({
     required this.webViewId,
     required this.area,
-    this.requestNonce,
     this.origin,
   });
 
   final String webViewId;
 
   final String area;
-
-  final String? requestNonce;
 
   final String? origin;
 
@@ -91,13 +88,7 @@ class ClearStorageIntent
     }
     if (mode == ZorphyWireMode.strict) {
       for (final key in rawMap.keys) {
-        if (!<String>{
-          'webViewId',
-          'area',
-          'requestNonce',
-          'origin',
-          'kind',
-        }.contains(key)) {
+        if (!<String>{'webViewId', 'area', 'origin', 'kind'}.contains(key)) {
           violations.add(
             FieldViolation(
               path: '/${ZorphyPatchWire.pointerToken(key)}',
@@ -117,15 +108,6 @@ class ClearStorageIntent
     );
     final Object? raw_area = rawMap['area'];
     final String? _area = _boundaryAs<String>(raw_area, '/area', violations);
-    final Object? raw_requestNonce = rawMap['requestNonce'];
-    String? _requestNonce;
-    if (raw_requestNonce != null) {
-      _requestNonce = _boundaryAs<String>(
-        raw_requestNonce,
-        '/requestNonce',
-        violations,
-      );
-    }
     final Object? raw_origin = rawMap['origin'];
     String? _origin;
     if (raw_origin != null) {
@@ -138,12 +120,7 @@ class ClearStorageIntent
       );
     }
     return BoundaryOk<ClearStorageIntent>(
-      ClearStorageIntent(
-        webViewId: _webViewId!,
-        area: _area!,
-        requestNonce: _requestNonce,
-        origin: _origin,
-      ),
+      ClearStorageIntent(webViewId: _webViewId!, area: _area!, origin: _origin),
     );
   }
 
@@ -161,10 +138,6 @@ class ClearStorageIntent
       'kind': 'clear_storage_intent',
       'webViewId': this.webViewId,
       'area': this.area,
-      'requestNonce': (() {
-        final _requestNonce = this.requestNonce;
-        return _requestNonce == null ? null : _requestNonce;
-      })(),
       'origin': (() {
         final _origin = this.origin;
         return _origin == null ? null : _origin;
@@ -175,10 +148,6 @@ class ClearStorageIntent
   String intentDigest() => ZorphyIntentDigest.compute(intentName, {
     'webViewId': this.webViewId,
     'area': this.area,
-    'requestNonce': (() {
-      final _requestNonce = this.requestNonce;
-      return _requestNonce == null ? null : _requestNonce;
-    })(),
     'origin': (() {
       final _origin = this.origin;
       return _origin == null ? null : _origin;
@@ -215,7 +184,6 @@ class ClearStorageIntentMockData {
     return ClearStorageIntent(
       webViewId: 'webviewid-${seed}',
       area: 'area-${seed}',
-      requestNonce: 'requestnonce-${seed}',
       origin: 'origin-${seed}',
     );
   }
@@ -250,7 +218,6 @@ class ClearStorageIntentWireFixtures {
     maps.add(Map<String, Object?>.of(base)..['webViewId'] = 12345);
     maps.add(Map<String, Object?>.of(base)..remove('area'));
     maps.add(Map<String, Object?>.of(base)..['area'] = 12345);
-    maps.add(Map<String, Object?>.of(base)..['requestNonce'] = 12345);
     maps.add(Map<String, Object?>.of(base)..['origin'] = 12345);
     return maps;
   }

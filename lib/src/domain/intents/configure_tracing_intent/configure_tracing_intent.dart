@@ -6,5 +6,4 @@ part 'configure_tracing_intent.zorphy.dart';
 abstract class $ConfigureTracingIntent {
   List<String> get categories;
   String? get destination;
-  String? get requestNonce;
 }

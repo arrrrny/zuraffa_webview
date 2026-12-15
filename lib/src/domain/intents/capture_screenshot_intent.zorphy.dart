@@ -33,7 +33,6 @@ class CaptureScreenshotIntent
     this.y,
     this.width,
     this.height,
-    this.requestNonce,
   });
 
   final String webViewId;
@@ -45,8 +44,6 @@ class CaptureScreenshotIntent
   final int? width;
 
   final int? height;
-
-  final String? requestNonce;
 
   static const ZorphyIntentDescriptor<CaptureScreenshotIntent> descriptor =
       _CaptureScreenshotIntentDescriptor._();
@@ -103,7 +100,6 @@ class CaptureScreenshotIntent
           'y',
           'width',
           'height',
-          'requestNonce',
           'kind',
         }.contains(key)) {
           violations.add(
@@ -143,15 +139,6 @@ class CaptureScreenshotIntent
     if (raw_height != null) {
       _height = _boundaryAs<int>(raw_height, '/height', violations);
     }
-    final Object? raw_requestNonce = rawMap['requestNonce'];
-    String? _requestNonce;
-    if (raw_requestNonce != null) {
-      _requestNonce = _boundaryAs<String>(
-        raw_requestNonce,
-        '/requestNonce',
-        violations,
-      );
-    }
     if (violations.isNotEmpty) {
       return BoundaryErr<CaptureScreenshotIntent>(
         targetType: 'CaptureScreenshotIntent',
@@ -165,7 +152,6 @@ class CaptureScreenshotIntent
         y: _y,
         width: _width,
         height: _height,
-        requestNonce: _requestNonce,
       ),
     );
   }
@@ -199,10 +185,6 @@ class CaptureScreenshotIntent
         final _height = this.height;
         return _height == null ? null : _height;
       })(),
-      'requestNonce': (() {
-        final _requestNonce = this.requestNonce;
-        return _requestNonce == null ? null : _requestNonce;
-      })(),
     };
   }
 
@@ -223,10 +205,6 @@ class CaptureScreenshotIntent
     'height': (() {
       final _height = this.height;
       return _height == null ? null : _height;
-    })(),
-    'requestNonce': (() {
-      final _requestNonce = this.requestNonce;
-      return _requestNonce == null ? null : _requestNonce;
     })(),
   });
 }
@@ -265,7 +243,6 @@ class CaptureScreenshotIntentMockData {
       y: seed % 97 + 121,
       width: seed % 97 + 854,
       height: seed % 97 + 703,
-      requestNonce: 'requestnonce-${seed}',
     );
   }
 
@@ -301,7 +278,6 @@ class CaptureScreenshotIntentWireFixtures {
     maps.add(Map<String, Object?>.of(base)..['y'] = 'not-an-int');
     maps.add(Map<String, Object?>.of(base)..['width'] = 'not-an-int');
     maps.add(Map<String, Object?>.of(base)..['height'] = 'not-an-int');
-    maps.add(Map<String, Object?>.of(base)..['requestNonce'] = 12345);
     return maps;
   }
 }

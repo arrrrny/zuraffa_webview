@@ -27,13 +27,11 @@ class OpenBrowserIntent
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
         ZorphyIntentDigestible {
-  OpenBrowserIntent({required this.url, this.chromeJson, this.requestNonce});
+  OpenBrowserIntent({required this.url, this.chromeJson});
 
   final String url;
 
   final String? chromeJson;
-
-  final String? requestNonce;
 
   static const ZorphyIntentDescriptor<OpenBrowserIntent> descriptor =
       _OpenBrowserIntentDescriptor._();
@@ -84,12 +82,7 @@ class OpenBrowserIntent
     }
     if (mode == ZorphyWireMode.strict) {
       for (final key in rawMap.keys) {
-        if (!<String>{
-          'url',
-          'chromeJson',
-          'requestNonce',
-          'kind',
-        }.contains(key)) {
+        if (!<String>{'url', 'chromeJson', 'kind'}.contains(key)) {
           violations.add(
             FieldViolation(
               path: '/${ZorphyPatchWire.pointerToken(key)}',
@@ -112,15 +105,6 @@ class OpenBrowserIntent
         violations,
       );
     }
-    final Object? raw_requestNonce = rawMap['requestNonce'];
-    String? _requestNonce;
-    if (raw_requestNonce != null) {
-      _requestNonce = _boundaryAs<String>(
-        raw_requestNonce,
-        '/requestNonce',
-        violations,
-      );
-    }
     if (violations.isNotEmpty) {
       return BoundaryErr<OpenBrowserIntent>(
         targetType: 'OpenBrowserIntent',
@@ -128,11 +112,7 @@ class OpenBrowserIntent
       );
     }
     return BoundaryOk<OpenBrowserIntent>(
-      OpenBrowserIntent(
-        url: _url!,
-        chromeJson: _chromeJson,
-        requestNonce: _requestNonce,
-      ),
+      OpenBrowserIntent(url: _url!, chromeJson: _chromeJson),
     );
   }
 
@@ -153,10 +133,6 @@ class OpenBrowserIntent
         final _chromeJson = this.chromeJson;
         return _chromeJson == null ? null : _chromeJson;
       })(),
-      'requestNonce': (() {
-        final _requestNonce = this.requestNonce;
-        return _requestNonce == null ? null : _requestNonce;
-      })(),
     };
   }
 
@@ -165,10 +141,6 @@ class OpenBrowserIntent
     'chromeJson': (() {
       final _chromeJson = this.chromeJson;
       return _chromeJson == null ? null : _chromeJson;
-    })(),
-    'requestNonce': (() {
-      final _requestNonce = this.requestNonce;
-      return _requestNonce == null ? null : _requestNonce;
     })(),
   });
 }
@@ -202,7 +174,6 @@ class OpenBrowserIntentMockData {
     return OpenBrowserIntent(
       url: 'url-${seed}',
       chromeJson: 'chromejson-${seed}',
-      requestNonce: 'requestnonce-${seed}',
     );
   }
 
@@ -235,7 +206,6 @@ class OpenBrowserIntentWireFixtures {
     maps.add(Map<String, Object?>.of(base)..remove('url'));
     maps.add(Map<String, Object?>.of(base)..['url'] = 12345);
     maps.add(Map<String, Object?>.of(base)..['chromeJson'] = 12345);
-    maps.add(Map<String, Object?>.of(base)..['requestNonce'] = 12345);
     return maps;
   }
 }

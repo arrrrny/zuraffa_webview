@@ -127,16 +127,14 @@ final class WebViewController {
   WebViewController({
     required WebViewHandle handle,
     required WebViewPlatformPort port,
-    required ZfaTaskRunner runner,
     ZfaContext? context,
   }) : this._(
          handle,
          port,
-         runner,
          context ?? ZfaContext.root(traceId: 'webview-${handle.id}'),
        );
 
-  WebViewController._(this.handle, this._port, this._runner, this._context) {
+  WebViewController._(this.handle, this._port, this._context) {
     _eventSubscription = events.listen(_onEvent);
   }
 
@@ -170,7 +168,6 @@ final class WebViewController {
   }
 
   final WebViewPlatformPort _port;
-  final ZfaTaskRunner _runner;
   final ZfaContext _context;
   final ValueNotifier<NavigationState> _navigationState =
       ValueNotifier<NavigationState>(
@@ -307,7 +304,6 @@ final class WebViewController {
   /// (FR-008). A named profile keeps its name as the store key (FR-007).
   static Future<Result<WebViewController, AppFailure>> create({
     required WebViewPlatformPort port,
-    required ZfaTaskRunner runner,
     String profileId = 'default',
     bool incognito = false,
     ProfileStoreRegistry? profiles,
@@ -317,13 +313,13 @@ final class WebViewController {
   }) async {
     final storeKey = _storeKey(profileId, incognito, profiles);
     if (storeKey == null) return _invalidProfile();
-    final result = await CreateWebViewUseCase(runner, port).call(
+    final result = await CreateWebViewUseCase(port).call(
       CreateWebViewIntent(
         profileId: storeKey,
         initialUrl: initialUrl,
         settingsJson: settingsJson,
-        // Each call is a distinct view: without a discriminator the durable
-        // task identity would make a second identical create a replay.
+        // Each call is a distinct view: the instance id keeps two identical
+        // creates from sharing one handle.
         instanceId: 'instance-${_instanceCounter++}',
       ),
       context ?? ZfaContext.root(traceId: 'webview-create'),
@@ -333,7 +329,6 @@ final class WebViewController {
       WebViewController(
         handle: result.valueOrNull!,
         port: port,
-        runner: runner,
         context: context,
       ),
     );
@@ -345,7 +340,6 @@ final class WebViewController {
   /// hosting differs (FR-026).
   static Future<Result<WebViewController, AppFailure>> createHeadless({
     required WebViewPlatformPort port,
-    required ZfaTaskRunner runner,
     String profileId = 'default',
     bool incognito = false,
     ProfileStoreRegistry? profiles,
@@ -356,13 +350,12 @@ final class WebViewController {
   }) async {
     final storeKey = _storeKey(profileId, incognito, profiles);
     if (storeKey == null) return _invalidProfile();
-    final result = await CreateHeadlessWebViewUseCase(runner, port).call(
+    final result = await CreateHeadlessWebViewUseCase(port).call(
       CreateHeadlessWebViewIntent(
         profileId: storeKey,
         initialUrl: initialUrl,
         settingsJson: settingsJson,
         maxLiveInstances: maxLiveInstances,
-        requestNonce: 'headless-${_instanceCounter++}',
       ),
       context ?? ZfaContext.root(traceId: 'webview-create-headless'),
     );
@@ -371,7 +364,6 @@ final class WebViewController {
       WebViewController(
         handle: result.valueOrNull!,
         port: port,
-        runner: runner,
         context: context,
       ),
     );
@@ -382,17 +374,12 @@ final class WebViewController {
   /// The platform adapter checks the URL scheme before any view is created.
   static Future<Result<WebViewController, AppFailure>> openBrowser({
     required WebViewPlatformPort port,
-    required ZfaTaskRunner runner,
     required String url,
     String? chromeJson,
     ZfaContext? context,
   }) async {
-    final result = await OpenBrowserUseCase(runner, port).call(
-      OpenBrowserIntent(
-        url: url,
-        chromeJson: chromeJson,
-        requestNonce: 'open-browser-${_instanceCounter++}',
-      ),
+    final result = await OpenBrowserUseCase(port).call(
+      OpenBrowserIntent(url: url, chromeJson: chromeJson),
       context ?? ZfaContext.root(traceId: 'webview-open-browser'),
     );
     if (result.isErr) return Result.err(result.errorOrNull!);
@@ -400,7 +387,6 @@ final class WebViewController {
       WebViewController(
         handle: result.valueOrNull!,
         port: port,
-        runner: runner,
         context: context,
       ),
     );
@@ -410,13 +396,8 @@ final class WebViewController {
   Future<Result<WebViewHandle, AppFailure>> closeBrowser() {
     final refusal = _refuseIfDisposed<WebViewHandle>();
     if (refusal != null) return Future.value(refusal);
-    return CloseBrowserUseCase(_runner, _port).call(
-      CloseBrowserIntent(
-        webViewId: handle.id,
-        requestNonce: 'close-browser-${_instanceCounter++}',
-      ),
-      _context,
-    );
+    return CloseBrowserUseCase(_port)
+        .call(CloseBrowserIntent(webViewId: handle.id), _context);
   }
 
   /// Loads a request in this view.
@@ -431,7 +412,7 @@ final class WebViewController {
   }) {
     final refusal = _refuseIfDisposed<NavigationState>();
     if (refusal != null) return Future.value(refusal);
-    return LoadRequestUseCase(_runner, _port).call(
+    return LoadRequestUseCase(_port).call(
       LoadRequestIntent(
         webViewId: handle.id,
         loadType: loadType,
@@ -441,7 +422,6 @@ final class WebViewController {
         body: body,
         html: html,
         baseUri: baseUri,
-        requestNonce: 'load-${_instanceCounter++}',
       ),
       _context,
     );
@@ -483,7 +463,7 @@ final class WebViewController {
         ),
       );
     }
-    return EvaluateJavaScriptUseCase(_runner, _port).call(
+    return EvaluateJavaScriptUseCase(_port).call(
       EvaluateJavaScriptIntent(
         webViewId: handle.id,
         script: composeJavaScriptEvaluation(
@@ -499,12 +479,8 @@ final class WebViewController {
   Future<Result<CookieCollection, AppFailure>> readCookies({required Uri url}) {
     final refusal = _refuseIfDisposed<CookieCollection>();
     if (refusal != null) return Future.value(refusal);
-    return ReadCookiesUseCase(_runner, _port).call(
-      ReadCookiesIntent(
-        webViewId: handle.id,
-        url: url.toString(),
-        requestNonce: 'cookies-${_instanceCounter++}',
-      ),
+    return ReadCookiesUseCase(_port).call(
+      ReadCookiesIntent(webViewId: handle.id, url: url.toString()),
       _context,
     );
   }
@@ -529,7 +505,7 @@ final class WebViewController {
   }) {
     final refusal = _refuseIfDisposed<Cookie>();
     if (refusal != null) return Future.value(refusal);
-    return SetCookieUseCase(_runner, _port).call(
+    return SetCookieUseCase(_port).call(
       SetCookieIntent(
         webViewId: handle.id,
         name: name,
@@ -540,7 +516,6 @@ final class WebViewController {
         secure: secure,
         httpOnly: httpOnly,
         sameSite: sameSite,
-        requestNonce: 'set-cookie-${_instanceCounter++}',
       ),
       _context,
     );
@@ -554,13 +529,12 @@ final class WebViewController {
   }) {
     final refusal = _refuseIfDisposed<WebViewHandle>();
     if (refusal != null) return Future.value(refusal);
-    return DeleteCookieUseCase(_runner, _port).call(
+    return DeleteCookieUseCase(_port).call(
       DeleteCookieIntent(
         webViewId: handle.id,
         name: name,
         domain: domain,
         path: path,
-        requestNonce: 'delete-cookie-${_instanceCounter++}',
       ),
       _context,
     );
@@ -574,12 +548,11 @@ final class WebViewController {
   }) {
     final refusal = _refuseIfDisposed<StorageSnapshot>();
     if (refusal != null) return Future.value(refusal);
-    return WriteStorageUseCase(_runner, _port).call(
+    return WriteStorageUseCase(_port).call(
       WriteStorageIntent(
         webViewId: handle.id,
         area: area,
         entriesJson: jsonEncode(entries),
-        requestNonce: 'write-storage-${_instanceCounter++}',
         origin: origin,
       ),
       _context,
@@ -593,13 +566,8 @@ final class WebViewController {
   }) {
     final refusal = _refuseIfDisposed<StorageSnapshot>();
     if (refusal != null) return Future.value(refusal);
-    return ReadStorageUseCase(_runner, _port).call(
-      ReadStorageIntent(
-        webViewId: handle.id,
-        area: area,
-        requestNonce: 'read-storage-${_instanceCounter++}',
-        origin: origin,
-      ),
+    return ReadStorageUseCase(_port).call(
+      ReadStorageIntent(webViewId: handle.id, area: area, origin: origin),
       _context,
     );
   }
@@ -611,13 +579,8 @@ final class WebViewController {
   }) {
     final refusal = _refuseIfDisposed<StorageSnapshot>();
     if (refusal != null) return Future.value(refusal);
-    return ClearStorageUseCase(_runner, _port).call(
-      ClearStorageIntent(
-        webViewId: handle.id,
-        area: area,
-        requestNonce: 'clear-storage-${_instanceCounter++}',
-        origin: origin,
-      ),
+    return ClearStorageUseCase(_port).call(
+      ClearStorageIntent(webViewId: handle.id, area: area, origin: origin),
       _context,
     );
   }
@@ -688,13 +651,9 @@ final class WebViewController {
   }) {
     final refusal = _refuseIfDisposed<WebViewHandle>();
     if (refusal != null) return Future.value(refusal);
-    return ApplySettingsUseCase(_runner, _port)
+    return ApplySettingsUseCase(_port)
         .call(
-          ApplySettingsIntent(
-            webViewId: handle.id,
-            settingsJson: settingsJson,
-            requestNonce: 'apply-settings-${_instanceCounter++}',
-          ),
+          ApplySettingsIntent(webViewId: handle.id, settingsJson: settingsJson),
           _context,
         )
         .then((result) {
@@ -986,12 +945,11 @@ final class WebViewController {
   }) {
     final refusal = _refuseIfDisposed<CaptureLog>();
     if (refusal != null) return Future.value(refusal);
-    return StartCaptureUseCase(_runner, _port).call(
+    return StartCaptureUseCase(_port).call(
       StartCaptureIntent(
         webViewId: handle.id,
         capacity: capacity,
         bodyByteLimit: bodyByteLimit,
-        requestNonce: 'start-capture-${_instanceCounter++}',
       ),
       _context,
     );
@@ -1001,25 +959,16 @@ final class WebViewController {
   Future<Result<CaptureLog, AppFailure>> stopCapture() {
     final refusal = _refuseIfDisposed<CaptureLog>();
     if (refusal != null) return Future.value(refusal);
-    return StopCaptureUseCase(_runner, _port).call(
-      StopCaptureIntent(
-        webViewId: handle.id,
-        requestNonce: 'stop-capture-${_instanceCounter++}',
-      ),
-      _context,
-    );
+    return StopCaptureUseCase(_port)
+        .call(StopCaptureIntent(webViewId: handle.id), _context);
   }
 
   /// Reads the captured exchanges, newest first.
   Future<Result<CaptureLog, AppFailure>> readCapturedExchanges({int? limit}) {
     final refusal = _refuseIfDisposed<CaptureLog>();
     if (refusal != null) return Future.value(refusal);
-    return ReadCapturedExchangesUseCase(_runner, _port).call(
-      ReadCapturedExchangesIntent(
-        webViewId: handle.id,
-        limit: limit,
-        requestNonce: 'read-capture-${_instanceCounter++}',
-      ),
+    return ReadCapturedExchangesUseCase(_port).call(
+      ReadCapturedExchangesIntent(webViewId: handle.id, limit: limit),
       _context,
     );
   }
@@ -1028,26 +977,16 @@ final class WebViewController {
   Future<Result<NavigationState, AppFailure>> reload() {
     final refusal = _refuseIfDisposed<NavigationState>();
     if (refusal != null) return Future.value(refusal);
-    return ReloadUseCase(_runner, _port).call(
-      ReloadIntent(
-        webViewId: handle.id,
-        requestNonce: 'reload-${_instanceCounter++}',
-      ),
-      _context,
-    );
+    return ReloadUseCase(_port)
+        .call(ReloadIntent(webViewId: handle.id), _context);
   }
 
   /// Stops the in-flight load.
   Future<Result<NavigationState, AppFailure>> stopLoading() {
     final refusal = _refuseIfDisposed<NavigationState>();
     if (refusal != null) return Future.value(refusal);
-    return StopLoadingUseCase(_runner, _port).call(
-      StopLoadingIntent(
-        webViewId: handle.id,
-        requestNonce: 'stop-${_instanceCounter++}',
-      ),
-      _context,
-    );
+    return StopLoadingUseCase(_port)
+        .call(StopLoadingIntent(webViewId: handle.id), _context);
   }
 
   /// Navigates history one entry back.
@@ -1056,13 +995,8 @@ final class WebViewController {
     if (refusal != null) return Future.value(refusal);
     final current = _navigationState.value;
     if (!current.canGoBack) return Future.value(Result.ok(current));
-    return GoBackUseCase(_runner, _port).call(
-      GoBackIntent(
-        webViewId: handle.id,
-        requestNonce: 'back-${_instanceCounter++}',
-      ),
-      _context,
-    );
+    return GoBackUseCase(_port)
+        .call(GoBackIntent(webViewId: handle.id), _context);
   }
 
   /// Navigates history one entry forward.
@@ -1071,41 +1005,24 @@ final class WebViewController {
     if (refusal != null) return Future.value(refusal);
     final current = _navigationState.value;
     if (!current.canGoForward) return Future.value(Result.ok(current));
-    return GoForwardUseCase(_runner, _port).call(
-      GoForwardIntent(
-        webViewId: handle.id,
-        requestNonce: 'forward-${_instanceCounter++}',
-      ),
-      _context,
-    );
+    return GoForwardUseCase(_port)
+        .call(GoForwardIntent(webViewId: handle.id), _context);
   }
 
   /// Reads the current navigation state.
   Future<Result<NavigationState, AppFailure>> readNavigationState() {
     final refusal = _refuseIfDisposed<NavigationState>();
     if (refusal != null) return Future.value(refusal);
-    return ReadNavigationStateUseCase(_runner, _port).call(
-      ReadNavigationStateIntent(
-        webViewId: handle.id,
-        // A read with the same input would replay the first snapshot.
-        requestNonce: 'read-${_instanceCounter++}',
-      ),
-      _context,
-    );
+    return ReadNavigationStateUseCase(_port)
+        .call(ReadNavigationStateIntent(webViewId: handle.id), _context);
   }
 
   /// Reads the back-forward list and caches it for index validation.
   Future<Result<WebHistory, AppFailure>> readWebHistory() {
     final refusal = _refuseIfDisposed<WebHistory>();
     if (refusal != null) return Future.value(refusal);
-    return ReadWebHistoryUseCase(_runner, _port)
-        .call(
-          ReadWebHistoryIntent(
-            webViewId: handle.id,
-            requestNonce: 'history-${_instanceCounter++}',
-          ),
-          _context,
-        )
+    return ReadWebHistoryUseCase(_port)
+        .call(ReadWebHistoryIntent(webViewId: handle.id), _context)
         .then((result) {
           if (result.isOk) _history = result.valueOrNull;
           return result;
@@ -1135,13 +1052,9 @@ final class WebViewController {
         ),
       );
     }
-    return GoToHistoryEntryUseCase(_runner, _port)
+    return GoToHistoryEntryUseCase(_port)
         .call(
-          GoToHistoryEntryIntent(
-            webViewId: handle.id,
-            index: index,
-            requestNonce: 'go-to-${_instanceCounter++}',
-          ),
+          GoToHistoryEntryIntent(webViewId: handle.id, index: index),
           _context,
         )
         .then((result) {
@@ -1157,26 +1070,16 @@ final class WebViewController {
   Future<Result<NavigationState, AppFailure>> reloadFromOrigin() {
     final refusal = _refuseIfDisposed<NavigationState>();
     if (refusal != null) return Future.value(refusal);
-    return ReloadFromOriginUseCase(_runner, _port).call(
-      ReloadFromOriginIntent(
-        webViewId: handle.id,
-        requestNonce: 'origin-${_instanceCounter++}',
-      ),
-      _context,
-    );
+    return ReloadFromOriginUseCase(_port)
+        .call(ReloadFromOriginIntent(webViewId: handle.id), _context);
   }
 
   /// Reads one atomic page snapshot.
   Future<Result<PageInfo, AppFailure>> readPageInfo() {
     final refusal = _refuseIfDisposed<PageInfo>();
     if (refusal != null) return Future.value(refusal);
-    return ReadPageInfoUseCase(_runner, _port).call(
-      ReadPageInfoIntent(
-        webViewId: handle.id,
-        requestNonce: 'page-${_instanceCounter++}',
-      ),
-      _context,
-    );
+    return ReadPageInfoUseCase(_port)
+        .call(ReadPageInfoIntent(webViewId: handle.id), _context);
   }
 
   /// Enables or disables pull-to-refresh on this view.
@@ -1224,7 +1127,7 @@ final class WebViewController {
   }) {
     final refusal = _refuseIfDisposed<PrintJob>();
     if (refusal != null) return Future.value(refusal);
-    return PrintPageUseCase(_runner, _port)
+    return PrintPageUseCase(_port)
         .call(
           PrintPageIntent(
             webViewId: handle.id,
@@ -1238,7 +1141,6 @@ final class WebViewController {
             marginLeft: settings.options.margins.left,
             background: settings.options.background,
             copies: settings.copies,
-            requestNonce: 'print-${_instanceCounter++}',
           ),
           _context,
         )
@@ -1255,7 +1157,7 @@ final class WebViewController {
   Future<Result<PdfDocument, AppFailure>> createPdf(PdfOptions options) {
     final refusal = _refuseIfDisposed<PdfDocument>();
     if (refusal != null) return Future.value(refusal);
-    return CreatePdfUseCase(_runner, _port).call(
+    return CreatePdfUseCase(_port).call(
       CreatePdfIntent(
         webViewId: handle.id,
         pageWidth: options.pageSize.width,
@@ -1265,7 +1167,6 @@ final class WebViewController {
         marginBottom: options.margins.bottom,
         marginLeft: options.margins.left,
         background: options.background,
-        requestNonce: 'pdf-${_instanceCounter++}',
       ),
       _context,
     );
@@ -1280,14 +1181,13 @@ final class WebViewController {
   }) {
     final refusal = _refuseIfDisposed<Screenshot>();
     if (refusal != null) return Future.value(refusal);
-    return CaptureScreenshotUseCase(_runner, _port).call(
+    return CaptureScreenshotUseCase(_port).call(
       CaptureScreenshotIntent(
         webViewId: handle.id,
         x: x,
         y: y,
         width: width,
         height: height,
-        requestNonce: 'shot-${_instanceCounter++}',
       ),
       _context,
     );
@@ -1297,25 +1197,19 @@ final class WebViewController {
   Future<Result<WebArchive, AppFailure>> saveWebArchive() {
     final refusal = _refuseIfDisposed<WebArchive>();
     if (refusal != null) return Future.value(refusal);
-    return SaveWebArchiveUseCase(_runner, _port).call(
-      SaveWebArchiveIntent(
-        webViewId: handle.id,
-        requestNonce: 'archive-${_instanceCounter++}',
-      ),
-      _context,
-    );
+    return SaveWebArchiveUseCase(_port)
+        .call(SaveWebArchiveIntent(webViewId: handle.id), _context);
   }
 
   /// Opens [archive] in this view without network access.
   Future<Result<WebViewHandle, AppFailure>> openWebArchive(WebArchive archive) {
     final refusal = _refuseIfDisposed<WebViewHandle>();
     if (refusal != null) return Future.value(refusal);
-    return OpenWebArchiveUseCase(_runner, _port).call(
+    return OpenWebArchiveUseCase(_port).call(
       OpenWebArchiveIntent(
         webViewId: handle.id,
         data: archive.bytes,
         mimeType: archive.mimeType,
-        requestNonce: 'open-archive-${_instanceCounter++}',
       ),
       _context,
     );
@@ -1326,14 +1220,8 @@ final class WebViewController {
     final refusal = _refuseIfDisposed<FindSession>();
     if (refusal != null) return Future.value(refusal);
     return _trackFind(
-      FindInPageUseCase(_runner, _port).call(
-        FindInPageIntent(
-          webViewId: handle.id,
-          query: query,
-          requestNonce: 'find-${_instanceCounter++}',
-        ),
-        _context,
-      ),
+      FindInPageUseCase(_port)
+          .call(FindInPageIntent(webViewId: handle.id, query: query), _context),
     );
   }
 
@@ -1342,13 +1230,8 @@ final class WebViewController {
     final refusal = _refuseIfDisposed<FindSession>();
     if (refusal != null) return Future.value(refusal);
     return _trackFind(
-      FindNextUseCase(_runner, _port).call(
-        FindNextIntent(
-          webViewId: handle.id,
-          requestNonce: 'find-next-${_instanceCounter++}',
-        ),
-        _context,
-      ),
+      FindNextUseCase(_port)
+          .call(FindNextIntent(webViewId: handle.id), _context),
     );
   }
 
@@ -1357,13 +1240,8 @@ final class WebViewController {
     final refusal = _refuseIfDisposed<FindSession>();
     if (refusal != null) return Future.value(refusal);
     return _trackFind(
-      FindPreviousUseCase(_runner, _port).call(
-        FindPreviousIntent(
-          webViewId: handle.id,
-          requestNonce: 'find-prev-${_instanceCounter++}',
-        ),
-        _context,
-      ),
+      FindPreviousUseCase(_port)
+          .call(FindPreviousIntent(webViewId: handle.id), _context),
     );
   }
 
@@ -1372,13 +1250,8 @@ final class WebViewController {
     final refusal = _refuseIfDisposed<FindSession>();
     if (refusal != null) return Future.value(refusal);
     return _trackFind(
-      ClearFindUseCase(_runner, _port).call(
-        ClearFindIntent(
-          webViewId: handle.id,
-          requestNonce: 'find-clear-${_instanceCounter++}',
-        ),
-        _context,
-      ),
+      ClearFindUseCase(_port)
+          .call(ClearFindIntent(webViewId: handle.id), _context),
     );
   }
 
@@ -1386,14 +1259,8 @@ final class WebViewController {
   Future<Result<MediaCaptureState, AppFailure>> stopMediaCapture() {
     final refusal = _refuseIfDisposed<MediaCaptureState>();
     if (refusal != null) return Future.value(refusal);
-    return StopMediaCaptureUseCase(_runner, _port)
-        .call(
-          StopMediaCaptureIntent(
-            webViewId: handle.id,
-            requestNonce: 'media-${_instanceCounter++}',
-          ),
-          _context,
-        )
+    return StopMediaCaptureUseCase(_port)
+        .call(StopMediaCaptureIntent(webViewId: handle.id), _context)
         .then((result) {
           if (result.isOk) _mediaCaptureState = result.valueOrNull;
           return result;
@@ -1420,10 +1287,8 @@ final class WebViewController {
     await _webMessages.close();
     await _printJobs.dispose();
     _navigationState.dispose();
-    return DisposeWebViewUseCase(
-      _runner,
-      _port,
-    ).call(DisposeWebViewIntent(webViewId: handle.id), _context);
+    return DisposeWebViewUseCase(_port)
+        .call(DisposeWebViewIntent(webViewId: handle.id), _context);
   }
 
   void _onEvent(WebViewEvent event) {

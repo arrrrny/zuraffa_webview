@@ -10,26 +10,12 @@ String _boundaryDescribe(Object? value) {
   return '${value.runtimeType} ("$clipped")';
 }
 
-T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
-  violations.add(
-    FieldViolation(
-      path: path,
-      expected: '$T',
-      actual: _boundaryDescribe(value),
-    ),
-  );
-  return null;
-}
-
 class StopLocalhostServerIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
         ZorphyIntentDigestible {
-  StopLocalhostServerIntent({this.requestNonce});
-
-  final String? requestNonce;
+  StopLocalhostServerIntent();
 
   static const ZorphyIntentDescriptor<StopLocalhostServerIntent> descriptor =
       _StopLocalhostServerIntentDescriptor._();
@@ -80,7 +66,7 @@ class StopLocalhostServerIntent
     }
     if (mode == ZorphyWireMode.strict) {
       for (final key in rawMap.keys) {
-        if (!<String>{'requestNonce', 'kind'}.contains(key)) {
+        if (!<String>{'kind'}.contains(key)) {
           violations.add(
             FieldViolation(
               path: '/${ZorphyPatchWire.pointerToken(key)}',
@@ -92,24 +78,13 @@ class StopLocalhostServerIntent
         }
       }
     }
-    final Object? raw_requestNonce = rawMap['requestNonce'];
-    String? _requestNonce;
-    if (raw_requestNonce != null) {
-      _requestNonce = _boundaryAs<String>(
-        raw_requestNonce,
-        '/requestNonce',
-        violations,
-      );
-    }
     if (violations.isNotEmpty) {
       return BoundaryErr<StopLocalhostServerIntent>(
         targetType: 'StopLocalhostServerIntent',
         violations: violations,
       );
     }
-    return BoundaryOk<StopLocalhostServerIntent>(
-      StopLocalhostServerIntent(requestNonce: _requestNonce),
-    );
+    return BoundaryOk<StopLocalhostServerIntent>(StopLocalhostServerIntent());
   }
 
   String get intentName => r'StopLocalhostServerIntent';
@@ -122,21 +97,10 @@ class StopLocalhostServerIntent
         'max_depth_exceeded: depth $depth > maxDepth $maxDepth while encoding $intentName',
       );
     }
-    return <String, Object?>{
-      'kind': 'stop_localhost_server_intent',
-      'requestNonce': (() {
-        final _requestNonce = this.requestNonce;
-        return _requestNonce == null ? null : _requestNonce;
-      })(),
-    };
+    return <String, Object?>{'kind': 'stop_localhost_server_intent'};
   }
 
-  String intentDigest() => ZorphyIntentDigest.compute(intentName, {
-    'requestNonce': (() {
-      final _requestNonce = this.requestNonce;
-      return _requestNonce == null ? null : _requestNonce;
-    })(),
-  });
+  String intentDigest() => ZorphyIntentDigest.compute(intentName, {});
 }
 
 class _StopLocalhostServerIntentDescriptor
@@ -167,7 +131,7 @@ class StopLocalhostServerIntentMockData {
   StopLocalhostServerIntentMockData._();
 
   static StopLocalhostServerIntent single({int seed = 0, int depth = 0}) {
-    return StopLocalhostServerIntent(requestNonce: 'requestnonce-${seed}');
+    return StopLocalhostServerIntent();
   }
 
   static StopLocalhostServerIntent? maybeSingle({int seed = 0, int depth = 0}) {
@@ -196,7 +160,6 @@ class StopLocalhostServerIntentWireFixtures {
   static List<Map<String, Object?>> corruptMaps() {
     final base = validMap();
     final maps = <Map<String, Object?>>[];
-    maps.add(Map<String, Object?>.of(base)..['requestNonce'] = 12345);
     return maps;
   }
 }

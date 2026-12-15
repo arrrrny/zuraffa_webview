@@ -79,8 +79,7 @@ void main() {
       const mapper = WebViewFailureMapper();
 
       NetworkFailure failureFor(String code, [int? status]) =>
-          mapper.map(platformCode: code, statusCode: status)
-              as NetworkFailure;
+          mapper.map(platformCode: code, statusCode: status) as NetworkFailure;
 
       expect(
         failureFor('net::err_name_not_resolved').reason,
@@ -152,10 +151,9 @@ void main() {
       expect((fromPlatform! as NetworkFailure).statusCode, 502);
 
       expect(
-        (mapper.classify(
-          PlatformException(code: '-1009'),
-          StackTrace.empty,
-        )! as NetworkFailure).reason,
+        (mapper.classify(PlatformException(code: '-1009'), StackTrace.empty)!
+                as NetworkFailure)
+            .reason,
         NetworkFailureReason.offline,
       );
       expect(

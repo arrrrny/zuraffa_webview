@@ -70,44 +70,40 @@ const List<String> _allIntentNames = <String>[
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('boots inside ZuraffaBootstrap.run and wires the runtime seams',
-      () async {
-    final module = WebViewModule(
-      port: RecordingWebViewPort(),
-      runner: testTaskRunner(),
-    );
+  test(
+    'boots inside ZuraffaBootstrap.run and wires the runtime seams',
+    () async {
+      final module = WebViewModule(port: RecordingWebViewPort());
 
-    final result = await ZuraffaBootstrap.run(
-      descriptors: const [],
-      modules: <ZfaModule>[module],
-      persistence: InMemoryPersistenceDescriptor(),
-    );
+      final result = await ZuraffaBootstrap.run(
+        descriptors: const [],
+        modules: <ZfaModule>[module],
+        persistence: InMemoryPersistenceDescriptor(),
+      );
 
-    expect(result.isOk, isTrue);
-    final bootstrap = result.valueOrNull!;
-    expect(module.isStarted, isTrue);
-    expect(bootstrap.failureClassifier, isNotNull);
-    expect(
-      bootstrap.container.reactionBus.reactions.map(
-        (reaction) => reaction.reactionId,
-      ),
-      contains('webview.dispose.cleanup'),
-    );
-    expect(bootstrap.container.registry.typeNames, contains('WebViewHandle'));
+      expect(result.isOk, isTrue);
+      final bootstrap = result.valueOrNull!;
+      expect(module.isStarted, isTrue);
+      expect(bootstrap.failureClassifier, isNotNull);
+      expect(
+        bootstrap.container.reactionBus.reactions.map(
+          (reaction) => reaction.reactionId,
+        ),
+        contains('webview.dispose.cleanup'),
+      );
+      expect(bootstrap.container.registry.typeNames, contains('WebViewHandle'));
 
-    await module.stop();
-    expect(module.isStarted, isFalse);
-  });
+      await module.stop();
+      expect(module.isStarted, isFalse);
+    },
+  );
 
   test('registers every use case on a bootstrap', () async {
     final bootstrap = (await ZuraffaBootstrap.run(
       descriptors: const [],
       persistence: InMemoryPersistenceDescriptor(),
     )).valueOrNull!;
-    final module = WebViewModule(
-      port: RecordingWebViewPort(),
-      runner: testTaskRunner(),
-    );
+    final module = WebViewModule(port: RecordingWebViewPort());
 
     module.register(bootstrap);
 
@@ -119,7 +115,7 @@ void main() {
     debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
 
-    final module = WebViewModule.forPlatform(runner: testTaskRunner());
+    final module = WebViewModule.forPlatform();
 
     expect(module.port.capabilities.platform, 'macos');
   });
@@ -128,17 +124,11 @@ void main() {
     debugDefaultTargetPlatformOverride = TargetPlatform.fuchsia;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
 
-    expect(
-      () => WebViewModule.forPlatform(runner: testTaskRunner()),
-      throwsStateError,
-    );
+    expect(() => WebViewModule.forPlatform(), throwsStateError);
   });
 
   test('is a ZfaModule with a stable identity and no dependencies', () {
-    final module = WebViewModule(
-      port: RecordingWebViewPort(),
-      runner: testTaskRunner(),
-    );
+    final module = WebViewModule(port: RecordingWebViewPort());
 
     expect(module, isA<ZfaModule>());
     expect(module.id, 'zuraffa_webview');
@@ -147,10 +137,7 @@ void main() {
 
   test('registerDescriptors registers the persisted WebViewHandle', () {
     final registry = ZfaTypeRegistry();
-    final module = WebViewModule(
-      port: RecordingWebViewPort(),
-      runner: testTaskRunner(),
-    );
+    final module = WebViewModule(port: RecordingWebViewPort());
 
     module.registerDescriptors(registry);
 
@@ -159,10 +146,7 @@ void main() {
 
   test('configure registers the failure classifier', () {
     final builder = ZfaBootstrapBuilder();
-    final module = WebViewModule(
-      port: RecordingWebViewPort(),
-      runner: testTaskRunner(),
-    );
+    final module = WebViewModule(port: RecordingWebViewPort());
 
     module.configure(builder);
 
@@ -196,7 +180,6 @@ void main() {
     final disposed = <String>[];
     final module = WebViewModule(
       port: RecordingWebViewPort(),
-      runner: testTaskRunner(),
       onDisposed: disposed.add,
     );
 
@@ -217,10 +200,7 @@ void main() {
   });
 
   test('start and stop are idempotent', () async {
-    final module = WebViewModule(
-      port: RecordingWebViewPort(),
-      runner: testTaskRunner(),
-    );
+    final module = WebViewModule(port: RecordingWebViewPort());
     final context = ZfaContext.root();
 
     expect(module.isStarted, isFalse);
@@ -239,10 +219,7 @@ void main() {
       descriptors: const [],
       persistence: InMemoryPersistenceDescriptor(),
     )).valueOrNull!;
-    final module = WebViewModule(
-      port: RecordingWebViewPort(),
-      runner: testTaskRunner(),
-    );
+    final module = WebViewModule(port: RecordingWebViewPort());
 
     module.register(bootstrap);
     // The core registry refuses a duplicate intent name, but the names list
@@ -254,10 +231,7 @@ void main() {
   test(
     'start refuses an aborted context and stop before start is a no-op',
     () async {
-      final module = WebViewModule(
-        port: RecordingWebViewPort(),
-        runner: testTaskRunner(),
-      );
+      final module = WebViewModule(port: RecordingWebViewPort());
       final aborted = ZfaContext.root(
         deadline: DateTime.now().subtract(const Duration(seconds: 1)),
       );
@@ -293,18 +267,17 @@ void main() {
       );
       final module = WebViewModule(
         port: port,
-        runner: testTaskRunner(),
         onTelemetry: (event, _) => events.add(event),
       );
-      final useCase = module.compose(
-        DisposeWebViewUseCase(module.runner, port),
-      );
+      final useCase = module.compose(DisposeWebViewUseCase(port));
       final intent = DisposeWebViewIntent(webViewId: 'w1');
 
-      final results = await Future.wait(<Future<Result<WebViewHandle, AppFailure>>>[
-        useCase.call(intent, ZfaContext.root()),
-        useCase.call(intent, ZfaContext.root()),
-      ]);
+      final results = await Future.wait(
+        <Future<Result<WebViewHandle, AppFailure>>>[
+          useCase.call(intent, ZfaContext.root()),
+          useCase.call(intent, ZfaContext.root()),
+        ],
+      );
 
       expect(results.every((result) => result.isOk), isTrue);
       expect(port.disposeCalls, 1);
@@ -319,15 +292,12 @@ void main() {
       );
       final module = WebViewModule(
         port: port,
-        runner: testTaskRunner(),
         retryPolicy: ZfaTaskRetryPolicy.linear(
           maxAttempts: 3,
           retryBackoff: Duration.zero,
         ),
       );
-      final useCase = module.compose(
-        DisposeWebViewUseCase(module.runner, port),
-      );
+      final useCase = module.compose(DisposeWebViewUseCase(port));
 
       final result = await useCase.call(
         DisposeWebViewIntent(webViewId: 'w1'),
@@ -341,18 +311,13 @@ void main() {
     test('does not retry a non-retryable failure', () async {
       final events = <String>[];
       final port = RecordingWebViewPort(
-        disposeResult: Result.err(
-          AppFailure.notFound(message: 'already gone'),
-        ),
+        disposeResult: Result.err(AppFailure.notFound(message: 'already gone')),
       );
       final module = WebViewModule(
         port: port,
-        runner: testTaskRunner(),
         onTelemetry: (event, _) => events.add(event),
       );
-      final useCase = module.compose(
-        DisposeWebViewUseCase(module.runner, port),
-      );
+      final useCase = module.compose(DisposeWebViewUseCase(port));
 
       final result = await useCase.call(
         DisposeWebViewIntent(webViewId: 'w1'),
@@ -366,10 +331,8 @@ void main() {
 
     test('a cancelled context never reaches the port', () async {
       final port = RecordingWebViewPort();
-      final module = WebViewModule(port: port, runner: testTaskRunner());
-      final useCase = module.compose(
-        DisposeWebViewUseCase(module.runner, port),
-      );
+      final module = WebViewModule(port: port);
+      final useCase = module.compose(DisposeWebViewUseCase(port));
 
       final result = await useCase.call(
         DisposeWebViewIntent(webViewId: 'w1'),

@@ -5,5 +5,4 @@ part 'find_previous_intent.zorphy.dart';
 @ZorphyIntent(replaySafe: false)
 abstract class $FindPreviousIntent {
   String get webViewId;
-  String? get requestNonce;
 }

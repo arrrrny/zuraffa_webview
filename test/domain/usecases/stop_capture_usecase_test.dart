@@ -10,7 +10,6 @@ void main() {
     final port = RecordingWebViewPort();
 
     final result = await StopCaptureUseCase(
-      testTaskRunner(),
       port,
     ).call(StopCaptureIntent(webViewId: 'w1'), ZfaContext.root(traceId: 's1'));
 

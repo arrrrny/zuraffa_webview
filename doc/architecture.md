@@ -13,7 +13,7 @@ lib/src/
   domain/
     entities/     Zorphy entities and value objects (generated)
     intents/      Zorphy intent commands, one per behavior (generated)
-    usecases/     Zuraffa durable use cases over the intents (generated)
+    usecases/     Zuraffa use cases over the intents (generated)
     ports/        WebViewPlatformPort - the single platform seam (hand-written)
   data/
     platforms/    one adapter per platform: android, ios, macos, web, windows, linux
@@ -57,13 +57,13 @@ Every behavior goes through the same generated pipeline:
 ```
 WebViewController
   -> <Behavior>Intent          (Zorphy command)
-  -> <Behavior>UseCase         (Zuraffa durable task: identity, wire codec, phases)
+  -> <Behavior>UseCase         (Zuraffa use case: one port call, typed failures)
   -> WebViewPlatformPort       (platform seam)
   -> platform adapter / native host
 ```
 
-Durability, identity extraction, wire encoding and failure mapping all live in
-the generated use case; adapters only translate to the native API.
+Cancellation, failure mapping and the port call all live in the generated use
+case; adapters only translate to the native API.
 
 ## Capture
 
@@ -77,36 +77,23 @@ session; malformed exchanges are dropped, never surfaced as view failures.
 Platforms advertise this through `supportsCapture` - currently Android, iOS and
 macOS, the platforms whose host serves the page bridge.
 
-## Durable identity
+## Use-case execution shape
 
-Every use case is a Zuraffa durable task whose persisted key is
-`<TaskName>@v<version>#<canonical JSON of extractIdentity(input)>`. The runner
-resumes a task by that key: an identical command - even after the first one
-completed - is treated as a replay and returns the stored result instead of
-executing again.
+Every behavior is an ephemeral `ZfaUseCase<I, O>` over its intent: exactly one
+port call, with `ZfaContext` cancellation and typed failure mapping owned by the
+kernel base class. `ZfaStreamUseCase` and `ZfaSyncUseCase` cover reactive and
+synchronous behaviors when they are built; `ZfaDurableUseCase` stays reserved
+for genuinely crash-resumable multi-phase workflows, and no current behavior
+qualifies (each is a single async port call).
 
-Consequences:
-
-- `identityFields` must include every intent field that changes what the
-  request does. An identity of only `webViewId` makes two different loads, or
-  two different script evaluations, collapse into one task.
-- A command that must run once per invocation (for example creating a second
-  view with the same configuration) needs a per-invocation discriminator in its
-  input, not just the resource id.
-- The identity is structural on purpose: trace and span ids must never enter it.
-
-Observed while testing user scripts: a second `evaluateJavaScript` on the same
-view returned the first call's value, and a second `create` with the same
-runner and configuration resumed the first view. `EvaluateJavaScript` now
-extracts identity from `webViewId` plus `script`, and `create` carries a
-per-invocation `instanceId`.
-
-A read has no such discriminator: `readCookies(webViewId, url)` twice is the
-same task id, so the second read returns the first snapshot - observed on the
-simulator as a cookie read returning the pre-update value even though the
-update had succeeded. Read-style use cases must therefore not be durable (or
-must carry a per-invocation nonce); regenerating them with `"durable": false`
-is the next correction.
+History: while `zuraffa_codegen#574` (ephemeral use-case scaffold) and `#505`
+(primitive `outputType`) were open, every behavior was generated as a durable
+task keyed by
+`<TaskName>@v<version>#<canonical JSON of extractIdentity(input)>`, and
+read-style behaviors carried a per-invocation `requestNonce` because a second
+identical read resumed the first task's stored result instead of executing.
+Both upstream issues are closed; the nonce workaround was retired and the
+behaviors regenerated as ephemeral use cases (#41).
 
 ## Generation workflow
 

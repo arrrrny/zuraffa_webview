@@ -12,5 +12,4 @@ abstract class $CreatePdfIntent {
   double get marginBottom;
   double get marginLeft;
   bool get background;
-  String? get requestNonce;
 }

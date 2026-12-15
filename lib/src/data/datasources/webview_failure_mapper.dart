@@ -70,10 +70,7 @@ final class WebViewFailureMapper {
         if (statusCode != null && statusCode >= 400) {
           return _network(detail, statusCode, platformCode);
         }
-        return AppFailure.unexpected(
-          message: detail,
-          code: 'webview.unknown',
-        );
+        return AppFailure.unexpected(message: detail, code: 'webview.unknown');
       case 'disposed':
         return AppFailure.conflict(message: detail, code: 'webview.disposed');
       case 'invalidrequest':

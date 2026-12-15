@@ -6,5 +6,4 @@ part 'find_in_page_intent.zorphy.dart';
 abstract class $FindInPageIntent {
   String get webViewId;
   String get query;
-  String? get requestNonce;
 }

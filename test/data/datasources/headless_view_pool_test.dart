@@ -139,33 +139,32 @@ void main() {
       pool.maxLiveInstances = 2;
       expect(pool.maxLiveInstances, 2);
 
-      expect(
-        () => HeadlessViewPool(maxLiveInstances: 0),
-        throwsArgumentError,
-      );
+      expect(() => HeadlessViewPool(maxLiveInstances: 0), throwsArgumentError);
     });
 
-    test('an admitted view abandoned before its callback runs frees its slot',
-        () async {
-      final pool = HeadlessViewPool(maxLiveInstances: 1);
-      final abandoned = <String>[];
-      final token = CancellationToken();
-      pool.acquire(
-        'a',
-        context: ZfaContext.root(cancellation: token),
-        onAbandoned: abandoned.add,
-      );
-      // Admitted synchronously, cancelled before the pool callback runs.
-      token.cancel('gone');
-      await settle();
+    test(
+      'an admitted view abandoned before its callback runs frees its slot',
+      () async {
+        final pool = HeadlessViewPool(maxLiveInstances: 1);
+        final abandoned = <String>[];
+        final token = CancellationToken();
+        pool.acquire(
+          'a',
+          context: ZfaContext.root(cancellation: token),
+          onAbandoned: abandoned.add,
+        );
+        // Admitted synchronously, cancelled before the pool callback runs.
+        token.cancel('gone');
+        await settle();
 
-      expect(abandoned, ['a']);
-      expect(pool.stateOf('a'), isNull);
-      expect(pool.liveCount, 0);
-      pool.acquire('b');
-      await settle();
-      expect(pool.stateOf('b'), HeadlessViewState.live);
-    });
+        expect(abandoned, ['a']);
+        expect(pool.stateOf('a'), isNull);
+        expect(pool.liveCount, 0);
+        pool.acquire('b');
+        await settle();
+        expect(pool.stateOf('b'), HeadlessViewState.live);
+      },
+    );
 
     test('an injected pool supplies the cap and outlives dispose', () async {
       final underlying = ZfaPool(1);
@@ -187,19 +186,21 @@ void main() {
       expect(underlying.isClosed, isTrue);
     });
 
-    test('changing the cap on an adopted pool leaves it to its owner',
-        () async {
-      final underlying = ZfaPool(1);
-      final pool = HeadlessViewPool(pool: underlying);
+    test(
+      'changing the cap on an adopted pool leaves it to its owner',
+      () async {
+        final underlying = ZfaPool(1);
+        final pool = HeadlessViewPool(pool: underlying);
 
-      pool.maxLiveInstances = 2;
+        pool.maxLiveInstances = 2;
 
-      expect(pool.maxLiveInstances, 2);
-      expect(pool.pool, isNot(same(underlying)));
-      expect(underlying.isClosed, isFalse);
-      await pool.dispose();
-      await underlying.close();
-    });
+        expect(pool.maxLiveInstances, 2);
+        expect(pool.pool, isNot(same(underlying)));
+        expect(underlying.isClosed, isFalse);
+        await pool.dispose();
+        await underlying.close();
+      },
+    );
 
     test('dispose clears the accounting fields', () async {
       final pool = HeadlessViewPool(maxLiveInstances: 1);

@@ -7,6 +7,7 @@ import 'package:zuraffa_webview/src/domain/entities/web_history/web_history.dart
 import 'package:zuraffa_webview/src/domain/intents/create_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/dispose_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/go_to_history_entry_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/load_request_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/read_page_info_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/read_web_history_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/reload_from_origin_intent.dart';
@@ -37,7 +38,7 @@ void main() {
       final adapter = await liveAdapter(host: host);
 
       final result = await adapter.goToHistoryEntry(
-        GoToHistoryEntryIntent(webViewId: 'w1', index: 2, requestNonce: 'n'),
+        GoToHistoryEntryIntent(webViewId: 'w1', index: 2),
         requestId: 'r',
         context: context,
       );
@@ -63,7 +64,7 @@ void main() {
         final adapter = await liveAdapter(host: host);
 
         final result = await adapter.goToHistoryEntry(
-          GoToHistoryEntryIntent(webViewId: 'w1', index: 1, requestNonce: 'n'),
+          GoToHistoryEntryIntent(webViewId: 'w1', index: 1),
           requestId: 'r',
           context: context,
         );
@@ -97,7 +98,7 @@ void main() {
       final adapter = await liveAdapter(host: host);
 
       final result = await adapter.readWebHistory(
-        ReadWebHistoryIntent(webViewId: 'w1', requestNonce: 'n'),
+        ReadWebHistoryIntent(webViewId: 'w1'),
         requestId: 'r',
         context: context,
       );
@@ -138,7 +139,7 @@ void main() {
       final adapter = await liveAdapter(host: host);
 
       await adapter.reloadFromOrigin(
-        ReloadFromOriginIntent(webViewId: 'w1', requestNonce: 'n'),
+        ReloadFromOriginIntent(webViewId: 'w1'),
         requestId: 'r',
         context: context,
       );
@@ -161,7 +162,7 @@ void main() {
       final adapter = await liveAdapter(host: host);
 
       final result = await adapter.reloadFromOrigin(
-        ReloadFromOriginIntent(webViewId: 'w1', requestNonce: 'n'),
+        ReloadFromOriginIntent(webViewId: 'w1'),
         requestId: 'r',
         context: context,
       );
@@ -292,6 +293,27 @@ void main() {
       );
 
       expect(result.errorOrNull?.code, failure.code);
+    });
+
+    test('a host that throws synchronously maps to AppFailure [U29]', () async {
+      final host = FakeWebViewContentHost()
+        ..loadHtmlSyncThrow = StateError('boom');
+      final adapter = await liveAdapter(host: host);
+
+      final result = await adapter.loadRequest(
+        LoadRequestIntent(
+          webViewId: 'w1',
+          loadType: 'html',
+          method: 'get',
+          headersJson: '{}',
+          html: '<p>x</p>',
+        ),
+        requestId: 'r',
+        context: context,
+      );
+
+      expect(result.isErr, isTrue);
+      expect(result.errorOrNull, isNotNull);
     });
 
     test('a disposed view refuses all four operations [U28]', () async {

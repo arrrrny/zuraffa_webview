@@ -27,11 +27,9 @@ class GoForwardIntent
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
         ZorphyIntentDigestible {
-  GoForwardIntent({required this.webViewId, this.requestNonce});
+  GoForwardIntent({required this.webViewId});
 
   final String webViewId;
-
-  final String? requestNonce;
 
   static const ZorphyIntentDescriptor<GoForwardIntent> descriptor =
       _GoForwardIntentDescriptor._();
@@ -82,7 +80,7 @@ class GoForwardIntent
     }
     if (mode == ZorphyWireMode.strict) {
       for (final key in rawMap.keys) {
-        if (!<String>{'webViewId', 'requestNonce', 'kind'}.contains(key)) {
+        if (!<String>{'webViewId', 'kind'}.contains(key)) {
           violations.add(
             FieldViolation(
               path: '/${ZorphyPatchWire.pointerToken(key)}',
@@ -100,24 +98,13 @@ class GoForwardIntent
       '/webViewId',
       violations,
     );
-    final Object? raw_requestNonce = rawMap['requestNonce'];
-    String? _requestNonce;
-    if (raw_requestNonce != null) {
-      _requestNonce = _boundaryAs<String>(
-        raw_requestNonce,
-        '/requestNonce',
-        violations,
-      );
-    }
     if (violations.isNotEmpty) {
       return BoundaryErr<GoForwardIntent>(
         targetType: 'GoForwardIntent',
         violations: violations,
       );
     }
-    return BoundaryOk<GoForwardIntent>(
-      GoForwardIntent(webViewId: _webViewId!, requestNonce: _requestNonce),
-    );
+    return BoundaryOk<GoForwardIntent>(GoForwardIntent(webViewId: _webViewId!));
   }
 
   String get intentName => r'GoForwardIntent';
@@ -133,20 +120,11 @@ class GoForwardIntent
     return <String, Object?>{
       'kind': 'go_forward_intent',
       'webViewId': this.webViewId,
-      'requestNonce': (() {
-        final _requestNonce = this.requestNonce;
-        return _requestNonce == null ? null : _requestNonce;
-      })(),
     };
   }
 
-  String intentDigest() => ZorphyIntentDigest.compute(intentName, {
-    'webViewId': this.webViewId,
-    'requestNonce': (() {
-      final _requestNonce = this.requestNonce;
-      return _requestNonce == null ? null : _requestNonce;
-    })(),
-  });
+  String intentDigest() =>
+      ZorphyIntentDigest.compute(intentName, {'webViewId': this.webViewId});
 }
 
 class _GoForwardIntentDescriptor
@@ -175,10 +153,7 @@ class GoForwardIntentMockData {
   GoForwardIntentMockData._();
 
   static GoForwardIntent single({int seed = 0, int depth = 0}) {
-    return GoForwardIntent(
-      webViewId: 'webviewid-${seed}',
-      requestNonce: 'requestnonce-${seed}',
-    );
+    return GoForwardIntent(webViewId: 'webviewid-${seed}');
   }
 
   static GoForwardIntent? maybeSingle({int seed = 0, int depth = 0}) {
@@ -209,7 +184,6 @@ class GoForwardIntentWireFixtures {
     final maps = <Map<String, Object?>>[];
     maps.add(Map<String, Object?>.of(base)..remove('webViewId'));
     maps.add(Map<String, Object?>.of(base)..['webViewId'] = 12345);
-    maps.add(Map<String, Object?>.of(base)..['requestNonce'] = 12345);
     return maps;
   }
 }

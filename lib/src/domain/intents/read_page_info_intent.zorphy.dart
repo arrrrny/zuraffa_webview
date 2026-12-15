@@ -27,11 +27,9 @@ class ReadPageInfoIntent
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
         ZorphyIntentDigestible {
-  ReadPageInfoIntent({required this.webViewId, this.requestNonce});
+  ReadPageInfoIntent({required this.webViewId});
 
   final String webViewId;
-
-  final String? requestNonce;
 
   static const ZorphyIntentDescriptor<ReadPageInfoIntent> descriptor =
       _ReadPageInfoIntentDescriptor._();
@@ -82,7 +80,7 @@ class ReadPageInfoIntent
     }
     if (mode == ZorphyWireMode.strict) {
       for (final key in rawMap.keys) {
-        if (!<String>{'webViewId', 'requestNonce', 'kind'}.contains(key)) {
+        if (!<String>{'webViewId', 'kind'}.contains(key)) {
           violations.add(
             FieldViolation(
               path: '/${ZorphyPatchWire.pointerToken(key)}',
@@ -100,15 +98,6 @@ class ReadPageInfoIntent
       '/webViewId',
       violations,
     );
-    final Object? raw_requestNonce = rawMap['requestNonce'];
-    String? _requestNonce;
-    if (raw_requestNonce != null) {
-      _requestNonce = _boundaryAs<String>(
-        raw_requestNonce,
-        '/requestNonce',
-        violations,
-      );
-    }
     if (violations.isNotEmpty) {
       return BoundaryErr<ReadPageInfoIntent>(
         targetType: 'ReadPageInfoIntent',
@@ -116,7 +105,7 @@ class ReadPageInfoIntent
       );
     }
     return BoundaryOk<ReadPageInfoIntent>(
-      ReadPageInfoIntent(webViewId: _webViewId!, requestNonce: _requestNonce),
+      ReadPageInfoIntent(webViewId: _webViewId!),
     );
   }
 
@@ -133,20 +122,11 @@ class ReadPageInfoIntent
     return <String, Object?>{
       'kind': 'read_page_info_intent',
       'webViewId': this.webViewId,
-      'requestNonce': (() {
-        final _requestNonce = this.requestNonce;
-        return _requestNonce == null ? null : _requestNonce;
-      })(),
     };
   }
 
-  String intentDigest() => ZorphyIntentDigest.compute(intentName, {
-    'webViewId': this.webViewId,
-    'requestNonce': (() {
-      final _requestNonce = this.requestNonce;
-      return _requestNonce == null ? null : _requestNonce;
-    })(),
-  });
+  String intentDigest() =>
+      ZorphyIntentDigest.compute(intentName, {'webViewId': this.webViewId});
 }
 
 class _ReadPageInfoIntentDescriptor
@@ -175,10 +155,7 @@ class ReadPageInfoIntentMockData {
   ReadPageInfoIntentMockData._();
 
   static ReadPageInfoIntent single({int seed = 0, int depth = 0}) {
-    return ReadPageInfoIntent(
-      webViewId: 'webviewid-${seed}',
-      requestNonce: 'requestnonce-${seed}',
-    );
+    return ReadPageInfoIntent(webViewId: 'webviewid-${seed}');
   }
 
   static ReadPageInfoIntent? maybeSingle({int seed = 0, int depth = 0}) {
@@ -209,7 +186,6 @@ class ReadPageInfoIntentWireFixtures {
     final maps = <Map<String, Object?>>[];
     maps.add(Map<String, Object?>.of(base)..remove('webViewId'));
     maps.add(Map<String, Object?>.of(base)..['webViewId'] = 12345);
-    maps.add(Map<String, Object?>.of(base)..['requestNonce'] = 12345);
     return maps;
   }
 }

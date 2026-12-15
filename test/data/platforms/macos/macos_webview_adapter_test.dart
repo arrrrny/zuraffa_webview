@@ -98,11 +98,7 @@ void main() {
     );
 
     final applied = await adapter.applySettings(
-      ApplySettingsIntent(
-        webViewId: 'w1',
-        settingsJson: '{"pageZoom":2.0}',
-        requestNonce: 'n',
-      ),
+      ApplySettingsIntent(webViewId: 'w1', settingsJson: '{"pageZoom":2.0}'),
       requestId: 'apply',
       context: ZfaContext.root(traceId: 'macos-test'),
     );
@@ -136,7 +132,6 @@ void main() {
           ApplySettingsIntent(
             webViewId: 'w1',
             settingsJson: '{"javaScriptEnabled":false}',
-            requestNonce: 'n',
           ),
           requestId: 'apply',
           context: ZfaContext.root(traceId: 'macos-test'),

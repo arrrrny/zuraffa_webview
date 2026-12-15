@@ -6,5 +6,4 @@ part 'start_web_auth_session_intent.zorphy.dart';
 abstract class $StartWebAuthSessionIntent {
   String get url;
   String get callbackScheme;
-  String? get requestNonce;
 }

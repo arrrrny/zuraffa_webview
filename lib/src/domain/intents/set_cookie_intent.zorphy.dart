@@ -37,7 +37,6 @@ class SetCookieIntent
     required this.secure,
     required this.httpOnly,
     required this.sameSite,
-    this.requestNonce,
   });
 
   final String webViewId;
@@ -57,8 +56,6 @@ class SetCookieIntent
   final bool httpOnly;
 
   final String sameSite;
-
-  final String? requestNonce;
 
   static const ZorphyIntentDescriptor<SetCookieIntent> descriptor =
       _SetCookieIntentDescriptor._();
@@ -119,7 +116,6 @@ class SetCookieIntent
           'secure',
           'httpOnly',
           'sameSite',
-          'requestNonce',
           'kind',
         }.contains(key)) {
           violations.add(
@@ -170,15 +166,6 @@ class SetCookieIntent
       '/sameSite',
       violations,
     );
-    final Object? raw_requestNonce = rawMap['requestNonce'];
-    String? _requestNonce;
-    if (raw_requestNonce != null) {
-      _requestNonce = _boundaryAs<String>(
-        raw_requestNonce,
-        '/requestNonce',
-        violations,
-      );
-    }
     if (violations.isNotEmpty) {
       return BoundaryErr<SetCookieIntent>(
         targetType: 'SetCookieIntent',
@@ -196,7 +183,6 @@ class SetCookieIntent
         secure: _secure!,
         httpOnly: _httpOnly!,
         sameSite: _sameSite!,
-        requestNonce: _requestNonce,
       ),
     );
   }
@@ -225,10 +211,6 @@ class SetCookieIntent
       'secure': this.secure,
       'httpOnly': this.httpOnly,
       'sameSite': this.sameSite,
-      'requestNonce': (() {
-        final _requestNonce = this.requestNonce;
-        return _requestNonce == null ? null : _requestNonce;
-      })(),
     };
   }
 
@@ -245,10 +227,6 @@ class SetCookieIntent
     'secure': this.secure,
     'httpOnly': this.httpOnly,
     'sameSite': this.sameSite,
-    'requestNonce': (() {
-      final _requestNonce = this.requestNonce;
-      return _requestNonce == null ? null : _requestNonce;
-    })(),
   });
 }
 
@@ -288,7 +266,6 @@ class SetCookieIntentMockData {
       secure: (seed + 367) % 2 == 0,
       httpOnly: seed.isEven,
       sameSite: 'samesite-${seed}',
-      requestNonce: 'requestnonce-${seed}',
     );
   }
 
@@ -335,7 +312,6 @@ class SetCookieIntentWireFixtures {
     maps.add(Map<String, Object?>.of(base)..['httpOnly'] = 'not-a-bool');
     maps.add(Map<String, Object?>.of(base)..remove('sameSite'));
     maps.add(Map<String, Object?>.of(base)..['sameSite'] = 12345);
-    maps.add(Map<String, Object?>.of(base)..['requestNonce'] = 12345);
     return maps;
   }
 }

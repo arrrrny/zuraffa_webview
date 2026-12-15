@@ -6,6 +6,11 @@
   `zuraffa_mutation_gate` dev dependency and commit the `.zfa.json` package
   manifest. CI gains a `proof` job running `zfa proof skew`,
   `zfa app --dry-run` and `zfa proof check --app example`.
+* Retire the `requestNonce` workaround and regenerate every behavior as its
+  true Zuraffa execution shape: all 52 use cases are ephemeral
+  `ZfaUseCase<I, O>` subclasses over `WebViewPlatformPort`, no intent carries
+  `requestNonce`, and `WebViewController`, `WebViewModule` and `WebView` no
+  longer take a `ZfaTaskRunner`.
 * Cross-platform parity contract (spec 013): every `WebViewPlatformPort`
   operation is capability-gated by its adapter's `PlatformCapabilities`
   descriptor, so an undeclared operation returns the typed

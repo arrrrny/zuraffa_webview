@@ -25,7 +25,6 @@ CreateHeadlessWebViewIntent headless({int? cap, String nonce = 'n'}) =>
       initialUrl: 'https://a.test/',
       settingsJson: '{}',
       maxLiveInstances: cap,
-      requestNonce: nonce,
     );
 
 Future<Result<WebViewHandle, AppFailure>> createHeadless(
@@ -279,32 +278,37 @@ void main() {
       expect(events.length, count);
     });
 
-    test('a queued view whose context ends is disposed, not promoted',
-        () async {
-      final host = FakeWebViewContentHost();
-      final pool = HeadlessViewPool(maxLiveInstances: 1);
-      final adapter = HostWebViewAdapter(host, headless: pool);
+    test(
+      'a queued view whose context ends is disposed, not promoted',
+      () async {
+        final host = FakeWebViewContentHost();
+        final pool = HeadlessViewPool(maxLiveInstances: 1);
+        final adapter = HostWebViewAdapter(host, headless: pool);
 
-      final first = await createHeadless(adapter, cap: 1, nonce: 'a');
-      host.viewId = 'w2';
-      final token = CancellationToken();
-      final second = await adapter.createHeadlessView(
-        headless(nonce: 'b'),
-        requestId: 'r-b',
-        context: ZfaContext.root(cancellation: token),
-      );
-      final secondId = second.valueOrNull!.id;
+        final first = await createHeadless(adapter, cap: 1, nonce: 'a');
+        host.viewId = 'w2';
+        final token = CancellationToken();
+        final second = await adapter.createHeadlessView(
+          headless(nonce: 'b'),
+          requestId: 'r-b',
+          context: ZfaContext.root(cancellation: token),
+        );
+        final secondId = second.valueOrNull!.id;
 
-      token.cancel('the caller is gone');
-      await adapter.disposeView(
-        DisposeWebViewIntent(webViewId: first.valueOrNull!.id),
-        requestId: 'dispose',
-        context: context,
-      );
-      await pumpEventQueue();
+        token.cancel('the caller is gone');
+        await adapter.disposeView(
+          DisposeWebViewIntent(webViewId: first.valueOrNull!.id),
+          requestId: 'dispose',
+          context: context,
+        );
+        await pumpEventQueue();
 
-      expect(adapter.headlessStateOf(secondId), isNull);
-      expect(host.calls.where((call) => call.startsWith('dispose')), isNotEmpty);
-    });
+        expect(adapter.headlessStateOf(secondId), isNull);
+        expect(
+          host.calls.where((call) => call.startsWith('dispose')),
+          isNotEmpty,
+        );
+      },
+    );
   });
 }

@@ -6,5 +6,4 @@ part 'read_credentials_intent.zorphy.dart';
 abstract class $ReadCredentialsIntent {
   String get host;
   String get realm;
-  String? get requestNonce;
 }

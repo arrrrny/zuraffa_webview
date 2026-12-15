@@ -82,6 +82,11 @@ final class FakeWebViewContentHost implements WebViewContentHost {
   );
   late final bridgeMessages = _Recorded<(String, String, String)>(_record);
   late final htmlLoads = _Recorded<(String, String, Uri?)>(_record);
+
+  /// Thrown synchronously by [loadHtml] when set, to exercise the adapter's
+  /// guard around a host that throws before returning a future.
+  Object? loadHtmlSyncThrow;
+
   Result<NavigationState, AppFailure> stateResult = Result.ok(
     NavigationState.fromTrusted(
       url: Uri.parse('https://a.test/'),
@@ -368,9 +373,11 @@ final class FakeWebViewContentHost implements WebViewContentHost {
     String webViewId,
     String html, {
     Uri? baseUri,
-  }) async {
+  }) {
+    final error = loadHtmlSyncThrow;
+    if (error != null) throw error;
     htmlLoads.add((webViewId, html, baseUri));
-    return voidResult;
+    return Future.value(voidResult);
   }
 
   late final List<void> _clearCookiesCallsRecords = _Recorded<void>(_record);

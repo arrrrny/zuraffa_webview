@@ -8,5 +8,4 @@ abstract class $StoreCredentialsIntent {
   String get realm;
   String get username;
   String get password;
-  String? get requestNonce;
 }

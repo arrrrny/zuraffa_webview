@@ -9,5 +9,4 @@ abstract class $CaptureScreenshotIntent {
   int? get y;
   int? get width;
   int? get height;
-  String? get requestNonce;
 }

@@ -28,7 +28,7 @@ void main() {
           ],
         ),
       );
-      final useCase = ReadCookiesUseCase(testTaskRunner(), port);
+      final useCase = ReadCookiesUseCase(port);
 
       final result = await useCase.call(
         ReadCookiesIntent(webViewId: 'w1', url: 'https://example.com/'),
@@ -44,7 +44,7 @@ void main() {
       final failure = AppFailure.storage(message: 'no store');
       final port = RecordingWebViewPort()
         ..readCookiesResult = Result.err(failure);
-      final useCase = ReadCookiesUseCase(testTaskRunner(), port);
+      final useCase = ReadCookiesUseCase(port);
 
       final result = await useCase.call(
         ReadCookiesIntent(webViewId: 'w1', url: 'https://example.com/'),
@@ -57,7 +57,7 @@ void main() {
     test('a cancelled context never reaches the port', () async {
       final token = CancellationToken()..cancel();
       final port = RecordingWebViewPort();
-      final useCase = ReadCookiesUseCase(testTaskRunner(), port);
+      final useCase = ReadCookiesUseCase(port);
 
       final result = await useCase.call(
         ReadCookiesIntent(webViewId: 'w1', url: 'https://example.com/'),

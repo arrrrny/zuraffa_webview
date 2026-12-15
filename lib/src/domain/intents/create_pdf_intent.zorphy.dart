@@ -53,7 +53,6 @@ class CreatePdfIntent
     required this.marginBottom,
     required this.marginLeft,
     required this.background,
-    this.requestNonce,
   });
 
   final String webViewId;
@@ -71,8 +70,6 @@ class CreatePdfIntent
   final double marginLeft;
 
   final bool background;
-
-  final String? requestNonce;
 
   static const ZorphyIntentDescriptor<CreatePdfIntent> descriptor =
       _CreatePdfIntentDescriptor._();
@@ -132,7 +129,6 @@ class CreatePdfIntent
           'marginBottom',
           'marginLeft',
           'background',
-          'requestNonce',
           'kind',
         }.contains(key)) {
           violations.add(
@@ -194,15 +190,6 @@ class CreatePdfIntent
       '/background',
       violations,
     );
-    final Object? raw_requestNonce = rawMap['requestNonce'];
-    String? _requestNonce;
-    if (raw_requestNonce != null) {
-      _requestNonce = _boundaryAs<String>(
-        raw_requestNonce,
-        '/requestNonce',
-        violations,
-      );
-    }
     if (violations.isNotEmpty) {
       return BoundaryErr<CreatePdfIntent>(
         targetType: 'CreatePdfIntent',
@@ -219,7 +206,6 @@ class CreatePdfIntent
         marginBottom: _marginBottom!,
         marginLeft: _marginLeft!,
         background: _background!,
-        requestNonce: _requestNonce,
       ),
     );
   }
@@ -244,10 +230,6 @@ class CreatePdfIntent
       'marginBottom': this.marginBottom,
       'marginLeft': this.marginLeft,
       'background': this.background,
-      'requestNonce': (() {
-        final _requestNonce = this.requestNonce;
-        return _requestNonce == null ? null : _requestNonce;
-      })(),
     };
   }
 
@@ -260,10 +242,6 @@ class CreatePdfIntent
     'marginBottom': this.marginBottom,
     'marginLeft': this.marginLeft,
     'background': this.background,
-    'requestNonce': (() {
-      final _requestNonce = this.requestNonce;
-      return _requestNonce == null ? null : _requestNonce;
-    })(),
   });
 }
 
@@ -302,7 +280,6 @@ class CreatePdfIntentMockData {
       marginBottom: (seed % 97 + 337).toDouble() + 0.5,
       marginLeft: (seed % 97 + 333).toDouble() + 0.5,
       background: seed.isEven,
-      requestNonce: 'requestnonce-${seed}',
     );
   }
 
@@ -348,7 +325,6 @@ class CreatePdfIntentWireFixtures {
     maps.add(Map<String, Object?>.of(base)..['marginLeft'] = 'not-a-number');
     maps.add(Map<String, Object?>.of(base)..remove('background'));
     maps.add(Map<String, Object?>.of(base)..['background'] = 'not-a-bool');
-    maps.add(Map<String, Object?>.of(base)..['requestNonce'] = 12345);
     return maps;
   }
 }

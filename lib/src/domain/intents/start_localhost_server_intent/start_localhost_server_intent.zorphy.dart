@@ -27,17 +27,11 @@ class StartLocalhostServerIntent
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
         ZorphyIntentDigestible {
-  StartLocalhostServerIntent({
-    required this.root,
-    required this.port,
-    this.requestNonce,
-  });
+  StartLocalhostServerIntent({required this.root, required this.port});
 
   final String root;
 
   final int port;
-
-  final String? requestNonce;
 
   static const ZorphyIntentDescriptor<StartLocalhostServerIntent> descriptor =
       _StartLocalhostServerIntentDescriptor._();
@@ -88,7 +82,7 @@ class StartLocalhostServerIntent
     }
     if (mode == ZorphyWireMode.strict) {
       for (final key in rawMap.keys) {
-        if (!<String>{'root', 'port', 'requestNonce', 'kind'}.contains(key)) {
+        if (!<String>{'root', 'port', 'kind'}.contains(key)) {
           violations.add(
             FieldViolation(
               path: '/${ZorphyPatchWire.pointerToken(key)}',
@@ -104,15 +98,6 @@ class StartLocalhostServerIntent
     final String? _root = _boundaryAs<String>(raw_root, '/root', violations);
     final Object? raw_port = rawMap['port'];
     final int? _port = _boundaryAs<int>(raw_port, '/port', violations);
-    final Object? raw_requestNonce = rawMap['requestNonce'];
-    String? _requestNonce;
-    if (raw_requestNonce != null) {
-      _requestNonce = _boundaryAs<String>(
-        raw_requestNonce,
-        '/requestNonce',
-        violations,
-      );
-    }
     if (violations.isNotEmpty) {
       return BoundaryErr<StartLocalhostServerIntent>(
         targetType: 'StartLocalhostServerIntent',
@@ -120,11 +105,7 @@ class StartLocalhostServerIntent
       );
     }
     return BoundaryOk<StartLocalhostServerIntent>(
-      StartLocalhostServerIntent(
-        root: _root!,
-        port: _port!,
-        requestNonce: _requestNonce,
-      ),
+      StartLocalhostServerIntent(root: _root!, port: _port!),
     );
   }
 
@@ -142,20 +123,12 @@ class StartLocalhostServerIntent
       'kind': 'start_localhost_server_intent',
       'root': this.root,
       'port': this.port,
-      'requestNonce': (() {
-        final _requestNonce = this.requestNonce;
-        return _requestNonce == null ? null : _requestNonce;
-      })(),
     };
   }
 
   String intentDigest() => ZorphyIntentDigest.compute(intentName, {
     'root': this.root,
     'port': this.port,
-    'requestNonce': (() {
-      final _requestNonce = this.requestNonce;
-      return _requestNonce == null ? null : _requestNonce;
-    })(),
   });
 }
 
@@ -190,7 +163,6 @@ class StartLocalhostServerIntentMockData {
     return StartLocalhostServerIntent(
       root: 'root-${seed}',
       port: seed % 97 + 913,
-      requestNonce: 'requestnonce-${seed}',
     );
   }
 
@@ -227,7 +199,6 @@ class StartLocalhostServerIntentWireFixtures {
     maps.add(Map<String, Object?>.of(base)..['root'] = 12345);
     maps.add(Map<String, Object?>.of(base)..remove('port'));
     maps.add(Map<String, Object?>.of(base)..['port'] = 'not-an-int');
-    maps.add(Map<String, Object?>.of(base)..['requestNonce'] = 12345);
     return maps;
   }
 }

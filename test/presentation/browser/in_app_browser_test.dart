@@ -33,10 +33,7 @@ void main() {
 
   setUp(() async {
     port = RecordingWebViewPort();
-    controller = (await WebViewController.create(
-      port: port,
-      runner: testTaskRunner(),
-    )).valueOrNull!;
+    controller = (await WebViewController.create(port: port)).valueOrNull!;
   });
 
   tearDown(() => controller.dispose());

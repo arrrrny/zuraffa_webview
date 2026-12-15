@@ -27,17 +27,11 @@ class ApplySettingsIntent
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
         ZorphyIntentDigestible {
-  ApplySettingsIntent({
-    required this.webViewId,
-    required this.settingsJson,
-    this.requestNonce,
-  });
+  ApplySettingsIntent({required this.webViewId, required this.settingsJson});
 
   final String webViewId;
 
   final String settingsJson;
-
-  final String? requestNonce;
 
   static const ZorphyIntentDescriptor<ApplySettingsIntent> descriptor =
       _ApplySettingsIntentDescriptor._();
@@ -88,12 +82,7 @@ class ApplySettingsIntent
     }
     if (mode == ZorphyWireMode.strict) {
       for (final key in rawMap.keys) {
-        if (!<String>{
-          'webViewId',
-          'settingsJson',
-          'requestNonce',
-          'kind',
-        }.contains(key)) {
+        if (!<String>{'webViewId', 'settingsJson', 'kind'}.contains(key)) {
           violations.add(
             FieldViolation(
               path: '/${ZorphyPatchWire.pointerToken(key)}',
@@ -117,15 +106,6 @@ class ApplySettingsIntent
       '/settingsJson',
       violations,
     );
-    final Object? raw_requestNonce = rawMap['requestNonce'];
-    String? _requestNonce;
-    if (raw_requestNonce != null) {
-      _requestNonce = _boundaryAs<String>(
-        raw_requestNonce,
-        '/requestNonce',
-        violations,
-      );
-    }
     if (violations.isNotEmpty) {
       return BoundaryErr<ApplySettingsIntent>(
         targetType: 'ApplySettingsIntent',
@@ -133,11 +113,7 @@ class ApplySettingsIntent
       );
     }
     return BoundaryOk<ApplySettingsIntent>(
-      ApplySettingsIntent(
-        webViewId: _webViewId!,
-        settingsJson: _settingsJson!,
-        requestNonce: _requestNonce,
-      ),
+      ApplySettingsIntent(webViewId: _webViewId!, settingsJson: _settingsJson!),
     );
   }
 
@@ -155,20 +131,12 @@ class ApplySettingsIntent
       'kind': 'apply_settings_intent',
       'webViewId': this.webViewId,
       'settingsJson': this.settingsJson,
-      'requestNonce': (() {
-        final _requestNonce = this.requestNonce;
-        return _requestNonce == null ? null : _requestNonce;
-      })(),
     };
   }
 
   String intentDigest() => ZorphyIntentDigest.compute(intentName, {
     'webViewId': this.webViewId,
     'settingsJson': this.settingsJson,
-    'requestNonce': (() {
-      final _requestNonce = this.requestNonce;
-      return _requestNonce == null ? null : _requestNonce;
-    })(),
   });
 }
 
@@ -201,7 +169,6 @@ class ApplySettingsIntentMockData {
     return ApplySettingsIntent(
       webViewId: 'webviewid-${seed}',
       settingsJson: 'settingsjson-${seed}',
-      requestNonce: 'requestnonce-${seed}',
     );
   }
 
@@ -235,7 +202,6 @@ class ApplySettingsIntentWireFixtures {
     maps.add(Map<String, Object?>.of(base)..['webViewId'] = 12345);
     maps.add(Map<String, Object?>.of(base)..remove('settingsJson'));
     maps.add(Map<String, Object?>.of(base)..['settingsJson'] = 12345);
-    maps.add(Map<String, Object?>.of(base)..['requestNonce'] = 12345);
     return maps;
   }
 }

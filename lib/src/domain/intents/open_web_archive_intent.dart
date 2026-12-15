@@ -7,5 +7,4 @@ abstract class $OpenWebArchiveIntent {
   String get webViewId;
   List<int> get data;
   String get mimeType;
-  String? get requestNonce;
 }

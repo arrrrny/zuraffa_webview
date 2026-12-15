@@ -27,11 +27,9 @@ class SaveWebArchiveIntent
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
         ZorphyIntentDigestible {
-  SaveWebArchiveIntent({required this.webViewId, this.requestNonce});
+  SaveWebArchiveIntent({required this.webViewId});
 
   final String webViewId;
-
-  final String? requestNonce;
 
   static const ZorphyIntentDescriptor<SaveWebArchiveIntent> descriptor =
       _SaveWebArchiveIntentDescriptor._();
@@ -82,7 +80,7 @@ class SaveWebArchiveIntent
     }
     if (mode == ZorphyWireMode.strict) {
       for (final key in rawMap.keys) {
-        if (!<String>{'webViewId', 'requestNonce', 'kind'}.contains(key)) {
+        if (!<String>{'webViewId', 'kind'}.contains(key)) {
           violations.add(
             FieldViolation(
               path: '/${ZorphyPatchWire.pointerToken(key)}',
@@ -100,15 +98,6 @@ class SaveWebArchiveIntent
       '/webViewId',
       violations,
     );
-    final Object? raw_requestNonce = rawMap['requestNonce'];
-    String? _requestNonce;
-    if (raw_requestNonce != null) {
-      _requestNonce = _boundaryAs<String>(
-        raw_requestNonce,
-        '/requestNonce',
-        violations,
-      );
-    }
     if (violations.isNotEmpty) {
       return BoundaryErr<SaveWebArchiveIntent>(
         targetType: 'SaveWebArchiveIntent',
@@ -116,7 +105,7 @@ class SaveWebArchiveIntent
       );
     }
     return BoundaryOk<SaveWebArchiveIntent>(
-      SaveWebArchiveIntent(webViewId: _webViewId!, requestNonce: _requestNonce),
+      SaveWebArchiveIntent(webViewId: _webViewId!),
     );
   }
 
@@ -133,20 +122,11 @@ class SaveWebArchiveIntent
     return <String, Object?>{
       'kind': 'save_web_archive_intent',
       'webViewId': this.webViewId,
-      'requestNonce': (() {
-        final _requestNonce = this.requestNonce;
-        return _requestNonce == null ? null : _requestNonce;
-      })(),
     };
   }
 
-  String intentDigest() => ZorphyIntentDigest.compute(intentName, {
-    'webViewId': this.webViewId,
-    'requestNonce': (() {
-      final _requestNonce = this.requestNonce;
-      return _requestNonce == null ? null : _requestNonce;
-    })(),
-  });
+  String intentDigest() =>
+      ZorphyIntentDigest.compute(intentName, {'webViewId': this.webViewId});
 }
 
 class _SaveWebArchiveIntentDescriptor
@@ -177,10 +157,7 @@ class SaveWebArchiveIntentMockData {
   SaveWebArchiveIntentMockData._();
 
   static SaveWebArchiveIntent single({int seed = 0, int depth = 0}) {
-    return SaveWebArchiveIntent(
-      webViewId: 'webviewid-${seed}',
-      requestNonce: 'requestnonce-${seed}',
-    );
+    return SaveWebArchiveIntent(webViewId: 'webviewid-${seed}');
   }
 
   static SaveWebArchiveIntent? maybeSingle({int seed = 0, int depth = 0}) {
@@ -211,7 +188,6 @@ class SaveWebArchiveIntentWireFixtures {
     final maps = <Map<String, Object?>>[];
     maps.add(Map<String, Object?>.of(base)..remove('webViewId'));
     maps.add(Map<String, Object?>.of(base)..['webViewId'] = 12345);
-    maps.add(Map<String, Object?>.of(base)..['requestNonce'] = 12345);
     return maps;
   }
 }

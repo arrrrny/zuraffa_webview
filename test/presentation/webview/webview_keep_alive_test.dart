@@ -5,7 +5,6 @@ import 'package:zuraffa_webview/src/presentation/webview/webview_controller.dart
 import 'package:zuraffa_webview/src/presentation/webview/webview_keep_alive.dart';
 
 import '../../helpers/fake_webview_content_host.dart';
-import '../../helpers/recording_webview_port.dart';
 
 Future<(WebViewController, FakeWebViewContentHost)> controllerFor(
   String viewId,
@@ -13,7 +12,6 @@ Future<(WebViewController, FakeWebViewContentHost)> controllerFor(
   final host = FakeWebViewContentHost(viewId: viewId);
   final created = await WebViewController.create(
     port: HostWebViewAdapter(host),
-    runner: testTaskRunner(),
   );
   return (created.valueOrNull!, host);
 }

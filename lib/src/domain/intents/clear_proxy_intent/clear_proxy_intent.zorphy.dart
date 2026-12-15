@@ -10,26 +10,12 @@ String _boundaryDescribe(Object? value) {
   return '${value.runtimeType} ("$clipped")';
 }
 
-T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
-  violations.add(
-    FieldViolation(
-      path: path,
-      expected: '$T',
-      actual: _boundaryDescribe(value),
-    ),
-  );
-  return null;
-}
-
 class ClearProxyIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
         ZorphyIntentDigestible {
-  ClearProxyIntent({this.requestNonce});
-
-  final String? requestNonce;
+  ClearProxyIntent();
 
   static const ZorphyIntentDescriptor<ClearProxyIntent> descriptor =
       _ClearProxyIntentDescriptor._();
@@ -80,7 +66,7 @@ class ClearProxyIntent
     }
     if (mode == ZorphyWireMode.strict) {
       for (final key in rawMap.keys) {
-        if (!<String>{'requestNonce', 'kind'}.contains(key)) {
+        if (!<String>{'kind'}.contains(key)) {
           violations.add(
             FieldViolation(
               path: '/${ZorphyPatchWire.pointerToken(key)}',
@@ -92,24 +78,13 @@ class ClearProxyIntent
         }
       }
     }
-    final Object? raw_requestNonce = rawMap['requestNonce'];
-    String? _requestNonce;
-    if (raw_requestNonce != null) {
-      _requestNonce = _boundaryAs<String>(
-        raw_requestNonce,
-        '/requestNonce',
-        violations,
-      );
-    }
     if (violations.isNotEmpty) {
       return BoundaryErr<ClearProxyIntent>(
         targetType: 'ClearProxyIntent',
         violations: violations,
       );
     }
-    return BoundaryOk<ClearProxyIntent>(
-      ClearProxyIntent(requestNonce: _requestNonce),
-    );
+    return BoundaryOk<ClearProxyIntent>(ClearProxyIntent());
   }
 
   String get intentName => r'ClearProxyIntent';
@@ -122,21 +97,10 @@ class ClearProxyIntent
         'max_depth_exceeded: depth $depth > maxDepth $maxDepth while encoding $intentName',
       );
     }
-    return <String, Object?>{
-      'kind': 'clear_proxy_intent',
-      'requestNonce': (() {
-        final _requestNonce = this.requestNonce;
-        return _requestNonce == null ? null : _requestNonce;
-      })(),
-    };
+    return <String, Object?>{'kind': 'clear_proxy_intent'};
   }
 
-  String intentDigest() => ZorphyIntentDigest.compute(intentName, {
-    'requestNonce': (() {
-      final _requestNonce = this.requestNonce;
-      return _requestNonce == null ? null : _requestNonce;
-    })(),
-  });
+  String intentDigest() => ZorphyIntentDigest.compute(intentName, {});
 }
 
 class _ClearProxyIntentDescriptor
@@ -165,7 +129,7 @@ class ClearProxyIntentMockData {
   ClearProxyIntentMockData._();
 
   static ClearProxyIntent single({int seed = 0, int depth = 0}) {
-    return ClearProxyIntent(requestNonce: 'requestnonce-${seed}');
+    return ClearProxyIntent();
   }
 
   static ClearProxyIntent? maybeSingle({int seed = 0, int depth = 0}) {
@@ -194,7 +158,6 @@ class ClearProxyIntentWireFixtures {
   static List<Map<String, Object?>> corruptMaps() {
     final base = validMap();
     final maps = <Map<String, Object?>>[];
-    maps.add(Map<String, Object?>.of(base)..['requestNonce'] = 12345);
     return maps;
   }
 }

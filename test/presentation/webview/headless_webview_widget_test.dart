@@ -12,7 +12,6 @@ void main() {
   ) async {
     final controller = (await WebViewController.create(
       port: RecordingWebViewPort(),
-      runner: testTaskRunner(),
     )).valueOrNull!;
     addTearDown(controller.dispose);
 
@@ -31,7 +30,6 @@ void main() {
   testWidgets('unmounting leaves the controller to its caller', (tester) async {
     final controller = (await WebViewController.create(
       port: RecordingWebViewPort(),
-      runner: testTaskRunner(),
     )).valueOrNull!;
     addTearDown(controller.dispose);
 
@@ -70,13 +68,10 @@ void main() {
   testWidgets('a controller swap resubscribes to the new controller', (
     tester,
   ) async {
-    final first = (await WebViewController.create(
-      port: RecordingWebViewPort(),
-      runner: testTaskRunner(),
-    )).valueOrNull!;
+    final first = (await WebViewController.create(port: RecordingWebViewPort()))
+        .valueOrNull!;
     final second = (await WebViewController.create(
       port: RecordingWebViewPort(),
-      runner: testTaskRunner(),
     )).valueOrNull!;
     addTearDown(first.dispose);
     addTearDown(second.dispose);

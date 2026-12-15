@@ -27,11 +27,9 @@ class GoBackIntent
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
         ZorphyIntentDigestible {
-  GoBackIntent({required this.webViewId, this.requestNonce});
+  GoBackIntent({required this.webViewId});
 
   final String webViewId;
-
-  final String? requestNonce;
 
   static const ZorphyIntentDescriptor<GoBackIntent> descriptor =
       _GoBackIntentDescriptor._();
@@ -82,7 +80,7 @@ class GoBackIntent
     }
     if (mode == ZorphyWireMode.strict) {
       for (final key in rawMap.keys) {
-        if (!<String>{'webViewId', 'requestNonce', 'kind'}.contains(key)) {
+        if (!<String>{'webViewId', 'kind'}.contains(key)) {
           violations.add(
             FieldViolation(
               path: '/${ZorphyPatchWire.pointerToken(key)}',
@@ -100,24 +98,13 @@ class GoBackIntent
       '/webViewId',
       violations,
     );
-    final Object? raw_requestNonce = rawMap['requestNonce'];
-    String? _requestNonce;
-    if (raw_requestNonce != null) {
-      _requestNonce = _boundaryAs<String>(
-        raw_requestNonce,
-        '/requestNonce',
-        violations,
-      );
-    }
     if (violations.isNotEmpty) {
       return BoundaryErr<GoBackIntent>(
         targetType: 'GoBackIntent',
         violations: violations,
       );
     }
-    return BoundaryOk<GoBackIntent>(
-      GoBackIntent(webViewId: _webViewId!, requestNonce: _requestNonce),
-    );
+    return BoundaryOk<GoBackIntent>(GoBackIntent(webViewId: _webViewId!));
   }
 
   String get intentName => r'GoBackIntent';
@@ -133,20 +120,11 @@ class GoBackIntent
     return <String, Object?>{
       'kind': 'go_back_intent',
       'webViewId': this.webViewId,
-      'requestNonce': (() {
-        final _requestNonce = this.requestNonce;
-        return _requestNonce == null ? null : _requestNonce;
-      })(),
     };
   }
 
-  String intentDigest() => ZorphyIntentDigest.compute(intentName, {
-    'webViewId': this.webViewId,
-    'requestNonce': (() {
-      final _requestNonce = this.requestNonce;
-      return _requestNonce == null ? null : _requestNonce;
-    })(),
-  });
+  String intentDigest() =>
+      ZorphyIntentDigest.compute(intentName, {'webViewId': this.webViewId});
 }
 
 class _GoBackIntentDescriptor implements ZorphyIntentDescriptor<GoBackIntent> {
@@ -174,10 +152,7 @@ class GoBackIntentMockData {
   GoBackIntentMockData._();
 
   static GoBackIntent single({int seed = 0, int depth = 0}) {
-    return GoBackIntent(
-      webViewId: 'webviewid-${seed}',
-      requestNonce: 'requestnonce-${seed}',
-    );
+    return GoBackIntent(webViewId: 'webviewid-${seed}');
   }
 
   static GoBackIntent? maybeSingle({int seed = 0, int depth = 0}) {
@@ -205,7 +180,6 @@ class GoBackIntentWireFixtures {
     final maps = <Map<String, Object?>>[];
     maps.add(Map<String, Object?>.of(base)..remove('webViewId'));
     maps.add(Map<String, Object?>.of(base)..['webViewId'] = 12345);
-    maps.add(Map<String, Object?>.of(base)..['requestNonce'] = 12345);
     return maps;
   }
 }

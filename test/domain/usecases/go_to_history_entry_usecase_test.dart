@@ -9,10 +9,10 @@ void main() {
   group('GoToHistoryEntryUseCase (FR-001)', () {
     test('dispatches exactly one command carrying the index', () async {
       final port = RecordingWebViewPort();
-      final useCase = GoToHistoryEntryUseCase(testTaskRunner(), port);
+      final useCase = GoToHistoryEntryUseCase(port);
 
       final result = await useCase.call(
-        GoToHistoryEntryIntent(webViewId: 'w1', index: 2, requestNonce: 'n1'),
+        GoToHistoryEntryIntent(webViewId: 'w1', index: 2),
         ZfaContext.root(traceId: 'g1'),
       );
 
@@ -27,7 +27,7 @@ void main() {
       final port = RecordingWebViewPort(
         goToHistoryEntryResult: Result.err(failure),
       );
-      final useCase = GoToHistoryEntryUseCase(testTaskRunner(), port);
+      final useCase = GoToHistoryEntryUseCase(port);
 
       final result = await useCase.call(
         GoToHistoryEntryIntent(webViewId: 'w1', index: 0),
@@ -40,14 +40,14 @@ void main() {
 
     test('two calls with distinct nonces reach the port twice', () async {
       final port = RecordingWebViewPort();
-      final useCase = GoToHistoryEntryUseCase(testTaskRunner(), port);
+      final useCase = GoToHistoryEntryUseCase(port);
 
       await useCase.call(
-        GoToHistoryEntryIntent(webViewId: 'w1', index: 0, requestNonce: 'a'),
+        GoToHistoryEntryIntent(webViewId: 'w1', index: 0),
         ZfaContext.root(traceId: 'g3'),
       );
       await useCase.call(
-        GoToHistoryEntryIntent(webViewId: 'w1', index: 0, requestNonce: 'b'),
+        GoToHistoryEntryIntent(webViewId: 'w1', index: 0),
         ZfaContext.root(traceId: 'g4'),
       );
 

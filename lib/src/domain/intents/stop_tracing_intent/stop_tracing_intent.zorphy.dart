@@ -10,26 +10,12 @@ String _boundaryDescribe(Object? value) {
   return '${value.runtimeType} ("$clipped")';
 }
 
-T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
-  violations.add(
-    FieldViolation(
-      path: path,
-      expected: '$T',
-      actual: _boundaryDescribe(value),
-    ),
-  );
-  return null;
-}
-
 class StopTracingIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
         ZorphyIntentDigestible {
-  StopTracingIntent({this.requestNonce});
-
-  final String? requestNonce;
+  StopTracingIntent();
 
   static const ZorphyIntentDescriptor<StopTracingIntent> descriptor =
       _StopTracingIntentDescriptor._();
@@ -80,7 +66,7 @@ class StopTracingIntent
     }
     if (mode == ZorphyWireMode.strict) {
       for (final key in rawMap.keys) {
-        if (!<String>{'requestNonce', 'kind'}.contains(key)) {
+        if (!<String>{'kind'}.contains(key)) {
           violations.add(
             FieldViolation(
               path: '/${ZorphyPatchWire.pointerToken(key)}',
@@ -92,24 +78,13 @@ class StopTracingIntent
         }
       }
     }
-    final Object? raw_requestNonce = rawMap['requestNonce'];
-    String? _requestNonce;
-    if (raw_requestNonce != null) {
-      _requestNonce = _boundaryAs<String>(
-        raw_requestNonce,
-        '/requestNonce',
-        violations,
-      );
-    }
     if (violations.isNotEmpty) {
       return BoundaryErr<StopTracingIntent>(
         targetType: 'StopTracingIntent',
         violations: violations,
       );
     }
-    return BoundaryOk<StopTracingIntent>(
-      StopTracingIntent(requestNonce: _requestNonce),
-    );
+    return BoundaryOk<StopTracingIntent>(StopTracingIntent());
   }
 
   String get intentName => r'StopTracingIntent';
@@ -122,21 +97,10 @@ class StopTracingIntent
         'max_depth_exceeded: depth $depth > maxDepth $maxDepth while encoding $intentName',
       );
     }
-    return <String, Object?>{
-      'kind': 'stop_tracing_intent',
-      'requestNonce': (() {
-        final _requestNonce = this.requestNonce;
-        return _requestNonce == null ? null : _requestNonce;
-      })(),
-    };
+    return <String, Object?>{'kind': 'stop_tracing_intent'};
   }
 
-  String intentDigest() => ZorphyIntentDigest.compute(intentName, {
-    'requestNonce': (() {
-      final _requestNonce = this.requestNonce;
-      return _requestNonce == null ? null : _requestNonce;
-    })(),
-  });
+  String intentDigest() => ZorphyIntentDigest.compute(intentName, {});
 }
 
 class _StopTracingIntentDescriptor
@@ -165,7 +129,7 @@ class StopTracingIntentMockData {
   StopTracingIntentMockData._();
 
   static StopTracingIntent single({int seed = 0, int depth = 0}) {
-    return StopTracingIntent(requestNonce: 'requestnonce-${seed}');
+    return StopTracingIntent();
   }
 
   static StopTracingIntent? maybeSingle({int seed = 0, int depth = 0}) {
@@ -194,7 +158,6 @@ class StopTracingIntentWireFixtures {
   static List<Map<String, Object?>> corruptMaps() {
     final base = validMap();
     final maps = <Map<String, Object?>>[];
-    maps.add(Map<String, Object?>.of(base)..['requestNonce'] = 12345);
     return maps;
   }
 }
