@@ -45,6 +45,12 @@ proof:
     - ${{ zfa }} proof check
     - ${{ zfa }} doctor --strict
 
+# 100% mutation gate over lib/src/domain + lib/src/data/datasources
+# (mutation-scope.xml). Multi-hour: shard it with
+# `dart run zuraffa_mutation_gate:zmutation_gate --shard <i>/<n>`.
+mutation:
+  (command): dart run zuraffa_mutation_gate:zmutation_gate
+
 build:
   macos: cd example && flutter build macos --debug
   ios: cd example && flutter build ios --simulator --debug

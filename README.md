@@ -54,6 +54,7 @@ sip run test                      # flutter test --concurrency=2
 sip run coverage                  # coverage run + tool/check_coverage.sh
 sip run provenance                # generated-file provenance gate
 sip run proof                     # zfa proof check + zfa doctor --strict
+sip run mutation                  # 100% mutation gate over domain + datasources (multi-hour; shard it)
 sip run build macos               # native example builds (macOS host)
 sip run build ios                 # (macOS host)
 sip run build android
