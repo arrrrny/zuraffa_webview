@@ -3,7 +3,7 @@ import 'package:zuraffa_webview/src/domain/entities/print_job_state/print_job_st
 
 part 'print_job.zorphy.dart';
 
-@ZorphyValue()
+@ZorphyEntity(principalKey: #id)
 abstract class $PrintJob {
   String get id;
   String get name;

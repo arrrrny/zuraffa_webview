@@ -3,7 +3,8 @@ part of 'print_job.dart';
 
 // ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
-final class PrintJob implements ZorphyValueBase, ZorphyBoundedWireEncodable {
+final class PrintJob
+    implements ZorphyEntityBase<String>, ZorphyBoundedWireEncodable {
   const PrintJob.fromTrusted({
     required this.id,
     required this.name,
@@ -17,6 +18,9 @@ final class PrintJob implements ZorphyValueBase, ZorphyBoundedWireEncodable {
   final PrintJobState state;
 
   static const PrintJobLenses lenses = PrintJobLenses();
+
+  static const ZorphySingleKeyDescriptor<PrintJob> descriptor =
+      _PrintJobDescriptor._();
 
   static const String idPointer = '/id';
 
@@ -40,6 +44,8 @@ final class PrintJob implements ZorphyValueBase, ZorphyBoundedWireEncodable {
 
   @override
   String toString() => 'PrintJob(id: ${id}, name: ${name}, state: ${state})';
+
+  String get principalKey => id;
 
   static ZorphyBoundaryResult<PrintJob> fromWire(
     Map<String, Object?> raw, {
@@ -217,12 +223,253 @@ final class _PrintJobCopyWith implements PrintJobCopyWith {
   }
 }
 
+final class PrintJobPatch implements ZorphyPatch<PrintJob> {
+  PrintJobPatch({
+    PatchValue<String> id = const PatchValue.unchanged(),
+    PatchValue<String> name = const PatchValue.unchanged(),
+    PatchValue<PrintJobState> state = const PatchValue.unchanged(),
+  }) : id = id,
+       name = name,
+       state = state;
+
+  final PatchValue<String> id;
+
+  final PatchValue<String> name;
+
+  final PatchValue<PrintJobState> state;
+
+  PrintJobPatch withId(String value) {
+    return PrintJobPatch(
+      id: PatchValue.set(value),
+      name: this.name,
+      state: this.state,
+    );
+  }
+
+  PrintJobPatch withName(String value) {
+    return PrintJobPatch(
+      id: this.id,
+      name: PatchValue.set(value),
+      state: this.state,
+    );
+  }
+
+  PrintJobPatch withState(PrintJobState value) {
+    return PrintJobPatch(
+      id: this.id,
+      name: this.name,
+      state: PatchValue.set(value),
+    );
+  }
+
+  @override
+  bool get isEmpty {
+    return id.isUnchanged && name.isUnchanged && state.isUnchanged;
+  }
+
+  @override
+  bool get isNotEmpty {
+    return !isEmpty;
+  }
+
+  @override
+  Set<String> get changedPaths {
+    final paths = <String>{};
+    for (final pointer in this.id.changedPaths) {
+      paths.add(
+        pointer.isEmpty ? PrintJob.idPointer : '${PrintJob.idPointer}$pointer',
+      );
+    }
+    for (final pointer in this.name.changedPaths) {
+      paths.add(
+        pointer.isEmpty
+            ? PrintJob.namePointer
+            : '${PrintJob.namePointer}$pointer',
+      );
+    }
+    for (final pointer in this.state.changedPaths) {
+      paths.add(
+        pointer.isEmpty
+            ? PrintJob.statePointer
+            : '${PrintJob.statePointer}$pointer',
+      );
+    }
+    return paths;
+  }
+
+  @override
+  PrintJob apply(covariant PrintJob target) {
+    if (isEmpty) return target;
+    return target.copyWith(
+      id: this.id.isUnchanged ? target.id : this.id.valueOrNull,
+      name: this.name.isUnchanged ? target.name : this.name.valueOrNull,
+      state: this.state.isUnchanged ? target.state : this.state.valueOrNull,
+    );
+  }
+
+  @override
+  PrintJobPatch compose(ZorphyPatch<PrintJob> next) {
+    if (next.isEmpty) return this;
+    if (next is! PrintJobPatch) {
+      throw ArgumentError.value(
+        next,
+        'next',
+        'PrintJobPatch cannot compose ${next.runtimeType}',
+      );
+    }
+    if (isEmpty) return next;
+    return PrintJobPatch(
+      id: next.id.isUnchanged ? this.id : next.id,
+      name: next.name.isUnchanged ? this.name : next.name,
+      state: next.state.isUnchanged ? this.state : next.state,
+    );
+  }
+
+  @override
+  PrintJobPatch invert(PrintJob before) {
+    return PrintJobPatch(
+      id: this.id.isUnchanged
+          ? const PatchValue.unchanged()
+          : PatchValue.set(before.id),
+      name: this.name.isUnchanged
+          ? const PatchValue.unchanged()
+          : PatchValue.set(before.name),
+      state: this.state.isUnchanged
+          ? const PatchValue.unchanged()
+          : PatchValue.set(before.state),
+    );
+  }
+
+  @override
+  Map<String, Object?> toWire() {
+    final wire = <String, Object?>{};
+    if (this.id.isSet) wire['id'] = this.id.valueOrNull;
+    if (this.name.isSet) wire['name'] = this.name.valueOrNull;
+    if (this.state.isSet) wire['state'] = this.state.valueOrNull?.toWire();
+    return wire;
+  }
+
+  Map<String, Object?> toEnvelope({Object? principalKey}) {
+    return <String, Object?>{
+      'entityType': 'PrintJob',
+      'patchKind': 'PrintJob',
+      'principalKey': principalKey,
+      'ops': toWire(),
+    };
+  }
+
+  static PrintJobPatch diff(PrintJob previous, PrintJob next) {
+    if (identical(previous, next)) return PrintJobPatch();
+    final patch_id = previous.id != next.id
+        ? PatchValue<String>.set(next.id)
+        : const PatchValue<String>.unchanged();
+    final patch_name = previous.name != next.name
+        ? PatchValue<String>.set(next.name)
+        : const PatchValue<String>.unchanged();
+    final patch_state = previous.state != next.state
+        ? PatchValue<PrintJobState>.set(next.state)
+        : const PatchValue<PrintJobState>.unchanged();
+    return PrintJobPatch(id: patch_id, name: patch_name, state: patch_state);
+  }
+
+  static ZorphyBoundaryResult<PrintJobPatch> fromWire(
+    Map<String, Object?> raw,
+  ) {
+    final violations = <FieldViolation>[];
+    final ops = ZorphyPatchWire.opsOf(raw, '', violations);
+    final prefix = ZorphyPatchWire.opsPathOf(raw);
+    PatchValue<String>? idValue;
+    if (ops != null && ops.containsKey('id')) {
+      final Object? rawValue = ZorphyPatchWire.fieldValue(
+        ops['id'],
+        '$prefix/id',
+        violations,
+      );
+      idValue = (() {
+        final idDecoded = ZorphyPatchWire.as<String>(
+          rawValue,
+          '$prefix/id',
+          violations,
+        );
+        return idDecoded == null ? null : PatchValue<String>.set(idDecoded);
+      })();
+    }
+    PatchValue<String>? nameValue;
+    if (ops != null && ops.containsKey('name')) {
+      final Object? rawValue = ZorphyPatchWire.fieldValue(
+        ops['name'],
+        '$prefix/name',
+        violations,
+      );
+      nameValue = (() {
+        final nameDecoded = ZorphyPatchWire.as<String>(
+          rawValue,
+          '$prefix/name',
+          violations,
+        );
+        return nameDecoded == null ? null : PatchValue<String>.set(nameDecoded);
+      })();
+    }
+    PatchValue<PrintJobState>? stateValue;
+    if (ops != null && ops.containsKey('state')) {
+      final Object? rawValue = ZorphyPatchWire.fieldValue(
+        ops['state'],
+        '$prefix/state',
+        violations,
+      );
+      stateValue = (() {
+        final stateDecoded = (() {
+          final map = ZorphyPatchWire.asObject(
+            rawValue,
+            '$prefix/state',
+            violations,
+          );
+          return map == null
+              ? null
+              : PrintJobState.fromWire(map).fold<PrintJobState?>(
+                  (decoded) => decoded,
+                  (error) {
+                    violations.addAll(
+                      ZorphyPatchWire.prefix(error.violations, '$prefix/state'),
+                    );
+                    return null;
+                  },
+                );
+        })();
+        return stateDecoded == null
+            ? null
+            : PatchValue<PrintJobState>.set(stateDecoded);
+      })();
+    }
+    if (violations.isNotEmpty) {
+      return BoundaryErr<PrintJobPatch>(
+        targetType: 'PrintJobPatch',
+        violations: violations,
+      );
+    }
+    return BoundaryOk<PrintJobPatch>(
+      PrintJobPatch(
+        id: idValue ?? const PatchValue<String>.unchanged(),
+        name: nameValue ?? const PatchValue<String>.unchanged(),
+        state: stateValue ?? const PatchValue<PrintJobState>.unchanged(),
+      ),
+    );
+  }
+}
+
 class PrintJobMockData {
   PrintJobMockData._();
 
   static PrintJob single({int seed = 0, int depth = 0}) {
-    throw UnsupportedError(
-      'PrintJobMockData has no seedable value: state is PrintJobState, which this emitter cannot seed',
+    if (depth > 8) {
+      throw UnsupportedError(
+        'PrintJobMockData cannot seed a cyclic contract graph: the nested chain is deeper than 8 levels',
+      );
+    }
+    return PrintJob.fromTrusted(
+      id: 'id-${seed}',
+      name: 'name-${seed}',
+      state: PrintJobStateMockData.single(seed: seed, depth: depth + 1),
     );
   }
 
@@ -236,6 +483,33 @@ class PrintJobMockData {
 
   static List<PrintJob> list({int count = 10}) {
     return List<PrintJob>.generate(count, (index) => single(seed: index));
+  }
+
+  static PrintJobPatch samplePatch() {
+    var patch = PrintJobPatch();
+    patch = patch.withId('id-${0}');
+    patch = patch.withName('name-${0}');
+    patch = patch.withState(PrintJobStateMockData.single(seed: 0, depth: 1));
+    return patch;
+  }
+}
+
+class PrintJobWireFixtures {
+  PrintJobWireFixtures._();
+
+  static Map<String, Object?> validMap({int seed = 0}) {
+    return PrintJobMockData.single(seed: seed).toWire();
+  }
+
+  static List<Map<String, Object?>> corruptMaps() {
+    final base = validMap();
+    final maps = <Map<String, Object?>>[];
+    maps.add(Map<String, Object?>.of(base)..remove('id'));
+    maps.add(Map<String, Object?>.of(base)..['id'] = 12345);
+    maps.add(Map<String, Object?>.of(base)..remove('name'));
+    maps.add(Map<String, Object?>.of(base)..['name'] = 12345);
+    maps.add(Map<String, Object?>.of(base)..remove('state'));
+    return maps;
   }
 }
 
@@ -386,4 +660,162 @@ abstract final class PrintJobFields {
 
   static PrintJob _setState(PrintJob root, PrintJobState value) =>
       root.copyWith(state: value);
+}
+
+/// The reflection-free descriptor for [PrintJob] (issue #251).
+final class _PrintJobDescriptor implements ZorphySingleKeyDescriptor<PrintJob> {
+  const _PrintJobDescriptor._();
+
+  String get typeName {
+    return 'PrintJob';
+  }
+
+  int get schemaVersion {
+    return 1;
+  }
+
+  Map<String, Object?> Function(Map<String, Object?> raw, int fromVersion)?
+  get migrateWire {
+    return null;
+  }
+
+  List<Field<PrintJob, Object?>> get principalKeyFields {
+    return [
+      Field<PrintJob, Object?>(
+        'id',
+        (entity) => entity.id,
+        (entity, value) => entity.copyWith(id: value as String),
+      ),
+    ];
+  }
+
+  Field<PrintJob, Object?> get principalKeyField {
+    return principalKeyFields.single;
+  }
+
+  Map<String, Object?> encodeKey(PrintJob entity) {
+    return <String, Object?>{'id': entity.id};
+  }
+
+  ZorphyBoundaryResult<void> validateKey(PrintJob entity) {
+    final violations = <FieldViolation>[];
+    if (violations.isEmpty) return const BoundaryOk<void>(null);
+    return BoundaryErr<void>(
+      targetType: 'PrintJob',
+      violations: List<FieldViolation>.unmodifiable(violations),
+    );
+  }
+
+  String keyDigest(PrintJob entity) {
+    return _keySegment('id', entity.id);
+  }
+
+  static String _keySegment(String field, Object? value) {
+    final text = value == null ? '' : value.toString();
+    final tag = value == null ? '~' : '=';
+    return '${field.length}:$field^@$tag${text.length}:$text|';
+  }
+
+  Object? keyComponent(PrintJob entity, String field) {
+    switch (field) {
+      case 'id':
+        return entity.id;
+    }
+    return null;
+  }
+
+  ZorphyBoundaryResult<String> decodeKey(Map<String, Object?> key) {
+    final violations = <FieldViolation>[];
+    final c0 = key['id'];
+    if (c0 is! String) {
+      violations.add(
+        FieldViolation(
+          path: PrintJob.idPointer,
+          expected: 'String',
+          actual: c0 == null ? 'null' : c0.runtimeType.toString(),
+          code: c0 == null ? 'missing_principal_key' : 'invalid_principal_key',
+        ),
+      );
+    }
+    if (violations.isNotEmpty) {
+      return BoundaryErr(
+        targetType: 'PrintJob',
+        violations: List<FieldViolation>.unmodifiable(violations),
+      );
+    }
+    return BoundaryOk(c0 as String);
+  }
+
+  List<Field<PrintJob, Object?>> get fields {
+    return [
+      Field<PrintJob, Object?>(
+        'id',
+        (entity) => entity.id,
+        (entity, value) => entity.copyWith(id: value as String),
+      ),
+      Field<PrintJob, Object?>(
+        'name',
+        (entity) => entity.name,
+        (entity, value) => entity.copyWith(name: value as String),
+      ),
+      Field<PrintJob, Object?>(
+        'state',
+        (entity) => entity.state,
+        (entity, value) => entity.copyWith(state: value as PrintJobState),
+      ),
+    ];
+  }
+
+  List<ZorphyIndex<PrintJob>> get indexes {
+    return const <ZorphyIndex<PrintJob>>[];
+  }
+
+  ZorphyPatch<PrintJob> diff(PrintJob previous, PrintJob next) {
+    return PrintJobPatch.diff(previous, next);
+  }
+
+  PrintJob applyPatch(PrintJob entity, ZorphyPatch<PrintJob> patch) {
+    return patch.apply(entity);
+  }
+
+  Map<String, Object?> toWire(PrintJob entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<PrintJob> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return PrintJob.fromWire(raw, mode: mode);
+  }
+
+  Object principalKeyOf(PrintJob entity) {
+    return entity.id;
+  }
+
+  Field<PrintJob, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
+
+  Set<String> conflictingPaths(
+    ZorphyPatch<PrintJob> a,
+    ZorphyPatch<PrintJob> b,
+  ) {
+    final mine = a.toWire().keys.toSet();
+    final theirs = b.toWire().keys.toSet();
+    return <String>{for (final key in mine.intersection(theirs)) '/$key'};
+  }
+
+  ZorphyPatch<PrintJob> composePatches(
+    ZorphyPatch<PrintJob> base,
+    ZorphyPatch<PrintJob> next,
+  ) {
+    return base.compose(next);
+  }
 }

@@ -112,6 +112,7 @@ import '../datasources/bridge_runtime.dart';
 import '../datasources/capture_feed.dart';
 import '../datasources/capture_instrumentation_script.dart';
 import '../datasources/capture_session.dart';
+import '../datasources/credential_challenge_registry.dart';
 import '../datasources/headless_view_pool.dart';
 import '../datasources/interception_evaluator.dart';
 import '../datasources/injection_content_resolver.dart';
@@ -173,7 +174,6 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   final Map<String, InterceptionEvaluator> _interceptors =
       <String, InterceptionEvaluator>{};
   final Map<String, String> _notificationPermissions = <String, String>{};
-  final Map<String, Set<String>> _pendingPasskeys = <String, Set<String>>{};
   final Map<String, Set<String>> _pendingPermissionRequests =
       <String, Set<String>>{};
   final Map<String, Set<String>> _deliveredClicks = <String, Set<String>>{};
@@ -182,9 +182,10 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   final Duration _defaultResponseTimeout;
   final Timer Function(Duration, void Function()) _timerFactory;
 
-  /// Challenges waiting for the app's answer: view -> challenge id -> kind.
-  final Map<String, Map<String, _AuthChallengeKind>> _pendingAuthChallenges =
-      <String, Map<String, _AuthChallengeKind>>{};
+  /// Challenges waiting for the app's answer, on a [ZfaStore]: auth kinds for
+  /// HTTP auth, certificates, trust and SSL, and the passkey requests.
+  final CredentialChallengeRegistry _credentialChallenges =
+      CredentialChallengeRegistry();
 
   @override
   String get platform => _host.capabilities.platform;
@@ -231,7 +232,12 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
         )) {
           return null;
         }
-        (_pendingPasskeys[webViewId] ??= <String>{}).add(requestId);
+        _credentialChallenges.track(
+          webViewId,
+          CredentialChallengeRegistry.passkeyFamily,
+          requestId,
+          CredentialChallengeRegistry.passkeyFamily,
+        );
         return event;
       case NotificationPermissionRequested(:final requestId):
         (_pendingPermissionRequests[webViewId] ??= <String>{}).add(requestId);
@@ -437,14 +443,12 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     String webViewId,
     String challengeId,
     _AuthChallengeKind kind,
-  ) {
-    if (challengeId.isEmpty) return false;
-    final pending = _pendingAuthChallenges[webViewId] ??=
-        <String, _AuthChallengeKind>{};
-    if (pending.containsKey(challengeId)) return false;
-    pending[challengeId] = kind;
-    return true;
-  }
+  ) => _credentialChallenges.track(
+    webViewId,
+    CredentialChallengeRegistry.authFamily,
+    challengeId,
+    kind.name,
+  );
 
   /// Whether a passkey request is well formed: a known ceremony, a relying
   /// party and challenge, and JSON options.
@@ -622,7 +626,10 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     _scriptGroups.remove(id);
     _messageChannels.remove(id);
     _notificationPermissions.remove(id);
-    _pendingPasskeys.remove(id);
+    _credentialChallenges.clearFamily(
+      id,
+      CredentialChallengeRegistry.passkeyFamily,
+    );
     _pendingPermissionRequests.remove(id);
     _deliveredClicks.remove(id);
     await _bridges.remove(id)?.dispose();
@@ -849,8 +856,12 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
       return Result.err(_unsupportedFailure('respondToPasskey'));
     }
     if (!_live.contains(webViewId)) return Result.err(_disposedFailure());
-    final pending = _pendingPasskeys[webViewId];
-    if (requestId.isEmpty || pending == null || !pending.contains(requestId)) {
+    if (requestId.isEmpty ||
+        !_credentialChallenges.contains(
+          webViewId,
+          CredentialChallengeRegistry.passkeyFamily,
+          requestId,
+        )) {
       return Result.err(_invalidRequest('Unknown passkey request'));
     }
     final Map<String, Object?> encoded;
@@ -878,7 +889,13 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
         };
     }
     final sent = await _host.respondToPasskey(webViewId, requestId, encoded);
-    if (sent.isOk) pending.remove(requestId);
+    if (sent.isOk) {
+      _credentialChallenges.remove(
+        webViewId,
+        CredentialChallengeRegistry.passkeyFamily,
+        requestId,
+      );
+    }
     return sent;
   }
 
@@ -1077,8 +1094,13 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     if (challengeId.isEmpty) {
       return Result.err(_invalidRequest('A challenge id is required'));
     }
-    final kind = _pendingAuthChallenges[webViewId]?[challengeId];
-    if (kind == null) return Result.err(_staleChallengeFailure());
+    final kindName = _credentialChallenges.kindOf(
+      webViewId,
+      CredentialChallengeRegistry.authFamily,
+      challengeId,
+    );
+    if (kindName == null) return Result.err(_staleChallengeFailure());
+    final kind = _AuthChallengeKind.values.byName(kindName);
     final encoded = _encodeAuthResponse(kind, response);
     if (encoded == null) {
       return Result.err(
@@ -1090,7 +1112,13 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
       challengeId,
       encoded,
     );
-    if (sent.isOk) _pendingAuthChallenges[webViewId]?.remove(challengeId);
+    if (sent.isOk) {
+      _credentialChallenges.remove(
+        webViewId,
+        CredentialChallengeRegistry.authFamily,
+        challengeId,
+      );
+    }
     return sent;
   });
 
@@ -2367,13 +2395,11 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   /// Answers every unanswered challenge of [webViewId] with its secure
   /// default before the view goes away (FR-008, SC-004).
   Future<void> _answerPendingAuthChallenges(String webViewId) async {
-    final pending = _pendingAuthChallenges.remove(webViewId);
-    if (pending == null) return;
-    for (final entry in pending.entries) {
+    for (final challenge in _credentialChallenges.drainAuth(webViewId)) {
       await _host.respondToAuthChallenge(
         webViewId,
-        entry.key,
-        _secureDefaults[entry.value]!,
+        challenge.challengeId,
+        _secureDefaults[_AuthChallengeKind.values.byName(challenge.kind)]!,
       );
     }
   }

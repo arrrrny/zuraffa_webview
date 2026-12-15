@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:zorphy_annotation/zorphy_annotation.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 
 import '../../domain/entities/print_job/print_job.dart';
@@ -12,8 +13,17 @@ import '../../domain/entities/print_job_state/print_job_state.dart';
 /// earlier state. A terminal job never moves again, and an unknown id is
 /// refused typed instead of silently registered, so the manager's view can
 /// never disagree with the host's report.
+///
+/// The jobs live in a [ZfaStore] keyed by job id instead of a hand-rolled map:
+/// the store owns the normalized row, its principal key and the insertion order
+/// the retention policy evicts by.
 final class PrintJobManager {
-  PrintJobManager({this.maxRetainedJobs = 20}) {
+  PrintJobManager({this.maxRetainedJobs = 20})
+    : _store = ZfaStore(
+        registry: ZfaTypeRegistry(<ZorphyEntityDescriptor>[
+          PrintJob.descriptor,
+        ]),
+      ) {
     if (maxRetainedJobs < 1) {
       throw ArgumentError.value(
         maxRetainedJobs,
@@ -26,7 +36,7 @@ final class PrintJobManager {
   /// The number of jobs kept before the oldest one is evicted.
   final int maxRetainedJobs;
 
-  final Map<String, PrintJob> _jobs = <String, PrintJob>{};
+  final ZfaStore _store;
   final StreamController<PrintJob> _changes =
       StreamController<PrintJob>.broadcast();
 
@@ -34,10 +44,11 @@ final class PrintJobManager {
   Stream<PrintJob> get changes => _changes.stream;
 
   /// Every tracked job, oldest first.
-  List<PrintJob> get jobs => List<PrintJob>.unmodifiable(_jobs.values);
+  List<PrintJob> get jobs =>
+      List<PrintJob>.unmodifiable(_store.readAll(PrintJob.descriptor));
 
   /// The job [id], or null when it was never registered or was evicted.
-  PrintJob? job(String id) => _jobs[id];
+  PrintJob? job(String id) => _store.read(PrintJob.descriptor, id);
 
   /// Whether [state] is terminal (no later state exists).
   static bool isTerminal(PrintJobState state) =>
@@ -50,7 +61,7 @@ final class PrintJobManager {
     if (job.id.isEmpty) {
       return Result.err(_invalid('A print job needs an id'));
     }
-    if (_jobs.containsKey(job.id)) {
+    if (_store.read(PrintJob.descriptor, job.id) != null) {
       return Result.err(_conflict('Print job ${job.id} is already tracked'));
     }
     final queued = PrintJob.fromTrusted(
@@ -65,7 +76,7 @@ final class PrintJobManager {
 
   /// Moves job [id] to [next].
   Result<PrintJob, AppFailure> transition(String id, PrintJobState next) {
-    final current = _jobs[id];
+    final current = _store.read(PrintJob.descriptor, id);
     if (current == null) {
       return Result.err(_notFound('No print job $id'));
     }
@@ -88,17 +99,17 @@ final class PrintJobManager {
   }
 
   void _record(PrintJob job) {
-    _jobs[job.id] = job;
-    while (_jobs.length > maxRetainedJobs) {
-      final terminal = _jobs.values
+    _store.upsert(PrintJob.descriptor, job);
+    while (_store.readAll(PrintJob.descriptor).length > maxRetainedJobs) {
+      final retained = _store.readAll(PrintJob.descriptor);
+      final terminal = retained
           .where((candidate) => isTerminal(candidate.state))
           .map((candidate) => candidate.id)
           .toList();
-      if (terminal.isEmpty) {
-        _jobs.remove(_jobs.keys.first);
-      } else {
-        _jobs.remove(terminal.first);
-      }
+      _store.delete(
+        PrintJob.descriptor,
+        terminal.isEmpty ? retained.first.id : terminal.first,
+      );
     }
     if (!_changes.isClosed) _changes.add(job);
   }
