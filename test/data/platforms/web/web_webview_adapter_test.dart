@@ -669,7 +669,16 @@ void main() {
 
   test('capture and browser operations compose over the host', () async {
     host.capabilities = host.capabilities.copyWith(supportsCapture: true);
-    await adapter.createView(create(), requestId: 'r0', context: context);
+    // Capture posts through the page bridge, so the bridge is part of the setup.
+    await adapter.createView(
+      create(
+        settingsJson:
+            '{"javaScriptEnabled":true,"bridgeEnabled":true,'
+            '"bridgeAllowedOrigins":["https://a.test"]}',
+      ),
+      requestId: 'r0',
+      context: context,
+    );
     final started = await adapter.startCapture(
       StartCaptureIntent(webViewId: 'w1', capacity: null, bodyByteLimit: null),
       requestId: 'r1',
