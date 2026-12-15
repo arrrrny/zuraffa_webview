@@ -166,12 +166,14 @@ void main() {
     Widget view({
       String? initialUrl,
       String profileId = 'default',
+      bool incognito = false,
       RecordingWebViewPort? usePort,
     }) => wrap(
       WebView(
         port: usePort ?? port,
         initialUrl: initialUrl,
         profileId: profileId,
+        incognito: incognito,
         surfaceBuilder: (context, handle) => const SizedBox(),
       ),
     );
@@ -201,6 +203,7 @@ void main() {
         initialUrl: 'https://a.test/',
         profileId: 'work',
         usePort: other,
+        incognito: true,
       ),
     );
     await pumpFrames(tester);
