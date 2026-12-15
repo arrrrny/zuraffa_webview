@@ -36,19 +36,13 @@ void main() {
     test('a lens gets and sets one field', () {
       final baseline = WebViewHandleMockData.single();
       final other = WebViewHandleMockData.single(seed: 1);
-      final lens = WebViewHandle.lenses.settingsReportJson;
-      expect(lens.path, '/settingsReportJson');
-      expect(lens.get(baseline), baseline.settingsReportJson);
-      final updated = lens.set(baseline, other.settingsReportJson);
-      expect(
-        updated,
-        baseline.copyWith(settingsReportJson: other.settingsReportJson),
-      );
-      expect(
-        WebViewHandleFields.settingsReportJson.pointer,
-        '/settingsReportJson',
-      );
-      expect(WebViewHandle.resolvePath('/settingsReportJson'), isNotNull);
+      final lens = WebViewHandle.lenses.settingsReport;
+      expect(lens.path, '/settingsReport');
+      expect(lens.get(baseline), baseline.settingsReport);
+      final updated = lens.set(baseline, other.settingsReport);
+      expect(updated, baseline.copyWith(settingsReport: other.settingsReport));
+      expect(WebViewHandleFields.settingsReport.pointer, '/settingsReport');
+      expect(WebViewHandle.resolvePath('/settingsReport'), isNotNull);
     });
     test('fromWire(toWire()) round-trips', () {
       final baseline = WebViewHandleMockData.single();

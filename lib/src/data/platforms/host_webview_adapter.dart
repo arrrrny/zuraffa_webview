@@ -538,10 +538,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     _settingsById[id] = jsonEncode(settings.appliedSettings);
     _attachBridge(id, settings.effectiveJson);
     return Result.ok(
-      WebViewHandle.fromTrusted(
-        id: id,
-        settingsReportJson: jsonEncode(settings.toReport().toWire()),
-      ),
+      WebViewHandle.fromTrusted(id: id, settingsReport: settings.toReport()),
     );
   }
 
@@ -1901,7 +1898,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
       return Result.ok(
         WebViewHandle.fromTrusted(
           id: intent.webViewId,
-          settingsReportJson: jsonEncode(settings.toReport().toWire()),
+          settingsReport: settings.toReport(),
         ),
       );
     });
@@ -2918,6 +2915,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     final name = reply?['name'];
     return Result.ok(
       PrintJob.fromTrusted(
+        webViewId: intent.webViewId,
         id: id,
         name: name is String && name.isNotEmpty ? name : intent.jobName,
         state: state,

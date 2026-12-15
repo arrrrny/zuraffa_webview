@@ -5,5 +5,6 @@ part 'storage_snapshot.zorphy.dart';
 @ZorphyValue()
 abstract class $StorageSnapshot {
   String get area;
+  @ZorphyRedacted()
   Map<String, String> get entries;
 }

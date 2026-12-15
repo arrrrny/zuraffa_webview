@@ -8,9 +8,7 @@ import 'package:zuraffa_webview/src/domain/intents/stop_capture_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/read_captured_exchanges_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/start_capture_intent.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:zorphy_annotation/zorphy_annotation.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
-import 'package:zuraffa_webview/src/domain/entities/settings_report/settings_report.dart';
 import 'package:zuraffa_webview/src/data/platforms/host_webview_adapter.dart';
 import 'package:zuraffa_webview/src/data/datasources/headless_instance_registry.dart';
 import 'package:zuraffa_webview/src/domain/intents/create_headless_webview_intent.dart';
@@ -1251,14 +1249,6 @@ void main() {
     gate.complete();
   });
 
-  SettingsReport? reportOf(String? settingsReportJson) {
-    if (settingsReportJson == null) return null;
-    return SettingsReport.fromWire(
-      (jsonDecode(settingsReportJson) as Map).cast<String, Object?>(),
-      mode: ZorphyWireMode.tolerant,
-    ).getOrThrow();
-  }
-
   test('create forwards settings the macOS matrix marks unsupported', () async {
     final created = await adapter.createView(
       create(
@@ -1268,7 +1258,7 @@ void main() {
       context: context,
     );
 
-    final report = reportOf(created.valueOrNull?.settingsReportJson);
+    final report = created.valueOrNull?.settingsReport;
     expect(report, isNotNull);
     expect(report!.platform, 'web');
     expect(
@@ -1286,7 +1276,7 @@ void main() {
       context: context,
     );
 
-    final report = reportOf(created.valueOrNull?.settingsReportJson);
+    final report = created.valueOrNull?.settingsReport;
     expect(report!.unsupported, contains('futureSetting'));
   });
 
@@ -1305,7 +1295,7 @@ void main() {
     );
 
     expect(applied.isOk, isTrue);
-    final report = reportOf(applied.valueOrNull?.settingsReportJson);
+    final report = applied.valueOrNull?.settingsReport;
     expect(report!.ignored, isEmpty);
     expect(report.applied, contains('allowsInlineMediaPlayback'));
     expect(host.appliedSettings, hasLength(1));

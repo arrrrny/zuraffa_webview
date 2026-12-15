@@ -3,7 +3,9 @@ import 'dart:convert';
 import 'package:zorphy_annotation/zorphy_annotation.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 
+import '../../domain/entities/mixed_content_mode/mixed_content_mode.dart';
 import '../../domain/entities/settings_report/settings_report.dart';
+import '../../domain/entities/web_view_settings/web_view_settings.dart';
 import '../../domain/entities/web_view_settings_profile/web_view_settings_profile.dart';
 import 'web_view_settings_catalog.dart';
 
@@ -190,11 +192,10 @@ final class WebViewSettingsPolicy {
     final values = effective.valueOrNull!.values;
     final before = previous?.valueOrNull?.values ?? const <String, Object?>{};
 
+    final changedNames = _changedNames(before, values);
     final requested = <String>{
       for (final name in _suppliedNames(settingsJson))
-        if (previousJson == null ||
-            jsonEncode(before[name]) != jsonEncode(values[name]))
-          name,
+        if (previousJson == null || changedNames.contains(name)) name,
     };
 
     // The catalog's support and mutability matrix describes the macOS host
@@ -285,10 +286,84 @@ final class WebViewSettingsPolicy {
     final previous = _effectiveLenient(previousJson);
     final next = _effectiveLenient(nextJson);
     if (previous == null || next == null) return const <String, Object?>{};
+    final changed = _changedNames(previous, next);
     return <String, Object?>{
       for (final entry in next.entries)
-        if (jsonEncode(previous[entry.key]) != jsonEncode(entry.value))
-          entry.key: entry.value,
+        if (changed.contains(entry.key)) entry.key: entry.value,
+    };
+  }
+
+  /// The names whose resolved value differs between [previous] and [next].
+  ///
+  /// The legacy 11-field surface is diffed as a typed [WebViewSettingsPatch]:
+  /// the generated algebra knows each field's real equality (a list compares
+  /// by content, a union by its variant), and a [PatchDraft] composes it with
+  /// any later patch. Every other catalog field keeps its encoded comparison.
+  static Set<String> _changedNames(
+    Map<String, Object?> previous,
+    Map<String, Object?> next,
+  ) {
+    final patch = WebViewSettingsPatch.diff(
+      _legacySettings(previous),
+      _legacySettings(next),
+    );
+    final changedFields = PatchDraft<WebViewSettings>(initial: patch)
+        .toWire()
+        .keys
+        .toSet();
+    return <String>{
+      for (final entry in next.entries)
+        if (changedFields.contains(entry.key) ||
+            (!_legacyNames.contains(entry.key) &&
+                jsonEncode(previous[entry.key]) != jsonEncode(entry.value)))
+          entry.key,
+    };
+  }
+
+  /// The legacy 11-field names carried by [WebViewSettings].
+  static const Set<String> _legacyNames = <String>{
+    'javaScriptEnabled',
+    'domStorageEnabled',
+    'userAgent',
+    'mediaPlaybackRequiresUserGesture',
+    'mixedContentMode',
+    'supportZoom',
+    'backgroundColor',
+    'debuggingEnabled',
+    'bridgeEnabled',
+    'bridgeAllowedOrigins',
+    'captureEnabled',
+  };
+
+  /// [values] as the legacy 11-field [WebViewSettings] model.
+  ///
+  /// A missing value falls back to the documented default, so a partial
+  /// resolved profile still produces a total value to diff against.
+  static WebViewSettings _legacySettings(Map<String, Object?> values) {
+    return WebViewSettings.fromTrusted(
+      javaScriptEnabled: values['javaScriptEnabled'] as bool? ?? true,
+      domStorageEnabled: values['domStorageEnabled'] as bool? ?? true,
+      userAgent: values['userAgent'] as String?,
+      mediaPlaybackRequiresUserGesture:
+          values['mediaPlaybackRequiresUserGesture'] as bool? ?? true,
+      mixedContentMode: _mixedContentMode(values['mixedContentMode']),
+      supportZoom: values['supportZoom'] as bool? ?? false,
+      backgroundColor: values['backgroundColor'] as int? ?? 0,
+      debuggingEnabled: values['debuggingEnabled'] as bool? ?? false,
+      bridgeEnabled: values['bridgeEnabled'] as bool? ?? false,
+      bridgeAllowedOrigins:
+          (values['bridgeAllowedOrigins'] as List?)?.cast<String>() ??
+          const <String>[],
+      captureEnabled: values['captureEnabled'] as bool? ?? false,
+    );
+  }
+
+  /// The [MixedContentMode] variant named by a catalog wire value.
+  static MixedContentMode _mixedContentMode(Object? value) {
+    return switch (value) {
+      'alwaysAllow' => const AlwaysAllow(),
+      'compatibilityMode' => const CompatibilityMode(),
+      _ => const NeverAllow(),
     };
   }
 

@@ -125,7 +125,7 @@ class ReadNavigationStateIntent
 
   String get intentName => r'ReadNavigationStateIntent';
 
-  bool get replaySafe => false;
+  bool get replaySafe => true;
 
   Map<String, Object?> toWire({int depth = 0, int maxDepth = 64}) {
     if (depth > maxDepth) {
@@ -158,7 +158,7 @@ class _ReadNavigationStateIntentDescriptor
 
   String get intentName => r'ReadNavigationStateIntent';
 
-  bool get replaySafe => false;
+  bool get replaySafe => true;
 
   String get discriminator => r'kind';
 

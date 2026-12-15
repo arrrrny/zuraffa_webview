@@ -34,7 +34,7 @@ final class StorageSnapshot
   int get hashCode => Object.hashAll([area, ZorphyCollections.hash(entries)]);
 
   @override
-  String toString() => 'StorageSnapshot(area: ${area}, entries: ${entries})';
+  String toString() => 'StorageSnapshot(area: ${area}, entries: <redacted>)';
 
   static ZorphyBoundaryResult<StorageSnapshot> fromWire(
     Map<String, Object?> raw, {

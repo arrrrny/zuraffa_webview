@@ -14,11 +14,11 @@ bool _zorphyCopyWithIdentical(Object? a, Object? b) {
 
 final class WebViewHandle
     implements ZorphyEntityBase<String>, ZorphyBoundedWireEncodable {
-  const WebViewHandle.fromTrusted({required this.id, this.settingsReportJson});
+  const WebViewHandle.fromTrusted({required this.id, this.settingsReport});
 
   final String id;
 
-  final String? settingsReportJson;
+  final SettingsReport? settingsReport;
 
   static const WebViewHandleLenses lenses = WebViewHandleLenses();
 
@@ -27,7 +27,7 @@ final class WebViewHandle
 
   static const String idPointer = '/id';
 
-  static const String settingsReportJsonPointer = '/settingsReportJson';
+  static const String settingsReportPointer = '/settingsReport';
 
   WebViewHandleCopyWith get copyWith => _WebViewHandleCopyWith(this);
 
@@ -36,15 +36,15 @@ final class WebViewHandle
     if (identical(this, other)) return true;
     return other is WebViewHandle &&
         this.id == other.id &&
-        this.settingsReportJson == other.settingsReportJson;
+        this.settingsReport == other.settingsReport;
   }
 
   @override
-  int get hashCode => Object.hashAll([id, settingsReportJson]);
+  int get hashCode => Object.hashAll([id, settingsReport]);
 
   @override
   String toString() =>
-      'WebViewHandle(id: ${id}, settingsReportJson: ${settingsReportJson})';
+      'WebViewHandle(id: ${id}, settingsReport: ${settingsReport})';
 
   String get principalKey => id;
 
@@ -94,7 +94,7 @@ final class WebViewHandle
     }
     if (mode == ZorphyWireMode.strict) {
       for (final key in rawMap.keys) {
-        if (!<String>{'id', 'settingsReportJson'}.contains(key)) {
+        if (!<String>{'id', 'settingsReport'}.contains(key)) {
           violations.add(
             FieldViolation(
               path: '/${ZorphyPatchWire.pointerToken(key)}',
@@ -108,14 +108,29 @@ final class WebViewHandle
     }
     final Object? raw_id = rawMap['id'];
     final String? _id = _boundaryAs<String>(raw_id, idPointer, violations);
-    final Object? raw_settingsReportJson = rawMap['settingsReportJson'];
-    String? _settingsReportJson;
-    if (raw_settingsReportJson != null) {
-      _settingsReportJson = _boundaryAs<String>(
-        raw_settingsReportJson,
-        settingsReportJsonPointer,
+    final Object? raw_settingsReport = rawMap['settingsReport'];
+    SettingsReport? _settingsReport;
+    if (raw_settingsReport != null) {
+      final map_settingsReport = _boundaryObject(
+        raw_settingsReport,
+        settingsReportPointer,
         violations,
       );
+      if (map_settingsReport != null) {
+        SettingsReport.fromWire(
+          map_settingsReport,
+          mode: mode,
+          depth: depth + 1,
+          maxDepth: maxDepth,
+        ).fold(
+          (value) {
+            _settingsReport = value;
+          },
+          (error) => violations.addAll(
+            _boundaryPrefix(error.violations, settingsReportPointer),
+          ),
+        );
+      }
     }
     if (violations.isNotEmpty) {
       return BoundaryErr<WebViewHandle>(
@@ -124,10 +139,7 @@ final class WebViewHandle
       );
     }
     return BoundaryOk<WebViewHandle>(
-      WebViewHandle.fromTrusted(
-        id: _id!,
-        settingsReportJson: _settingsReportJson,
-      ),
+      WebViewHandle.fromTrusted(id: _id!, settingsReport: _settingsReport),
     );
   }
 
@@ -139,9 +151,12 @@ final class WebViewHandle
     }
     final map = <String, Object?>{};
     map['id'] = this.id;
-    final _settingsReportJson = this.settingsReportJson;
-    if (_settingsReportJson != null) {
-      map['settingsReportJson'] = _settingsReportJson;
+    final _settingsReport = this.settingsReport;
+    if (_settingsReport != null) {
+      map['settingsReport'] = _settingsReport.toWire(
+        depth: depth + 1,
+        maxDepth: maxDepth,
+      );
     }
     return map;
   }
@@ -169,11 +184,11 @@ final class WebViewHandle
         get: (root) => root.id,
         set: (root, value) => root.copyWith(id: value as String),
       ),
-      settingsReportJsonPointer => ZorphyLens<WebViewHandle, Object?>(
-        path: settingsReportJsonPointer,
-        get: (root) => root.settingsReportJson,
+      settingsReportPointer => ZorphyLens<WebViewHandle, Object?>(
+        path: settingsReportPointer,
+        get: (root) => root.settingsReport,
         set: (root, value) =>
-            root.copyWith(settingsReportJson: value as String?),
+            root.copyWith(settingsReport: value as SettingsReport?),
       ),
       _ => null,
     };
@@ -181,7 +196,7 @@ final class WebViewHandle
 }
 
 abstract interface class WebViewHandleCopyWith {
-  WebViewHandle call({String? id, String? settingsReportJson});
+  WebViewHandle call({String? id, SettingsReport? settingsReport});
 }
 
 final class _WebViewHandleCopyWith implements WebViewHandleCopyWith {
@@ -190,14 +205,13 @@ final class _WebViewHandleCopyWith implements WebViewHandleCopyWith {
   final WebViewHandle _value;
 
   @override
-  WebViewHandle call({Object? id, Object? settingsReportJson = _sentinel}) {
+  WebViewHandle call({Object? id, Object? settingsReport = _sentinel}) {
     _value;
     return WebViewHandle.fromTrusted(
       id: id == null ? _value.id : id as String,
-      settingsReportJson:
-          _zorphyCopyWithIdentical(settingsReportJson, _sentinel)
-          ? _value.settingsReportJson
-          : settingsReportJson as String?,
+      settingsReport: _zorphyCopyWithIdentical(settingsReport, _sentinel)
+          ? _value.settingsReport
+          : settingsReport as SettingsReport?,
     );
   }
 }
@@ -205,31 +219,31 @@ final class _WebViewHandleCopyWith implements WebViewHandleCopyWith {
 final class WebViewHandlePatch implements ZorphyPatch<WebViewHandle> {
   WebViewHandlePatch({
     PatchValue<String> id = const PatchValue.unchanged(),
-    PatchValue<String?> settingsReportJson = const PatchValue.unchanged(),
+    PatchValue<SettingsReport?> settingsReport = const PatchValue.unchanged(),
   }) : id = id,
-       settingsReportJson = settingsReportJson;
+       settingsReport = settingsReport;
 
   final PatchValue<String> id;
 
-  final PatchValue<String?> settingsReportJson;
+  final PatchValue<SettingsReport?> settingsReport;
 
   WebViewHandlePatch withId(String value) {
     return WebViewHandlePatch(
       id: PatchValue.set(value),
-      settingsReportJson: this.settingsReportJson,
+      settingsReport: this.settingsReport,
     );
   }
 
-  WebViewHandlePatch withSettingsReportJson(String? value) {
+  WebViewHandlePatch withSettingsReport(SettingsReport? value) {
     return WebViewHandlePatch(
       id: this.id,
-      settingsReportJson: PatchValue.set(value),
+      settingsReport: PatchValue.set(value),
     );
   }
 
   @override
   bool get isEmpty {
-    return id.isUnchanged && settingsReportJson.isUnchanged;
+    return id.isUnchanged && settingsReport.isUnchanged;
   }
 
   @override
@@ -247,11 +261,11 @@ final class WebViewHandlePatch implements ZorphyPatch<WebViewHandle> {
             : '${WebViewHandle.idPointer}$pointer',
       );
     }
-    for (final pointer in this.settingsReportJson.changedPaths) {
+    for (final pointer in this.settingsReport.changedPaths) {
       paths.add(
         pointer.isEmpty
-            ? WebViewHandle.settingsReportJsonPointer
-            : '${WebViewHandle.settingsReportJsonPointer}$pointer',
+            ? WebViewHandle.settingsReportPointer
+            : '${WebViewHandle.settingsReportPointer}$pointer',
       );
     }
     return paths;
@@ -262,9 +276,9 @@ final class WebViewHandlePatch implements ZorphyPatch<WebViewHandle> {
     if (isEmpty) return target;
     return target.copyWith(
       id: this.id.isUnchanged ? target.id : this.id.valueOrNull,
-      settingsReportJson: this.settingsReportJson.isUnchanged
-          ? target.settingsReportJson
-          : this.settingsReportJson.valueOrNull,
+      settingsReport: this.settingsReport.isUnchanged
+          ? target.settingsReport
+          : this.settingsReport.valueOrNull,
     );
   }
 
@@ -281,9 +295,9 @@ final class WebViewHandlePatch implements ZorphyPatch<WebViewHandle> {
     if (isEmpty) return next;
     return WebViewHandlePatch(
       id: next.id.isUnchanged ? this.id : next.id,
-      settingsReportJson: next.settingsReportJson.isUnchanged
-          ? this.settingsReportJson
-          : next.settingsReportJson,
+      settingsReport: next.settingsReport.isUnchanged
+          ? this.settingsReport
+          : next.settingsReport,
     );
   }
 
@@ -293,9 +307,9 @@ final class WebViewHandlePatch implements ZorphyPatch<WebViewHandle> {
       id: this.id.isUnchanged
           ? const PatchValue.unchanged()
           : PatchValue.set(before.id),
-      settingsReportJson: this.settingsReportJson.isUnchanged
+      settingsReport: this.settingsReport.isUnchanged
           ? const PatchValue.unchanged()
-          : PatchValue.set(before.settingsReportJson),
+          : PatchValue.set(before.settingsReport),
     );
   }
 
@@ -303,8 +317,8 @@ final class WebViewHandlePatch implements ZorphyPatch<WebViewHandle> {
   Map<String, Object?> toWire() {
     final wire = <String, Object?>{};
     if (this.id.isSet) wire['id'] = this.id.valueOrNull;
-    if (this.settingsReportJson.isSet)
-      wire['settingsReportJson'] = this.settingsReportJson.valueOrNull;
+    if (this.settingsReport.isSet)
+      wire['settingsReport'] = this.settingsReport.valueOrNull?.toWire();
     return wire;
   }
 
@@ -322,13 +336,12 @@ final class WebViewHandlePatch implements ZorphyPatch<WebViewHandle> {
     final patch_id = previous.id != next.id
         ? PatchValue<String>.set(next.id)
         : const PatchValue<String>.unchanged();
-    final patch_settingsReportJson =
-        previous.settingsReportJson != next.settingsReportJson
-        ? PatchValue<String?>.set(next.settingsReportJson)
-        : const PatchValue<String?>.unchanged();
+    final patch_settingsReport = previous.settingsReport != next.settingsReport
+        ? PatchValue<SettingsReport?>.set(next.settingsReport)
+        : const PatchValue<SettingsReport?>.unchanged();
     return WebViewHandlePatch(
       id: patch_id,
-      settingsReportJson: patch_settingsReportJson,
+      settingsReport: patch_settingsReport,
     );
   }
 
@@ -354,23 +367,37 @@ final class WebViewHandlePatch implements ZorphyPatch<WebViewHandle> {
         return idDecoded == null ? null : PatchValue<String>.set(idDecoded);
       })();
     }
-    PatchValue<String?>? settingsReportJsonValue;
-    if (ops != null && ops.containsKey('settingsReportJson')) {
+    PatchValue<SettingsReport?>? settingsReportValue;
+    if (ops != null && ops.containsKey('settingsReport')) {
       final Object? rawValue = ZorphyPatchWire.fieldValue(
-        ops['settingsReportJson'],
-        '$prefix/settingsReportJson',
+        ops['settingsReport'],
+        '$prefix/settingsReport',
         violations,
       );
-      settingsReportJsonValue = (() {
-        if (rawValue == null) return PatchValue<String?>.set(null);
-        final settingsReportJsonDecoded = ZorphyPatchWire.as<String>(
-          rawValue,
-          '$prefix/settingsReportJson',
-          violations,
-        );
-        return settingsReportJsonDecoded == null
+      settingsReportValue = (() {
+        if (rawValue == null) return PatchValue<SettingsReport?>.set(null);
+        final settingsReportDecoded = (() {
+          final map = ZorphyPatchWire.asObject(
+            rawValue,
+            '$prefix/settingsReport',
+            violations,
+          );
+          return map == null
+              ? null
+              : SettingsReport.fromWire(map)
+                    .fold<SettingsReport?>((decoded) => decoded, (error) {
+                      violations.addAll(
+                        ZorphyPatchWire.prefix(
+                          error.violations,
+                          '$prefix/settingsReport',
+                        ),
+                      );
+                      return null;
+                    });
+        })();
+        return settingsReportDecoded == null
             ? null
-            : PatchValue<String?>.set(settingsReportJsonDecoded);
+            : PatchValue<SettingsReport?>.set(settingsReportDecoded);
       })();
     }
     if (violations.isNotEmpty) {
@@ -382,8 +409,9 @@ final class WebViewHandlePatch implements ZorphyPatch<WebViewHandle> {
     return BoundaryOk<WebViewHandlePatch>(
       WebViewHandlePatch(
         id: idValue ?? const PatchValue<String>.unchanged(),
-        settingsReportJson:
-            settingsReportJsonValue ?? const PatchValue<String?>.unchanged(),
+        settingsReport:
+            settingsReportValue ??
+            const PatchValue<SettingsReport?>.unchanged(),
       ),
     );
   }
@@ -393,10 +421,7 @@ class WebViewHandleMockData {
   WebViewHandleMockData._();
 
   static WebViewHandle single({int seed = 0, int depth = 0}) {
-    return WebViewHandle.fromTrusted(
-      id: 'id-${seed}',
-      settingsReportJson: 'settingsreportjson-${seed}',
-    );
+    return WebViewHandle.fromTrusted(id: 'id-${seed}');
   }
 
   static WebViewHandle? maybeSingle({int seed = 0, int depth = 0}) {
@@ -414,7 +439,6 @@ class WebViewHandleMockData {
   static WebViewHandlePatch samplePatch() {
     var patch = WebViewHandlePatch();
     patch = patch.withId('id-${0}');
-    patch = patch.withSettingsReportJson('settingsreportjson-${0}');
     return patch;
   }
 }
@@ -431,7 +455,7 @@ class WebViewHandleWireFixtures {
     final maps = <Map<String, Object?>>[];
     maps.add(Map<String, Object?>.of(base)..remove('id'));
     maps.add(Map<String, Object?>.of(base)..['id'] = 12345);
-    maps.add(Map<String, Object?>.of(base)..['settingsReportJson'] = 12345);
+    maps.add(Map<String, Object?>.of(base)..['settingsReport'] = 'not-a-list');
     return maps;
   }
 }
@@ -443,12 +467,44 @@ String _boundaryDescribe(Object? value) {
   return '${value.runtimeType} ("$clipped")';
 }
 
+List<FieldViolation> _boundaryPrefix(
+  List<FieldViolation> violations,
+  String path,
+) {
+  return violations
+      .map(
+        (violation) => FieldViolation(
+          path: path + violation.path,
+          expected: violation.expected,
+          actual: violation.actual,
+          code: violation.code,
+        ),
+      )
+      .toList();
+}
+
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   if (value is T) return value;
   violations.add(
     FieldViolation(
       path: path,
       expected: '$T',
+      actual: _boundaryDescribe(value),
+    ),
+  );
+  return null;
+}
+
+Map<String, Object?>? _boundaryObject(
+  Object? value,
+  String path,
+  List<FieldViolation> violations,
+) {
+  if (value is Map<String, Object?>) return value;
+  violations.add(
+    FieldViolation(
+      path: path,
+      expected: 'Map<String, Object?>',
       actual: _boundaryDescribe(value),
     ),
   );
@@ -474,20 +530,20 @@ final class WebViewHandleLenses {
   static WebViewHandle _setId(WebViewHandle root, String value) =>
       root.copyWith(id: value);
 
-  ZorphyLens<WebViewHandle, String?> get settingsReportJson =>
-      const ZorphyLens<WebViewHandle, String?>(
-        path: WebViewHandle.settingsReportJsonPointer,
-        get: _getSettingsReportJson,
-        set: _setSettingsReportJson,
+  ZorphyLens<WebViewHandle, SettingsReport?> get settingsReport =>
+      const ZorphyLens<WebViewHandle, SettingsReport?>(
+        path: WebViewHandle.settingsReportPointer,
+        get: _getSettingsReport,
+        set: _setSettingsReport,
       );
 
-  static String? _getSettingsReportJson(WebViewHandle root) =>
-      root.settingsReportJson;
+  static SettingsReport? _getSettingsReport(WebViewHandle root) =>
+      root.settingsReport;
 
-  static WebViewHandle _setSettingsReportJson(
+  static WebViewHandle _setSettingsReport(
     WebViewHandle root,
-    String? value,
-  ) => root.copyWith(settingsReportJson: value);
+    SettingsReport? value,
+  ) => root.copyWith(settingsReport: value);
 }
 
 /// Typed field descriptors over [WebViewHandle] — one
@@ -507,30 +563,30 @@ abstract final class WebViewHandleFields {
         set: _setId,
       );
 
-  static const ZorphyField<WebViewHandle, String?> settingsReportJson =
-      ZorphyField<WebViewHandle, String?>(
-        name: 'settingsReportJson',
-        jsonKey: 'settingsReportJson',
-        pointer: WebViewHandle.settingsReportJsonPointer,
-        get: _getSettingsReportJson,
-        set: _setSettingsReportJson,
+  static const ZorphyField<WebViewHandle, SettingsReport?> settingsReport =
+      ZorphyField<WebViewHandle, SettingsReport?>(
+        name: 'settingsReport',
+        jsonKey: 'settingsReport',
+        pointer: WebViewHandle.settingsReportPointer,
+        get: _getSettingsReport,
+        set: _setSettingsReport,
       );
 
   static final List<ZorphyField<WebViewHandle, Object?>> all =
-      List.unmodifiable([id.asObject, settingsReportJson.asObject]);
+      List.unmodifiable([id.asObject, settingsReport.asObject]);
 
   static String _getId(WebViewHandle root) => root.id;
 
   static WebViewHandle _setId(WebViewHandle root, String value) =>
       root.copyWith(id: value);
 
-  static String? _getSettingsReportJson(WebViewHandle root) =>
-      root.settingsReportJson;
+  static SettingsReport? _getSettingsReport(WebViewHandle root) =>
+      root.settingsReport;
 
-  static WebViewHandle _setSettingsReportJson(
+  static WebViewHandle _setSettingsReport(
     WebViewHandle root,
-    String? value,
-  ) => root.copyWith(settingsReportJson: value);
+    SettingsReport? value,
+  ) => root.copyWith(settingsReport: value);
 }
 
 /// The reflection-free descriptor for [WebViewHandle] (issue #251).
@@ -626,10 +682,10 @@ final class _WebViewHandleDescriptor
         (entity, value) => entity.copyWith(id: value as String),
       ),
       Field<WebViewHandle, Object?>(
-        'settingsReportJson',
-        (entity) => entity.settingsReportJson,
+        'settingsReport',
+        (entity) => entity.settingsReport,
         (entity, value) =>
-            entity.copyWith(settingsReportJson: value as String?),
+            entity.copyWith(settingsReport: value as SettingsReport?),
       ),
     ];
   }

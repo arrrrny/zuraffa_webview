@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/src/domain/entities/script_injection_time/script_injection_time.dart';
@@ -595,7 +593,7 @@ void main() {
       await controller.dispose();
     });
 
-    test('settingsReport decodes the handle report', () async {
+    test('settingsReport exposes the typed handle report', () async {
       final port = RecordingWebViewPort();
       final report = SettingsReport.fromTrusted(
         platform: 'macos',
@@ -606,10 +604,7 @@ void main() {
         effectiveJson: '{}',
       );
       final controller = WebViewController(
-        handle: WebViewHandle.fromTrusted(
-          id: 'w1',
-          settingsReportJson: jsonEncode(report.toWire()),
-        ),
+        handle: WebViewHandle.fromTrusted(id: 'w1', settingsReport: report),
         port: port,
         runner: testTaskRunner(),
         context: ZfaContext.root(traceId: 'report'),
@@ -624,36 +619,6 @@ void main() {
         context: ZfaContext.root(traceId: 'report'),
       );
       expect(bare.settingsReport, isNull);
-
-      final malformed = WebViewController(
-        handle: WebViewHandle.fromTrusted(id: 'w3', settingsReportJson: '[]'),
-        port: port,
-        runner: testTaskRunner(),
-        context: ZfaContext.root(traceId: 'report'),
-      );
-      expect(malformed.settingsReport, isNull);
-
-      final notJson = WebViewController(
-        handle: WebViewHandle.fromTrusted(
-          id: 'w4',
-          settingsReportJson: 'not json',
-        ),
-        port: port,
-        runner: testTaskRunner(),
-        context: ZfaContext.root(traceId: 'report'),
-      );
-      expect(notJson.settingsReport, isNull);
-
-      final rejectedMap = WebViewController(
-        handle: WebViewHandle.fromTrusted(
-          id: 'w5',
-          settingsReportJson: '{"platform":"macos"}',
-        ),
-        port: port,
-        runner: testTaskRunner(),
-        context: ZfaContext.root(traceId: 'report'),
-      );
-      expect(rejectedMap.settingsReport, isNull);
     });
 
     test('applySettings reaches the port once', () async {

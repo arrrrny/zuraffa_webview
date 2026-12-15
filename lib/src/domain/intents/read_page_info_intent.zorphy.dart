@@ -122,7 +122,7 @@ class ReadPageInfoIntent
 
   String get intentName => r'ReadPageInfoIntent';
 
-  bool get replaySafe => false;
+  bool get replaySafe => true;
 
   Map<String, Object?> toWire({int depth = 0, int maxDepth = 64}) {
     if (depth > maxDepth) {
@@ -155,7 +155,7 @@ class _ReadPageInfoIntentDescriptor
 
   String get intentName => r'ReadPageInfoIntent';
 
-  bool get replaySafe => false;
+  bool get replaySafe => true;
 
   String get discriminator => r'kind';
 
