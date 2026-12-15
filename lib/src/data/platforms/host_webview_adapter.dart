@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:zuraffa_core/zuraffa_core.dart';
 
 import '../../domain/entities/capture_log/capture_log.dart';
+import '../../domain/entities/auth_challenge_response/auth_challenge_response.dart';
 import '../../domain/entities/auth_credentials/auth_credentials.dart';
 import '../../domain/entities/cookie/cookie.dart';
 import '../../domain/entities/localhost_server/localhost_server.dart';
@@ -181,6 +182,10 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   final Duration _defaultResponseTimeout;
   final Timer Function(Duration, void Function()) _timerFactory;
 
+  /// Challenges waiting for the app's answer: view -> challenge id -> kind.
+  final Map<String, Map<String, _AuthChallengeKind>> _pendingAuthChallenges =
+      <String, Map<String, _AuthChallengeKind>>{};
+
   @override
   String get platform => _host.capabilities.platform;
 
@@ -266,6 +271,74 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
       case ContextMenuRequested(:final requestId):
         if (requestId.isEmpty) return null;
         _rememberEvent(webViewId, requestId, _pendingContextMenu);
+        return event;
+      case HttpAuthRequested(:final challengeId, :final host, :final scheme):
+        if (host.isEmpty || scheme.isEmpty) return null;
+        if (!_trackChallenge(
+          webViewId,
+          challengeId,
+          _AuthChallengeKind.httpAuth,
+        )) {
+          return null;
+        }
+        return event;
+      case ClientCertRequested(
+        :final challengeId,
+        :final protectedSpace,
+        :final certificateAuthoritiesJson,
+      ):
+        if (protectedSpace.isEmpty || !_isJson(certificateAuthoritiesJson)) {
+          return null;
+        }
+        if (!_trackChallenge(
+          webViewId,
+          challengeId,
+          _AuthChallengeKind.clientCert,
+        )) {
+          return null;
+        }
+        return event;
+      case ServerTrustRequested(
+        :final challengeId,
+        :final protectedSpace,
+        :final certificateJson,
+      ):
+        if (protectedSpace.isEmpty || !_isJson(certificateJson)) return null;
+        if (!_trackChallenge(
+          webViewId,
+          challengeId,
+          _AuthChallengeKind.serverTrust,
+        )) {
+          return null;
+        }
+        return event;
+      case SslErrorOccurred(
+        :final challengeId,
+        :final url,
+        :final certificateJson,
+      ):
+        if (url.isEmpty || !_isJson(certificateJson)) return null;
+        if (!_trackChallenge(
+          webViewId,
+          challengeId,
+          _AuthChallengeKind.sslError,
+        )) {
+          return null;
+        }
+        return event;
+      case SafeBrowsingHitOccurred(
+        :final challengeId,
+        :final threatenedUrl,
+        :final threatType,
+      ):
+        if (threatenedUrl.isEmpty || threatType.isEmpty) return null;
+        if (!_trackChallenge(
+          webViewId,
+          challengeId,
+          _AuthChallengeKind.safeBrowsing,
+        )) {
+          return null;
+        }
         return event;
       default:
         return event;
@@ -353,6 +426,23 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     }
   }
 
+  /// Records [challengeId] as answerable for [webViewId] under [kind].
+  ///
+  /// Returns whether it is new: an id already waiting is a duplicate and is
+  /// dropped (FR-010).
+  bool _trackChallenge(
+    String webViewId,
+    String challengeId,
+    _AuthChallengeKind kind,
+  ) {
+    if (challengeId.isEmpty) return false;
+    final pending = _pendingAuthChallenges[webViewId] ??=
+        <String, _AuthChallengeKind>{};
+    if (pending.containsKey(challengeId)) return false;
+    pending[challengeId] = kind;
+    return true;
+  }
+
   /// Whether a passkey request is well formed: a known ceremony, a relying
   /// party and challenge, and JSON options.
   static bool _isValidPasskeyRequest({
@@ -401,6 +491,11 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     DownloadRequested(:final webViewId) => webViewId,
     DownloadProgressChanged(:final webViewId) => webViewId,
     ContextMenuRequested(:final webViewId) => webViewId,
+    HttpAuthRequested(:final webViewId) => webViewId,
+    ClientCertRequested(:final webViewId) => webViewId,
+    ServerTrustRequested(:final webViewId) => webViewId,
+    SslErrorOccurred(:final webViewId) => webViewId,
+    SafeBrowsingHitOccurred(:final webViewId) => webViewId,
     Disposed(:final webViewId) => webViewId,
   };
 
@@ -511,6 +606,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     }
     _settlePending(id);
     await _answerPendingEvents(id);
+    await _answerPendingAuthChallenges(id);
     _headless.release(id);
     _userScripts.remove(id);
     _settingsById.remove(id);
@@ -960,6 +1056,148 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     );
     return result.isErr ? Result.err(result.errorOrNull!) : Result.ok(null);
   });
+
+  @override
+  Future<Result<void, AppFailure>> respondToAuthChallenge(
+    String webViewId,
+    String challengeId,
+    AuthChallengeResponse response,
+  ) => _run('respondToAuthChallenge', webViewId, () async {
+    if (challengeId.isEmpty) {
+      return Result.err(_invalidRequest('A challenge id is required'));
+    }
+    final kind = _pendingAuthChallenges[webViewId]?[challengeId];
+    if (kind == null) return Result.err(_staleChallengeFailure());
+    final encoded = _encodeAuthResponse(kind, response);
+    if (encoded == null) {
+      return Result.err(
+        _invalidRequest('The response does not answer challenge $challengeId'),
+      );
+    }
+    final sent = await _host.respondToAuthChallenge(
+      webViewId,
+      challengeId,
+      encoded,
+    );
+    if (sent.isOk) _pendingAuthChallenges[webViewId]?.remove(challengeId);
+    return sent;
+  });
+
+  /// The wire form of [response] for a [kind] challenge.
+  ///
+  /// Null when [response] does not belong to that challenge kind or omits a
+  /// field the host needs (FR-002, FR-004..FR-007). Credentials are carried
+  /// only here, on the command path, never in an event or a failure (FR-011).
+  static Map<String, Object?>? _encodeAuthResponse(
+    _AuthChallengeKind kind,
+    AuthChallengeResponse response,
+  ) {
+    switch (kind) {
+      case _AuthChallengeKind.httpAuth:
+        switch (response) {
+          case HttpAuthProvided(:final username, :final password):
+            if (username.isEmpty) return null;
+            return <String, Object?>{
+              'kind': 'httpAuth',
+              'status': 'provided',
+              'username': username,
+              'password': password,
+            };
+          case HttpAuthCancelled():
+            return <String, Object?>{'kind': 'httpAuth', 'status': 'cancelled'};
+          default:
+            return null;
+        }
+      case _AuthChallengeKind.clientCert:
+        switch (response) {
+          case ClientCertProvided(:final certificateChainJson, :final keyJson):
+            if (!_isJson(certificateChainJson)) return null;
+            if (keyJson != null && keyJson.isEmpty) return null;
+            return <String, Object?>{
+              'kind': 'clientCert',
+              'status': 'provided',
+              'certificateChainJson': certificateChainJson,
+              'keyJson': ?keyJson,
+            };
+          case ClientCertCancelled():
+            return <String, Object?>{
+              'kind': 'clientCert',
+              'status': 'cancelled',
+            };
+          default:
+            return null;
+        }
+      case _AuthChallengeKind.serverTrust:
+        switch (response) {
+          case ServerTrustAccepted():
+            return <String, Object?>{
+              'kind': 'serverTrust',
+              'status': 'accepted',
+            };
+          case ServerTrustRejected():
+            return <String, Object?>{
+              'kind': 'serverTrust',
+              'status': 'rejected',
+            };
+          default:
+            return null;
+        }
+      case _AuthChallengeKind.sslError:
+        switch (response) {
+          case SslErrorProceeded():
+            return <String, Object?>{'kind': 'sslError', 'status': 'proceeded'};
+          case SslErrorCancelled():
+            return <String, Object?>{'kind': 'sslError', 'status': 'cancelled'};
+          default:
+            return null;
+        }
+      case _AuthChallengeKind.safeBrowsing:
+        switch (response) {
+          case SafeBrowsingAllowed():
+            return <String, Object?>{
+              'kind': 'safeBrowsing',
+              'status': 'allowed',
+            };
+          case SafeBrowsingBlocked():
+            return <String, Object?>{
+              'kind': 'safeBrowsing',
+              'status': 'blocked',
+            };
+          default:
+            return null;
+        }
+    }
+  }
+
+  /// The secure answer to an unanswered challenge: cancel or block (FR-008).
+  static const Map<_AuthChallengeKind, Map<String, Object?>> _secureDefaults =
+      <_AuthChallengeKind, Map<String, Object?>>{
+        _AuthChallengeKind.httpAuth: <String, Object?>{
+          'kind': 'httpAuth',
+          'status': 'cancelled',
+        },
+        _AuthChallengeKind.clientCert: <String, Object?>{
+          'kind': 'clientCert',
+          'status': 'cancelled',
+        },
+        _AuthChallengeKind.serverTrust: <String, Object?>{
+          'kind': 'serverTrust',
+          'status': 'rejected',
+        },
+        _AuthChallengeKind.sslError: <String, Object?>{
+          'kind': 'sslError',
+          'status': 'cancelled',
+        },
+        _AuthChallengeKind.safeBrowsing: <String, Object?>{
+          'kind': 'safeBrowsing',
+          'status': 'blocked',
+        },
+      };
+
+  AppFailure _staleChallengeFailure() => AppFailure.conflict(
+    message: 'The challenge is stale or already answered',
+    code: 'webview.staleChallenge',
+  );
 
   @override
   Future<Result<void, AppFailure>> showNotification(
@@ -2096,6 +2334,20 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     return completer.future;
   }
 
+  /// Answers every unanswered challenge of [webViewId] with its secure
+  /// default before the view goes away (FR-008, SC-004).
+  Future<void> _answerPendingAuthChallenges(String webViewId) async {
+    final pending = _pendingAuthChallenges.remove(webViewId);
+    if (pending == null) return;
+    for (final entry in pending.entries) {
+      await _host.respondToAuthChallenge(
+        webViewId,
+        entry.key,
+        _secureDefaults[entry.value]!,
+      );
+    }
+  }
+
   /// Settles every in-flight operation of [webViewId] as disposed (FR-007).
   void _settlePending(String webViewId) {
     final pending = _pending.remove(webViewId);
@@ -3015,6 +3267,18 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     message: 'The platform does not support $operation',
     code: 'webview.unsupported',
   );
+}
+
+/// The authentication challenge kinds the adapter tracks.
+///
+/// The response a challenge accepts is decided by its kind, so the kind is
+/// carried from delivery to answer.
+enum _AuthChallengeKind {
+  httpAuth,
+  clientCert,
+  serverTrust,
+  sslError,
+  safeBrowsing,
 }
 
 /// One in-flight port operation that [HostWebViewAdapter.disposeView] can

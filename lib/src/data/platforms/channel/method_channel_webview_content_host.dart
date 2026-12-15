@@ -487,6 +487,17 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
   });
 
   @override
+  Future<Result<void, AppFailure>> respondToAuthChallenge(
+    String webViewId,
+    String challengeId,
+    Map<String, Object?> response,
+  ) => _void('respondToAuthChallenge', {
+    'webViewId': webViewId,
+    'challengeId': challengeId,
+    'response': response,
+  });
+
+  @override
   Future<Result<void, AppFailure>> showNotification(
     String webViewId,
     WebNotification notification,
@@ -1088,6 +1099,54 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
           selectionText: stringOf(payload['selectionText']) ?? '',
           isEditable: payload['isEditable'] == true,
           pageUrl: stringOf(payload['pageUrl']) ?? '',
+        );
+      case 'httpAuthRequested':
+        final challengeId = payload['challengeId'];
+        if (challengeId is! String) return null;
+        return HttpAuthRequested.fromTrusted(
+          webViewId: webViewId,
+          challengeId: challengeId,
+          host: stringOf(payload['host']) ?? '',
+          realm: stringOf(payload['realm']) ?? '',
+          scheme: stringOf(payload['scheme']) ?? '',
+          previousFailure: payload['previousFailure'] == true,
+        );
+      case 'clientCertRequested':
+        final challengeId = payload['challengeId'];
+        if (challengeId is! String) return null;
+        return ClientCertRequested.fromTrusted(
+          webViewId: webViewId,
+          challengeId: challengeId,
+          protectedSpace: stringOf(payload['protectedSpace']) ?? '',
+          certificateAuthoritiesJson:
+              stringOf(payload['certificateAuthoritiesJson']) ?? '[]',
+        );
+      case 'serverTrustRequested':
+        final challengeId = payload['challengeId'];
+        if (challengeId is! String) return null;
+        return ServerTrustRequested.fromTrusted(
+          webViewId: webViewId,
+          challengeId: challengeId,
+          protectedSpace: stringOf(payload['protectedSpace']) ?? '',
+          certificateJson: stringOf(payload['certificateJson']) ?? '{}',
+        );
+      case 'sslErrorOccurred':
+        final challengeId = payload['challengeId'];
+        if (challengeId is! String) return null;
+        return SslErrorOccurred.fromTrusted(
+          webViewId: webViewId,
+          challengeId: challengeId,
+          url: stringOf(payload['url']) ?? '',
+          certificateJson: stringOf(payload['certificateJson']) ?? '{}',
+        );
+      case 'safeBrowsingHitOccurred':
+        final challengeId = payload['challengeId'];
+        if (challengeId is! String) return null;
+        return SafeBrowsingHitOccurred.fromTrusted(
+          webViewId: webViewId,
+          challengeId: challengeId,
+          threatenedUrl: stringOf(payload['threatenedUrl']) ?? '',
+          threatType: stringOf(payload['threatType']) ?? '',
         );
       default:
         return null;

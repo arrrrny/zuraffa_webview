@@ -199,6 +199,33 @@ void main() {
       expect(host.storedCredentials.single['realm'], 'realm');
     });
 
+    test('storing an existing host and realm updates it', () async {
+      for (final password in <String>['old', 'new']) {
+        host.serviceReadResult = Result.ok(<Object?, Object?>{
+          'host': 'h.test',
+          'realm': 'realm',
+          'username': 'u',
+          'password': password,
+        });
+        final result = await adapter.storeCredentials(
+          StoreCredentialsIntent(
+            host: 'h.test',
+            realm: 'realm',
+            username: 'u',
+            password: password,
+          ),
+          requestId: 'r',
+          context: context,
+        );
+        expect(result.valueOrNull?.password, password);
+      }
+
+      // Update is the upsert of one key: the host receives both writes and the
+      // last one wins in its database.
+      expect(host.storedCredentials, hasLength(2));
+      expect(host.storedCredentials.last['password'], 'new');
+    });
+
     test('readCredentials validates and maps the stored entry', () async {
       final invalid = await adapter.readCredentials(
         ReadCredentialsIntent(host: '', realm: 'r'),

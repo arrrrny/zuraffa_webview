@@ -60,6 +60,7 @@ PlatformCapabilities macosWebViewCapabilities() =>
         'postWebMessage',
         'closeWebMessageChannel',
         'respondToPasskey',
+        'respondToAuthChallenge',
         'respondToNotificationPermission',
         'respondToJavaScriptDialog',
         'respondToPermission',

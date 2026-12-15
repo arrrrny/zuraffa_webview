@@ -56,6 +56,7 @@ const List<String> portOperations = [
   'reportViewSize',
   'insertText',
   'respondToPasskey',
+  'respondToAuthChallenge',
   'respondToNotificationPermission',
   'respondToJavaScriptDialog',
   'respondToPermission',

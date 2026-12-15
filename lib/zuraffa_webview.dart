@@ -16,6 +16,7 @@ export 'src/data/platforms/macos/macos_webview_adapter.dart';
 export 'src/data/datasources/webview_event_stream.dart';
 
 // Domain vocabulary (all Zorphy-generated).
+export 'src/domain/entities/auth_challenge_response/auth_challenge_response.dart';
 export 'src/domain/entities/bridge_direction/bridge_direction.dart';
 export 'src/domain/entities/bridge_message/bridge_message.dart';
 export 'src/domain/entities/browser_chrome_options/browser_chrome_options.dart';

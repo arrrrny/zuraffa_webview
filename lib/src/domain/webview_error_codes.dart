@@ -93,6 +93,9 @@ abstract final class WebViewErrorCodes {
   /// The platform's storage area is unavailable.
   static const String storageUnavailable = 'webview.storageUnavailable';
 
+  /// The challenge was superseded, never delivered, or already answered.
+  static const String staleChallenge = 'webview.staleChallenge';
+
   /// The native host did not answer in time.
   static const String timeout = 'webview.timeout';
 
@@ -135,6 +138,7 @@ abstract final class WebViewErrorCodes {
     queued,
     resultTooLarge,
     schemeDenied,
+    staleChallenge,
     storageUnavailable,
     timeout,
     unknown,

@@ -36,6 +36,11 @@ String describe(WebViewEvent event) => switch (event) {
   DownloadRequested() => 'downloadRequested',
   DownloadProgressChanged() => 'downloadProgressChanged',
   ContextMenuRequested() => 'contextMenuRequested',
+  HttpAuthRequested() => 'httpAuthRequested',
+  ClientCertRequested() => 'clientCertRequested',
+  ServerTrustRequested() => 'serverTrustRequested',
+  SslErrorOccurred() => 'sslErrorOccurred',
+  SafeBrowsingHitOccurred() => 'safeBrowsingHitOccurred',
 };
 
 void main() {

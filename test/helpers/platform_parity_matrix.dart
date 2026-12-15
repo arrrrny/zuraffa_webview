@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
+import 'package:zuraffa_webview/src/domain/entities/auth_challenge_response/auth_challenge_response.dart';
 import 'package:zuraffa_webview/src/domain/entities/context_menu_entry/context_menu_entry.dart';
 import 'package:zuraffa_webview/src/domain/entities/content_blocker_rule/content_blocker_rule.dart';
 import 'package:zuraffa_webview/src/domain/entities/embedded_view_size/embedded_view_size.dart';
@@ -448,6 +449,14 @@ List<PortOperationCase> portOperationCases() => [
     (port, id, context) => port.insertText(id, 'hello'),
   ),
   PortOperationCase(
+    'respondToAuthChallenge',
+    (port, id, context) => port.respondToAuthChallenge(
+      id,
+      'challenge',
+      HttpAuthCancelled.fromTrusted(),
+    ),
+  ),
+  PortOperationCase(
     'printPage',
     (port, id, context) => port.printPage(
       PrintPageIntent(
@@ -654,6 +663,10 @@ adapterServedOutcomes = {
   // No such pending request: the adapter refuses typed before the host call.
   'respondToPasskey': (result) =>
       result.errorOrNull?.code == 'webview.invalidRequest',
+  // No challenge was delivered, so the answer is refused typed before the
+  // platform is asked (FR-010).
+  'respondToAuthChallenge': (result) =>
+      result.errorOrNull?.code == 'webview.staleChallenge',
   'respondToNotificationPermission': (result) =>
       result.errorOrNull?.code == 'webview.invalidRequest',
   'respondToJavaScriptDialog': (result) =>
