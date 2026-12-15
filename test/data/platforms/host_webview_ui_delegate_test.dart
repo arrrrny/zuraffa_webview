@@ -410,6 +410,9 @@ void main() {
     test('an empty download destination is refused typed', () async {
       final host = FakeWebViewContentHost();
       final adapter = await live(host: host);
+      host.pendingEventRequests['download'] = <String>{'dl3'};
+      host.emit(download(requestId: 'dl3'));
+      await settle();
 
       final result = await adapter.respondToDownload(
         'w1',

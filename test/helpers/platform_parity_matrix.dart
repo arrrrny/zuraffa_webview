@@ -39,6 +39,23 @@ import 'package:zuraffa_webview/src/domain/intents/read_captured_exchanges_inten
 import 'package:zuraffa_webview/src/domain/intents/read_cookies_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/read_navigation_state_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/read_page_info_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/read_proxy_intent/read_proxy_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/read_credentials_intent/read_credentials_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/delete_credentials_intent/delete_credentials_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/set_proxy_intent/set_proxy_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/clear_proxy_intent/clear_proxy_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/store_credentials_intent/store_credentials_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/start_localhost_server_intent/start_localhost_server_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/stop_localhost_server_intent/stop_localhost_server_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/list_service_workers_intent/list_service_workers_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/unregister_service_worker_intent/unregister_service_worker_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/configure_tracing_intent/configure_tracing_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/start_tracing_intent/start_tracing_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/stop_tracing_intent/stop_tracing_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/start_web_auth_session_intent/start_web_auth_session_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/list_print_jobs_intent/list_print_jobs_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/cancel_print_job_intent/cancel_print_job_intent.dart';
+import 'package:zuraffa_webview/src/domain/entities/web_notification/web_notification.dart';
 import 'package:zuraffa_webview/src/domain/intents/read_storage_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/read_web_history_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/reload_from_origin_intent.dart';
@@ -356,6 +373,136 @@ List<PortOperationCase> portOperationCases() => [
     ),
   ),
   PortOperationCase(
+    'setProxy',
+    (port, id, context) => port.setProxy(
+      SetProxyIntent(host: '127.0.0.1', port: 8080, bypassList: const []),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'readProxy',
+    (port, id, context) =>
+        port.readProxy(ReadProxyIntent(), requestId: 'op', context: context),
+  ),
+  PortOperationCase(
+    'clearProxy',
+    (port, id, context) =>
+        port.clearProxy(ClearProxyIntent(), requestId: 'op', context: context),
+  ),
+  PortOperationCase(
+    'storeCredentials',
+    (port, id, context) => port.storeCredentials(
+      StoreCredentialsIntent(
+        host: 'a.test',
+        realm: 'realm',
+        username: 'user',
+        password: 'secret',
+      ),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'readCredentials',
+    (port, id, context) => port.readCredentials(
+      ReadCredentialsIntent(host: 'a.test', realm: 'realm'),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'deleteCredentials',
+    (port, id, context) => port.deleteCredentials(
+      DeleteCredentialsIntent(host: 'a.test', realm: 'realm'),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'startLocalhostServer',
+    (port, id, context) => port.startLocalhostServer(
+      StartLocalhostServerIntent(root: '/tmp', port: 8080),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'stopLocalhostServer',
+    (port, id, context) => port.stopLocalhostServer(
+      StopLocalhostServerIntent(),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'listServiceWorkers',
+    (port, id, context) => port.listServiceWorkers(
+      ListServiceWorkersIntent(),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'unregisterServiceWorker',
+    (port, id, context) => port.unregisterServiceWorker(
+      UnregisterServiceWorkerIntent(scope: 'https://a.test/'),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'configureTracing',
+    (port, id, context) => port.configureTracing(
+      ConfigureTracingIntent(categories: const ['webview']),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'startTracing',
+    (port, id, context) => port.startTracing(
+      StartTracingIntent(),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'stopTracing',
+    (port, id, context) => port.stopTracing(
+      StopTracingIntent(),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'startWebAuthSession',
+    (port, id, context) => port.startWebAuthSession(
+      StartWebAuthSessionIntent(
+        url: 'https://a.test/auth',
+        callbackScheme: 'app',
+      ),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'listPrintJobs',
+    (port, id, context) => port.listPrintJobs(
+      ListPrintJobsIntent(),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
+    'cancelPrintJob',
+    (port, id, context) => port.cancelPrintJob(
+      CancelPrintJobIntent(jobId: 'job'),
+      requestId: 'op',
+      context: context,
+    ),
+  ),
+  PortOperationCase(
     'injectStyle',
     (port, id, context) => port.injectStyle(
       id,
@@ -611,6 +758,18 @@ List<PortOperationCase> portOperationCases() => [
     'removeContentBlockerRules',
     (port, id, context) => port.removeContentBlockerRules(id, const <String>[]),
   ),
+  PortOperationCase(
+    'showNotification',
+    (port, id, context) => port.showNotification(
+      id,
+      WebNotification.fromTrusted(
+        id: 'n1',
+        title: 'T',
+        body: 'B',
+        dataJson: '{}',
+      ),
+    ),
+  ),
 ];
 
 Future<String> _openView(PortHarness harness, ZfaContext context) async {
@@ -681,6 +840,10 @@ adapterServedOutcomes = {
       result.errorOrNull?.code == 'webview.invalidRequest',
   'respondToContextMenu': (result) =>
       result.errorOrNull?.code == 'webview.invalidRequest',
+  // The page has not been granted notification permission, so the adapter
+  // refuses before asking the host to show anything.
+  'showNotification': (result) =>
+      result.errorOrNull?.code == 'webview.notificationDenied',
 };
 
 /// Runs the parity matrix: one row per port operation, asserting that the

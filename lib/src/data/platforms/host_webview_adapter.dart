@@ -1211,11 +1211,11 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     String webViewId,
     WebNotification notification,
   ) {
-    final problem = _unavailableFailure(webViewId);
-    if (problem != null) return Future.value(Result.err(problem));
-    if (!capabilities.supportedOperations.contains('showNotification')) {
+    if (!_supports('showNotification')) {
       return Future.value(Result.err(_unsupportedFailure('showNotification')));
     }
+    final problem = _unavailableFailure(webViewId);
+    if (problem != null) return Future.value(Result.err(problem));
     if (notification.title.isEmpty) {
       return Future.value(
         Result.err(_invalidRequest('A notification needs a title')),
@@ -1774,6 +1774,17 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     }
     final problem = _unavailableFailure(webViewId);
     if (problem != null) return Result.err(problem);
+    // The capture instrumentation posts through the page bridge
+    // (window.zuraffaWebview.callHandler); without it the script would install
+    // and silently record nothing.
+    if (!_bridgeProtocols.containsKey(webViewId)) {
+      return Result.err(
+        AppFailure.policyDenied(
+          message: 'Capture posts through the page bridge; enable bridgeEnabled',
+          code: 'webview.bridgeDisabled',
+        ),
+      );
+    }
     final session = _captureSessions.putIfAbsent(
       webViewId,
       () => CaptureSession(
@@ -2401,6 +2412,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) async {
+    if (!_supports('setProxy')) {
+      return Result.err(_unsupportedFailure('setProxy'));
+    }
     final problem = _proxyProblem(intent.host, intent.port);
     if (problem != null) return Result.err(problem);
     final result = await _host.setProxy(<String, Object?>{
@@ -2420,6 +2434,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) async {
+    if (!_supports('readProxy')) {
+      return Result.err(_unsupportedFailure('readProxy'));
+    }
     final result = await _host.readProxy();
     if (result.isErr) return Result.err(result.errorOrNull!);
     return Result.ok(_proxyOf(result.valueOrNull));
@@ -2431,6 +2448,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) async {
+    if (!_supports('clearProxy')) {
+      return Result.err(_unsupportedFailure('clearProxy'));
+    }
     final result = await _host.clearProxy();
     if (result.isErr) return Result.err(result.errorOrNull!);
     return Result.ok(ProxySettings.fromTrusted(bypassList: const <String>[]));
@@ -2442,6 +2462,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) async {
+    if (!_supports('storeCredentials')) {
+      return Result.err(_unsupportedFailure('storeCredentials'));
+    }
     final problem = _credentialsProblem(
       intent.host,
       intent.realm,
@@ -2472,6 +2495,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) async {
+    if (!_supports('readCredentials')) {
+      return Result.err(_unsupportedFailure('readCredentials'));
+    }
     final problem = _credentialsProblem(intent.host, intent.realm, null);
     if (problem != null) return Result.err(problem);
     final result = await _host.readCredentials(intent.host, intent.realm);
@@ -2493,6 +2519,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) async {
+    if (!_supports('deleteCredentials')) {
+      return Result.err(_unsupportedFailure('deleteCredentials'));
+    }
     final problem = _credentialsProblem(intent.host, intent.realm, null);
     if (problem != null) return Result.err(problem);
     final result = await _host.deleteCredentials(intent.host, intent.realm);
@@ -2513,6 +2542,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) async {
+    if (!_supports('startLocalhostServer')) {
+      return Result.err(_unsupportedFailure('startLocalhostServer'));
+    }
     if (intent.root.isEmpty) {
       return Result.err(_invalidRequest('The server root must not be empty'));
     }
@@ -2537,6 +2569,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) async {
+    if (!_supports('stopLocalhostServer')) {
+      return Result.err(_unsupportedFailure('stopLocalhostServer'));
+    }
     final result = await _host.stopLocalhostServer();
     if (result.isErr) return Result.err(result.errorOrNull!);
     return Result.ok(
@@ -2550,6 +2585,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) async {
+    if (!_supports('listServiceWorkers')) {
+      return Result.err(_unsupportedFailure('listServiceWorkers'));
+    }
     final result = await _host.listServiceWorkers();
     if (result.isErr) return Result.err(result.errorOrNull!);
     return Result.ok(_workersOf(result.valueOrNull));
@@ -2561,6 +2599,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) async {
+    if (!_supports('unregisterServiceWorker')) {
+      return Result.err(_unsupportedFailure('unregisterServiceWorker'));
+    }
     if (intent.scope.isEmpty) {
       return Result.err(
         _invalidRequest('A service-worker scope must not be empty'),
@@ -2577,6 +2618,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) async {
+    if (!_supports('configureTracing')) {
+      return Result.err(_unsupportedFailure('configureTracing'));
+    }
     if (intent.categories.isEmpty) {
       return Result.err(
         _invalidRequest('At least one tracing category is required'),
@@ -2600,6 +2644,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) async {
+    if (!_supports('startTracing')) {
+      return Result.err(_unsupportedFailure('startTracing'));
+    }
     final result = await _host.startTracing();
     if (result.isErr) return Result.err(result.errorOrNull!);
     _tracing = _tracingOf(result.valueOrNull) ?? _tracing;
@@ -2612,6 +2659,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) async {
+    if (!_supports('stopTracing')) {
+      return Result.err(_unsupportedFailure('stopTracing'));
+    }
     final result = await _host.stopTracing();
     if (result.isErr) return Result.err(result.errorOrNull!);
     _tracing = _tracingOf(result.valueOrNull) ?? _tracing;
@@ -2624,6 +2674,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) async {
+    if (!_supports('startWebAuthSession')) {
+      return Result.err(_unsupportedFailure('startWebAuthSession'));
+    }
     final uri = Uri.tryParse(intent.url);
     if (uri == null || (uri.scheme != 'http' && uri.scheme != 'https')) {
       return Result.err(
@@ -2647,6 +2700,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) async {
+    if (!_supports('listPrintJobs')) {
+      return Result.err(_unsupportedFailure('listPrintJobs'));
+    }
     final result = await _host.listPrintJobs();
     if (result.isErr) return Result.err(result.errorOrNull!);
     return Result.ok(_printJobsOf(result.valueOrNull));
@@ -2658,6 +2714,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     required String requestId,
     required ZfaContext context,
   }) async {
+    if (!_supports('cancelPrintJob')) {
+      return Result.err(_unsupportedFailure('cancelPrintJob'));
+    }
     if (intent.jobId.isEmpty) {
       return Result.err(_invalidRequest('A print job id must not be empty'));
     }
