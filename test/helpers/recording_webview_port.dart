@@ -1311,7 +1311,12 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
   }
 
   Result<PrintJob, AppFailure> printPageResult = Result.ok(
-    PrintJob.fromTrusted(id: 'job-1', name: 'job', state: PrintJobQueued()),
+    PrintJob.fromTrusted(
+      webViewId: 'w1',
+      id: 'job-1',
+      name: 'job',
+      state: PrintJobQueued(),
+    ),
   );
   PrintPageIntent? printPageIntent;
 

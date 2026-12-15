@@ -4,6 +4,7 @@ import 'package:zuraffa_webview/src/domain/entities/print_job/print_job.dart';
 import 'package:zuraffa_webview/src/domain/entities/print_job_state/print_job_state.dart';
 
 PrintJob job(String id, {PrintJobState? state}) => PrintJob.fromTrusted(
+  webViewId: 'w1',
   id: id,
   name: 'Job $id',
   state: state ?? PrintJobQueued(),

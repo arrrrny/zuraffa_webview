@@ -63,7 +63,8 @@ void main() {
 
     test('the default profile is exactly the catalog defaults', () {
       final profile = WebViewSettingsCatalog.defaultProfile;
-      final wire = profile.toWire();
+      // The persisted envelope carries its schema version beside the fields.
+      final wire = profile.toWire()..remove('schemaVersion');
 
       final decoded = WebViewSettingsProfile.fromWire(
         wire,

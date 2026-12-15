@@ -126,7 +126,7 @@ final class CapturedExchange
 
   @override
   String toString() =>
-      'CapturedExchange(id: ${id}, webViewId: ${webViewId}, requestUri: ${requestUri}, method: ${method}, requestHeaders: ${requestHeaders}, statusCode: ${statusCode}, responseHeaders: ${responseHeaders}, contentType: ${contentType}, sizeBytes: ${sizeBytes}, startedAt: ${startedAt}, durationMs: ${durationMs}, body: ${body}, redactedFields: ${redactedFields})';
+      'CapturedExchange(id: ${id}, webViewId: ${webViewId}, requestUri: ${requestUri}, method: ${method}, requestHeaders: <redacted>, statusCode: ${statusCode}, responseHeaders: <redacted>, contentType: ${contentType}, sizeBytes: ${sizeBytes}, startedAt: ${startedAt}, durationMs: ${durationMs}, body: <redacted>, redactedFields: ${redactedFields})';
 
   static ZorphyBoundaryResult<CapturedExchange> fromWire(
     Map<String, Object?> raw, {

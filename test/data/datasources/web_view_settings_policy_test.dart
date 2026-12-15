@@ -67,6 +67,30 @@ void main() {
       expect(policy.diff('not json', '{}'), isEmpty);
     });
 
+    test('the diff reads every mixed-content variant by name', () {
+      expect(
+        policy.diff(
+          '{"mixedContentMode":"neverAllow"}',
+          '{"mixedContentMode":"alwaysAllow"}',
+        ),
+        {'mixedContentMode': 'alwaysAllow'},
+      );
+      expect(
+        policy.diff(
+          '{"mixedContentMode":"alwaysAllow"}',
+          '{"mixedContentMode":"compatibilityMode"}',
+        ),
+        {'mixedContentMode': 'compatibilityMode'},
+      );
+      expect(
+        policy.diff(
+          '{"mixedContentMode":"compatibilityMode"}',
+          '{"mixedContentMode":"neverAllow"}',
+        ),
+        {'mixedContentMode': 'neverAllow'},
+      );
+    });
+
     test('a non-object or non-boolean flag is refused', () {
       expect(
         policy.resolve('not json').errorOrNull?.code,

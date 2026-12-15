@@ -5,6 +5,7 @@ part 'interception_rule.zorphy.dart';
 
 @ZorphyValue()
 abstract class $InterceptionRule {
+  @ZorphyMock(preset: ZorphyMockPresets.uuid)
   String get id;
   int get position;
   String get urlPattern;

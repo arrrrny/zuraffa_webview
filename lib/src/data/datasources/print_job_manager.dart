@@ -54,6 +54,7 @@ final class PrintJobManager {
       return Result.err(_conflict('Print job ${job.id} is already tracked'));
     }
     final queued = PrintJob.fromTrusted(
+      webViewId: job.webViewId,
       id: job.id,
       name: job.name,
       state: PrintJobQueued(),

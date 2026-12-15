@@ -18,7 +18,7 @@ part 'web_view_settings.zorphy.dart';
 /// documented default, and the macOS support/mutability matrix). Splitting
 /// the entity per platform would fork the wire contract; the generated
 /// codec's size is the accepted cost of keeping it single.
-@ZorphyValue()
+@ZorphyState()
 abstract class $WebViewSettings {
   bool get javaScriptEnabled;
   bool get domStorageEnabled;

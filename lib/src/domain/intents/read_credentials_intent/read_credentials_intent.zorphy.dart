@@ -111,7 +111,7 @@ class ReadCredentialsIntent
 
   String get intentName => r'ReadCredentialsIntent';
 
-  bool get replaySafe => false;
+  bool get replaySafe => true;
 
   Map<String, Object?> toWire({int depth = 0, int maxDepth = 64}) {
     if (depth > maxDepth) {
@@ -138,7 +138,7 @@ class _ReadCredentialsIntentDescriptor
 
   String get intentName => r'ReadCredentialsIntent';
 
-  bool get replaySafe => false;
+  bool get replaySafe => true;
 
   String get discriminator => r'kind';
 

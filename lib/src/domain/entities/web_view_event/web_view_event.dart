@@ -116,8 +116,11 @@ abstract class $PasskeyRequested implements $WebViewEvent {
   String get requestId;
   String get requestKind;
   String get relyingParty;
+  @ZorphyRedacted()
   String get challenge;
+  @ZorphyRedacted()
   String? get userJson;
+  @ZorphyRedacted()
   String get optionsJson;
 }
 
