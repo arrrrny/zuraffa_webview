@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:zorphy_annotation/zorphy_annotation.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 
@@ -123,7 +122,8 @@ import '../../domain/usecases/stop_loading.dart';
 /// Every method is a thin, typed dispatch over the generated use cases; the
 /// controller adds only the lifecycle policy (a single view, typed refusals
 /// after disposal, exactly-once disposal).
-final class WebViewController {
+final class WebViewController
+    extends ZfaController<NavigationState, ZorphyIntentBase, NavigationState> {
   WebViewController({
     required WebViewHandle handle,
     required WebViewPlatformPort port,
@@ -169,8 +169,12 @@ final class WebViewController {
 
   final WebViewPlatformPort _port;
   final ZfaContext _context;
-  final ValueNotifier<NavigationState> _navigationState =
-      ValueNotifier<NavigationState>(
+
+  /// The reactive navigation state (ZFC-004): the single source every
+  /// navigation binding reads.
+  late final ZfaSignal<NavigationState> _navigationState =
+      ZfaSignal<NavigationState>(
+        this,
         NavigationState.fromTrusted(
           url: null,
           title: null,
@@ -180,6 +184,38 @@ final class WebViewController {
           canGoForward: false,
         ),
       );
+
+  /// The latest page snapshot read from the platform, or null before the
+  /// first [readPageInfo].
+  late final ZfaSignal<PageInfo?> _pageInfo = ZfaSignal<PageInfo?>(this, null);
+
+  /// The cached back-forward list, or null when it is unknown or stale.
+  late final ZfaSignal<WebHistory?> _webHistory = ZfaSignal<WebHistory?>(
+    this,
+    null,
+  );
+
+  /// The lifecycle of the latest [dispatch] (ZFC-010).
+  late final ZfaSignal<AsyncSlice<NavigationState>> _navigationSlice =
+      ZfaSignal<AsyncSlice<NavigationState>>(
+        this,
+        AsyncSlice<NavigationState>.idle(),
+      );
+
+  late final ZfaComputed<bool> _canGoBack = ZfaComputed<bool>(
+    this,
+    () => _navigationState.value.canGoBack,
+  );
+
+  late final ZfaComputed<bool> _canGoForward = ZfaComputed<bool>(
+    this,
+    () => _navigationState.value.canGoForward,
+  );
+
+  late final ZfaComputed<bool> _isLoading = ZfaComputed<bool>(
+    this,
+    () => _navigationState.value.isLoading,
+  );
 
   /// Distinguishes otherwise identical create requests.
   static int _instanceCounter = 0;
@@ -191,14 +227,99 @@ final class WebViewController {
   final PrintJobManager _printJobs = PrintJobManager();
   MediaCaptureState? _mediaCaptureState;
   FindSession? _findSession;
-  WebHistory? _history;
   bool _disposed = false;
 
   /// What the platform adapter supports.
   PlatformCapabilities get capabilities => _port.capabilities;
 
   /// The live navigation state, driven only by engine events.
-  ValueListenable<NavigationState> get navigationState => _navigationState;
+  ///
+  /// A [ZfaSignal], so widget bindings subscribe through `ZfaSignalBuilder`
+  /// and any effect reading it re-runs on change.
+  ZfaSignal<NavigationState> get navigationState => _navigationState;
+
+  /// The controller's reactive state (the [ZfaController] contract).
+  @override
+  ZfaSignal<NavigationState> get state => _navigationState;
+
+  /// The latest page snapshot, or null before the first [readPageInfo].
+  ZfaSignal<PageInfo?> get pageInfo => _pageInfo;
+
+  /// The cached back-forward list, or null when unknown or stale.
+  ZfaSignal<WebHistory?> get webHistory => _webHistory;
+
+  /// The lifecycle of the latest [dispatch].
+  ZfaSignal<AsyncSlice<NavigationState>> get navigationSlice =>
+      _navigationSlice;
+
+  /// Whether the engine reports a back entry (reactive).
+  ZfaComputed<bool> get canGoBack => _canGoBack;
+
+  /// Whether the engine reports a forward entry (reactive).
+  ZfaComputed<bool> get canGoForward => _canGoForward;
+
+  /// Whether a load is in flight (reactive).
+  ZfaComputed<bool> get isLoading => _isLoading;
+
+  /// Dispatches a navigation [intent] through this controller.
+  ///
+  /// The intent is routed to the matching navigation operation and its
+  /// outcome is mirrored on [navigationSlice]. The controller owns its
+  /// [ZfaContext], so [ctx] is the ambient context the intent was created
+  /// in, not a replacement for it.
+  @override
+  Future<Result<NavigationState?, AppFailure>> dispatch(
+    ZorphyIntentBase intent,
+    ZfaContext ctx,
+  ) async {
+    _navigationSlice.value = AsyncSlice<NavigationState>.loading();
+    final Result<NavigationState, AppFailure> result;
+    switch (intent) {
+      case LoadRequestIntent(
+        :final uri,
+        :final loadType,
+        :final method,
+        :final headersJson,
+        :final body,
+        :final html,
+        :final baseUri,
+      ):
+        result = await loadRequest(
+          uri: uri,
+          loadType: loadType,
+          method: method,
+          headersJson: headersJson,
+          body: body,
+          html: html,
+          baseUri: baseUri,
+        );
+      case ReloadIntent():
+        result = await reload();
+      case ReloadFromOriginIntent():
+        result = await reloadFromOrigin();
+      case GoBackIntent():
+        result = await goBack();
+      case GoForwardIntent():
+        result = await goForward();
+      case StopLoadingIntent():
+        result = await stopLoading();
+      case ReadNavigationStateIntent():
+        result = await readNavigationState();
+      case GoToHistoryEntryIntent(:final index):
+        result = await goToHistoryEntry(index);
+      default:
+        final failure = AppFailure.unexpected(
+          message: 'Unsupported intent: ${intent.runtimeType}',
+          code: 'webview.invalidRequest',
+        );
+        _navigationSlice.value = AsyncSlice<NavigationState>.failed(
+          failure: failure,
+        );
+        return Result.err(failure);
+    }
+    _navigationSlice.value = result.toAsyncSlice();
+    return result;
+  }
 
   /// The events of this view, in engine order.
   Stream<WebViewEvent> get events => _events ??= _port.eventsOf(handle.id);
@@ -1024,7 +1145,7 @@ final class WebViewController {
     return ReadWebHistoryUseCase(_port)
         .call(ReadWebHistoryIntent(webViewId: handle.id), _context)
         .then((result) {
-          if (result.isOk) _history = result.valueOrNull;
+          if (result.isOk) _webHistory.value = result.valueOrNull;
           return result;
         });
   }
@@ -1038,7 +1159,7 @@ final class WebViewController {
   ) async {
     final refusal = _refuseIfDisposed<NavigationState>();
     if (refusal != null) return refusal;
-    var history = _history;
+    var history = _webHistory.value;
     if (history == null) {
       final read = await readWebHistory();
       if (read.isErr) return Result.err(read.errorOrNull!);
@@ -1061,7 +1182,7 @@ final class WebViewController {
           // The back-forward list can change under a navigation (a new
           // navigation truncates the forward entries), so the cached list is
           // no longer trustworthy.
-          if (result.isOk) _history = null;
+          if (result.isOk) _webHistory.value = null;
           return result;
         });
   }
@@ -1079,7 +1200,11 @@ final class WebViewController {
     final refusal = _refuseIfDisposed<PageInfo>();
     if (refusal != null) return Future.value(refusal);
     return ReadPageInfoUseCase(_port)
-        .call(ReadPageInfoIntent(webViewId: handle.id), _context);
+        .call(ReadPageInfoIntent(webViewId: handle.id), _context)
+        .then((result) {
+          if (result.isOk) _pageInfo.value = result.valueOrNull;
+          return result;
+        });
   }
 
   /// Enables or disables pull-to-refresh on this view.
@@ -1278,6 +1403,7 @@ final class WebViewController {
   ///
   /// A second call is a no-op success; every later operation is refused with
   /// `webview.disposed` without touching the platform.
+  @override
   Future<Result<WebViewHandle, AppFailure>> dispose() async {
     if (_disposed) return Result.ok(handle);
     _disposed = true;
@@ -1286,7 +1412,6 @@ final class WebViewController {
     _openChannels.clear();
     await _webMessages.close();
     await _printJobs.dispose();
-    _navigationState.dispose();
     return DisposeWebViewUseCase(_port)
         .call(DisposeWebViewIntent(webViewId: handle.id), _context);
   }
@@ -1338,7 +1463,7 @@ final class WebViewController {
         _navigationState.value = current.copyWith(url: url);
       case HistoryChanged(:final canGoBack, :final canGoForward):
         // The back-forward list changed, so any cached copy is stale.
-        _history = null;
+        _webHistory.value = null;
         _navigationState.value = current.copyWith(
           canGoBack: canGoBack,
           canGoForward: canGoForward,
