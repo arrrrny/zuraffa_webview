@@ -855,7 +855,7 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
         return
       }
       do {
-        let server = try LocalhostServer(root: root, port: rawPort)
+        let server = LocalhostServer(root: root, port: rawPort)
         try server.start()
         localhostServer?.stop()
         localhostServer = server
@@ -3572,7 +3572,7 @@ final class WebViewFactory: NSObject, FlutterPlatformViewFactory {
     return host.webView(for: webViewId) ?? WKWebView(frame: .zero)
   }
 
-  func createArgsCodec() -> FlutterMessageCodec & NSObjectProtocol {
+  func createArgsCodec() -> (FlutterMessageCodec & NSObjectProtocol)? {
     FlutterStandardMessageCodec.sharedInstance()
   }
 
