@@ -298,7 +298,7 @@ const gchar* StoreFor(const std::string& area) {
 void ApplySettings(WebKitWebView* web, const std::string& json) {
   WebKitSettings* settings = webkit_web_view_get_settings(web);
   if (!JsonToken(json, "javaScriptEnabled").empty()) {
-    webkit_settings_set_javascript_enabled(
+    webkit_settings_set_enable_javascript(
         settings, JsonBool(json, "javaScriptEnabled", true));
   }
   if (!JsonToken(json, "domStorageEnabled").empty()) {
@@ -935,7 +935,7 @@ void WebViewHost::HandleMethodCall(FlMethodCall* method_call) {
     auto* context =
         new CookieRead{static_cast<FlMethodCall*>(g_object_ref(method_call))};
     webkit_cookie_manager_get_cookies(
-        CookieManagerOf(web), uri, nullptr,
+        CookieManagerOf(web), raw.c_str(), nullptr,
         [](GObject* source, GAsyncResult* result, gpointer data) {
           CookieRead* context = static_cast<CookieRead*>(data);
           GError* error = nullptr;
