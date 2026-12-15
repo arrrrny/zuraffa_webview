@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  mutation-scope.xml - the mutation gate scope for zuraffa_webview.
+
+  WIDENING, not baseline: a file enters <files> only when its sweep is clean at
+  100%. Every other hand-written source under the two layers the 6-plane proof
+  names (lib/src/domain/ and lib/src/data/datasources/) is declared with its
+  measured mutant count in mutation-sweep-backlog.txt: a file is swept here or
+  declared there, never both and never neither. Removing a backlog row means
+  adding its file here and killing every survivor it brings in.
+
+  Generated outputs (*.zorphy.dart) are not listed: zuraffa_mutation_gate
+  excludes them by policy, because a surviving mutant there is a generator
+  defect covered by the emitted contract suites instead.
+
+  The sweep is multi-hour by design and is sharded across hosts:
+    dart run zuraffa_mutation_gate:zmutation_gate --shard 1/8
+  A single-file probe before a file enters the scope:
+    dart run zuraffa_mutation_gate:zmutation_gate --survey \
+      --file lib/src/domain/usecases/<file>.dart \
+      --command "flutter test --concurrency=2 test/domain/usecases/<file>_test.dart"
+  Count the mutant mass of the scope:
+    dart run zuraffa_mutation_gate:zmutation_gate --measure-weights mutation-weights.txt
+  Grade an existing report without sweeping:
+    dart run zuraffa_mutation_gate:zmutation_gate --report mutation-out/mutation-test.xunit.xml
+-->
+<mutations version="1.2">
+  <files>
+    <file>lib/src/domain/usecases/apply_settings.dart</file>
+    <file>lib/src/domain/usecases/clear_storage.dart</file>
+    <file>lib/src/domain/usecases/close_browser.dart</file>
+    <file>lib/src/domain/usecases/configure_tracing.dart</file>
+    <file>lib/src/domain/usecases/create_headless_web_view.dart</file>
+  </files>
+  <commands>
+    <command group="test" expected-return="0" working-directory="." timeout="900">flutter test --concurrency=2 test/domain test/data/datasources</command>
+  </commands>
+</mutations>

@@ -31,6 +31,8 @@ dev_dependencies:
   zuraffa_codegen: ^8.0.0-dev.42
   test: ^1.32.0
   hooksman: ^3.3.1
+  mutation_test: ^1.8.1
+  zuraffa_mutation_gate: ^0.11.1
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
