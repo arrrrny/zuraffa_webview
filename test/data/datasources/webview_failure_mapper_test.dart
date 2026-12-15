@@ -1,4 +1,8 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zuraffa_core/runtime.dart';
 import 'package:zuraffa_webview/src/data/datasources/webview_failure_mapper.dart';
 
 void main() {
@@ -69,6 +73,103 @@ void main() {
       expect(failure.code, 'webview.unknown');
       expect(failure.message, isNot(contains('-4242')));
       expect(seen.single, contains('-4242'));
+    });
+
+    test('a network failure carries its reason and vendor code', () {
+      const mapper = WebViewFailureMapper();
+
+      NetworkFailure failureFor(String code, [int? status]) =>
+          mapper.map(platformCode: code, statusCode: status)
+              as NetworkFailure;
+
+      expect(
+        failureFor('net::err_name_not_resolved').reason,
+        NetworkFailureReason.dns,
+      );
+      expect(failureFor('-1003').reason, NetworkFailureReason.dns);
+      expect(
+        failureFor('net::err_ssl_protocol_error').reason,
+        NetworkFailureReason.tls,
+      );
+      expect(
+        failureFor('net::err_connection_reset').reason,
+        NetworkFailureReason.reset,
+      );
+      expect(
+        failureFor('net::err_connection_closed').reason,
+        NetworkFailureReason.reset,
+      );
+      expect(
+        failureFor('net::err_internet_disconnected').reason,
+        NetworkFailureReason.offline,
+      );
+      expect(failureFor('-1009').reason, NetworkFailureReason.offline);
+      expect(failureFor('http', 503).reason, NetworkFailureReason.protocol);
+      expect(failureFor('http', 503).vendorCode, 'http');
+      expect(failureFor('-1009').vendorCode, '-1009');
+      expect(
+        failureFor('net::err_name_not_resolved').reason,
+        NetworkFailureReason.dns,
+      );
+    });
+
+    test('unsupported and rejected input are policy or boundary failures', () {
+      const mapper = WebViewFailureMapper();
+
+      expect(
+        mapper.map(platformCode: 'unsupported'),
+        isA<PolicyDeniedFailure>(),
+      );
+      expect(
+        mapper.map(platformCode: 'unsupportedFileType'),
+        isA<PolicyDeniedFailure>(),
+      );
+      expect(
+        mapper.map(platformCode: 'invalidRequest'),
+        isA<BoundaryViolationFailure>(),
+      );
+    });
+
+    test('classify normalizes timeouts and platform exceptions', () {
+      const mapper = WebViewFailureMapper();
+
+      final timeout = mapper.classify(
+        TimeoutException('the host did not answer'),
+        StackTrace.empty,
+      );
+      expect(timeout!.code, 'webview.timeout');
+      expect(timeout.message, 'the host did not answer');
+
+      final fromPlatform = mapper.classify(
+        PlatformException(
+          code: 'http',
+          message: 'bad gateway',
+          details: <String, Object?>{'statusCode': 502},
+        ),
+        StackTrace.empty,
+      );
+      expect(fromPlatform, isA<NetworkFailure>());
+      expect((fromPlatform! as NetworkFailure).statusCode, 502);
+
+      expect(
+        (mapper.classify(
+          PlatformException(code: '-1009'),
+          StackTrace.empty,
+        )! as NetworkFailure).reason,
+        NetworkFailureReason.offline,
+      );
+      expect(
+        (mapper.classify(
+          PlatformException(code: 'storage', details: 7),
+          StackTrace.empty,
+        ))!.code,
+        'webview.storageUnavailable',
+      );
+
+      final typed = mapper.map(platformCode: 'timeout');
+      expect(identical(mapper.classify(typed, null), typed), isTrue);
+      expect(mapper.classify(StateError('not mine'), null), isNull);
+      expect(mapper.classify(StateError('not mine'), null), isNull);
     });
   });
 }

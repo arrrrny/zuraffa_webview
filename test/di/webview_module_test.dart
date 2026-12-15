@@ -1,16 +1,75 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa/zuraffa.dart';
+import 'package:zuraffa_core/runtime.dart';
 import 'package:zuraffa_webview/src/di/webview_module.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_handle/web_view_handle.dart';
 import 'package:zuraffa_webview/src/domain/intents/create_webview_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/dispose_webview_intent.dart';
 
 import '../helpers/recording_webview_port.dart';
+
+/// Every use case in `lib/src/domain/usecases`, by intent name.
+const List<String> _allIntentNames = <String>[
+  'ApplySettingsIntent',
+  'CancelPrintJobIntent',
+  'CaptureScreenshotIntent',
+  'ClearFindIntent',
+  'ClearProxyIntent',
+  'ClearStorageIntent',
+  'CloseBrowserIntent',
+  'ConfigureTracingIntent',
+  'CreateHeadlessWebViewIntent',
+  'CreatePdfIntent',
+  'CreateWebViewIntent',
+  'DeleteCookieIntent',
+  'DeleteCredentialsIntent',
+  'DisposeWebViewIntent',
+  'EvaluateJavaScriptIntent',
+  'FindInPageIntent',
+  'FindNextIntent',
+  'FindPreviousIntent',
+  'GoBackIntent',
+  'GoForwardIntent',
+  'GoToHistoryEntryIntent',
+  'ListPrintJobsIntent',
+  'ListServiceWorkersIntent',
+  'LoadRequestIntent',
+  'OpenBrowserIntent',
+  'OpenWebArchiveIntent',
+  'PrintPageIntent',
+  'ReadCapturedExchangesIntent',
+  'ReadCookiesIntent',
+  'ReadCredentialsIntent',
+  'ReadNavigationStateIntent',
+  'ReadPageInfoIntent',
+  'ReadProxyIntent',
+  'ReadStorageIntent',
+  'ReadWebHistoryIntent',
+  'ReloadFromOriginIntent',
+  'ReloadIntent',
+  'SaveWebArchiveIntent',
+  'SetCookieIntent',
+  'SetProxyIntent',
+  'StartCaptureIntent',
+  'StartLocalhostServerIntent',
+  'StartTracingIntent',
+  'StartWebAuthSessionIntent',
+  'StopCaptureIntent',
+  'StopLoadingIntent',
+  'StopLocalhostServerIntent',
+  'StopMediaCaptureIntent',
+  'StopTracingIntent',
+  'StoreCredentialsIntent',
+  'UnregisterServiceWorkerIntent',
+  'WriteStorageIntent',
+];
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('registers the core use cases on a bootstrap', () async {
+  test('registers every use case on a bootstrap', () async {
     final bootstrap = (await ZuraffaBootstrap.run(
       descriptors: const [],
       persistence: InMemoryPersistenceDescriptor(),
@@ -20,7 +79,10 @@ void main() {
       runner: testTaskRunner(),
     );
 
-    expect(() => module.register(bootstrap), returnsNormally);
+    module.register(bootstrap);
+
+    expect(module.registeredIntentNames, hasLength(_allIntentNames.length));
+    expect(module.registeredIntentNames.toSet(), _allIntentNames.toSet());
   });
 
   test('forPlatform binds the adapter for the running platform', () {
@@ -65,7 +127,7 @@ void main() {
     expect(registry.contains(WebViewHandle.descriptor.typeName), isTrue);
   });
 
-  test('configure leaves the bootstrap builder unchanged', () {
+  test('configure registers the failure classifier', () {
     final builder = ZfaBootstrapBuilder();
     final module = WebViewModule(
       port: RecordingWebViewPort(),
@@ -74,18 +136,67 @@ void main() {
 
     module.configure(builder);
 
-    expect(builder.storeAdapters, isEmpty);
-    expect(builder.failureClassifiers, isEmpty);
-    expect(builder.reactionRegistrars, isEmpty);
+    final classifier = builder.failureClassifiers.single;
+    final failure = classifier(
+      PlatformException(
+        code: 'net::err_name_not_resolved',
+        message: 'the host name did not resolve',
+      ),
+      StackTrace.empty,
+    );
+    expect(failure, isA<NetworkFailure>());
+    expect(failure!.code, 'webview.loadFailed');
+    expect((failure as NetworkFailure).reason, NetworkFailureReason.dns);
+    expect(failure.vendorCode, 'net::err_name_not_resolved');
+    expect(
+      classifier(
+        PlatformException(
+          code: 'unsupported',
+          message: 'the platform cannot do this',
+        ),
+        StackTrace.empty,
+      )!.code,
+      'webview.unsupported',
+    );
+    expect(classifier(const FormatException('not mine'), null), isNull);
   });
 
-  test('start and stop are idempotent', () async {
+  test('configure registers the dispose cleanup cascade', () {
+    final builder = ZfaBootstrapBuilder();
+    final disposed = <String>[];
     final module = WebViewModule(
       port: RecordingWebViewPort(),
       runner: testTaskRunner(),
+      onDisposed: disposed.add,
+    );
+
+    module.configure(builder);
+
+    final bus = ZfaReactionBus();
+    builder.reactionRegistrars.single(bus);
+    final reaction = bus.reactions.single;
+
+    expect(reaction.reactionId, 'webview.dispose.cleanup');
+    expect(
+      reaction.resolve(
+        DisposeWebViewIntent(webViewId: 'w1'),
+        WebViewHandle.fromTrusted(id: 'w1'),
+      ),
+      isNull,
+    );
+    expect(disposed, <String>['w1']);
+  });
+
+  test('start and stop are idempotent, and stop closes the headless pool',
+      () async {
+    final module = WebViewModule(
+      port: RecordingWebViewPort(),
+      runner: testTaskRunner(),
+      maxHeadlessInstances: 2,
     );
     final context = ZfaContext.root();
 
+    expect(module.headlessPool.stats.maxAllocated, 2);
     expect(module.isStarted, isFalse);
     expect((await module.start(context)).isOk, isTrue);
     expect(module.isStarted, isTrue);
@@ -93,8 +204,33 @@ void main() {
 
     await module.stop();
     expect(module.isStarted, isFalse);
+    expect(module.headlessPool.isClosed, isTrue);
     await module.stop();
     expect(module.isStarted, isFalse);
+
+    final admitted = await module.headlessPool.withResource(() => 1);
+    expect(admitted.isErr, isTrue);
+    expect(admitted.errorOrNull!.code, 'pool.closed');
+  });
+
+  test('the headless pool admits its bound and queues the excess', () async {
+    final module = WebViewModule(
+      port: RecordingWebViewPort(),
+      runner: testTaskRunner(),
+      maxHeadlessInstances: 1,
+    );
+    addTearDown(module.stop);
+
+    final first = module.headlessPool.withResource(() async {
+      await Future<void>.delayed(Duration.zero);
+      return 'first';
+    });
+    final second = module.headlessPool.withResource(() async => 'second');
+
+    expect(module.headlessPool.stats.allocated, 1);
+    expect(module.headlessPool.stats.queued, 1);
+    expect((await first).valueOrNull, 'first');
+    expect((await second).valueOrNull, 'second');
   });
 
   test(
