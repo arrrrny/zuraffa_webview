@@ -153,10 +153,14 @@ void main() {
         pool.acquire('b');
         await settle();
 
+        final resumed = <String>[];
+        final subscription = pool.resumed.listen(resumed.add);
         await pool.dispose();
 
         expect(pool.isDisposed, isTrue);
+        expect(resumed, isEmpty);
         expect(await pool.resumed.toList(), isEmpty);
+        await subscription.cancel();
         await pool.dispose();
         expect(() => pool.acquire('c'), throwsStateError);
         expect(() => pool.maxLiveInstances = 2, throwsStateError);

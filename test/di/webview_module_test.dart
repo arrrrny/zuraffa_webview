@@ -2,11 +2,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa/zuraffa.dart';
-import 'package:zuraffa_core/runtime.dart';
 import 'package:zuraffa_webview/src/di/webview_module.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_handle/web_view_handle.dart';
 import 'package:zuraffa_webview/src/domain/intents/create_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/dispose_webview_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/stop_capture_intent.dart';
 import 'package:zuraffa_webview/src/domain/usecases/dispose_web_view.dart';
 
 import '../helpers/recording_webview_port.dart';
@@ -69,6 +69,35 @@ const List<String> _allIntentNames = <String>[
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('boots inside ZuraffaBootstrap.run and wires the runtime seams',
+      () async {
+    final module = WebViewModule(
+      port: RecordingWebViewPort(),
+      runner: testTaskRunner(),
+    );
+
+    final result = await ZuraffaBootstrap.run(
+      descriptors: const [],
+      modules: <ZfaModule>[module],
+      persistence: InMemoryPersistenceDescriptor(),
+    );
+
+    expect(result.isOk, isTrue);
+    final bootstrap = result.valueOrNull!;
+    expect(module.isStarted, isTrue);
+    expect(bootstrap.failureClassifier, isNotNull);
+    expect(
+      bootstrap.container.reactionBus.reactions.map(
+        (reaction) => reaction.reactionId,
+      ),
+      contains('webview.dispose.cleanup'),
+    );
+    expect(bootstrap.container.registry.typeNames, contains('WebViewHandle'));
+
+    await module.stop();
+    expect(module.headlessPool.isClosed, isTrue);
+  });
 
   test('registers every use case on a bootstrap', () async {
     final bootstrap = (await ZuraffaBootstrap.run(
@@ -178,13 +207,12 @@ void main() {
     final reaction = bus.reactions.single;
 
     expect(reaction.reactionId, 'webview.dispose.cleanup');
-    expect(
-      reaction.resolve(
-        DisposeWebViewIntent(webViewId: 'w1'),
-        WebViewHandle.fromTrusted(id: 'w1'),
-      ),
-      isNull,
+    final next = reaction.resolve(
+      DisposeWebViewIntent(webViewId: 'w1'),
+      WebViewHandle.fromTrusted(id: 'w1'),
     );
+    expect(next, isA<StopCaptureIntent>());
+    expect((next! as StopCaptureIntent).webViewId, 'w1');
     expect(disposed, <String>['w1']);
   });
 

@@ -203,14 +203,16 @@ final class WebViewModule extends ZfaModule {
   /// Registers the dispose cleanup cascade on [bus].
   ///
   /// A successful `DisposeWebViewIntent` answers the disposed [WebViewHandle];
-  /// the reaction hands it to the host's teardown hook and answers `null` to
-  /// end the chain. A reaction runner treats a `null` hop as terminal (there is
-  /// no next intent), so the cascade never dispatches a phantom intent.
+  /// the reaction hands it to the host's teardown hook (stopping capture,
+  /// settling pending dialogs and auth challenges, releasing pool slots) and
+  /// chains a `StopCaptureIntent` for the view, so an active capture is ended
+  /// through its registered use case. The chain ends when the capture log
+  /// matches no further reaction.
   void _registerCleanupCascade(ZfaReactionBus bus) {
     bus.onSuccess<DisposeWebViewIntent, WebViewHandle>(
       (intent, handle) {
         _onDisposed?.call(handle.id);
-        return null;
+        return StopCaptureIntent(webViewId: handle.id);
       },
       reactionId: 'webview.dispose.cleanup',
     );
