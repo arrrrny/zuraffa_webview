@@ -62,6 +62,23 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
   private var userScripts: [String: [String: WKUserScript]] = [:]
   private var bridgeEnabledViews: Set<String> = []
   private var dataStores: [String: WKWebsiteDataStore] = [:]
+  private var effectiveSettings: [String: [String: Any]] = [:]
+  private var settingsReports: [String: [String: Any]] = [:]
+
+  /// Settings applied to the configuration before the web view exists.
+  private static let creationSettings: Set<String> = [
+    "javaScriptEnabled", "javaScriptCanOpenWindowsAutomatically",
+    "mediaPlaybackRequiresUserGesture", "allowsAirPlayForMediaPlayback",
+    "applicationNameForUserAgent", "suppressesIncrementalRendering",
+    "upgradeKnownHostsToHTTPS", "limitsNavigationsToAppBoundDomains",
+    "shouldPrintBackgrounds", "minimumFontSize",
+  ]
+
+  /// Settings applied to a live web view.
+  private static let runtimeSettings: Set<String> = [
+    "userAgent", "allowsBackForwardNavigationGestures", "allowsLinkPreview",
+    "pageZoom", "debuggingEnabled",
+  ]
 
   /// The data store of a profile: `default` is the app default, every other
   /// profile gets its own persistent store (non-persistent before iOS 17 /
@@ -371,11 +388,156 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
     case "readPageInfo":
       guard let webView = view(payload, result) else { return }
       result(Self.ok(pageInfo(webView)))
+    case "applySettings":
+      guard let webView = view(payload, result),
+        let id = payload["webViewId"] as? String
+      else { return }
+      let settings = payload["settings"] as? [String: Any] ?? [:]
+      var applied: [String] = []
+      var immutable: [String] = []
+      var unsupported: [[String: Any]] = []
+      applyRuntimeSettings(
+        settings, to: webView, applied: &applied, unsupported: &unsupported)
+      for key in settings.keys.sorted()
+      where Self.creationSettings.contains(key) && !(settings[key] is NSNull) {
+        immutable.append(key)
+      }
+      for key in settings.keys.sorted()
+      where !Self.creationSettings.contains(key)
+        && !Self.runtimeSettings.contains(key) && !(settings[key] is NSNull) {
+        unsupported.append([
+          "name": key, "reason": "no WKWebView mapping in this spec",
+        ])
+      }
+      var merged = effectiveSettings[id] ?? [:]
+      for key in applied { merged[key] = settings[key] }
+      effectiveSettings[id] = merged
+      let report: [String: Any] = [
+        "applied": applied, "immutable": immutable,
+        "unsupported": unsupported, "unchanged": [],
+      ]
+      settingsReports[id] = report
+      result(Self.ok(report))
+    case "readEffectiveSettings":
+      guard let id = payload["webViewId"] as? String else {
+        result(Self.ok(["settings": [:], "report": Self.emptyReport]))
+        return
+      }
+      result(Self.ok([
+        "settings": effectiveSettings[id] ?? [:],
+        "report": settingsReports[id] ?? Self.emptyReport,
+      ]))
     default:
       result([
         "ok": false, "code": "unsupported",
         "message": "The macOS host does not support \(op)",
       ])
+    }
+  }
+
+  private static let emptyReport: [String: Any] = [
+    "applied": [String](), "immutable": [String](),
+    "unsupported": [[String: Any]](), "unchanged": [String](),
+  ]
+
+  /// Applies the creation-time settings onto the configuration.
+  private func applyCreationSettings(
+    _ settings: [String: Any], to configuration: WKWebViewConfiguration,
+    applied: inout [String], unsupported: inout [[String: Any]]
+  ) {
+    for (key, value) in settings.sorted(by: { $0.key < $1.key }) {
+      guard !(value is NSNull), Self.creationSettings.contains(key) else {
+        continue
+      }
+      switch key {
+      case "javaScriptEnabled":
+        configuration.defaultWebpagePreferences.allowsContentJavaScript =
+          value as? Bool ?? true
+      case "javaScriptCanOpenWindowsAutomatically":
+        configuration.preferences.javaScriptCanOpenWindowsAutomatically =
+          value as? Bool ?? false
+      case "mediaPlaybackRequiresUserGesture":
+        configuration.mediaTypesRequiringUserActionForPlayback =
+          (value as? Bool ?? true) ? .all : []
+      case "allowsAirPlayForMediaPlayback":
+        configuration.allowsAirPlayForMediaPlayback = value as? Bool ?? true
+      case "applicationNameForUserAgent":
+        configuration.applicationNameForUserAgent = value as? String
+      case "suppressesIncrementalRendering":
+        configuration.suppressesIncrementalRendering = value as? Bool ?? false
+      case "upgradeKnownHostsToHTTPS":
+        if #available(macOS 11.3, *) {
+          configuration.upgradeKnownHostsToHTTPS = value as? Bool ?? false
+        } else {
+          unsupported.append(["name": key, "reason": "requires macOS 11.3"])
+          continue
+        }
+      case "limitsNavigationsToAppBoundDomains":
+        configuration.limitsNavigationsToAppBoundDomains =
+          value as? Bool ?? false
+      case "shouldPrintBackgrounds":
+        if #available(macOS 13.3, *) {
+          configuration.preferences.shouldPrintBackgrounds =
+            value as? Bool ?? false
+        } else {
+          unsupported.append(["name": key, "reason": "requires macOS 13.3"])
+          continue
+        }
+      case "minimumFontSize":
+        if let size = value as? Int {
+          configuration.preferences.minimumFontSize = CGFloat(size)
+        } else if let size = value as? Double {
+          configuration.preferences.minimumFontSize = CGFloat(size)
+        } else {
+          unsupported.append(["name": key, "reason": "expected a number"])
+          continue
+        }
+      default:
+        unsupported.append([
+          "name": key, "reason": "not mapped by the macOS host",
+        ])
+        continue
+      }
+      applied.append(key)
+    }
+  }
+
+  /// Applies the runtime-mutable settings onto a live web view.
+  private func applyRuntimeSettings(
+    _ settings: [String: Any], to webView: WKWebView,
+    applied: inout [String], unsupported: inout [[String: Any]]
+  ) {
+    for (key, value) in settings.sorted(by: { $0.key < $1.key }) {
+      guard !(value is NSNull), Self.runtimeSettings.contains(key) else {
+        continue
+      }
+      switch key {
+      case "userAgent":
+        webView.customUserAgent = value as? String
+      case "allowsBackForwardNavigationGestures":
+        webView.allowsBackForwardNavigationGestures = value as? Bool ?? false
+      case "allowsLinkPreview":
+        webView.allowsLinkPreview = value as? Bool ?? false
+      case "pageZoom":
+        if let zoom = value as? Double {
+          webView.pageZoom = zoom
+        } else if let zoom = value as? Int {
+          webView.pageZoom = Double(zoom)
+        } else {
+          unsupported.append(["name": key, "reason": "expected a number"])
+          continue
+        }
+      case "debuggingEnabled":
+        if #available(macOS 13.3, *) {
+          webView.isInspectable = value as? Bool ?? false
+        } else {
+          unsupported.append(["name": key, "reason": "requires macOS 13.3"])
+          continue
+        }
+      default:
+        continue
+      }
+      applied.append(key)
     }
   }
 
@@ -396,8 +558,32 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler 
           source: Self.bridgeShim, injectionTime: .atDocumentStart,
           forMainFrameOnly: true))
     }
+    var appliedSettings: [String] = []
+    var unsupportedSettings: [[String: Any]] = []
+    applyCreationSettings(
+      settings, to: configuration, applied: &appliedSettings,
+      unsupported: &unsupportedSettings)
     let webView = WKWebView(frame: .zero, configuration: configuration)
     webView.navigationDelegate = self
+    applyRuntimeSettings(
+      settings, to: webView, applied: &appliedSettings,
+      unsupported: &unsupportedSettings)
+    for key in settings.keys.sorted()
+    where !Self.creationSettings.contains(key) && !Self.runtimeSettings.contains(key)
+      && !(settings[key] is NSNull)
+      && key != "bridgeEnabled" && key != "bridgeAllowedOrigins" {
+      unsupportedSettings.append([
+        "name": key, "reason": "no WKWebView mapping in this spec",
+      ])
+    }
+    if settings["bridgeEnabled"] as? Bool == true {
+      appliedSettings.append("bridgeEnabled")
+    }
+    effectiveSettings[id] = settings
+    settingsReports[id] = [
+      "applied": appliedSettings, "immutable": [String](),
+      "unsupported": unsupportedSettings, "unchanged": [String](),
+    ]
     webViews[id] = webView
     progressObservers[id] = webView.observe(\.estimatedProgress, options: [.new]) {
       [weak self] view, _ in

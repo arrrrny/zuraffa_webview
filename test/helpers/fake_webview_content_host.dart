@@ -36,6 +36,7 @@ final class FakeWebViewContentHost implements WebViewContentHost {
       'readWebHistory',
       'reloadFromOrigin',
       'readPageInfo',
+      'readEffectiveSettings',
     ],
     supportsEmbedded: true,
     supportsHeadless: false,
@@ -101,6 +102,7 @@ final class FakeWebViewContentHost implements WebViewContentHost {
       'goToHistoryEntry',
       'reloadFromOrigin',
       'readPageInfo',
+      'readEffectiveSettings',
     ];
     return PlatformCapabilities.fromTrusted(
       platform: 'web',

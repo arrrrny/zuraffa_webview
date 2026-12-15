@@ -23,7 +23,7 @@ example build and the quickstart run instead.
 | --- | --- | --- | --- | --- | --- |
 | A1 | A created view with a custom user agent sends it to the host | FR-003 | example | DONE | `test/acceptance/settings_acceptance_test.dart::A1 a created view with a custom user agent sends it to the host` |
 | A2 | A created view with JavaScript disabled sends it to the host | FR-003 | example | DONE | `test/acceptance/settings_acceptance_test.dart::A2 a created view with JavaScript disabled sends it to the host` |
-| A3 | Creating with a platform-unsupported setting succeeds and reports it by name | FR-004 | example | PENDING | |
+| A3 | Creating with a platform-unsupported setting succeeds and reports it by name | FR-004 | example | GREEN | `test/acceptance/settings_acceptance_test.dart::A3 creating with a platform-unsupported setting succeeds and reports it by name` |
 | A4 | Creating without a profile applies the documented defaults | FR-002 | example | PENDING | |
 | A5 | Changing the user agent at runtime applies it to subsequent requests | FR-005 | example | PENDING | |
 | A6 | Changing a creation-only setting at runtime succeeds and reports it as not applied | FR-006 | example | PENDING | |
