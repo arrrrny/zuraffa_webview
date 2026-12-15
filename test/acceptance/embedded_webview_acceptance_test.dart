@@ -59,6 +59,7 @@ void main() {
       final recorder = ZfaEffect(controller, () {
         progresses.add(controller.navigationState.value.progress);
       });
+      addTearDown(recorder.dispose);
       host.emit(
         LoadStarted.fromTrusted(
           webViewId: 'w1',
@@ -80,8 +81,9 @@ void main() {
       expect(last.isLoading, isFalse);
       expect(last.url, Uri.parse('https://a.test/x'));
       expect(last.title, 'X');
-      expect(progresses, containsAllInOrder([0.4, 1.0]));
-      recorder.dispose();
+      // The effect's first run records the initial progress before any event;
+      // skip it so the assertion stays the event-driven sequence.
+      expect(progresses.skip(1), containsAllInOrder([0.4, 1.0]));
     });
 
     test(

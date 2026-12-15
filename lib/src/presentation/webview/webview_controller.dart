@@ -215,6 +215,18 @@ final class WebViewController
   FindSession? _findSession;
   bool _disposed = false;
 
+  /// The serial of the latest [dispatch]: an older dispatch that completes
+  /// after a newer one started does not overwrite [navigationSlice].
+  int _dispatchSerial = 0;
+
+  /// The serial of the latest [readPageInfo]: an older read that completes
+  /// last does not overwrite the newer snapshot.
+  int _pageInfoSerial = 0;
+
+  /// The serial of the latest [readWebHistory] or cache invalidation: an
+  /// older read that completes last does not restore a stale list.
+  int _webHistorySerial = 0;
+
   /// What the platform adapter supports.
   PlatformCapabilities get capabilities => _port.capabilities;
 
@@ -222,6 +234,11 @@ final class WebViewController
   ///
   /// A [ZfaSignal], so widget bindings subscribe through `ZfaSignalBuilder`
   /// and any effect reading it re-runs on change.
+  ///
+  /// The controller owns every write: it is the property of this controller,
+  /// not a handle for callers to mutate. [ZfaSignal] has no read-only view, so
+  /// its `value` setter is technically reachable from any holder; treat the
+  /// exposed signals as read-only and never assign to them.
   ZfaSignal<NavigationState> get navigationState => _navigationState;
 
   /// The controller's reactive state (the [ZfaController] contract).
@@ -229,82 +246,123 @@ final class WebViewController
   ZfaSignal<NavigationState> get state => _navigationState;
 
   /// The latest page snapshot, or null before the first [readPageInfo].
+  ///
+  /// Read-only by contract, like [navigationState].
   ZfaSignal<PageInfo?> get pageInfo => _pageInfo;
 
   /// The cached back-forward list, or null when unknown or stale.
+  ///
+  /// Read-only by contract, like [navigationState].
   ZfaSignal<WebHistory?> get webHistory => _webHistory;
 
   /// The lifecycle of the latest [dispatch].
+  ///
+  /// Read-only by contract, like [navigationState].
   ZfaSignal<AsyncSlice<NavigationState>> get navigationSlice =>
       _navigationSlice;
 
   /// Whether the engine reports a back entry (reactive).
+  ///
+  /// A convenience projection, not a deduplicating selector: [ZfaComputed]
+  /// notifies its subscribers on every navigation-state write, even when the
+  /// bool is unchanged (a progress tick re-runs anything bound to it).
   ZfaComputed<bool> get canGoBack => _canGoBack;
 
   /// Whether the engine reports a forward entry (reactive).
+  ///
+  /// Like [canGoBack], it does not dedupe.
   ZfaComputed<bool> get canGoForward => _canGoForward;
 
   /// Whether a load is in flight (reactive).
+  ///
+  /// Like [canGoBack], it does not dedupe.
   ZfaComputed<bool> get isLoading => _isLoading;
 
   /// Dispatches a navigation [intent] through this controller.
   ///
   /// The intent is routed to the matching navigation operation and its
-  /// outcome is mirrored on [navigationSlice]. The controller owns its
-  /// [ZfaContext], so [ctx] is the ambient context the intent was created
-  /// in, not a replacement for it.
+  /// outcome is mirrored on [navigationSlice]. The routed set is exactly
+  /// [LoadRequestIntent], [ReloadIntent], [ReloadFromOriginIntent],
+  /// [GoBackIntent], [GoForwardIntent], [StopLoadingIntent],
+  /// [ReadNavigationStateIntent] and [GoToHistoryEntryIntent]. Every other
+  /// intent is refused with `webview.invalidRequest`; [ReadWebHistoryIntent]
+  /// and [ReadPageInfoIntent] are among them because their typed results are
+  /// not a [NavigationState] ([readWebHistory] and [readPageInfo] are the
+  /// typed entry points).
+  ///
+  /// A raw error escaping a routed operation is normalized through
+  /// [AppFailure.from] and mirrored as a failed slice; the controller never
+  /// rethrows it. The controller owns its [ZfaContext], so [ctx] is the
+  /// ambient context the intent was created in, not a replacement for it.
   @override
   Future<Result<NavigationState?, AppFailure>> dispatch(
     ZorphyIntentBase intent,
     ZfaContext ctx,
   ) async {
+    // Refuse before touching the slice: a dispatch after disposal is not a
+    // transition.
+    final refusal = _refuseIfDisposed<NavigationState>();
+    if (refusal != null) return refusal;
+    final serial = ++_dispatchSerial;
     _navigationSlice.value = AsyncSlice<NavigationState>.loading();
-    final Result<NavigationState, AppFailure> result;
-    switch (intent) {
-      case LoadRequestIntent(
-        :final uri,
-        :final loadType,
-        :final method,
-        :final headersJson,
-        :final body,
-        :final html,
-        :final baseUri,
-      ):
-        result = await loadRequest(
-          uri: uri,
-          loadType: loadType,
-          method: method,
-          headersJson: headersJson,
-          body: body,
-          html: html,
-          baseUri: baseUri,
-        );
-      case ReloadIntent():
-        result = await reload();
-      case ReloadFromOriginIntent():
-        result = await reloadFromOrigin();
-      case GoBackIntent():
-        result = await goBack();
-      case GoForwardIntent():
-        result = await goForward();
-      case StopLoadingIntent():
-        result = await stopLoading();
-      case ReadNavigationStateIntent():
-        result = await readNavigationState();
-      case GoToHistoryEntryIntent(:final index):
-        result = await goToHistoryEntry(index);
-      default:
-        final failure = AppFailure.unexpected(
-          message: 'Unsupported intent: ${intent.runtimeType}',
-          code: 'webview.invalidRequest',
-        );
-        _navigationSlice.value = AsyncSlice<NavigationState>.failed(
-          failure: failure,
-        );
-        return Result.err(failure);
+    // Only the newest dispatch may mirror its outcome: an older one that
+    // completes last must not overwrite the newer slice.
+    void settle(AsyncSlice<NavigationState> slice) {
+      if (serial == _dispatchSerial) _navigationSlice.value = slice;
     }
-    _navigationSlice.value = result.toAsyncSlice();
-    return result;
+
+    try {
+      final Result<NavigationState, AppFailure> result;
+      switch (intent) {
+        case LoadRequestIntent(
+          :final uri,
+          :final loadType,
+          :final method,
+          :final headersJson,
+          :final body,
+          :final html,
+          :final baseUri,
+        ):
+          result = await loadRequest(
+            uri: uri,
+            loadType: loadType,
+            method: method,
+            headersJson: headersJson,
+            body: body,
+            html: html,
+            baseUri: baseUri,
+          );
+        case ReloadIntent():
+          result = await reload();
+        case ReloadFromOriginIntent():
+          result = await reloadFromOrigin();
+        case GoBackIntent():
+          result = await goBack();
+        case GoForwardIntent():
+          result = await goForward();
+        case StopLoadingIntent():
+          result = await stopLoading();
+        case ReadNavigationStateIntent():
+          result = await readNavigationState();
+        case GoToHistoryEntryIntent(:final index):
+          result = await goToHistoryEntry(index);
+        default:
+          final failure = AppFailure.unexpected(
+            message: 'Unsupported intent: ${intent.runtimeType}',
+            code: 'webview.invalidRequest',
+          );
+          settle(AsyncSlice<NavigationState>.failed(failure: failure));
+          return Result.err(failure);
+      }
+      settle(result.toAsyncSlice());
+      return result;
+    } on Object catch (error, st) {
+      // A raw (non-AppFailure) error escaping a routed operation is
+      // normalized here; typed AppFailures never throw.
+      final failure = AppFailure.from(error, st);
+      settle(AsyncSlice<NavigationState>.failed(failure: failure));
+      return Result.err(failure);
+    }
   }
 
   /// The events of this view, in engine order.
@@ -1128,10 +1186,15 @@ final class WebViewController
   Future<Result<WebHistory, AppFailure>> readWebHistory() {
     final refusal = _refuseIfDisposed<WebHistory>();
     if (refusal != null) return Future.value(refusal);
+    final serial = ++_webHistorySerial;
     return ReadWebHistoryUseCase(_port)
         .call(ReadWebHistoryIntent(webViewId: handle.id), _context)
         .then((result) {
-          if (result.isOk) _webHistory.value = result.valueOrNull;
+          // A newer read or an invalidation wins over this completion, and a
+          // disposed controller drops it: the cache never goes backwards.
+          if (serial == _webHistorySerial && !_disposed && result.isOk) {
+            _webHistory.value = result.valueOrNull;
+          }
           return result;
         });
   }
@@ -1167,8 +1230,12 @@ final class WebViewController
         .then((result) {
           // The back-forward list can change under a navigation (a new
           // navigation truncates the forward entries), so the cached list is
-          // no longer trustworthy.
-          if (result.isOk) _webHistory.value = null;
+          // no longer trustworthy. Bumping the serial also drops any read
+          // still in flight from before the navigation.
+          if (result.isOk) {
+            _webHistorySerial++;
+            if (!_disposed) _webHistory.value = null;
+          }
           return result;
         });
   }
@@ -1185,10 +1252,15 @@ final class WebViewController
   Future<Result<PageInfo, AppFailure>> readPageInfo() {
     final refusal = _refuseIfDisposed<PageInfo>();
     if (refusal != null) return Future.value(refusal);
+    final serial = ++_pageInfoSerial;
     return ReadPageInfoUseCase(_port)
         .call(ReadPageInfoIntent(webViewId: handle.id), _context)
         .then((result) {
-          if (result.isOk) _pageInfo.value = result.valueOrNull;
+          // A newer read wins over this completion, and a disposed controller
+          // drops it: the cached snapshot never goes backwards.
+          if (serial == _pageInfoSerial && !_disposed && result.isOk) {
+            _pageInfo.value = result.valueOrNull;
+          }
           return result;
         });
   }
@@ -1448,7 +1520,9 @@ final class WebViewController
       case PageUrlChanged(:final url):
         _navigationState.value = current.copyWith(url: url);
       case HistoryChanged(:final canGoBack, :final canGoForward):
-        // The back-forward list changed, so any cached copy is stale.
+        // The back-forward list changed, so any cached copy is stale and any
+        // read still in flight from before the change is dropped.
+        _webHistorySerial++;
         _webHistory.value = null;
         _navigationState.value = current.copyWith(
           canGoBack: canGoBack,

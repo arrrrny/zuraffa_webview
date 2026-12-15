@@ -433,6 +433,54 @@ void main() {
     expect(pages.last.state.url, Uri.parse('https://a.test/next'));
   });
 
+  testWidgets('a controller swap rebinds the navigation effect', (
+    tester,
+  ) async {
+    final events = <BrowserEvent>[];
+    final otherPort = RecordingWebViewPort();
+    final other = (await WebViewController.create(port: otherPort))
+        .valueOrNull!;
+    addTearDown(other.dispose);
+
+    await tester.pumpWidget(
+      wrap(InAppBrowser(controller: controller, onEvent: events.add)),
+    );
+    await tester.pump();
+    await tester.pumpWidget(
+      wrap(InAppBrowser(controller: other, onEvent: events.add)),
+    );
+    await tester.pump();
+    events.clear();
+
+    port.emit(
+      NavigationStateChanged.fromTrusted(
+        webViewId: 'w1',
+        url: Uri.parse('https://old.test/'),
+        title: 'old',
+        progress: 1,
+        canGoBack: false,
+        canGoForward: false,
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(events.whereType<BrowserPageChanged>(), isEmpty);
+
+    otherPort.emit(
+      NavigationStateChanged.fromTrusted(
+        webViewId: 'w1',
+        url: Uri.parse('https://new.test/'),
+        title: 'new',
+        progress: 1,
+        canGoBack: false,
+        canGoForward: false,
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(events.whereType<BrowserPageChanged>(), isNotEmpty);
+  });
+
   testWidgets('a throwing dismiss callback still closes and reports it', (
     tester,
   ) async {

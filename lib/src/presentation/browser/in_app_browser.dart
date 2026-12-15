@@ -152,6 +152,14 @@ final class _InAppBrowserState extends State<InAppBrowser> {
   void didUpdateWidget(InAppBrowser oldWidget) {
     super.didUpdateWidget(oldWidget);
     _checkUniqueIds();
+    if (!identical(oldWidget.controller, widget.controller)) {
+      // The effect tracks the signal its callback reads, so it must be
+      // re-created when the controller is swapped: reusing it would keep it
+      // subscribed to the old controller's signal until that signal changed.
+      _navigationEffect?.dispose();
+      _navigationStarted = false;
+      _navigationEffect = ZfaEffect(this, _onNavigation);
+    }
   }
 
   /// Rejects duplicate ids before they become duplicate widget keys.

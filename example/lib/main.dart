@@ -69,11 +69,17 @@ class _WebViewDemoPageState extends State<WebViewDemoPage> {
           ? 'Opened ${created.valueOrNull!.handle.id}'
           : 'Open failed: ${created.errorOrNull!.message}';
     });
-    _stateEffect = ZfaEffect(this, _onState);
+    if (created.isOk) {
+      _stateEffect?.dispose();
+      _stateEffect = ZfaEffect(this, _onState);
+    }
   }
 
   void _onState() {
-    final state = _controller!.navigationState.value;
+    final controller = _controller;
+    // A failed open leaves no controller; the effect must not dereference it.
+    if (controller == null) return;
+    final state = controller.navigationState.value;
     setState(() {
       final url = state.url;
       if (url != null) _url.text = url.toString();

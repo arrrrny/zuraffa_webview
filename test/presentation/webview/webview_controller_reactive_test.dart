@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zorphy_annotation/zorphy_annotation.dart';
 import 'package:zuraffa_core/testing.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/src/domain/entities/navigation_state/navigation_state.dart';
 import 'package:zuraffa_webview/src/domain/entities/page_info/page_info.dart';
+import 'package:zuraffa_webview/src/domain/entities/web_history/web_history.dart';
+import 'package:zuraffa_webview/src/domain/entities/web_history_entry/web_history_entry.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
 import 'package:zuraffa_webview/src/domain/intents/go_back_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/go_forward_intent.dart';
@@ -262,6 +266,171 @@ void main() {
           controller.navigationSlice.value,
           isA<AsyncSliceFailed<NavigationState>>(),
         );
+      },
+    );
+
+    test('dispatch normalizes a raw error into a failed slice', () async {
+      port.loadError = StateError('boom');
+
+      final result = await controller.dispatch(
+        LoadRequestIntent(
+          webViewId: 'w1',
+          loadType: 'remote',
+          method: 'get',
+          headersJson: '{}',
+          uri: 'https://a.test/',
+        ),
+        ZfaContext.root(traceId: 'reactive-test'),
+      );
+
+      expect(result.isErr, isTrue);
+      expect(result.errorOrNull, isA<AppFailure>());
+      expect(
+        controller.navigationSlice.value,
+        isA<AsyncSliceFailed<NavigationState>>(),
+      );
+    });
+
+    test('an older dispatch does not overwrite a newer slice', () async {
+      final ctx = ZfaContext.root(traceId: 'reactive-test');
+      final gate = Completer<Result<NavigationState, AppFailure>>();
+      port.loadGate = gate;
+
+      final older = controller.dispatch(
+        LoadRequestIntent(
+          webViewId: 'w1',
+          loadType: 'remote',
+          method: 'get',
+          headersJson: '{}',
+          uri: 'https://older.test/',
+        ),
+        ctx,
+      );
+      final newer = await controller.dispatch(
+        ReloadIntent(webViewId: 'w1'),
+        ctx,
+      );
+      expect(newer.isOk, isTrue);
+      final settled = controller.navigationSlice.value;
+
+      gate.complete(
+        Result.ok(sampleNavigationState(url: Uri.parse('https://older.test/'))),
+      );
+      await older;
+
+      expect(controller.navigationSlice.value, same(settled));
+    });
+
+    test(
+      'dispatch after dispose is refused without touching the slice',
+      () async {
+        final before = controller.navigationSlice.value;
+        await controller.dispose();
+
+        final result = await controller.dispatch(
+          ReloadIntent(webViewId: 'w1'),
+          ZfaContext.root(traceId: 'reactive-test'),
+        );
+
+        expect(result.isErr, isTrue);
+        expect(result.errorOrNull!.code, 'webview.disposed');
+        expect(controller.navigationSlice.value, same(before));
+        expect(port.reloadCalls, 0);
+      },
+    );
+
+    test('an older page-info read does not overwrite a newer one', () async {
+      final gate = Completer<Result<PageInfo, AppFailure>>();
+      port.readPageInfoGate = gate;
+      final older = controller.readPageInfo();
+
+      port.readPageInfoGate = null;
+      port.readPageInfoResult = Result.ok(
+        PageInfo.fromTrusted(
+          url: Uri.parse('https://newer.test/'),
+          originalUrl: Uri.parse('https://newer.test/'),
+          title: 'newer',
+          progress: 1,
+          isLoading: false,
+          hasOnlySecureContent: true,
+        ),
+      );
+      await controller.readPageInfo();
+
+      gate.complete(
+        Result.ok(
+          PageInfo.fromTrusted(
+            url: Uri.parse('https://older.test/'),
+            originalUrl: Uri.parse('https://older.test/'),
+            title: 'older',
+            progress: 1,
+            isLoading: false,
+            hasOnlySecureContent: true,
+          ),
+        ),
+      );
+      await older;
+
+      expect(controller.pageInfo.value!.url, Uri.parse('https://newer.test/'));
+    });
+
+    test('a read completing after dispose does not write the cache', () async {
+      final gate = Completer<Result<PageInfo, AppFailure>>();
+      port.readPageInfoGate = gate;
+      final pending = controller.readPageInfo();
+      await controller.dispose();
+
+      gate.complete(
+        Result.ok(
+          PageInfo.fromTrusted(
+            url: Uri.parse('https://late.test/'),
+            originalUrl: Uri.parse('https://late.test/'),
+            title: 'late',
+            progress: 1,
+            isLoading: false,
+            hasOnlySecureContent: true,
+          ),
+        ),
+      );
+      await pending;
+
+      expect(controller.pageInfo.value, isNull);
+    });
+
+    test(
+      'history reads keep the newest cache and navigation invalidates it',
+      () async {
+        final gate = Completer<Result<WebHistory, AppFailure>>();
+        port.readWebHistoryGate = gate;
+        final older = controller.readWebHistory();
+
+        final newer = WebHistory.fromTrusted(
+          currentIndex: 0,
+          entries: [
+            WebHistoryEntry.fromTrusted(
+              index: 0,
+              url: Uri.parse('https://newer.test/'),
+              title: 'newer',
+              isCurrent: true,
+            ),
+          ],
+        );
+        port.readWebHistoryGate = null;
+        port.readWebHistoryResult = Result.ok(newer);
+        await controller.readWebHistory();
+
+        gate.complete(
+          Result.ok(
+            WebHistory.fromTrusted(currentIndex: -1, entries: const []),
+          ),
+        );
+        await older;
+
+        expect(controller.webHistory.value, same(newer));
+
+        final navigated = await controller.goToHistoryEntry(0);
+        expect(navigated.isOk, isTrue, reason: '${navigated.errorOrNull}');
+        expect(controller.webHistory.value, isNull);
       },
     );
   });
