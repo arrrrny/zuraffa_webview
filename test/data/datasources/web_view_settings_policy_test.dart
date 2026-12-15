@@ -10,6 +10,17 @@ void main() {
       (jsonDecode(json) as Map).cast<String, Object?>();
 
   group('WebViewSettingsPolicy (FR-011, FR-037)', () {
+    test('a runtime instance resolves like the canonical one', () {
+      // Construct at runtime on purpose: a const-only construction is folded
+      // away by the compiler, so the constructor line has no stable coverage.
+      final runtimePolicy = WebViewSettingsPolicy();
+
+      expect(
+        runtimePolicy.resolve('{}').valueOrNull,
+        policy.resolve('{}').valueOrNull,
+      );
+    });
+
     test('an empty payload resolves to the documented defaults', () {
       final resolved = policy.resolve('{}');
 
