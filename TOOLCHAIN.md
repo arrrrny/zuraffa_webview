@@ -110,20 +110,22 @@ mandate, each was reported before the workaround was applied.
 - **Workaround**: intents carry primitives (the union case as a `String`); the typed
   unions live on the domain entities and the adapter converts at the boundary.
 
-## Audit of the filed reports (2026-12-13)
+## Audit of the filed reports (updated 2026-12-15)
 
-| Report | Latest source | Action |
+| Report | Upstream status (2026-12-15) | Action |
 | --- | --- | --- |
 | zuraffa#2428 rebuild script | fixed | none |
 | zuraffa#2434 web compile | fixed in the published zuraffa_core 8.0.0-dev.35 | git override removed; web lane green from pub.dev |
 | zuraffa_codegen#498 sibling types | fixed | flattening already reverted |
-| zuraffa_codegen#495/#518 test import | still `package:test` in scaffolds emitted by the installed dev.27 | keep the `test` dev dependency until the CLI is upgraded and the scaffolds regenerated |
-| zuraffa_codegen#491/#517 package command | still broken in dev.27 | manual `flutter create` scaffold |
-| zuraffa_codegen#502/#519 serviceField | still broken | pass `serviceField` explicitly |
-| zuraffa_codegen#505 primitive outputType | still open | return a domain type instead |
-| zuraffa_codegen#574 ephemeral use case scaffold | open | keep durable use cases, identity by nonce |
+| zuraffa_codegen#495/#518 test import | **closed upstream** | retire workaround in Spec 015 (`zuraffa_codegen ^8.0.0-dev.42` lockstep bump) |
+| zuraffa_codegen#491/#517 package command | **closed upstream** | retire workaround in Spec 015 |
+| zuraffa_codegen#502/#519 serviceField | **closed upstream** | retire workaround in Spec 015 |
+| zuraffa_codegen#505 primitive outputType | **closed upstream** | retire workaround in Spec 015 |
+| zuraffa_codegen#574 ephemeral use case scaffold | **closed upstream** | retire `ZfaDurableUseCase` + `requestNonce` workaround in Spec 016 (`ZfaUseCase` / `ZfaStreamUseCase` / `ZfaSyncUseCase`) |
 | zuraffa_codegen#577 tdd verify crash on non-Dart evidence | open | cite only Dart test files in the test column |
-| zorphy#1040 mutable collection fields | open | copy before use; U16 stays PENDING |
+| zorphy#1040 mutable collection fields | **closed upstream** | retire workaround & re-enable `U16` in Spec 015 (`zorphy ^3.9.1` lockstep bump) |
 
 Also fixed by the 2026-12-13 upgrade (no workaround left): `WebViewConfiguration`'s
 nullable `initialRequest` is now emitted as a truly optional field by zorphy 3.7.0.
+
+See [`doc/v8-transition-implementation-plan.md`](doc/v8-transition-implementation-plan.md) (Spec 015–016) for the lockstep upgrade and workaround-retirement plan (`zuraffa_core ^8.0.0-dev.40`, `zuraffa ^8.0.0-dev.38`, `zorphy ^3.9.1`, `zuraffa_codegen ^8.0.0-dev.42`).
