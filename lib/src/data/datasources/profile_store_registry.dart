@@ -12,8 +12,7 @@ import '../../domain/entities/profile_store_entry/profile_store_entry.dart';
 /// (FR-008).
 ///
 /// The ephemeral keys live in a [ZfaStore] keyed by profile id, not in a
-/// hand-rolled map: the store owns the normalized row, its principal key and
-/// the reactivity a view needs to observe it.
+/// hand-rolled map: the store owns the normalized row and its principal key.
 final class ProfileStoreRegistry {
   ProfileStoreRegistry({String? processNonce})
     : _processNonce = processNonce ?? _newProcessNonce(),

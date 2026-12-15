@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
+import 'package:zuraffa_webview/src/data/datasources/credential_challenge_registry.dart';
 import 'package:zuraffa_webview/src/data/platforms/host_webview_adapter.dart';
 import 'package:zuraffa_webview/src/domain/entities/auth_challenge_response/auth_challenge_response.dart';
 import 'package:zuraffa_webview/src/domain/entities/platform_capabilities/platform_capabilities.dart';
@@ -35,10 +36,14 @@ PlatformCapabilities authCapabilities({
 Future<HostWebViewAdapter> live({
   FakeWebViewContentHost? host,
   List<String> operations = allAuthOperations,
+  CredentialChallengeRegistry? challenges,
 }) async {
   final contentHost = host ?? FakeWebViewContentHost();
   contentHost.capabilities = authCapabilities(operations: operations);
-  final adapter = HostWebViewAdapter(contentHost);
+  final adapter = HostWebViewAdapter(
+    contentHost,
+    credentialChallenges: challenges,
+  );
   final created = await adapter.createView(
     CreateWebViewIntent(
       profileId: 'default',
@@ -507,6 +512,27 @@ void main() {
 
       expect(result.errorOrNull?.code, 'webview.unsupported');
     });
+
+    test('a stored kind the enum no longer knows is stale', () async {
+      final host = FakeWebViewContentHost();
+      final challenges = CredentialChallengeRegistry();
+      final adapter = await live(host: host, challenges: challenges);
+      challenges.track(
+        'w1',
+        CredentialChallengeRegistry.authFamily,
+        'c1',
+        'renamedKind',
+      );
+
+      final result = await adapter.respondToAuthChallenge(
+        'w1',
+        'c1',
+        HttpAuthCancelled.fromTrusted(),
+      );
+
+      expect(result.errorOrNull?.code, 'webview.staleChallenge');
+      expect(host.authResponses, isEmpty);
+    });
   });
 
   group('secure defaults and redaction (FR-008, FR-011, SC-003, SC-004)', () {
@@ -540,6 +566,36 @@ void main() {
         ]);
       },
     );
+
+    test('dispose skips a stored kind the enum no longer knows', () async {
+      final host = FakeWebViewContentHost();
+      final challenges = CredentialChallengeRegistry();
+      final adapter = await live(host: host, challenges: challenges);
+      challenges.track(
+        'w1',
+        CredentialChallengeRegistry.authFamily,
+        'c1',
+        'renamedKind',
+      );
+      challenges.track(
+        'w1',
+        CredentialChallengeRegistry.authFamily,
+        'c2',
+        'httpAuth',
+      );
+
+      await adapter.disposeView(
+        DisposeWebViewIntent(webViewId: 'w1'),
+        requestId: 'dispose',
+        context: context,
+      );
+
+      expect(host.authResponses.map((sent) => sent.$2), ['c2']);
+      expect(host.authResponses.single.$3, {
+        'kind': 'httpAuth',
+        'status': 'cancelled',
+      });
+    });
 
     test('credentials never appear in events or errors', () async {
       final host = FakeWebViewContentHost();

@@ -140,11 +140,14 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     this._host, {
     HeadlessViewPool? headless,
     InjectionContentResolver? injectionResolver,
+    CredentialChallengeRegistry? credentialChallenges,
     DateTime Function()? clock,
     Duration defaultResponseTimeout = const Duration(minutes: 5),
     Timer Function(Duration, void Function())? timerFactory,
   }) : _headless = headless ?? HeadlessViewPool(),
        _injection = injectionResolver ?? InjectionContentResolver(),
+       _credentialChallenges =
+           credentialChallenges ?? CredentialChallengeRegistry(),
        _clock = clock ?? DateTime.now,
        _defaultResponseTimeout = defaultResponseTimeout,
        _timerFactory = timerFactory ?? Timer.new;
@@ -189,8 +192,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
 
   /// Challenges waiting for the app's answer, on a [ZfaStore]: auth kinds for
   /// HTTP auth, certificates, trust and SSL, and the passkey requests.
-  final CredentialChallengeRegistry _credentialChallenges =
-      CredentialChallengeRegistry();
+  final CredentialChallengeRegistry _credentialChallenges;
 
   @override
   String get platform => _host.capabilities.platform;
@@ -1187,7 +1189,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
       challengeId,
     );
     if (kindName == null) return Result.err(_staleChallengeFailure());
-    final kind = _AuthChallengeKind.values.byName(kindName);
+    final kind = _AuthChallengeKind.values.asNameMap()[kindName];
+    if (kind == null) return Result.err(_staleChallengeFailure());
     final encoded = _encodeAuthResponse(kind, response);
     if (encoded == null) {
       return Result.err(
@@ -2483,10 +2486,13 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   /// default before the view goes away (FR-008, SC-004).
   Future<void> _answerPendingAuthChallenges(String webViewId) async {
     for (final challenge in _credentialChallenges.drainAuth(webViewId)) {
+      final kind = _AuthChallengeKind.values.asNameMap()[challenge.kind];
+      final answer = kind == null ? null : _secureDefaults[kind];
+      if (answer == null) continue;
       await _host.respondToAuthChallenge(
         webViewId,
         challenge.challengeId,
-        _secureDefaults[_AuthChallengeKind.values.byName(challenge.kind)]!,
+        answer,
       );
     }
   }

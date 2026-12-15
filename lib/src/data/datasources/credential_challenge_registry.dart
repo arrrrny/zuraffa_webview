@@ -39,9 +39,10 @@ final class CredentialChallengeRegistry {
   /// [kind].
   ///
   /// Returns whether it is new: an id already waiting is a duplicate and is
-  /// dropped (FR-010).
+  /// dropped (FR-010). A challenge with no id or no kind is refused: no
+  /// consumer could answer a row it cannot name.
   bool track(String webViewId, String family, String challengeId, String kind) {
-    if (challengeId.isEmpty) return false;
+    if (challengeId.isEmpty || kind.isEmpty) return false;
     final key = _key(webViewId, family, challengeId);
     if (_store.read(PendingCredential.descriptor, key) != null) return false;
     _store.upsert(
