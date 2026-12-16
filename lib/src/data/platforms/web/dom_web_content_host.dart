@@ -56,11 +56,7 @@ final class DomWebViewContentHost implements WebViewContentHost {
         events.add(
           NavigationStateChanged.fromTrusted(
             webViewId: id,
-            url: s.url,
-            title: s.title,
-            progress: 1,
-            canGoBack: s.canGoBack,
-            canGoForward: s.canGoForward,
+            state: s.copyWith(progress: 1, isLoading: false),
           ),
         );
       } else {

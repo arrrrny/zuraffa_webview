@@ -15,15 +15,7 @@ Hook prePushHook() {
     runInParallel: false,
     tasks: [
       AlwaysShellTask(taskName: 'analyze', command: () => 'sip run analyze'),
-      // `proof` is known-red on master until #48 lands and needs `zfa`; an
-      // advisory run keeps the findings visible without blocking every push.
-      AlwaysShellTask(
-        taskName: 'proof (advisory until #48 lands)',
-        command: () =>
-            'sip run proof || '
-            'echo "pre-push: proof is known-red until '
-            'arrrrny/zuraffa_webview#48 lands - not blocking"',
-      ),
+      AlwaysShellTask(taskName: 'proof', command: () => 'sip run proof'),
       AlwaysShellTask(
         taskName: 'test (--concurrency=2)',
         command: () => 'sip run test',

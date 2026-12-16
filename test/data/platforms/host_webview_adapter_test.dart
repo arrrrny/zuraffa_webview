@@ -34,6 +34,35 @@ Future<HostWebViewAdapter> liveAdapter({FakeWebViewContentHost? host}) async {
 }
 
 void main() {
+  group('HostWebViewAdapter kernel ports', () {
+    test('initialNavigationStateOf answers the neutral state', () async {
+      final adapter = await liveAdapter();
+
+      final state = adapter.initialNavigationStateOf('w1');
+
+      expect(state.url, isNull);
+      expect(state.progress, 0);
+      expect(state.canGoBack, isFalse);
+    });
+
+    test('profileStoreKeys resolves through the shared registry', () async {
+      final adapter = await liveAdapter();
+
+      expect(adapter.profileStoreKeys.storeKey('p'), 'p');
+    });
+
+    test('createPrintJobRegistry mints an independent registry', () async {
+      final adapter = await liveAdapter();
+
+      final first = adapter.createPrintJobRegistry();
+      final second = adapter.createPrintJobRegistry();
+
+      expect(identical(first, second), isFalse);
+      await first.dispose();
+      await second.dispose();
+    });
+  });
+
   group('HostWebViewAdapter history and page info (FR-001, FR-003, FR-004, FR-006)', () {
     test('goToHistoryEntry forwards the index exactly once [U21]', () async {
       final host = FakeWebViewContentHost();

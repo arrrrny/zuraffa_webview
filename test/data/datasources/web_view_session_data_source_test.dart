@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
-import 'package:zuraffa_webview/src/data/datasources/web_view_session_service.dart';
+import 'package:zuraffa_webview/src/data/datasources/web_view_session_data_source.dart';
 import 'package:zuraffa_webview/src/data/platforms/android/android_webview_adapter.dart';
 import 'package:zuraffa_webview/src/data/platforms/host_webview_adapter.dart';
 import 'package:zuraffa_webview/src/data/platforms/ios/ios_webview_adapter.dart';
@@ -145,14 +145,14 @@ void main() {
     });
   });
 
-  group('WebViewSessionService', () {
+  group('WebViewSessionDataSource', () {
     test('harvest stores cookies and both storage areas', () async {
       final host = FakeWebViewContentHost()
         ..cookiesResult = Result.ok([nativeCookie(name: 'sid', value: 'x')])
         ..storageReadResult = Result.ok('{"k":"v"}');
       final adapter = await liveAdapter(host);
       final session = MemorySessionService();
-      final service = WebViewSessionService(
+      final service = WebViewSessionDataSource(
         port: adapter,
         session: session,
         webViewId: 'w1',
@@ -177,7 +177,7 @@ void main() {
         );
       final adapter = await liveAdapter(host);
       final session = MemorySessionService();
-      final service = WebViewSessionService(
+      final service = WebViewSessionDataSource(
         port: adapter,
         session: session,
         webViewId: 'w1',
@@ -198,7 +198,7 @@ void main() {
           AppFailure.unexpected(message: 'storage read failed'),
         );
       final adapter = await liveAdapter(host);
-      final service = WebViewSessionService(
+      final service = WebViewSessionDataSource(
         port: adapter,
         session: MemorySessionService(),
         webViewId: 'w1',
@@ -230,7 +230,7 @@ void main() {
         ])
         ..writeStorage('local', {'k': 'v'})
         ..writeStorage('session', {'s': '1'});
-      final service = WebViewSessionService(
+      final service = WebViewSessionDataSource(
         port: adapter,
         session: session,
         webViewId: 'w1',
@@ -258,7 +258,7 @@ void main() {
     test('restore does nothing when the session is empty', () async {
       final host = FakeWebViewContentHost();
       final adapter = await liveAdapter(host);
-      final service = WebViewSessionService(
+      final service = WebViewSessionDataSource(
         port: adapter,
         session: MemorySessionService(),
         webViewId: 'w1',
@@ -292,7 +292,7 @@ void main() {
           ),
         ])
         ..writeStorage('local', {'k': 'v'});
-      final service = WebViewSessionService(
+      final service = WebViewSessionDataSource(
         port: adapter,
         session: session,
         webViewId: 'w1',

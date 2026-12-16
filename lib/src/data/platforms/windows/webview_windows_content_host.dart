@@ -819,8 +819,8 @@ final class _WindowsView {
   final ww.WebviewController controller;
   final StreamController<WebViewEvent> events =
       StreamController<WebViewEvent>.broadcast();
-  final List<StreamSubscription<dynamic>> subscriptions =
-      <StreamSubscription<dynamic>>[];
+  final List<StreamSubscription<Object?>> subscriptions =
+      <StreamSubscription<Object?>>[];
   final Map<String, ww.ScriptID> scripts = <String, ww.ScriptID>{};
 
   /// The navigation history recorded from the engine's URL stream.

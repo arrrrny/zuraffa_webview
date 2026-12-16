@@ -457,9 +457,9 @@ void main() {
       'Disposed',
     ]);
     final malformed = events[5] as WebMessageReceived;
-    expect(malformed.dataJson, 'null');
-    expect(malformed.sourceOrigin, '');
-    expect(malformed.sourceFrameId, 'main');
+    expect(malformed.message.dataJson, 'null');
+    expect(malformed.message.sourceOrigin, '');
+    expect(malformed.message.sourceFrameId, 'main');
     expect((events[6] as LoadStopped).title, isNull);
     expect((events[7] as LoadFailed).statusCode, isNull);
   });

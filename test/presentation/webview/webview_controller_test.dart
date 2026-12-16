@@ -7,6 +7,7 @@ import 'package:zuraffa_webview/src/domain/entities/web_history_entry/web_histor
 import 'package:zuraffa_webview/src/domain/entities/settings_report/settings_report.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_handle/web_view_handle.dart';
 import 'package:zuraffa_webview/src/domain/entities/user_script/user_script.dart';
+import 'package:zuraffa_webview/src/domain/entities/navigation_state/navigation_state.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
 import 'package:zuraffa_webview/src/presentation/webview/javascript_evaluation.dart';
 import 'package:zuraffa_webview/src/presentation/webview/webview_controller.dart';
@@ -716,11 +717,14 @@ void main() {
       port.emit(
         NavigationStateChanged.fromTrusted(
           webViewId: 'w1',
-          url: Uri.parse('https://a.test/'),
-          title: null,
-          progress: 1,
-          canGoBack: true,
-          canGoForward: true,
+          state: NavigationState.fromTrusted(
+            url: Uri.parse('https://a.test/'),
+            title: null,
+            isLoading: 1 < 1,
+            progress: 1,
+            canGoBack: true,
+            canGoForward: true,
+          ),
         ),
       );
       await Future<void>.delayed(Duration.zero);
@@ -740,11 +744,14 @@ void main() {
       port.emit(
         NavigationStateChanged.fromTrusted(
           webViewId: 'w1',
-          url: Uri.parse('https://a.test/'),
-          title: null,
-          progress: 1,
-          canGoBack: true,
-          canGoForward: true,
+          state: NavigationState.fromTrusted(
+            url: Uri.parse('https://a.test/'),
+            title: null,
+            isLoading: 1 < 1,
+            progress: 1,
+            canGoBack: true,
+            canGoForward: true,
+          ),
         ),
       );
       await Future<void>.delayed(Duration.zero);

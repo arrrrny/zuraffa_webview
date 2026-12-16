@@ -16,6 +16,8 @@ import '../../../domain/entities/print_job_state/print_job_state.dart';
 import '../../../domain/entities/script_injection_time/script_injection_time.dart';
 import '../../../domain/entities/trace_event/trace_event.dart';
 import '../../../domain/entities/user_script/user_script.dart';
+import '../../../domain/entities/passkey_request/passkey_request.dart';
+import '../../../domain/entities/web_message/web_message.dart';
 import '../../../domain/entities/web_notification/web_notification.dart';
 import '../../../domain/entities/web_view_event/web_view_event.dart';
 import '../../datasources/web_view_channel_envelope.dart';
@@ -935,10 +937,12 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
         if (channelId is! String) return null;
         return WebMessageReceived.fromTrusted(
           webViewId: webViewId,
-          channelId: channelId,
-          dataJson: stringOf(payload['dataJson']) ?? 'null',
-          sourceOrigin: stringOf(payload['sourceOrigin']) ?? '',
-          sourceFrameId: stringOf(payload['sourceFrameId']) ?? 'main',
+          message: WebMessage.fromTrusted(
+            channelId: channelId,
+            dataJson: stringOf(payload['dataJson']) ?? 'null',
+            sourceOrigin: stringOf(payload['sourceOrigin']) ?? '',
+            sourceFrameId: stringOf(payload['sourceFrameId']) ?? 'main',
+          ),
         );
       case 'printJobStateChanged':
         final jobId = payload['jobId'];
@@ -970,12 +974,14 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
         }
         return PasskeyRequested.fromTrusted(
           webViewId: webViewId,
-          requestId: requestId,
-          requestKind: kind,
-          relyingParty: relyingParty,
-          challenge: challenge,
-          userJson: stringOf(payload['userJson']),
-          optionsJson: stringOf(payload['optionsJson']) ?? '{}',
+          request: PasskeyRequest.fromTrusted(
+            requestId: requestId,
+            kind: kind,
+            relyingParty: relyingParty,
+            challenge: challenge,
+            userJson: stringOf(payload['userJson']),
+            optionsJson: stringOf(payload['optionsJson']) ?? '{}',
+          ),
         );
       case 'notificationPermissionRequested':
         final requestId = payload['requestId'];
@@ -989,10 +995,12 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
         if (notificationId is! String) return null;
         return NotificationClicked.fromTrusted(
           webViewId: webViewId,
-          notificationId: notificationId,
-          title: stringOf(payload['title']) ?? '',
-          body: stringOf(payload['body']) ?? '',
-          dataJson: stringOf(payload['dataJson']) ?? '{}',
+          notification: WebNotification.fromTrusted(
+            id: notificationId,
+            title: stringOf(payload['title']) ?? '',
+            body: stringOf(payload['body']) ?? '',
+            dataJson: stringOf(payload['dataJson']) ?? '{}',
+          ),
         );
       case 'javaScriptDialog':
         final requestId = payload['requestId'];

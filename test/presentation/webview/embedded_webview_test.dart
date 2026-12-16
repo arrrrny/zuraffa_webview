@@ -134,6 +134,28 @@ void main() {
       expect(host.reportedViewSizes.last.$2.width, 150);
     });
 
+    testWidgets('a reported size reaches onSizeChanged', (tester) async {
+      final sizes = <({int width, int height, double devicePixelRatio})>[];
+      await tester.pumpWidget(
+        wrap(
+          SizedBox(
+            width: 320,
+            height: 240,
+            child: EmbeddedWebView(
+              controller: controller,
+              onSizeChanged: sizes.add,
+              surfaceBuilder: (_, __) => const SizedBox.expand(),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(sizes, isNotEmpty);
+      expect(sizes.last.width, 320);
+      expect(sizes.last.height, 240);
+    });
+
     test('pixelsFor clamps and rounds', () {
       expect(EmbeddedWebView.pixelsFor(10.4), 10);
       expect(EmbeddedWebView.pixelsFor(10.6), 11);
@@ -443,10 +465,7 @@ void main() {
         WebViewContextMenuAction(id: 'b', label: 'B', onSelected: () {}),
       ]);
 
-      expect(entries, [
-        const ContextMenuEntry.fromTrusted(id: 'a', label: 'A'),
-        const ContextMenuEntry.fromTrusted(id: 'b', label: 'B'),
-      ]);
+      expect(entries, [(id: 'a', label: 'A'), (id: 'b', label: 'B')]);
     });
   });
 

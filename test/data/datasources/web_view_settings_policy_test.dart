@@ -114,4 +114,48 @@ void main() {
       );
     });
   });
+  group('WebViewSettingsPolicy legacy diff (FR-011)', () {
+    test('every legacy field is reported when it changed', () {
+      const changed = <String, String>{
+        'javaScriptEnabled': '{"javaScriptEnabled":false}',
+        'domStorageEnabled': '{"domStorageEnabled":false}',
+        'userAgent': '{"userAgent":"ua"}',
+        'mediaPlaybackRequiresUserGesture':
+            '{"mediaPlaybackRequiresUserGesture":false}',
+        'mixedContentMode': '{"mixedContentMode":"alwaysAllow"}',
+        'supportZoom': '{"supportZoom":false}',
+        'backgroundColor': '{"backgroundColor":1}',
+        'debuggingEnabled': '{"debuggingEnabled":true}',
+        'bridgeEnabled':
+            '{"bridgeEnabled":true,"bridgeAllowedOrigins":["https://a.test"]}',
+        'bridgeAllowedOrigins': '{"bridgeAllowedOrigins":["https://a.test"]}',
+        'captureEnabled': '{"captureEnabled":true}',
+      };
+
+      for (final entry in changed.entries) {
+        expect(
+          policy.diff('{}', entry.value),
+          contains(entry.key),
+          reason: entry.key,
+        );
+      }
+    });
+
+    test('a list field compares by content, not identity', () {
+      expect(
+        policy.diff(
+          '{"bridgeAllowedOrigins":["https://a.test"]}',
+          '{"bridgeAllowedOrigins":["https://b.test"]}',
+        ),
+        contains('bridgeAllowedOrigins'),
+      );
+      expect(
+        policy.diff(
+          '{"bridgeAllowedOrigins":["https://a.test"]}',
+          '{"bridgeAllowedOrigins":["https://a.test"]}',
+        ),
+        isEmpty,
+      );
+    });
+  });
 }
