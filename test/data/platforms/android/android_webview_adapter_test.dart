@@ -112,6 +112,16 @@ void main() {
         'readCapturedExchanges',
         'registerBridgeHandler',
         'unregisterBridgeHandler',
+        'startWebAuthSession',
+        'printPage',
+        'createPdf',
+        'findInPage',
+        'findNext',
+        'findPrevious',
+        'clearFind',
+        'createWebMessageChannel',
+        'postWebMessage',
+        'closeWebMessageChannel',
       ]),
     );
   });

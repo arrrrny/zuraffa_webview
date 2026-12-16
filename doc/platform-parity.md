@@ -65,7 +65,7 @@ Every `WebViewPlatformPort` operation against every platform descriptor. `yes` m
 | `configureTracing` | yes | no | no | no | no | no |
 | `startTracing` | yes | no | no | no | no | no |
 | `stopTracing` | yes | no | no | no | no | no |
-| `startWebAuthSession` | yes | no | no | no | no | no |
+| `startWebAuthSession` | yes | yes | yes | no | no | no |
 | `listPrintJobs` | yes | no | no | no | no | no |
 | `cancelPrintJob` | yes | no | no | no | no | no |
 | `injectStyle` | yes | yes | yes | no | no | no |
@@ -76,9 +76,9 @@ Every `WebViewPlatformPort` operation against every platform descriptor. `yes` m
 | `readOriginStorage` | yes | yes | yes | no | no | no |
 | `deleteOriginStorage` | yes | yes | yes | no | no | no |
 | `deleteAllStorage` | yes | yes | yes | no | no | no |
-| `createWebMessageChannel` | yes | no | no | no | no | no |
-| `postWebMessage` | yes | no | no | no | no | no |
-| `closeWebMessageChannel` | yes | no | no | no | no | no |
+| `createWebMessageChannel` | yes | yes | yes | no | no | no |
+| `postWebMessage` | yes | yes | yes | no | no | no |
+| `closeWebMessageChannel` | yes | yes | yes | no | no | no |
 | `setPullToRefresh` | yes | yes | yes | no | no | no |
 | `takeDroppedFiles` | yes | no | no | no | no | no |
 | `setContextMenuEntries` | no | no | no | no | no | no |
@@ -96,15 +96,15 @@ Every `WebViewPlatformPort` operation against every platform descriptor. `yes` m
 | `addContentBlockerRules` | yes | yes | yes | no | no | no |
 | `removeContentBlockerRules` | yes | yes | yes | no | no | no |
 | `showNotification` | yes | no | no | no | no | no |
-| `printPage` | yes | no | no | no | no | no |
-| `createPdf` | yes | no | no | no | no | no |
+| `printPage` | yes | yes | yes | no | no | no |
+| `createPdf` | yes | yes | yes | no | no | no |
 | `captureScreenshot` | yes | yes | yes | no | no | no |
 | `saveWebArchive` | yes | no | no | no | no | no |
 | `openWebArchive` | yes | no | no | no | no | no |
-| `findInPage` | yes | no | no | no | no | no |
-| `findNext` | yes | no | no | no | no | no |
-| `findPrevious` | yes | no | no | no | no | no |
-| `clearFind` | yes | no | no | no | no | no |
+| `findInPage` | yes | yes | yes | no | no | no |
+| `findNext` | yes | yes | yes | no | no | no |
+| `findPrevious` | yes | yes | yes | no | no | no |
+| `clearFind` | yes | yes | yes | no | no | no |
 | `stopMediaCapture` | yes | no | no | no | no | no |
 | `readEffectiveSettings` | no | no | no | no | no | no |
 
@@ -118,14 +118,14 @@ A missing operation is a typed refusal (`webview.unsupported`), never a silent n
 Not declared: `setContextMenuEntries`, `readEffectiveSettings`.
 
 ### iOS
-> The iOS host serves navigation, page info, storage enumeration and the interactive delegates. Proxy, credentials, localhost service, service workers, tracing, web-auth, printing, find, media capture, web messages and dropped files remain unserved.
+> The iOS host serves navigation, page info, storage enumeration, the interactive delegates, web-auth, printing, find and web messages. Proxy, credentials, localhost service, service workers, tracing, print-job listing, media capture, dropped files, archives and the passkey/notification/context-menu delegates remain unserved.
 
-Not declared: `setProxy`, `readProxy`, `clearProxy`, `storeCredentials`, `readCredentials`, `deleteCredentials`, `startLocalhostServer`, `stopLocalhostServer`, `listServiceWorkers`, `unregisterServiceWorker`, `configureTracing`, `startTracing`, `stopTracing`, `startWebAuthSession`, `listPrintJobs`, `cancelPrintJob`, `createWebMessageChannel`, `postWebMessage`, `closeWebMessageChannel`, `takeDroppedFiles`, `setContextMenuEntries`, `reportViewSize`, `insertText`, `respondToPasskey`, `respondToNotificationPermission`, `respondToContextMenu`, `showNotification`, `printPage`, `createPdf`, `saveWebArchive`, `openWebArchive`, `findInPage`, `findNext`, `findPrevious`, `clearFind`, `stopMediaCapture`, `readEffectiveSettings`.
+Not declared: `setProxy`, `readProxy`, `clearProxy`, `storeCredentials`, `readCredentials`, `deleteCredentials`, `startLocalhostServer`, `stopLocalhostServer`, `listServiceWorkers`, `unregisterServiceWorker`, `configureTracing`, `startTracing`, `stopTracing`, `listPrintJobs`, `cancelPrintJob`, `takeDroppedFiles`, `setContextMenuEntries`, `reportViewSize`, `insertText`, `respondToPasskey`, `respondToNotificationPermission`, `respondToContextMenu`, `showNotification`, `saveWebArchive`, `openWebArchive`, `stopMediaCapture`, `readEffectiveSettings`.
 
 ### Android
-> The Android host serves navigation, page info, storage enumeration and the interactive delegates. Capture requires the page bridge (bridgeEnabled). Proxy, credentials, localhost service, service workers, tracing, web-auth, printing, find, media capture, web messages and dropped files remain unserved.
+> The Android host serves navigation, page info, storage enumeration, the interactive delegates, web-auth, printing, find and web messages. Capture requires the page bridge (bridgeEnabled). Proxy, credentials, localhost service, service workers, tracing, print-job listing, media capture, dropped files, archives and the passkey/notification/context-menu delegates remain unserved.
 
-Not declared: `setProxy`, `readProxy`, `clearProxy`, `storeCredentials`, `readCredentials`, `deleteCredentials`, `startLocalhostServer`, `stopLocalhostServer`, `listServiceWorkers`, `unregisterServiceWorker`, `configureTracing`, `startTracing`, `stopTracing`, `startWebAuthSession`, `listPrintJobs`, `cancelPrintJob`, `createWebMessageChannel`, `postWebMessage`, `closeWebMessageChannel`, `takeDroppedFiles`, `setContextMenuEntries`, `reportViewSize`, `insertText`, `respondToPasskey`, `respondToNotificationPermission`, `respondToContextMenu`, `showNotification`, `printPage`, `createPdf`, `saveWebArchive`, `openWebArchive`, `findInPage`, `findNext`, `findPrevious`, `clearFind`, `stopMediaCapture`, `readEffectiveSettings`.
+Not declared: `setProxy`, `readProxy`, `clearProxy`, `storeCredentials`, `readCredentials`, `deleteCredentials`, `startLocalhostServer`, `stopLocalhostServer`, `listServiceWorkers`, `unregisterServiceWorker`, `configureTracing`, `startTracing`, `stopTracing`, `listPrintJobs`, `cancelPrintJob`, `takeDroppedFiles`, `setContextMenuEntries`, `reportViewSize`, `insertText`, `respondToPasskey`, `respondToNotificationPermission`, `respondToContextMenu`, `showNotification`, `saveWebArchive`, `openWebArchive`, `stopMediaCapture`, `readEffectiveSettings`.
 
 ### Web
 > The Web adapter is an iframe: cross-origin pages are opaque.
