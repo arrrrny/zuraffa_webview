@@ -132,7 +132,8 @@ final class EmbeddedWebView extends StatefulWidget {
   /// Host-reported file drops.
   final Stream<DroppedFile>? nativeDrops;
 
-  /// Receives every change of the embedded size, in physical pixels.
+  /// Receives every change of the embedded size: the logical size and the
+  /// device pixel ratio.
   final void Function(({int width, int height, double devicePixelRatio}) size)?
   onSizeChanged;
 

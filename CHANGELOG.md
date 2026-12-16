@@ -32,9 +32,19 @@
   `ZfaController<NavigationState, ZorphyIntentBase, NavigationState>`;
   `WebViewController` stays the Flutter-facing facade over the platform
   operations. This is a breaking change for consumers of the published API:
-  `navigationState` was a `ValueListenable<NavigationState>`, so
+  `WebViewController` no longer extends
+  `ZfaController<NavigationState, ZorphyIntentBase, NavigationState>`,
+  `navigationState` was a `ValueListenable<NavigationState>` (so
   `ValueListenableBuilder` and `addListener` call sites must move to
-  `ZfaSignalBuilder` / `ZfaEffect`.
+  `ZfaSignalBuilder` / `ZfaEffect`), `EmbeddedWebView.onSizeChanged` now
+  takes a `({int width, int height, double devicePixelRatio})` record
+  instead of an `EmbeddedViewSize`,
+  `WebViewController.reportViewSize` takes named
+  `{required int width, required int height, required double devicePixelRatio}`
+  arguments, `setContextMenuEntries` takes
+  `List<({String id, String label})>` records, and `WebViewPlatformPort`
+  gains `profileStoreKeys`, `initialNavigationStateOf` and
+  `createPrintJobRegistry`.
 * The architectural proof gates are green and wired: `zfa proof check`
   reports zero boundary violations on the package tree and
   `zfa doctor --strict` exits 0 in CI alongside `zfa proof skew`,

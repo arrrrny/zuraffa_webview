@@ -130,7 +130,14 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
 
   @override
   NavigationState initialNavigationStateOf(String webViewId) =>
-      sampleNavigationState();
+      NavigationState.fromTrusted(
+        url: null,
+        title: null,
+        isLoading: false,
+        progress: 0,
+        canGoBack: false,
+        canGoForward: false,
+      );
 
   RecordingWebViewPort({
     Result<NavigationState, AppFailure>? readResult,
