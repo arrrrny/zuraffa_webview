@@ -25,6 +25,13 @@ analyze:
   root: flutter analyze --no-fatal-infos
   example: cd example && flutter analyze --no-fatal-infos
 
+api:
+  (description): Public API surface golden (api.txt) via package:api_summary.
+  check:
+    (command): dart run api_summary --check --allow-non-public-types
+  update:
+    (command): dart run api_summary --write
+
 test:
   (command): flutter test ${{ concurrency }}
   web: flutter test --platform chrome ${{ concurrency }} test/web/dom_web_content_host_browser.dart
@@ -43,6 +50,7 @@ provenance: bash tool/check_provenance.sh
 proof:
   (command):
     - ${{ zfa }} proof check
+    - ${{ zfa }} plugin verify
     - ${{ zfa }} doctor --strict
 
 # 100% mutation gate over the current clean scope in mutation-scope.xml; the

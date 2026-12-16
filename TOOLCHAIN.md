@@ -8,7 +8,7 @@ The lockstep train this repository resolves is:
 | `zuraffa_core` | `^8.0.0-dev.40` |
 | `zuraffa` / `zuraffa_flutter` | `^8.0.0-dev.38` |
 | `zorphy` / `zorphy_annotation` | `^3.9.1` |
-| `zuraffa_codegen` | `^8.0.0-dev.42` |
+| `zuraffa_codegen` | `^8.0.0-dev.43` |
 
 Per the project mandate, each defect below was reported upstream before its
 workaround was applied. Workarounds whose trackers have closed were retired
@@ -41,7 +41,7 @@ CLI stay documented.
 
 - **Symptom**: `zfa entity create` (the documented canonical first step) is absent
   (`zfa entity --help` lists only `migrate`), and `zfa build` is not a command.
-- **Status**: still true on `zuraffa_codegen 8.0.0-dev.42` (measured 2026-12-15).
+- **Status**: still true on `zuraffa_codegen 8.0.0-dev.43` (measured 2026-12-16).
   The tracker https://github.com/arrrrny/zuraffa_codegen/issues/491 is closed,
   but the subcommands are still missing from the pinned CLI.
 - **Workaround**: the same capability is reachable through the plugin system:
@@ -80,6 +80,23 @@ CLI stay documented.
   with a `@ZorphyValue` union root - still refused).
 - **Workaround**: intents carry primitives (the union case as a `String`); the typed
   unions live on the domain entities and the adapter converts at the boundary.
+
+## 5. zuraffa_core 8.0.0-dev.41 is not adoptable until zuraffa catches up
+
+- **Symptom**: with `zuraffa_core 8.0.0-dev.41` resolved, every test importing
+  `package:zuraffa` fails to compile:
+  `lib/src/persistence/sqlite_store_datasource.dart:50:33: Error: The method 'SqliteStoreDataSource.decode' has fewer named arguments than those of overridden method 'ZfaStoreAdapter.decode'`
+  (`--> Context: zuraffa_core/lib/src/durable/store/zfa_store_adapter.dart:85:33`).
+- **Cause**: dev.41 added `{ZfaComputePool? computePool}` to
+  `ZfaStoreAdapter.decode`; the newest published `zuraffa` (8.0.0-dev.40) still
+  implements `decode(Map<String, Object?>)`.
+- **Status**: measured 2026-12-16 against zuraffa 8.0.0-dev.40 / zuraffa_flutter
+  8.0.0-dev.40 (no newer prerelease exists on pub.dev, and the zuraffa master
+  source still carries the old signature). The release-train tracker is
+  https://github.com/arrrrny/zuraffa/issues/2454.
+- **Impact**: `ZfaPlatformConformanceSuite` ships only in dev.41, so the
+  platform conformance wiring of arrrrny/zuraffa_webview#58 waits on this.
+- **Workaround**: stay on `zuraffa_core 8.0.0-dev.40` until zuraffa adapts.
 
 ## 8. Sip and hooksman gates
 
