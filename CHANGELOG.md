@@ -1,4 +1,4 @@
-## Unreleased
+## 8.0.0-dev.39
 
 * Mobile interactive parity (#47): the iOS and Android hosts now serve page
   info, history navigation, origin-storage enumeration, content blockers,
