@@ -41,9 +41,10 @@ CLI stay documented.
 
 - **Symptom**: `zfa entity create` (the documented canonical first step) is absent
   (`zfa entity --help` lists only `migrate`), and `zfa build` is not a command.
-- **Status**: still true on `zuraffa_codegen 8.0.0-dev.43` (measured 2026-12-16).
-  The tracker https://github.com/arrrrny/zuraffa_codegen/issues/491 is closed,
-  but the subcommands are still missing from the pinned CLI.
+- **Status**: still true when last measured on `zuraffa_codegen 8.0.0-dev.43`
+  (2026-12-16; not re-measured since the train moved to dev.44). The tracker
+  https://github.com/arrrrny/zuraffa_codegen/issues/491 is closed, but the
+  subcommands are still missing from the pinned CLI.
 - **Workaround**: the same capability is reachable through the plugin system:
 
   ```bash
@@ -76,8 +77,9 @@ CLI stay documented.
 - **Symptom**: an intent field typed with a project union fails generation:
   `ZORPHY_E004: intent field "method" has type "WebViewHttpMethod" with no canonical
   command wire envelope` (`--> fix: replace with a @ZorphyValue command payload`).
-- **Status**: still enforced on the pinned zorphy 3.9.1 (retried 2026-12-13, also
-  with a `@ZorphyValue` union root - still refused).
+- **Status**: still enforced when last measured on zorphy 3.9.1 (retried
+  2026-12-13, also with a `@ZorphyValue` union root - still refused); not
+  re-measured on the current 3.9.4 pin.
 - **Workaround**: intents carry primitives (the union case as a `String`); the typed
   unions live on the domain entities and the adapter converts at the boundary.
 
@@ -147,6 +149,7 @@ train no longer reproduces them:
 | zuraffa_codegen#574 ephemeral use case scaffold | closed | retired |
 | zuraffa_codegen#577 tdd verify crash on non-Dart evidence | open | cite only Dart test files in the test column |
 | zorphy#1040 mutable collection fields | closed | retired; U16 is DONE |
+| zuraffa#2454 dev.41 store decode | closed in dev.44 | retired; §5 resolved |
 
 ## Rules that stay in force
 

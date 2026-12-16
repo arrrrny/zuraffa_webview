@@ -73,6 +73,10 @@ final class _WebViewPlatformSubject implements ZfaPlatformConformanceSubject {
     StateError('a native handle is invalid'): zfaPlatformNativeErrorCode,
   };
 
+  /// Registration and leak probes are only structurally satisfied: the
+  /// package has no registration seam (`registerWith` appears nowhere in
+  /// `lib/`), and [liveResourceCount] reads the module's own started flag.
+  /// The green run covers nothing beyond what the suite itself drives.
   @override
   ZfaPlatformPort? registerWith() => binding;
 
@@ -88,7 +92,14 @@ void main() {
 
   final adapter = createWebViewAdapterForPlatform();
   if (adapter == null) {
-    fail('No WebView adapter is installed for this platform');
+    test('has a WebView platform adapter', () {
+      expect(
+        adapter,
+        isNotNull,
+        reason: 'No WebView adapter is installed for this platform',
+      );
+    });
+    return;
   }
 
   ZfaPlatformConformanceSuite(
