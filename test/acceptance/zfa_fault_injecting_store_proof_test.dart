@@ -80,13 +80,15 @@ void main() {
 
       test('a fault is consumed only by its own operation', () async {
         final upsertFault = AppFailure.storage(message: 'upsert fault');
+        final readAllFault = AppFailure.storage(message: 'readAll fault');
         adapter
           ..inject(ZfaStoreOp.upsert, upsertFault)
-          ..inject(ZfaStoreOp.readAll, AppFailure.storage(message: 'readAll'));
+          ..inject(ZfaStoreOp.readAll, readAllFault);
 
         final readAll = await adapter.readAll();
 
-        expect(readAll.isErr, isTrue);
+        expect(readAll.errorOrNull, same(readAllFault));
+        expect(adapter.queuedFaults(ZfaStoreOp.readAll), 0);
         expect(adapter.queuedFaults(ZfaStoreOp.upsert), 1);
 
         final upsert = await adapter.upsert(
@@ -96,6 +98,57 @@ void main() {
         expect(upsert.errorOrNull, same(upsertFault));
         expect(adapter.queuedFaults(ZfaStoreOp.upsert), 0);
       });
+
+      test('every ZfaStoreOp armed path surfaces its fault once', () async {
+        final invocations =
+            <ZfaStoreOp, Future<Result<Object?, AppFailure>> Function()>{
+              ZfaStoreOp.read: () => adapter.read('w1'),
+              ZfaStoreOp.readAll: () => adapter.readAll(),
+              ZfaStoreOp.decode: () =>
+                  adapter.decode(<String, Object?>{'id': 'w1'}),
+              ZfaStoreOp.upsert: () =>
+                  adapter.upsert(WebViewHandle.fromTrusted(id: 'w1')),
+              ZfaStoreOp.patch: () => adapter.patch('w1', WebViewHandlePatch()),
+              ZfaStoreOp.delete: () => adapter.delete('w1'),
+            };
+        expect(
+          invocations.keys,
+          unorderedEquals(ZfaStoreOp.values),
+          reason: 'a new ZfaStoreOp must gain a row here',
+        );
+
+        for (final MapEntry(key: op, value: invoke) in invocations.entries) {
+          final failure = AppFailure.storage(message: 'armed $op');
+          adapter.inject(op, failure);
+
+          final result = await invoke();
+
+          expect(
+            result.errorOrNull,
+            same(failure),
+            reason: '$op surfaces the injected instance',
+          );
+          expect(
+            adapter.queuedFaults(op),
+            0,
+            reason: '$op consumes exactly one fault',
+          );
+        }
+      });
+
+      test(
+        'load() consumes the readAll queue exactly like readAll()',
+        () async {
+          final failure = AppFailure.storage(message: 'readAll fault via load');
+          adapter.inject(ZfaStoreOp.readAll, failure);
+
+          final loaded = await adapter.load();
+
+          expect(loaded.errorOrNull, same(failure));
+          expect(adapter.queuedFaults(ZfaStoreOp.readAll), 0);
+          expect((await adapter.load()).isOk, isTrue);
+        },
+      );
     },
   );
 }
