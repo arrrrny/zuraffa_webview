@@ -1,9 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/src/domain/entities/auth_challenge_response/auth_challenge_response.dart';
-import 'package:zuraffa_webview/src/domain/entities/context_menu_entry/context_menu_entry.dart';
 import 'package:zuraffa_webview/src/domain/entities/content_blocker_rule/content_blocker_rule.dart';
-import 'package:zuraffa_webview/src/domain/entities/embedded_view_size/embedded_view_size.dart';
 import 'package:zuraffa_webview/src/domain/entities/injection_content/injection_content.dart';
 import 'package:zuraffa_webview/src/domain/entities/interception_rule/interception_rule.dart';
 import 'package:zuraffa_webview/src/domain/entities/java_script_dialog_response/java_script_dialog_response.dart';
@@ -587,18 +585,12 @@ List<PortOperationCase> portOperationCases() => [
   PortOperationCase(
     'setContextMenuEntries',
     (port, id, context) =>
-        port.setContextMenuEntries(id, const <ContextMenuEntry>[]),
+        port.setContextMenuEntries(id, const <({String id, String label})>[]),
   ),
   PortOperationCase(
     'reportViewSize',
-    (port, id, context) => port.reportViewSize(
-      id,
-      EmbeddedViewSize.fromTrusted(
-        width: 100,
-        height: 100,
-        devicePixelRatio: 1,
-      ),
-    ),
+    (port, id, context) =>
+        port.reportViewSize(id, width: 100, height: 100, devicePixelRatio: 1),
   ),
   PortOperationCase(
     'insertText',

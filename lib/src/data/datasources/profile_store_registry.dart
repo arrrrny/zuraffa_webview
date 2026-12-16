@@ -2,6 +2,7 @@ import 'package:zorphy_annotation/zorphy_annotation.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 
 import '../../domain/entities/profile_store_entry/profile_store_entry.dart';
+import '../../domain/ports/profile_store_key_resolver.dart';
 
 /// Resolves the platform data-store key of a browser profile.
 ///
@@ -13,7 +14,7 @@ import '../../domain/entities/profile_store_entry/profile_store_entry.dart';
 ///
 /// The ephemeral keys live in a [ZfaStore] keyed by profile id, not in a
 /// hand-rolled map: the store owns the normalized row and its principal key.
-final class ProfileStoreRegistry {
+final class ProfileStoreRegistry implements ProfileStoreKeyResolver {
   ProfileStoreRegistry({String? processNonce})
     : _processNonce = processNonce ?? _newProcessNonce(),
       _store = ZfaStore(
@@ -34,6 +35,7 @@ final class ProfileStoreRegistry {
   ///
   /// Throws [ArgumentError] when [profileId] is empty: a profile with no name
   /// cannot be isolated from any other.
+  @override
   String storeKey(String profileId, {bool incognito = false}) {
     if (profileId.isEmpty) {
       throw ArgumentError.value(profileId, 'profileId', 'must not be empty');

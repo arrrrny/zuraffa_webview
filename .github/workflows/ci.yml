@@ -71,6 +71,10 @@ jobs:
         run: dart run zuraffa_codegen:zfa app --dry-run
       - name: Consumer application proof
         run: dart run zuraffa_codegen:zfa proof check --app example
+      - name: Package boundary proof
+        run: dart run zuraffa_codegen:zfa proof check
+      - name: Doctor (strict)
+        run: dart run zuraffa_codegen:zfa doctor --strict
 
   test-web:
     name: test-web

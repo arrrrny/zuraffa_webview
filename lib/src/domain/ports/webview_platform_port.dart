@@ -22,14 +22,12 @@ import '../entities/user_script_group/user_script_group.dart';
 import '../entities/web_message/web_message.dart';
 import '../entities/web_message_channel/web_message_channel.dart';
 import '../entities/cookie_collection/cookie_collection.dart';
-import '../entities/context_menu_entry/context_menu_entry.dart';
 import '../entities/find_session/find_session.dart';
 import '../entities/media_capture_state/media_capture_state.dart';
 import '../entities/print_job/print_job.dart';
 import '../entities/screenshot/screenshot.dart';
 import '../entities/web_archive/web_archive.dart';
 import '../entities/dropped_file/dropped_file.dart';
-import '../entities/embedded_view_size/embedded_view_size.dart';
 import '../entities/java_script_result/java_script_result.dart';
 import '../entities/navigation_state/navigation_state.dart';
 import '../entities/pdf_document/pdf_document.dart';
@@ -95,6 +93,8 @@ import '../intents/stop_localhost_server_intent/stop_localhost_server_intent.dar
 import '../intents/stop_tracing_intent/stop_tracing_intent.dart';
 import '../intents/store_credentials_intent/store_credentials_intent.dart';
 import '../intents/unregister_service_worker_intent/unregister_service_worker_intent.dart';
+import 'print_job_registry.dart';
+import 'profile_store_key_resolver.dart';
 
 /// The single seam between the Dart core and every platform engine.
 ///
@@ -130,6 +130,18 @@ abstract interface class WebViewPlatformPort {
   /// The platform this adapter serves (`android`, `ios`, `macos`, `web`,
   /// `windows`, `linux`).
   String get platform;
+
+  /// The profile store keys this adapter's platform data lives under.
+  ProfileStoreKeyResolver get profileStoreKeys;
+
+  /// The navigation state of [webViewId] before any event arrives.
+  ///
+  /// The adapter decodes it at the boundary, so presentation starts from a
+  /// typed value instead of constructing one.
+  NavigationState initialNavigationStateOf(String webViewId);
+
+  /// Mints the print-job registry of one view.
+  PrintJobRegistry createPrintJobRegistry();
 
   /// Reads the current navigation state of [ReadNavigationStateIntent.webViewId].
   Future<Result<NavigationState, AppFailure>> readNavigationState(
@@ -704,14 +716,19 @@ abstract interface class WebViewPlatformPort {
   /// They are additive to the standard browser entries (FR-009).
   Future<Result<void, AppFailure>> setContextMenuEntries(
     String webViewId,
-    List<ContextMenuEntry> entries,
+    List<({String id, String label})> entries,
   );
 
   /// Reports the embedded view's logical [size] so the page sees a resize.
+  ///
+  /// The size crosses as its plain components: the adapter owns the wire
+  /// entity, so presentation names layout pixels only.
   Future<Result<void, AppFailure>> reportViewSize(
-    String webViewId,
-    EmbeddedViewSize size,
-  );
+    String webViewId, {
+    required int width,
+    required int height,
+    required double devicePixelRatio,
+  });
 
   /// Inserts [text] into the focused element of [webViewId]'s page.
   ///

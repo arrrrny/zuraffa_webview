@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/src/data/platforms/host_webview_adapter.dart';
-import 'package:zuraffa_webview/src/domain/entities/context_menu_entry/context_menu_entry.dart';
 import 'package:zuraffa_webview/src/domain/entities/dropped_file/dropped_file.dart';
 import 'package:zuraffa_webview/src/domain/entities/embedded_view_size/embedded_view_size.dart';
 import 'package:zuraffa_webview/src/presentation/webview/webview_controller.dart';
@@ -44,7 +43,7 @@ void main() {
 
     test('setContextMenuEntries forwards the entries', () async {
       final result = await controller.setContextMenuEntries(const [
-        ContextMenuEntry.fromTrusted(id: 'a', label: 'A'),
+        (id: 'a', label: 'A'),
       ]);
 
       expect(result.isOk, isTrue);
@@ -58,7 +57,11 @@ void main() {
         devicePixelRatio: 1,
       );
 
-      final result = await controller.reportViewSize(size);
+      final result = await controller.reportViewSize(
+        width: 10,
+        height: 20,
+        devicePixelRatio: 1,
+      );
 
       expect(result.isOk, isTrue);
       expect(host.reportedViewSizes.single.$2, size);
@@ -78,11 +81,9 @@ void main() {
       final drops = await controller.takeDroppedFiles();
       final menu = await controller.setContextMenuEntries(const []);
       final size = await controller.reportViewSize(
-        const EmbeddedViewSize.fromTrusted(
-          width: 1,
-          height: 1,
-          devicePixelRatio: 1,
-        ),
+        width: 1,
+        height: 1,
+        devicePixelRatio: 1,
       );
       final text = await controller.insertText('x');
 

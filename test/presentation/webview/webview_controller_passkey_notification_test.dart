@@ -16,12 +16,14 @@ Future<WebViewController> liveController(RecordingWebViewPort port) async {
 
 PasskeyRequested passkeyRequest() => PasskeyRequested.fromTrusted(
   webViewId: 'w1',
-  requestId: 'p1',
-  requestKind: 'create',
-  relyingParty: 'a.test',
-  challenge: 'Y2hhbGxlbmdl',
-  userJson: '{"id":"u1"}',
-  optionsJson: '{"userVerification":"required"}',
+  request: PasskeyRequest.fromTrusted(
+    requestId: 'p1',
+    kind: 'create',
+    relyingParty: 'a.test',
+    challenge: 'Y2hhbGxlbmdl',
+    userJson: '{"id":"u1"}',
+    optionsJson: '{"userVerification":"required"}',
+  ),
 );
 
 Future<void> settle() => Future<void>.delayed(Duration.zero);
@@ -129,10 +131,12 @@ void main() {
       port.emit(
         NotificationClicked.fromTrusted(
           webViewId: 'w1',
-          notificationId: 'n1',
-          title: 'T',
-          body: 'B',
-          dataJson: '{"a":1}',
+          notification: WebNotification.fromTrusted(
+            id: 'n1',
+            title: 'T',
+            body: 'B',
+            dataJson: '{"a":1}',
+          ),
         ),
       );
       await settle();

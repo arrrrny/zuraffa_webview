@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:zuraffa_core/zuraffa_core.dart';
 
+import '../../domain/ports/headless_view_pool_port.dart';
+
 /// Whether a headless WebView owns a live slot or waits for one.
 enum HeadlessViewState { live, queued }
 
@@ -12,7 +14,7 @@ enum HeadlessViewState { live, queued }
 /// A wait bound to a [ZfaContext] is re-checked when its slot is granted, so
 /// a view whose context was cancelled (or whose deadline passed) while it
 /// waited is reported to `onAbandoned` and never goes live.
-final class HeadlessViewPool {
+final class HeadlessViewPool implements HeadlessViewPoolPort {
   /// Creates a pool bounded to [maxLiveInstances].
   ///
   /// When [pool] is supplied it is adopted: admission runs through it, the
@@ -38,10 +40,12 @@ final class HeadlessViewPool {
   ZfaPool get pool => _pool;
 
   /// The live-instance cap; it is never below one.
+  @override
   int get maxLiveInstances => _maxLive;
 
   /// Sets the cap. ZfaPool's bound is fixed, so a different cap is a new pool;
   /// it is only allowed while no view is registered.
+  @override
   set maxLiveInstances(int value) {
     _checkActive();
     final next = _checkCap(value);
@@ -62,6 +66,7 @@ final class HeadlessViewPool {
   }
 
   /// Number of live instances.
+  @override
   int get liveCount => _live.length;
 
   /// Number of instances waiting for a live slot.

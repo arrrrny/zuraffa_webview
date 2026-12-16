@@ -148,12 +148,14 @@ void main() {
     test('WebViewEvent PasskeyRequested challenge, user and options', () {
       final event = PasskeyRequested.fromTrusted(
         webViewId: 'w1',
-        requestId: 'r1',
-        requestKind: 'create',
-        relyingParty: 'example.com',
-        challenge: _secret,
-        userJson: '{"name":"$_secret"}',
-        optionsJson: '{"challenge":"$_secret"}',
+        request: PasskeyRequest.fromTrusted(
+          requestId: 'r1',
+          kind: 'create',
+          relyingParty: 'example.com',
+          challenge: _secret,
+          userJson: '{"name":"$_secret"}',
+          optionsJson: '{"challenge":"$_secret"}',
+        ),
       );
 
       _expectRedacted(event.toString());

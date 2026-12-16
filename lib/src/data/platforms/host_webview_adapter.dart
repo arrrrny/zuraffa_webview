@@ -111,6 +111,8 @@ import '../../domain/intents/stop_tracing_intent/stop_tracing_intent.dart';
 import '../../domain/intents/store_credentials_intent/store_credentials_intent.dart';
 import '../../domain/intents/unregister_service_worker_intent/unregister_service_worker_intent.dart';
 import '../../domain/intents/write_storage_intent.dart';
+import '../../domain/ports/print_job_registry.dart';
+import '../../domain/ports/profile_store_key_resolver.dart';
 import '../../domain/ports/webview_platform_port.dart';
 import '../datasources/bridge_protocol.dart';
 import '../datasources/bridge_runtime.dart';
@@ -119,6 +121,8 @@ import '../datasources/capture_instrumentation_script.dart';
 import '../datasources/capture_session.dart';
 import '../datasources/credential_challenge_registry.dart';
 import '../datasources/headless_view_pool.dart';
+import '../datasources/print_job_manager.dart';
+import '../datasources/profile_store_registry.dart';
 import '../datasources/injection_content_resolver.dart';
 import '../datasources/interception_evaluator.dart';
 import '../datasources/javascript_evaluation.dart';
@@ -156,6 +160,23 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   static const int maxJavaScriptResultBytes = 1024 * 1024;
 
   final WebViewContentHost _host;
+  @override
+  ProfileStoreKeyResolver get profileStoreKeys => ProfileStoreRegistry.shared;
+
+  @override
+  PrintJobRegistry createPrintJobRegistry() => PrintJobManager();
+
+  @override
+  NavigationState initialNavigationStateOf(String webViewId) =>
+      NavigationState.fromTrusted(
+        url: null,
+        title: null,
+        isLoading: false,
+        progress: 0,
+        canGoBack: false,
+        canGoForward: false,
+      );
+
   final HeadlessViewPool _headless;
   final InjectionContentResolver _injection;
   int _nextInjectionId = 0;
@@ -224,34 +245,28 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   WebViewEvent? _acceptEvent(String webViewId, WebViewEvent event) {
     if (_viewIdOf(event) != webViewId) return null;
     switch (event) {
-      case PasskeyRequested(
-        :final requestId,
-        :final requestKind,
-        :final relyingParty,
-        :final challenge,
-        :final optionsJson,
-      ):
+      case PasskeyRequested(:final request):
         if (!_isValidPasskeyRequest(
-          requestKind: requestKind,
-          relyingParty: relyingParty,
-          challenge: challenge,
-          optionsJson: optionsJson,
+          requestKind: request.kind,
+          relyingParty: request.relyingParty,
+          challenge: request.challenge,
+          optionsJson: request.optionsJson,
         )) {
           return null;
         }
         _credentialChallenges.track(
           webViewId,
           CredentialChallengeRegistry.passkeyFamily,
-          requestId,
+          request.requestId,
           CredentialChallengeRegistry.passkeyFamily,
         );
         return event;
       case NotificationPermissionRequested(:final requestId):
         (_pendingPermissionRequests[webViewId] ??= <String>{}).add(requestId);
         return event;
-      case NotificationClicked(:final notificationId):
+      case NotificationClicked(:final notification):
         final delivered = _deliveredClicks[webViewId] ??= <String>{};
-        if (!delivered.add(notificationId)) return null;
+        if (!delivered.add(notification.id)) return null;
         // A notification id is released once it is shown again; the bound
         // keeps one-shot ids from growing for the life of the view.
         if (delivered.length > 128) delivered.remove(delivered.first);
@@ -2383,15 +2398,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   Stream<WebMessage> webMessagesOf(String webViewId) =>
       eventsOf(webViewId)
           .where((event) => event is WebMessageReceived)
-          .map((event) => event as WebMessageReceived)
-          .map(
-            (event) => WebMessage.fromTrusted(
-              channelId: event.channelId,
-              dataJson: event.dataJson,
-              sourceOrigin: event.sourceOrigin,
-              sourceFrameId: event.sourceFrameId,
-            ),
-          );
+          .map((event) => (event as WebMessageReceived).message);
 
   AppFailure _channelClosed() => AppFailure.conflict(
     message: 'The message channel is closed',
@@ -3014,7 +3021,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   @override
   Future<Result<void, AppFailure>> setContextMenuEntries(
     String webViewId,
-    List<ContextMenuEntry> entries,
+    List<({String id, String label})> entries,
   ) => _run('setContextMenuEntries', webViewId, () async {
     final ids = <String>{};
     for (final entry in entries) {
@@ -3032,24 +3039,36 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
         );
       }
     }
-    final result = await _host.setContextMenuEntries(webViewId, entries);
+    final result = await _host.setContextMenuEntries(webViewId, [
+      for (final entry in entries)
+        ContextMenuEntry.fromTrusted(id: entry.id, label: entry.label),
+    ]);
     return result.isErr ? Result.err(result.errorOrNull!) : Result.ok(null);
   });
 
   @override
   Future<Result<void, AppFailure>> reportViewSize(
-    String webViewId,
-    EmbeddedViewSize size,
-  ) => _run('reportViewSize', webViewId, () async {
-    if (size.width < 0 || size.height < 0) {
+    String webViewId, {
+    required int width,
+    required int height,
+    required double devicePixelRatio,
+  }) => _run('reportViewSize', webViewId, () async {
+    if (width < 0 || height < 0) {
       return Result.err(_invalidRequest('a view size cannot be negative'));
     }
-    if (!size.devicePixelRatio.isFinite || size.devicePixelRatio <= 0) {
+    if (!devicePixelRatio.isFinite || devicePixelRatio <= 0) {
       return Result.err(
         _invalidRequest('devicePixelRatio must be a positive number'),
       );
     }
-    final result = await _host.reportViewSize(webViewId, size);
+    final result = await _host.reportViewSize(
+      webViewId,
+      EmbeddedViewSize.fromTrusted(
+        width: width,
+        height: height,
+        devicePixelRatio: devicePixelRatio,
+      ),
+    );
     return result.isErr ? Result.err(result.errorOrNull!) : Result.ok(null);
   });
 

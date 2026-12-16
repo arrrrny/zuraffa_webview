@@ -1006,8 +1006,8 @@ final class FakeWebViewContentHost implements WebViewContentHost {
   /// Emits [event] on the host event stream.
   void emit(WebViewEvent event) {
     switch (event) {
-      case PasskeyRequested(:final requestId):
-        pendingPasskeys.add(requestId);
+      case PasskeyRequested(:final request):
+        pendingPasskeys.add(request.requestId);
       case NotificationPermissionRequested(:final requestId):
         pendingPermissions.add(requestId);
       default:

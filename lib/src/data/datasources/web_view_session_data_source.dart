@@ -140,8 +140,8 @@ final class PortableSession {
 /// writes the stored entries back. Both run on the platform's own port
 /// implementation, so the same bridge serves iOS, Android, macOS and any other
 /// adapter that declares the cookie and storage operations.
-final class WebViewSessionService {
-  WebViewSessionService({
+final class WebViewSessionDataSource {
+  WebViewSessionDataSource({
     required this.port,
     required SessionService session,
     required this.webViewId,

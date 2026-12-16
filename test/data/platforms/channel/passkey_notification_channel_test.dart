@@ -179,12 +179,12 @@ void main() {
 
       final event = events.single as PasskeyRequested;
       expect(event.webViewId, 'w1');
-      expect(event.requestId, 'p1');
-      expect(event.requestKind, 'create');
-      expect(event.relyingParty, 'a.test');
-      expect(event.challenge, 'Y2hhbGxlbmdl');
-      expect(event.userJson, '{"id":"u1"}');
-      expect(event.optionsJson, '{"userVerification":"required"}');
+      expect(event.request.requestId, 'p1');
+      expect(event.request.kind, 'create');
+      expect(event.request.relyingParty, 'a.test');
+      expect(event.request.challenge, 'Y2hhbGxlbmdl');
+      expect(event.request.userJson, '{"id":"u1"}');
+      expect(event.request.optionsJson, '{"userVerification":"required"}');
     });
 
     test('missing optional passkey fields degrade to defaults', () async {
@@ -203,8 +203,8 @@ void main() {
       });
 
       final event = events.single as PasskeyRequested;
-      expect(event.userJson, isNull);
-      expect(event.optionsJson, '{}');
+      expect(event.request.userJson, isNull);
+      expect(event.request.optionsJson, '{}');
     });
 
     test('a malformed passkey request is dropped', () async {
@@ -278,10 +278,10 @@ void main() {
       });
 
       final event = events.single as NotificationClicked;
-      expect(event.notificationId, 'n1');
-      expect(event.title, 'T');
-      expect(event.body, 'B');
-      expect(event.dataJson, '{"a":1}');
+      expect(event.notification.id, 'n1');
+      expect(event.notification.title, 'T');
+      expect(event.notification.body, 'B');
+      expect(event.notification.dataJson, '{"a":1}');
     });
 
     test('a click without a notification id is dropped', () async {

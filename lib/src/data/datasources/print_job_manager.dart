@@ -5,6 +5,7 @@ import 'package:zuraffa_core/zuraffa_core.dart';
 
 import '../../domain/entities/print_job/print_job.dart';
 import '../../domain/entities/print_job_state/print_job_state.dart';
+import '../../domain/ports/print_job_registry.dart';
 
 /// Tracks the lifecycle of the print jobs a view started.
 ///
@@ -17,7 +18,7 @@ import '../../domain/entities/print_job_state/print_job_state.dart';
 /// The jobs live in a [ZfaStore] keyed by job id instead of a hand-rolled map:
 /// the store owns the normalized row, its principal key and the insertion order
 /// the retention policy evicts by.
-final class PrintJobManager {
+final class PrintJobManager implements PrintJobRegistry {
   PrintJobManager({this.maxRetainedJobs = 20})
     : _store = ZfaStore(
         registry: ZfaTypeRegistry(<ZorphyEntityDescriptor>[
@@ -41,13 +42,16 @@ final class PrintJobManager {
       StreamController<PrintJob>.broadcast();
 
   /// Every job state change, in order.
+  @override
   Stream<PrintJob> get changes => _changes.stream;
 
   /// Every tracked job, oldest first.
+  @override
   List<PrintJob> get jobs =>
       List<PrintJob>.unmodifiable(_store.readAll(PrintJob.descriptor));
 
   /// The job [id], or null when it was never registered or was evicted.
+  @override
   PrintJob? job(String id) => _byId(id);
 
   /// The first stored job carrying [id].
@@ -67,6 +71,7 @@ final class PrintJobManager {
   /// Registers [job] and applies its state.
   ///
   /// A duplicate id or an id past its terminal state is refused typed.
+  @override
   Result<PrintJob, AppFailure> register(PrintJob job) {
     if (job.id.isEmpty) {
       return Result.err(_invalid('A print job needs an id'));
@@ -86,6 +91,7 @@ final class PrintJobManager {
   }
 
   /// Moves job [id] to [next].
+  @override
   Result<PrintJob, AppFailure> transition(String id, PrintJobState next) {
     final current = _byId(id);
     if (current == null) {
@@ -126,6 +132,7 @@ final class PrintJobManager {
   }
 
   /// Closes [changes]; later transitions update [jobs] but emit nothing.
+  @override
   Future<void> dispose() => _changes.close();
 
   AppFailure _invalid(String message) =>

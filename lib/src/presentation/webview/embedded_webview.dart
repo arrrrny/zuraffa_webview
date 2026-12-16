@@ -3,9 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-import '../../domain/entities/context_menu_entry/context_menu_entry.dart';
 import '../../domain/entities/dropped_file/dropped_file.dart';
-import '../../domain/entities/embedded_view_size/embedded_view_size.dart';
 import '../../domain/entities/java_script_result/java_script_result.dart';
 import '../../domain/entities/web_view_handle/web_view_handle.dart';
 import 'webview_context_menu.dart';
@@ -134,8 +132,10 @@ final class EmbeddedWebView extends StatefulWidget {
   /// Host-reported file drops.
   final Stream<DroppedFile>? nativeDrops;
 
-  /// Receives every change of the embedded size.
-  final void Function(EmbeddedViewSize size)? onSizeChanged;
+  /// Receives every change of the embedded size: the logical size and the
+  /// device pixel ratio.
+  final void Function(({int width, int height, double devicePixelRatio}) size)?
+  onSizeChanged;
 
   /// How page and parent scroll arbitrate.
   final WebViewScrollPolicy scrollPolicy;
@@ -165,7 +165,7 @@ final class _EmbeddedWebViewState extends State<EmbeddedWebView> {
   late PullToRefreshController _refresher;
   late FileDropController _drops;
   late WebViewContextMenuHandler _menu;
-  EmbeddedViewSize? _lastSize;
+  ({int width, int height, double devicePixelRatio})? _lastSize;
 
   @override
   void initState() {
@@ -234,13 +234,24 @@ final class _EmbeddedWebViewState extends State<EmbeddedWebView> {
     });
   }
 
-  void _reportSize(EmbeddedViewSize size) {
+  void _reportSize(int width, int height, double devicePixelRatio) {
+    final size = (
+      width: width,
+      height: height,
+      devicePixelRatio: devicePixelRatio,
+    );
     if (size == _lastSize) return;
     _lastSize = size;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       widget.onSizeChanged?.call(size);
-      unawaited(widget.controller.reportViewSize(size));
+      unawaited(
+        widget.controller.reportViewSize(
+          width: width,
+          height: height,
+          devicePixelRatio: devicePixelRatio,
+        ),
+      );
     });
   }
 
@@ -271,11 +282,9 @@ final class _EmbeddedWebViewState extends State<EmbeddedWebView> {
                     ? constraints.maxHeight
                     : 0.0;
                 _reportSize(
-                  EmbeddedViewSize.fromTrusted(
-                    width: EmbeddedWebView.pixelsFor(width),
-                    height: EmbeddedWebView.pixelsFor(height),
-                    devicePixelRatio: ratio,
-                  ),
+                  EmbeddedWebView.pixelsFor(width),
+                  EmbeddedWebView.pixelsFor(height),
+                  ratio,
                 );
                 final surface =
                     widget.surfaceBuilder?.call(context, handle) ??
@@ -305,9 +314,6 @@ final class _EmbeddedWebViewState extends State<EmbeddedWebView> {
 }
 
 /// The context-menu entries declared by [actions], in order.
-List<ContextMenuEntry> contextMenuEntriesOf(
+List<({String id, String label})> contextMenuEntriesOf(
   List<WebViewContextMenuAction> actions,
-) => [
-  for (final action in actions)
-    ContextMenuEntry.fromTrusted(id: action.id, label: action.label),
-];
+) => [for (final action in actions) (id: action.id, label: action.label)];
