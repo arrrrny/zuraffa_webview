@@ -93,25 +93,25 @@ void main() {
     test('setContextMenuEntries forwards unique entries [U94]', () async {
       final host = FakeWebViewContentHost();
       final adapter = await liveAdapter(host: host);
-      const entries = [
-        ContextMenuEntry.fromTrusted(id: 'a', label: 'A'),
-        ContextMenuEntry.fromTrusted(id: 'b', label: 'B'),
-      ];
+      const entries = [(id: 'a', label: 'A'), (id: 'b', label: 'B')];
 
       final result = await adapter.setContextMenuEntries('w1', entries);
 
       expect(result.isOk, isTrue);
-      expect(host.contextMenuCalls.single.$2, entries);
+      expect(host.contextMenuCalls.single.$2, [
+        for (final entry in entries)
+          ContextMenuEntry.fromTrusted(id: entry.id, label: entry.label),
+      ]);
     });
 
     test('setContextMenuEntries rejects an empty id or label [U95]', () async {
       final adapter = await liveAdapter();
 
-      final emptyId = await adapter.setContextMenuEntries('w1', [
-        const ContextMenuEntry.fromTrusted(id: '', label: 'A'),
+      final emptyId = await adapter.setContextMenuEntries('w1', const [
+        (id: '', label: 'A'),
       ]);
-      final emptyLabel = await adapter.setContextMenuEntries('w1', [
-        const ContextMenuEntry.fromTrusted(id: 'a', label: ''),
+      final emptyLabel = await adapter.setContextMenuEntries('w1', const [
+        (id: 'a', label: ''),
       ]);
 
       expect(emptyId.errorOrNull?.code, 'webview.invalidRequest');
@@ -121,9 +121,9 @@ void main() {
     test('setContextMenuEntries rejects a duplicate id [U96]', () async {
       final adapter = await liveAdapter();
 
-      final result = await adapter.setContextMenuEntries('w1', [
-        const ContextMenuEntry.fromTrusted(id: 'a', label: 'A'),
-        const ContextMenuEntry.fromTrusted(id: 'a', label: 'B'),
+      final result = await adapter.setContextMenuEntries('w1', const [
+        (id: 'a', label: 'A'),
+        (id: 'a', label: 'B'),
       ]);
 
       expect(result.errorOrNull?.code, 'webview.conflict');
@@ -148,7 +148,12 @@ void main() {
         devicePixelRatio: 2,
       );
 
-      final result = await adapter.reportViewSize('w1', size);
+      final result = await adapter.reportViewSize(
+        'w1',
+        width: 100,
+        height: 50,
+        devicePixelRatio: 2,
+      );
 
       expect(result.isOk, isTrue);
       expect(host.reportedViewSizes.single, ('w1', size));
@@ -161,27 +166,21 @@ void main() {
 
         final negative = await adapter.reportViewSize(
           'w1',
-          const EmbeddedViewSize.fromTrusted(
-            width: -1,
-            height: 1,
-            devicePixelRatio: 1,
-          ),
+          width: -1,
+          height: 1,
+          devicePixelRatio: 1,
         );
         final zeroRatio = await adapter.reportViewSize(
           'w1',
-          const EmbeddedViewSize.fromTrusted(
-            width: 1,
-            height: 1,
-            devicePixelRatio: 0,
-          ),
+          width: 1,
+          height: 1,
+          devicePixelRatio: 0,
         );
         final infiniteRatio = await adapter.reportViewSize(
           'w1',
-          EmbeddedViewSize.fromTrusted(
-            width: 1,
-            height: 1,
-            devicePixelRatio: double.infinity,
-          ),
+          width: 1,
+          height: 1,
+          devicePixelRatio: double.infinity,
         );
 
         expect(negative.errorOrNull?.code, 'webview.invalidRequest');
@@ -197,11 +196,9 @@ void main() {
 
       final result = await adapter.reportViewSize(
         'w1',
-        const EmbeddedViewSize.fromTrusted(
-          width: 1,
-          height: 1,
-          devicePixelRatio: 1,
-        ),
+        width: 1,
+        height: 1,
+        devicePixelRatio: 1,
       );
 
       expect(result.errorOrNull?.code, 'webview.unsupported');
@@ -245,11 +242,9 @@ void main() {
       final menu = await adapter.setContextMenuEntries('gone', const []);
       final size = await adapter.reportViewSize(
         'gone',
-        const EmbeddedViewSize.fromTrusted(
-          width: 1,
-          height: 1,
-          devicePixelRatio: 1,
-        ),
+        width: 1,
+        height: 1,
+        devicePixelRatio: 1,
       );
       final text = await adapter.insertText('gone', 'x');
 
@@ -276,11 +271,9 @@ void main() {
         final menu = await adapter.setContextMenuEntries('w1', const []);
         final size = await adapter.reportViewSize(
           'w1',
-          const EmbeddedViewSize.fromTrusted(
-            width: 1,
-            height: 1,
-            devicePixelRatio: 1,
-          ),
+          width: 1,
+          height: 1,
+          devicePixelRatio: 1,
         );
         final text = await adapter.insertText('w1', 'x');
 

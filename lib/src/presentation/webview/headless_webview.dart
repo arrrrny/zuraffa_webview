@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 
-import '../../data/datasources/headless_view_pool.dart';
+import '../../domain/ports/headless_view_pool_port.dart';
 import '../../domain/entities/web_view_event/web_view_event.dart';
 import 'webview_controller.dart';
 
@@ -14,7 +14,7 @@ import 'webview_controller.dart';
 final class HeadlessWebViewSettings {
   HeadlessWebViewSettings(this._pool);
 
-  final HeadlessViewPool _pool;
+  final HeadlessViewPoolPort _pool;
 
   /// The current live-instance cap.
   int get maxLiveInstances => _pool.maxLiveInstances;

@@ -356,10 +356,12 @@ void main() {
         host.emit(
           WebMessageReceived.fromTrusted(
             webViewId: 'w1',
-            channelId: 'channel-1',
-            dataJson: '{"a":1}',
-            sourceOrigin: 'https://a.test',
-            sourceFrameId: 'main',
+            message: WebMessage.fromTrusted(
+              channelId: 'channel-1',
+              dataJson: '{"a":1}',
+              sourceOrigin: 'https://a.test',
+              sourceFrameId: 'main',
+            ),
           ),
         );
         host.emit(Created.fromTrusted(webViewId: 'w1'));

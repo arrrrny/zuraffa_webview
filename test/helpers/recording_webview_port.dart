@@ -7,10 +7,8 @@ import 'package:zuraffa_webview/src/domain/entities/auth_challenge_response/auth
 import 'package:zuraffa_webview/src/domain/entities/capture_log/capture_log.dart';
 import 'package:zuraffa_webview/src/domain/entities/cookie/cookie.dart';
 import 'package:zuraffa_webview/src/domain/entities/cookie_collection/cookie_collection.dart';
-import 'package:zuraffa_webview/src/domain/entities/context_menu_entry/context_menu_entry.dart';
 import 'package:zuraffa_webview/src/domain/entities/content_blocker_rule/content_blocker_rule.dart';
 import 'package:zuraffa_webview/src/domain/entities/dropped_file/dropped_file.dart';
-import 'package:zuraffa_webview/src/domain/entities/embedded_view_size/embedded_view_size.dart';
 import 'package:zuraffa_webview/src/domain/entities/java_script_dialog_response/java_script_dialog_response.dart';
 import 'package:zuraffa_webview/src/domain/entities/find_session/find_session.dart';
 import 'package:zuraffa_webview/src/domain/entities/media_capture_state/media_capture_state.dart';
@@ -99,6 +97,10 @@ import 'package:zuraffa_webview/src/domain/intents/stop_tracing_intent/stop_trac
 import 'package:zuraffa_webview/src/domain/intents/store_credentials_intent/store_credentials_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/unregister_service_worker_intent/unregister_service_worker_intent.dart';
 import 'package:zuraffa_webview/src/domain/ports/webview_platform_port.dart';
+import 'package:zuraffa_webview/src/data/datasources/print_job_manager.dart';
+import 'package:zuraffa_webview/src/data/datasources/profile_store_registry.dart';
+import 'package:zuraffa_webview/src/domain/ports/print_job_registry.dart';
+import 'package:zuraffa_webview/src/domain/ports/profile_store_key_resolver.dart';
 
 /// A deterministic [NavigationState] for assertions.
 NavigationState sampleNavigationState({
@@ -117,6 +119,26 @@ NavigationState sampleNavigationState({
 /// Records every call made through the platform port and answers with
 /// configurable results.
 final class RecordingWebViewPort implements WebViewPlatformPort {
+  /// The profile store keys this recording port resolves.
+  final ProfileStoreRegistry profileStoreRegistry = ProfileStoreRegistry();
+
+  @override
+  ProfileStoreKeyResolver get profileStoreKeys => profileStoreRegistry;
+
+  @override
+  PrintJobRegistry createPrintJobRegistry() => PrintJobManager();
+
+  @override
+  NavigationState initialNavigationStateOf(String webViewId) =>
+      NavigationState.fromTrusted(
+        url: null,
+        title: null,
+        isLoading: false,
+        progress: 0,
+        canGoBack: false,
+        canGoForward: false,
+      );
+
   RecordingWebViewPort({
     Result<NavigationState, AppFailure>? readResult,
     Result<NavigationState, AppFailure>? loadResult,
@@ -189,11 +211,14 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
   );
   int takeDroppedFilesCalls = 0;
   Result<void, AppFailure> setContextMenuEntriesResult = Result.ok(null);
-  final List<(String, List<ContextMenuEntry>)> contextMenuCalls =
-      <(String, List<ContextMenuEntry>)>[];
+  final List<(String, List<({String id, String label})>)> contextMenuCalls =
+      <(String, List<({String id, String label})>)>[];
   Result<void, AppFailure> reportViewSizeResult = Result.ok(null);
-  final List<(String, EmbeddedViewSize)> reportedViewSizes =
-      <(String, EmbeddedViewSize)>[];
+  final List<
+    ({String webViewId, int width, int height, double devicePixelRatio})
+  >
+  reportedViewSizes =
+      <({String webViewId, int width, int height, double devicePixelRatio})>[];
   Result<void, AppFailure> insertTextResult = Result.ok(null);
   final List<(String, String)> insertedTexts = <(String, String)>[];
 
@@ -721,15 +746,7 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
   @override
   Stream<WebMessage> webMessagesOf(String webViewId) => _events.stream
       .where((event) => event is WebMessageReceived)
-      .map((event) => event as WebMessageReceived)
-      .map(
-        (event) => WebMessage.fromTrusted(
-          channelId: event.channelId,
-          dataJson: event.dataJson,
-          sourceOrigin: event.sourceOrigin,
-          sourceFrameId: event.sourceFrameId,
-        ),
-      );
+      .map((event) => (event as WebMessageReceived).message);
 
   int clearCookiesCalls = 0;
 
@@ -1303,7 +1320,7 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
   @override
   Future<Result<void, AppFailure>> setContextMenuEntries(
     String webViewId,
-    List<ContextMenuEntry> entries,
+    List<({String id, String label})> entries,
   ) async {
     contextMenuCalls.add((webViewId, entries));
     return setContextMenuEntriesResult;
@@ -1311,10 +1328,17 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
 
   @override
   Future<Result<void, AppFailure>> reportViewSize(
-    String webViewId,
-    EmbeddedViewSize size,
-  ) async {
-    reportedViewSizes.add((webViewId, size));
+    String webViewId, {
+    required int width,
+    required int height,
+    required double devicePixelRatio,
+  }) async {
+    reportedViewSizes.add((
+      webViewId: webViewId,
+      width: width,
+      height: height,
+      devicePixelRatio: devicePixelRatio,
+    ));
     return reportViewSizeResult;
   }
 

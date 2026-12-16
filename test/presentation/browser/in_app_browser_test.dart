@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_webview/src/domain/entities/browser_chrome_options/browser_chrome_options.dart';
+import 'package:zuraffa_webview/src/domain/entities/navigation_state/navigation_state.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
 import 'package:zuraffa_webview/src/presentation/browser/in_app_browser.dart';
 import 'package:zuraffa_webview/src/presentation/webview/webview_controller.dart';
@@ -45,11 +46,14 @@ void main() {
     port.emit(
       NavigationStateChanged.fromTrusted(
         webViewId: 'w1',
-        url: Uri.parse('https://a.test/page'),
-        title: 'Page',
-        progress: 0.5,
-        canGoBack: true,
-        canGoForward: false,
+        state: NavigationState.fromTrusted(
+          url: Uri.parse('https://a.test/page'),
+          title: 'Page',
+          isLoading: 0.5 < 1,
+          progress: 0.5,
+          canGoBack: true,
+          canGoForward: false,
+        ),
       ),
     );
     await tester.pump();
@@ -67,11 +71,14 @@ void main() {
     port.emit(
       NavigationStateChanged.fromTrusted(
         webViewId: 'w1',
-        url: Uri.parse('https://a.test/'),
-        title: 'A',
-        progress: 1,
-        canGoBack: true,
-        canGoForward: true,
+        state: NavigationState.fromTrusted(
+          url: Uri.parse('https://a.test/'),
+          title: 'A',
+          isLoading: 1 < 1,
+          progress: 1,
+          canGoBack: true,
+          canGoForward: true,
+        ),
       ),
     );
     await tester.pump();
@@ -418,11 +425,14 @@ void main() {
     port.emit(
       NavigationStateChanged.fromTrusted(
         webViewId: 'w1',
-        url: Uri.parse('https://a.test/next'),
-        title: 'Next',
-        progress: 1,
-        canGoBack: false,
-        canGoForward: false,
+        state: NavigationState.fromTrusted(
+          url: Uri.parse('https://a.test/next'),
+          title: 'Next',
+          isLoading: 1 < 1,
+          progress: 1,
+          canGoBack: false,
+          canGoForward: false,
+        ),
       ),
     );
     await tester.pump();
@@ -455,11 +465,14 @@ void main() {
     port.emit(
       NavigationStateChanged.fromTrusted(
         webViewId: 'w1',
-        url: Uri.parse('https://old.test/'),
-        title: 'old',
-        progress: 1,
-        canGoBack: false,
-        canGoForward: false,
+        state: NavigationState.fromTrusted(
+          url: Uri.parse('https://old.test/'),
+          title: 'old',
+          isLoading: 1 < 1,
+          progress: 1,
+          canGoBack: false,
+          canGoForward: false,
+        ),
       ),
     );
     await tester.pump();
@@ -469,11 +482,14 @@ void main() {
     otherPort.emit(
       NavigationStateChanged.fromTrusted(
         webViewId: 'w1',
-        url: Uri.parse('https://new.test/'),
-        title: 'new',
-        progress: 1,
-        canGoBack: false,
-        canGoForward: false,
+        state: NavigationState.fromTrusted(
+          url: Uri.parse('https://new.test/'),
+          title: 'new',
+          isLoading: 1 < 1,
+          progress: 1,
+          canGoBack: false,
+          canGoForward: false,
+        ),
       ),
     );
     await tester.pump();

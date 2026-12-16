@@ -1,6 +1,10 @@
 import 'package:zorphy_annotation/zorphy_annotation.dart';
 import 'package:zuraffa_webview/src/domain/entities/media_capture_state/media_capture_state.dart';
+import 'package:zuraffa_webview/src/domain/entities/navigation_state/navigation_state.dart';
+import 'package:zuraffa_webview/src/domain/entities/passkey_request/passkey_request.dart';
 import 'package:zuraffa_webview/src/domain/entities/print_job_state/print_job_state.dart';
+import 'package:zuraffa_webview/src/domain/entities/web_message/web_message.dart';
+import 'package:zuraffa_webview/src/domain/entities/web_notification/web_notification.dart';
 
 part 'web_view_event.zorphy.dart';
 
@@ -42,11 +46,7 @@ abstract class $LoadFailed implements $WebViewEvent {
 @ZorphyUnion()
 abstract class $NavigationStateChanged implements $WebViewEvent {
   String get webViewId;
-  Uri? get url;
-  String? get title;
-  double get progress;
-  bool get canGoBack;
-  bool get canGoForward;
+  NavigationState get state;
 }
 
 @ZorphyUnion()
@@ -91,10 +91,7 @@ abstract class $HistoryChanged implements $WebViewEvent {
 @ZorphyUnion()
 abstract class $WebMessageReceived implements $WebViewEvent {
   String get webViewId;
-  String get channelId;
-  String get dataJson;
-  String get sourceOrigin;
-  String get sourceFrameId;
+  WebMessage get message;
 }
 
 @ZorphyUnion()
@@ -113,15 +110,7 @@ abstract class $MediaCaptureStateChanged implements $WebViewEvent {
 @ZorphyUnion()
 abstract class $PasskeyRequested implements $WebViewEvent {
   String get webViewId;
-  String get requestId;
-  String get requestKind;
-  String get relyingParty;
-  @ZorphyRedacted()
-  String get challenge;
-  @ZorphyRedacted()
-  String? get userJson;
-  @ZorphyRedacted()
-  String get optionsJson;
+  PasskeyRequest get request;
 }
 
 @ZorphyUnion()
@@ -133,10 +122,7 @@ abstract class $NotificationPermissionRequested implements $WebViewEvent {
 @ZorphyUnion()
 abstract class $NotificationClicked implements $WebViewEvent {
   String get webViewId;
-  String get notificationId;
-  String get title;
-  String get body;
-  String get dataJson;
+  WebNotification get notification;
 }
 
 @ZorphyUnion()

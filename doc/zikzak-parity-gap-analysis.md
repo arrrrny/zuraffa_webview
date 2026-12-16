@@ -62,13 +62,13 @@ In `~/Developer/scraper_configs/configs/` (1,773 endpoints):
 
 ### 4.2 Mobile Interactive Parity — Phase 2 Blocker (`zik_zak#1072` -> `#1071`)
 
-`zik_zak` currently has 30 `zikzak_inappwebview` touchpoints across ~15 visible interactive screens (`in_app_web_view_page`, `account_connect_web_view`, `custom_recipe_recorder_screen`, `custom_retailer_setup_screen`, `price_check_verification_view`, `order_agent_run_page`, `WebViewSessionService`).
+`zik_zak` currently has 30 `zikzak_inappwebview` touchpoints across ~15 visible interactive screens (`in_app_web_view_page`, `account_connect_web_view`, `custom_recipe_recorder_screen`, `custom_retailer_setup_screen`, `price_check_verification_view`, `order_agent_run_page`, `WebViewSessionDataSource`).
 
 **Missing on iOS & Android (`doc/platform-parity.md` on `master`)**:
 - Navigation & page info: `readPageInfo`, `readWebHistory`, `goToHistoryEntry`, `reloadFromOrigin`.
 - Interactive delegates: `respondToJavaScriptDialog`, `respondToWindow` (OAuth popups), `respondToAuthChallenge`, `respondToDownload`, `respondToPermission`, `respondToFileChooser`.
 - UX & filtering: `setPullToRefresh`, `captureScreenshot`, `addContentBlockerRules` / `removeContentBlockerRules`, origin storage enumeration (`listStorageOrigins`/`readOriginStorage`/`deleteOriginStorage`/`deleteAllStorage`).
-- Session harvest/restore: `WebViewSessionService` adapter over `zuraffa_webview` + `zuraffa_core.SessionService` (replacing v7 `zuraffa_session` + `zikzak_inappwebview`).
+- Session harvest/restore: `WebViewSessionDataSource` adapter over `zuraffa_webview` + `zuraffa_core.SessionService` (replacing v7 `zuraffa_session` + `zikzak_inappwebview`).
 
 ### 4.3 Zuraffa v8 / Zorphy v3.9.1 Maximization Gap (Specs `015`–`019`)
 
