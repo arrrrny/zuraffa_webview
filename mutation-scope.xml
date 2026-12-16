@@ -28,6 +28,7 @@
   <files>
     <file>lib/src/data/datasources/cookie_jar.dart</file>
     <file>lib/src/data/datasources/print_job_manager.dart</file>
+    <file>lib/src/data/datasources/secret_redactor.dart</file>
     <file>lib/src/data/datasources/profile_store_registry.dart</file>
     <file>lib/src/data/datasources/webview_command_queue.dart</file>
     <file>lib/src/data/datasources/webview_failure_mapper.dart</file>
@@ -67,6 +68,16 @@
       read the registry back.
     -->
     <regex pattern="&gt;\[\s*PrintJob\.descriptor,\s*\]"/>
+    <!--
+      Equivalent mutant (secret_redactor): the Basic token shape compiles with
+      `caseSensitive: false`, so a class that keeps a full letter range on
+      either side matches every letter anyway. `[A+Za-z0-9+/=]` still carries
+      a-z (all letters, either case) and `[A-Za+z0-9+/=]` still carries A-Z -
+      both accept exactly the original `[A-Za-z0-9+/=]` set. Only the two
+      letter-range dashes are covered; the digit, `+`, `/` and `=` members stay
+      swept and are killed by the class-member test.
+    -->
+    <regex pattern="-Za-z(?=0-9\+/=\]\{8,\})"/>
   </exclude>
   <commands>
     <command group="test" expected-return="0" working-directory="." timeout="900">flutter test --concurrency=2 test/domain test/data/datasources</command>

@@ -23,7 +23,6 @@ lib/src/data/datasources/interception_evaluator.dart	widening backlog: 8 measure
 lib/src/data/datasources/javascript_evaluation.dart	widening backlog: 10 measured mutants, not yet surveyed
 lib/src/data/datasources/javascript_result_mapper.dart	widening backlog: 6 measured mutants, not yet surveyed
 lib/src/data/datasources/navigation_scheme_policy.dart	widening backlog: 4 measured mutants, not yet surveyed
-lib/src/data/datasources/secret_redactor.dart	widening backlog: 36 measured mutants, not yet surveyed
 lib/src/data/datasources/web_view_channel_envelope.dart	widening backlog: 14 measured mutants, not yet surveyed
 lib/src/data/datasources/web_view_configuration_policy.dart	widening backlog: 37 measured mutants, not yet surveyed
 lib/src/data/datasources/web_view_session_service.dart	widening backlog: 37 measured mutants, not yet surveyed
