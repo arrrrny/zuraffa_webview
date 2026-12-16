@@ -30,9 +30,7 @@ sealed class WebViewEvent
 
   static const String statusCodePointer = '/statusCode';
 
-  static const String canGoBackPointer = '/canGoBack';
-
-  static const String canGoForwardPointer = '/canGoForward';
+  static const String statePointer = '/state';
 
   static const String messageIdPointer = '/messageId';
 
@@ -44,33 +42,17 @@ sealed class WebViewEvent
 
   static const String exchangeIdPointer = '/exchangeId';
 
-  static const String channelIdPointer = '/channelId';
+  static const String canGoBackPointer = '/canGoBack';
 
-  static const String dataJsonPointer = '/dataJson';
-
-  static const String sourceOriginPointer = '/sourceOrigin';
-
-  static const String sourceFrameIdPointer = '/sourceFrameId';
+  static const String canGoForwardPointer = '/canGoForward';
 
   static const String jobIdPointer = '/jobId';
 
-  static const String statePointer = '/state';
+  static const String requestPointer = '/request';
 
   static const String requestIdPointer = '/requestId';
 
-  static const String requestKindPointer = '/requestKind';
-
-  static const String relyingPartyPointer = '/relyingParty';
-
-  static const String challengePointer = '/challenge';
-
-  static const String userJsonPointer = '/userJson';
-
-  static const String optionsJsonPointer = '/optionsJson';
-
-  static const String notificationIdPointer = '/notificationId';
-
-  static const String bodyPointer = '/body';
+  static const String notificationPointer = '/notification';
 
   static const String dialogKindPointer = '/dialogKind';
 
@@ -773,7 +755,6 @@ sealed class WebViewEvent
         get: (root) => switch (root) {
           LoadStarted _node => _node.url,
           LoadStopped _node => _node.url,
-          NavigationStateChanged _node => _node.url,
           PageUrlChanged _node => _node.url,
           HttpErrorReceived _node => _node.url,
           NetworkErrorReceived _node => _node.url,
@@ -784,7 +765,6 @@ sealed class WebViewEvent
         set: (root, value) => switch (root) {
           LoadStarted _node => _node.copyWith(url: value as Uri),
           LoadStopped _node => _node.copyWith(url: value as Uri?),
-          NavigationStateChanged _node => _node.copyWith(url: value as Uri?),
           PageUrlChanged _node => _node.copyWith(url: value as Uri),
           HttpErrorReceived _node => _node.copyWith(url: value as Uri),
           NetworkErrorReceived _node => _node.copyWith(url: value as Uri?),
@@ -797,14 +777,10 @@ sealed class WebViewEvent
         path: progressPointer,
         get: (root) => switch (root) {
           ProgressChanged _node => _node.progress,
-          NavigationStateChanged _node => _node.progress,
           _ => null,
         },
         set: (root, value) => switch (root) {
           ProgressChanged _node => _node.copyWith(progress: value as double),
-          NavigationStateChanged _node => _node.copyWith(
-            progress: value as double,
-          ),
           _ => root,
         },
       ),
@@ -812,18 +788,12 @@ sealed class WebViewEvent
         path: titlePointer,
         get: (root) => switch (root) {
           LoadStopped _node => _node.title,
-          NavigationStateChanged _node => _node.title,
           PageTitleChanged _node => _node.title,
-          NotificationClicked _node => _node.title,
           _ => null,
         },
         set: (root, value) => switch (root) {
           LoadStopped _node => _node.copyWith(title: value as String?),
-          NavigationStateChanged _node => _node.copyWith(
-            title: value as String?,
-          ),
           PageTitleChanged _node => _node.copyWith(title: value as String),
-          NotificationClicked _node => _node.copyWith(title: value as String),
           _ => root,
         },
       ),
@@ -844,11 +814,15 @@ sealed class WebViewEvent
         path: messagePointer,
         get: (root) => switch (root) {
           LoadFailed _node => _node.message,
+          WebMessageReceived _node => _node.message,
           JavaScriptDialogRequested _node => _node.message,
           _ => null,
         },
         set: (root, value) => switch (root) {
           LoadFailed _node => _node.copyWith(message: value as String),
+          WebMessageReceived _node => _node.copyWith(
+            message: value as WebMessage,
+          ),
           JavaScriptDialogRequested _node => _node.copyWith(
             message: value as String,
           ),
@@ -868,33 +842,24 @@ sealed class WebViewEvent
           _ => root,
         },
       ),
-      canGoBackPointer => ZorphyLens<WebViewEvent, Object?>(
-        path: canGoBackPointer,
+      statePointer => ZorphyLens<WebViewEvent, Object?>(
+        path: statePointer,
         get: (root) => switch (root) {
-          NavigationStateChanged _node => _node.canGoBack,
-          HistoryChanged _node => _node.canGoBack,
+          NavigationStateChanged _node => _node.state,
+          PrintJobStateChanged _node => _node.state,
+          MediaCaptureStateChanged _node => _node.state,
           _ => null,
         },
         set: (root, value) => switch (root) {
           NavigationStateChanged _node => _node.copyWith(
-            canGoBack: value as bool,
+            state: value as NavigationState,
           ),
-          HistoryChanged _node => _node.copyWith(canGoBack: value as bool),
-          _ => root,
-        },
-      ),
-      canGoForwardPointer => ZorphyLens<WebViewEvent, Object?>(
-        path: canGoForwardPointer,
-        get: (root) => switch (root) {
-          NavigationStateChanged _node => _node.canGoForward,
-          HistoryChanged _node => _node.canGoForward,
-          _ => null,
-        },
-        set: (root, value) => switch (root) {
-          NavigationStateChanged _node => _node.copyWith(
-            canGoForward: value as bool,
+          PrintJobStateChanged _node => _node.copyWith(
+            state: value as PrintJobState,
           ),
-          HistoryChanged _node => _node.copyWith(canGoForward: value as bool),
+          MediaCaptureStateChanged _node => _node.copyWith(
+            state: value as MediaCaptureState,
+          ),
           _ => root,
         },
       ),
@@ -963,57 +928,25 @@ sealed class WebViewEvent
           _ => root,
         },
       ),
-      channelIdPointer => ZorphyLens<WebViewEvent, Object?>(
-        path: channelIdPointer,
+      canGoBackPointer => ZorphyLens<WebViewEvent, Object?>(
+        path: canGoBackPointer,
         get: (root) => switch (root) {
-          WebMessageReceived _node => _node.channelId,
+          HistoryChanged _node => _node.canGoBack,
           _ => null,
         },
         set: (root, value) => switch (root) {
-          WebMessageReceived _node => _node.copyWith(
-            channelId: value as String,
-          ),
+          HistoryChanged _node => _node.copyWith(canGoBack: value as bool),
           _ => root,
         },
       ),
-      dataJsonPointer => ZorphyLens<WebViewEvent, Object?>(
-        path: dataJsonPointer,
+      canGoForwardPointer => ZorphyLens<WebViewEvent, Object?>(
+        path: canGoForwardPointer,
         get: (root) => switch (root) {
-          WebMessageReceived _node => _node.dataJson,
-          NotificationClicked _node => _node.dataJson,
+          HistoryChanged _node => _node.canGoForward,
           _ => null,
         },
         set: (root, value) => switch (root) {
-          WebMessageReceived _node => _node.copyWith(dataJson: value as String),
-          NotificationClicked _node => _node.copyWith(
-            dataJson: value as String,
-          ),
-          _ => root,
-        },
-      ),
-      sourceOriginPointer => ZorphyLens<WebViewEvent, Object?>(
-        path: sourceOriginPointer,
-        get: (root) => switch (root) {
-          WebMessageReceived _node => _node.sourceOrigin,
-          _ => null,
-        },
-        set: (root, value) => switch (root) {
-          WebMessageReceived _node => _node.copyWith(
-            sourceOrigin: value as String,
-          ),
-          _ => root,
-        },
-      ),
-      sourceFrameIdPointer => ZorphyLens<WebViewEvent, Object?>(
-        path: sourceFrameIdPointer,
-        get: (root) => switch (root) {
-          WebMessageReceived _node => _node.sourceFrameId,
-          _ => null,
-        },
-        set: (root, value) => switch (root) {
-          WebMessageReceived _node => _node.copyWith(
-            sourceFrameId: value as String,
-          ),
+          HistoryChanged _node => _node.copyWith(canGoForward: value as bool),
           _ => root,
         },
       ),
@@ -1028,19 +961,15 @@ sealed class WebViewEvent
           _ => root,
         },
       ),
-      statePointer => ZorphyLens<WebViewEvent, Object?>(
-        path: statePointer,
+      requestPointer => ZorphyLens<WebViewEvent, Object?>(
+        path: requestPointer,
         get: (root) => switch (root) {
-          PrintJobStateChanged _node => _node.state,
-          MediaCaptureStateChanged _node => _node.state,
+          PasskeyRequested _node => _node.request,
           _ => null,
         },
         set: (root, value) => switch (root) {
-          PrintJobStateChanged _node => _node.copyWith(
-            state: value as PrintJobState,
-          ),
-          MediaCaptureStateChanged _node => _node.copyWith(
-            state: value as MediaCaptureState,
+          PasskeyRequested _node => _node.copyWith(
+            request: value as PasskeyRequest,
           ),
           _ => root,
         },
@@ -1048,7 +977,6 @@ sealed class WebViewEvent
       requestIdPointer => ZorphyLens<WebViewEvent, Object?>(
         path: requestIdPointer,
         get: (root) => switch (root) {
-          PasskeyRequested _node => _node.requestId,
           NotificationPermissionRequested _node => _node.requestId,
           JavaScriptDialogRequested _node => _node.requestId,
           PermissionRequested _node => _node.requestId,
@@ -1059,7 +987,6 @@ sealed class WebViewEvent
           _ => null,
         },
         set: (root, value) => switch (root) {
-          PasskeyRequested _node => _node.copyWith(requestId: value as String),
           NotificationPermissionRequested _node => _node.copyWith(
             requestId: value as String,
           ),
@@ -1080,88 +1007,16 @@ sealed class WebViewEvent
           _ => root,
         },
       ),
-      requestKindPointer => ZorphyLens<WebViewEvent, Object?>(
-        path: requestKindPointer,
+      notificationPointer => ZorphyLens<WebViewEvent, Object?>(
+        path: notificationPointer,
         get: (root) => switch (root) {
-          PasskeyRequested _node => _node.requestKind,
-          _ => null,
-        },
-        set: (root, value) => switch (root) {
-          PasskeyRequested _node => _node.copyWith(
-            requestKind: value as String,
-          ),
-          _ => root,
-        },
-      ),
-      relyingPartyPointer => ZorphyLens<WebViewEvent, Object?>(
-        path: relyingPartyPointer,
-        get: (root) => switch (root) {
-          PasskeyRequested _node => _node.relyingParty,
-          _ => null,
-        },
-        set: (root, value) => switch (root) {
-          PasskeyRequested _node => _node.copyWith(
-            relyingParty: value as String,
-          ),
-          _ => root,
-        },
-      ),
-      challengePointer => ZorphyLens<WebViewEvent, Object?>(
-        path: challengePointer,
-        get: (root) => switch (root) {
-          PasskeyRequested _node => _node.challenge,
-          _ => null,
-        },
-        set: (root, value) => switch (root) {
-          PasskeyRequested _node => _node.copyWith(challenge: value as String),
-          _ => root,
-        },
-      ),
-      userJsonPointer => ZorphyLens<WebViewEvent, Object?>(
-        path: userJsonPointer,
-        get: (root) => switch (root) {
-          PasskeyRequested _node => _node.userJson,
-          _ => null,
-        },
-        set: (root, value) => switch (root) {
-          PasskeyRequested _node => _node.copyWith(userJson: value as String?),
-          _ => root,
-        },
-      ),
-      optionsJsonPointer => ZorphyLens<WebViewEvent, Object?>(
-        path: optionsJsonPointer,
-        get: (root) => switch (root) {
-          PasskeyRequested _node => _node.optionsJson,
-          _ => null,
-        },
-        set: (root, value) => switch (root) {
-          PasskeyRequested _node => _node.copyWith(
-            optionsJson: value as String,
-          ),
-          _ => root,
-        },
-      ),
-      notificationIdPointer => ZorphyLens<WebViewEvent, Object?>(
-        path: notificationIdPointer,
-        get: (root) => switch (root) {
-          NotificationClicked _node => _node.notificationId,
+          NotificationClicked _node => _node.notification,
           _ => null,
         },
         set: (root, value) => switch (root) {
           NotificationClicked _node => _node.copyWith(
-            notificationId: value as String,
+            notification: value as WebNotification,
           ),
-          _ => root,
-        },
-      ),
-      bodyPointer => ZorphyLens<WebViewEvent, Object?>(
-        path: bodyPointer,
-        get: (root) => switch (root) {
-          NotificationClicked _node => _node.body,
-          _ => null,
-        },
-        set: (root, value) => switch (root) {
-          NotificationClicked _node => _node.copyWith(body: value as String),
           _ => root,
         },
       ),
@@ -2581,39 +2436,19 @@ final class NavigationStateChanged extends WebViewEvent
     implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const NavigationStateChanged.fromTrusted({
     required this.webViewId,
-    this.url,
-    this.title,
-    required this.progress,
-    required this.canGoBack,
-    required this.canGoForward,
+    required this.state,
   });
 
   final String webViewId;
 
-  final Uri? url;
-
-  final String? title;
-
-  final double progress;
-
-  final bool canGoBack;
-
-  final bool canGoForward;
+  final NavigationState state;
 
   static const NavigationStateChangedLenses lenses =
       NavigationStateChangedLenses();
 
   static const String webViewIdPointer = '/webViewId';
 
-  static const String urlPointer = '/url';
-
-  static const String titlePointer = '/title';
-
-  static const String progressPointer = '/progress';
-
-  static const String canGoBackPointer = '/canGoBack';
-
-  static const String canGoForwardPointer = '/canGoForward';
+  static const String statePointer = '/state';
 
   NavigationStateChangedCopyWith get copyWith =>
       _NavigationStateChangedCopyWith(this);
@@ -2623,26 +2458,15 @@ final class NavigationStateChanged extends WebViewEvent
     if (identical(this, other)) return true;
     return other is NavigationStateChanged &&
         this.webViewId == other.webViewId &&
-        this.url == other.url &&
-        this.title == other.title &&
-        this.progress == other.progress &&
-        this.canGoBack == other.canGoBack &&
-        this.canGoForward == other.canGoForward;
+        this.state == other.state;
   }
 
   @override
-  int get hashCode => Object.hashAll([
-    webViewId,
-    url,
-    title,
-    progress,
-    canGoBack,
-    canGoForward,
-  ]);
+  int get hashCode => Object.hashAll([webViewId, state]);
 
   @override
   String toString() =>
-      'NavigationStateChanged(webViewId: ${webViewId}, url: ${url}, title: ${title}, progress: ${progress}, canGoBack: ${canGoBack}, canGoForward: ${canGoForward})';
+      'NavigationStateChanged(webViewId: ${webViewId}, state: ${state})';
 
   static ZorphyBoundaryResult<NavigationStateChanged> fromWire(
     Map<String, Object?> raw, {
@@ -2690,15 +2514,7 @@ final class NavigationStateChanged extends WebViewEvent
     }
     if (mode == ZorphyWireMode.strict) {
       for (final key in rawMap.keys) {
-        if (!<String>{
-          'webViewId',
-          'url',
-          'title',
-          'progress',
-          'canGoBack',
-          'canGoForward',
-          'kind',
-        }.contains(key)) {
+        if (!<String>{'webViewId', 'state', 'kind'}.contains(key)) {
           violations.add(
             FieldViolation(
               path: '/${ZorphyPatchWire.pointerToken(key)}',
@@ -2716,34 +2532,23 @@ final class NavigationStateChanged extends WebViewEvent
       webViewIdPointer,
       violations,
     );
-    final Object? raw_url = rawMap['url'];
-    Uri? _url;
-    if (raw_url != null) {
-      _url = _boundaryAs<Uri>(raw_url, urlPointer, violations);
+    final Object? raw_state = rawMap['state'];
+    NavigationState? _state;
+    final map_state = _boundaryObject(raw_state, statePointer, violations);
+    if (map_state != null) {
+      NavigationState.fromWire(
+        map_state,
+        mode: mode,
+        depth: depth + 1,
+        maxDepth: maxDepth,
+      ).fold(
+        (value) {
+          _state = value;
+        },
+        (error) =>
+            violations.addAll(_boundaryPrefix(error.violations, statePointer)),
+      );
     }
-    final Object? raw_title = rawMap['title'];
-    String? _title;
-    if (raw_title != null) {
-      _title = _boundaryAs<String>(raw_title, titlePointer, violations);
-    }
-    final Object? raw_progress = rawMap['progress'];
-    final double? _progress = _boundaryDouble(
-      raw_progress,
-      progressPointer,
-      violations,
-    );
-    final Object? raw_canGoBack = rawMap['canGoBack'];
-    final bool? _canGoBack = _boundaryAs<bool>(
-      raw_canGoBack,
-      canGoBackPointer,
-      violations,
-    );
-    final Object? raw_canGoForward = rawMap['canGoForward'];
-    final bool? _canGoForward = _boundaryAs<bool>(
-      raw_canGoForward,
-      canGoForwardPointer,
-      violations,
-    );
     if (violations.isNotEmpty) {
       return BoundaryErr<NavigationStateChanged>(
         targetType: 'NavigationStateChanged',
@@ -2753,11 +2558,7 @@ final class NavigationStateChanged extends WebViewEvent
     return BoundaryOk<NavigationStateChanged>(
       NavigationStateChanged.fromTrusted(
         webViewId: _webViewId!,
-        url: _url,
-        title: _title,
-        progress: _progress!,
-        canGoBack: _canGoBack!,
-        canGoForward: _canGoForward!,
+        state: _state!,
       ),
     );
   }
@@ -2770,17 +2571,7 @@ final class NavigationStateChanged extends WebViewEvent
     }
     final map = <String, Object?>{'kind': 'navigation_state_changed'};
     map['webViewId'] = this.webViewId;
-    final _url = this.url;
-    if (_url != null) {
-      map['url'] = _url;
-    }
-    final _title = this.title;
-    if (_title != null) {
-      map['title'] = _title;
-    }
-    map['progress'] = this.progress;
-    map['canGoBack'] = this.canGoBack;
-    map['canGoForward'] = this.canGoForward;
+    map['state'] = this.state.toWire(depth: depth + 1, maxDepth: maxDepth);
     return map;
   }
 
@@ -2803,36 +2594,29 @@ final class NavigationStateChanged extends WebViewEvent
   static ZorphyLens<NavigationStateChanged, Object?>? resolvePath(
     String pointer,
   ) {
+    final separator = pointer.indexOf('/', 1);
+    if (separator > 0) {
+      final remainder = pointer.substring(separator);
+      if (pointer.startsWith('/state/')) {
+        final nested = NavigationState.resolvePath(remainder);
+        if (nested == null) return null;
+        return ZorphyLens<NavigationStateChanged, NavigationState>(
+          path: statePointer,
+          get: (root) => root.state,
+          set: (root, value) => root.copyWith(state: value as NavigationState),
+        ).then(nested);
+      }
+    }
     return switch (pointer) {
       webViewIdPointer => ZorphyLens<NavigationStateChanged, Object?>(
         path: webViewIdPointer,
         get: (root) => root.webViewId,
         set: (root, value) => root.copyWith(webViewId: value as String),
       ),
-      urlPointer => ZorphyLens<NavigationStateChanged, Object?>(
-        path: urlPointer,
-        get: (root) => root.url,
-        set: (root, value) => root.copyWith(url: value as Uri?),
-      ),
-      titlePointer => ZorphyLens<NavigationStateChanged, Object?>(
-        path: titlePointer,
-        get: (root) => root.title,
-        set: (root, value) => root.copyWith(title: value as String?),
-      ),
-      progressPointer => ZorphyLens<NavigationStateChanged, Object?>(
-        path: progressPointer,
-        get: (root) => root.progress,
-        set: (root, value) => root.copyWith(progress: value as double),
-      ),
-      canGoBackPointer => ZorphyLens<NavigationStateChanged, Object?>(
-        path: canGoBackPointer,
-        get: (root) => root.canGoBack,
-        set: (root, value) => root.copyWith(canGoBack: value as bool),
-      ),
-      canGoForwardPointer => ZorphyLens<NavigationStateChanged, Object?>(
-        path: canGoForwardPointer,
-        get: (root) => root.canGoForward,
-        set: (root, value) => root.copyWith(canGoForward: value as bool),
+      statePointer => ZorphyLens<NavigationStateChanged, Object?>(
+        path: statePointer,
+        get: (root) => root.state,
+        set: (root, value) => root.copyWith(state: value as NavigationState),
       ),
       _ => null,
     };
@@ -2840,14 +2624,7 @@ final class NavigationStateChanged extends WebViewEvent
 }
 
 abstract interface class NavigationStateChangedCopyWith {
-  NavigationStateChanged call({
-    String? webViewId,
-    Uri? url,
-    String? title,
-    double? progress,
-    bool? canGoBack,
-    bool? canGoForward,
-  });
+  NavigationStateChanged call({String? webViewId, NavigationState? state});
 }
 
 final class _NavigationStateChangedCopyWith
@@ -2857,26 +2634,11 @@ final class _NavigationStateChangedCopyWith
   final NavigationStateChanged _value;
 
   @override
-  NavigationStateChanged call({
-    Object? webViewId,
-    Object? url = _sentinel,
-    Object? title = _sentinel,
-    Object? progress,
-    Object? canGoBack,
-    Object? canGoForward,
-  }) {
+  NavigationStateChanged call({Object? webViewId, Object? state}) {
     _value;
     return NavigationStateChanged.fromTrusted(
       webViewId: webViewId == null ? _value.webViewId : webViewId as String,
-      url: _zorphyCopyWithIdentical(url, _sentinel) ? _value.url : url as Uri?,
-      title: _zorphyCopyWithIdentical(title, _sentinel)
-          ? _value.title
-          : title as String?,
-      progress: progress == null ? _value.progress : progress as double,
-      canGoBack: canGoBack == null ? _value.canGoBack : canGoBack as bool,
-      canGoForward: canGoForward == null
-          ? _value.canGoForward
-          : canGoForward as bool,
+      state: state == null ? _value.state : state as NavigationState,
     );
   }
 }
@@ -4054,33 +3816,18 @@ final class WebMessageReceived extends WebViewEvent
     implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const WebMessageReceived.fromTrusted({
     required this.webViewId,
-    required this.channelId,
-    required this.dataJson,
-    required this.sourceOrigin,
-    required this.sourceFrameId,
+    required this.message,
   });
 
   final String webViewId;
 
-  final String channelId;
-
-  final String dataJson;
-
-  final String sourceOrigin;
-
-  final String sourceFrameId;
+  final WebMessage message;
 
   static const WebMessageReceivedLenses lenses = WebMessageReceivedLenses();
 
   static const String webViewIdPointer = '/webViewId';
 
-  static const String channelIdPointer = '/channelId';
-
-  static const String dataJsonPointer = '/dataJson';
-
-  static const String sourceOriginPointer = '/sourceOrigin';
-
-  static const String sourceFrameIdPointer = '/sourceFrameId';
+  static const String messagePointer = '/message';
 
   WebMessageReceivedCopyWith get copyWith => _WebMessageReceivedCopyWith(this);
 
@@ -4089,24 +3836,15 @@ final class WebMessageReceived extends WebViewEvent
     if (identical(this, other)) return true;
     return other is WebMessageReceived &&
         this.webViewId == other.webViewId &&
-        this.channelId == other.channelId &&
-        this.dataJson == other.dataJson &&
-        this.sourceOrigin == other.sourceOrigin &&
-        this.sourceFrameId == other.sourceFrameId;
+        this.message == other.message;
   }
 
   @override
-  int get hashCode => Object.hashAll([
-    webViewId,
-    channelId,
-    dataJson,
-    sourceOrigin,
-    sourceFrameId,
-  ]);
+  int get hashCode => Object.hashAll([webViewId, message]);
 
   @override
   String toString() =>
-      'WebMessageReceived(webViewId: ${webViewId}, channelId: ${channelId}, dataJson: ${dataJson}, sourceOrigin: ${sourceOrigin}, sourceFrameId: ${sourceFrameId})';
+      'WebMessageReceived(webViewId: ${webViewId}, message: ${message})';
 
   static ZorphyBoundaryResult<WebMessageReceived> fromWire(
     Map<String, Object?> raw, {
@@ -4154,14 +3892,7 @@ final class WebMessageReceived extends WebViewEvent
     }
     if (mode == ZorphyWireMode.strict) {
       for (final key in rawMap.keys) {
-        if (!<String>{
-          'webViewId',
-          'channelId',
-          'dataJson',
-          'sourceOrigin',
-          'sourceFrameId',
-          'kind',
-        }.contains(key)) {
+        if (!<String>{'webViewId', 'message', 'kind'}.contains(key)) {
           violations.add(
             FieldViolation(
               path: '/${ZorphyPatchWire.pointerToken(key)}',
@@ -4179,30 +3910,28 @@ final class WebMessageReceived extends WebViewEvent
       webViewIdPointer,
       violations,
     );
-    final Object? raw_channelId = rawMap['channelId'];
-    final String? _channelId = _boundaryAs<String>(
-      raw_channelId,
-      channelIdPointer,
+    final Object? raw_message = rawMap['message'];
+    WebMessage? _message;
+    final map_message = _boundaryObject(
+      raw_message,
+      messagePointer,
       violations,
     );
-    final Object? raw_dataJson = rawMap['dataJson'];
-    final String? _dataJson = _boundaryAs<String>(
-      raw_dataJson,
-      dataJsonPointer,
-      violations,
-    );
-    final Object? raw_sourceOrigin = rawMap['sourceOrigin'];
-    final String? _sourceOrigin = _boundaryAs<String>(
-      raw_sourceOrigin,
-      sourceOriginPointer,
-      violations,
-    );
-    final Object? raw_sourceFrameId = rawMap['sourceFrameId'];
-    final String? _sourceFrameId = _boundaryAs<String>(
-      raw_sourceFrameId,
-      sourceFrameIdPointer,
-      violations,
-    );
+    if (map_message != null) {
+      WebMessage.fromWire(
+        map_message,
+        mode: mode,
+        depth: depth + 1,
+        maxDepth: maxDepth,
+      ).fold(
+        (value) {
+          _message = value;
+        },
+        (error) => violations.addAll(
+          _boundaryPrefix(error.violations, messagePointer),
+        ),
+      );
+    }
     if (violations.isNotEmpty) {
       return BoundaryErr<WebMessageReceived>(
         targetType: 'WebMessageReceived',
@@ -4212,10 +3941,7 @@ final class WebMessageReceived extends WebViewEvent
     return BoundaryOk<WebMessageReceived>(
       WebMessageReceived.fromTrusted(
         webViewId: _webViewId!,
-        channelId: _channelId!,
-        dataJson: _dataJson!,
-        sourceOrigin: _sourceOrigin!,
-        sourceFrameId: _sourceFrameId!,
+        message: _message!,
       ),
     );
   }
@@ -4228,10 +3954,7 @@ final class WebMessageReceived extends WebViewEvent
     }
     final map = <String, Object?>{'kind': 'web_message_received'};
     map['webViewId'] = this.webViewId;
-    map['channelId'] = this.channelId;
-    map['dataJson'] = this.dataJson;
-    map['sourceOrigin'] = this.sourceOrigin;
-    map['sourceFrameId'] = this.sourceFrameId;
+    map['message'] = this.message.toWire(depth: depth + 1, maxDepth: maxDepth);
     return map;
   }
 
@@ -4252,31 +3975,29 @@ final class WebMessageReceived extends WebViewEvent
   ///
   /// A pointer this node does not carry answers `null`.
   static ZorphyLens<WebMessageReceived, Object?>? resolvePath(String pointer) {
+    final separator = pointer.indexOf('/', 1);
+    if (separator > 0) {
+      final remainder = pointer.substring(separator);
+      if (pointer.startsWith('/message/')) {
+        final nested = WebMessage.resolvePath(remainder);
+        if (nested == null) return null;
+        return ZorphyLens<WebMessageReceived, WebMessage>(
+          path: messagePointer,
+          get: (root) => root.message,
+          set: (root, value) => root.copyWith(message: value as WebMessage),
+        ).then(nested);
+      }
+    }
     return switch (pointer) {
       webViewIdPointer => ZorphyLens<WebMessageReceived, Object?>(
         path: webViewIdPointer,
         get: (root) => root.webViewId,
         set: (root, value) => root.copyWith(webViewId: value as String),
       ),
-      channelIdPointer => ZorphyLens<WebMessageReceived, Object?>(
-        path: channelIdPointer,
-        get: (root) => root.channelId,
-        set: (root, value) => root.copyWith(channelId: value as String),
-      ),
-      dataJsonPointer => ZorphyLens<WebMessageReceived, Object?>(
-        path: dataJsonPointer,
-        get: (root) => root.dataJson,
-        set: (root, value) => root.copyWith(dataJson: value as String),
-      ),
-      sourceOriginPointer => ZorphyLens<WebMessageReceived, Object?>(
-        path: sourceOriginPointer,
-        get: (root) => root.sourceOrigin,
-        set: (root, value) => root.copyWith(sourceOrigin: value as String),
-      ),
-      sourceFrameIdPointer => ZorphyLens<WebMessageReceived, Object?>(
-        path: sourceFrameIdPointer,
-        get: (root) => root.sourceFrameId,
-        set: (root, value) => root.copyWith(sourceFrameId: value as String),
+      messagePointer => ZorphyLens<WebMessageReceived, Object?>(
+        path: messagePointer,
+        get: (root) => root.message,
+        set: (root, value) => root.copyWith(message: value as WebMessage),
       ),
       _ => null,
     };
@@ -4284,13 +4005,7 @@ final class WebMessageReceived extends WebViewEvent
 }
 
 abstract interface class WebMessageReceivedCopyWith {
-  WebMessageReceived call({
-    String? webViewId,
-    String? channelId,
-    String? dataJson,
-    String? sourceOrigin,
-    String? sourceFrameId,
-  });
+  WebMessageReceived call({String? webViewId, WebMessage? message});
 }
 
 final class _WebMessageReceivedCopyWith implements WebMessageReceivedCopyWith {
@@ -4299,24 +4014,11 @@ final class _WebMessageReceivedCopyWith implements WebMessageReceivedCopyWith {
   final WebMessageReceived _value;
 
   @override
-  WebMessageReceived call({
-    Object? webViewId,
-    Object? channelId,
-    Object? dataJson,
-    Object? sourceOrigin,
-    Object? sourceFrameId,
-  }) {
+  WebMessageReceived call({Object? webViewId, Object? message}) {
     _value;
     return WebMessageReceived.fromTrusted(
       webViewId: webViewId == null ? _value.webViewId : webViewId as String,
-      channelId: channelId == null ? _value.channelId : channelId as String,
-      dataJson: dataJson == null ? _value.dataJson : dataJson as String,
-      sourceOrigin: sourceOrigin == null
-          ? _value.sourceOrigin
-          : sourceOrigin as String,
-      sourceFrameId: sourceFrameId == null
-          ? _value.sourceFrameId
-          : sourceFrameId as String,
+      message: message == null ? _value.message : message as WebMessage,
     );
   }
 }
@@ -4771,43 +4473,18 @@ final class PasskeyRequested extends WebViewEvent
     implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const PasskeyRequested.fromTrusted({
     required this.webViewId,
-    required this.requestId,
-    required this.requestKind,
-    required this.relyingParty,
-    required this.challenge,
-    this.userJson,
-    required this.optionsJson,
+    required this.request,
   });
 
   final String webViewId;
 
-  final String requestId;
-
-  final String requestKind;
-
-  final String relyingParty;
-
-  final String challenge;
-
-  final String? userJson;
-
-  final String optionsJson;
+  final PasskeyRequest request;
 
   static const PasskeyRequestedLenses lenses = PasskeyRequestedLenses();
 
   static const String webViewIdPointer = '/webViewId';
 
-  static const String requestIdPointer = '/requestId';
-
-  static const String requestKindPointer = '/requestKind';
-
-  static const String relyingPartyPointer = '/relyingParty';
-
-  static const String challengePointer = '/challenge';
-
-  static const String userJsonPointer = '/userJson';
-
-  static const String optionsJsonPointer = '/optionsJson';
+  static const String requestPointer = '/request';
 
   PasskeyRequestedCopyWith get copyWith => _PasskeyRequestedCopyWith(this);
 
@@ -4816,28 +4493,15 @@ final class PasskeyRequested extends WebViewEvent
     if (identical(this, other)) return true;
     return other is PasskeyRequested &&
         this.webViewId == other.webViewId &&
-        this.requestId == other.requestId &&
-        this.requestKind == other.requestKind &&
-        this.relyingParty == other.relyingParty &&
-        this.challenge == other.challenge &&
-        this.userJson == other.userJson &&
-        this.optionsJson == other.optionsJson;
+        this.request == other.request;
   }
 
   @override
-  int get hashCode => Object.hashAll([
-    webViewId,
-    requestId,
-    requestKind,
-    relyingParty,
-    challenge,
-    userJson,
-    optionsJson,
-  ]);
+  int get hashCode => Object.hashAll([webViewId, request]);
 
   @override
   String toString() =>
-      'PasskeyRequested(webViewId: ${webViewId}, requestId: ${requestId}, requestKind: ${requestKind}, relyingParty: ${relyingParty}, challenge: <redacted>, userJson: <redacted>, optionsJson: <redacted>)';
+      'PasskeyRequested(webViewId: ${webViewId}, request: ${request})';
 
   static ZorphyBoundaryResult<PasskeyRequested> fromWire(
     Map<String, Object?> raw, {
@@ -4885,16 +4549,7 @@ final class PasskeyRequested extends WebViewEvent
     }
     if (mode == ZorphyWireMode.strict) {
       for (final key in rawMap.keys) {
-        if (!<String>{
-          'webViewId',
-          'requestId',
-          'requestKind',
-          'relyingParty',
-          'challenge',
-          'userJson',
-          'optionsJson',
-          'kind',
-        }.contains(key)) {
+        if (!<String>{'webViewId', 'request', 'kind'}.contains(key)) {
           violations.add(
             FieldViolation(
               path: '/${ZorphyPatchWire.pointerToken(key)}',
@@ -4912,45 +4567,28 @@ final class PasskeyRequested extends WebViewEvent
       webViewIdPointer,
       violations,
     );
-    final Object? raw_requestId = rawMap['requestId'];
-    final String? _requestId = _boundaryAs<String>(
-      raw_requestId,
-      requestIdPointer,
+    final Object? raw_request = rawMap['request'];
+    PasskeyRequest? _request;
+    final map_request = _boundaryObject(
+      raw_request,
+      requestPointer,
       violations,
     );
-    final Object? raw_requestKind = rawMap['requestKind'];
-    final String? _requestKind = _boundaryAs<String>(
-      raw_requestKind,
-      requestKindPointer,
-      violations,
-    );
-    final Object? raw_relyingParty = rawMap['relyingParty'];
-    final String? _relyingParty = _boundaryAs<String>(
-      raw_relyingParty,
-      relyingPartyPointer,
-      violations,
-    );
-    final Object? raw_challenge = rawMap['challenge'];
-    final String? _challenge = _boundaryAs<String>(
-      raw_challenge,
-      challengePointer,
-      violations,
-    );
-    final Object? raw_userJson = rawMap['userJson'];
-    String? _userJson;
-    if (raw_userJson != null) {
-      _userJson = _boundaryAs<String>(
-        raw_userJson,
-        userJsonPointer,
-        violations,
+    if (map_request != null) {
+      PasskeyRequest.fromWire(
+        map_request,
+        mode: mode,
+        depth: depth + 1,
+        maxDepth: maxDepth,
+      ).fold(
+        (value) {
+          _request = value;
+        },
+        (error) => violations.addAll(
+          _boundaryPrefix(error.violations, requestPointer),
+        ),
       );
     }
-    final Object? raw_optionsJson = rawMap['optionsJson'];
-    final String? _optionsJson = _boundaryAs<String>(
-      raw_optionsJson,
-      optionsJsonPointer,
-      violations,
-    );
     if (violations.isNotEmpty) {
       return BoundaryErr<PasskeyRequested>(
         targetType: 'PasskeyRequested',
@@ -4958,15 +4596,7 @@ final class PasskeyRequested extends WebViewEvent
       );
     }
     return BoundaryOk<PasskeyRequested>(
-      PasskeyRequested.fromTrusted(
-        webViewId: _webViewId!,
-        requestId: _requestId!,
-        requestKind: _requestKind!,
-        relyingParty: _relyingParty!,
-        challenge: _challenge!,
-        userJson: _userJson,
-        optionsJson: _optionsJson!,
-      ),
+      PasskeyRequested.fromTrusted(webViewId: _webViewId!, request: _request!),
     );
   }
 
@@ -4978,15 +4608,7 @@ final class PasskeyRequested extends WebViewEvent
     }
     final map = <String, Object?>{'kind': 'passkey_requested'};
     map['webViewId'] = this.webViewId;
-    map['requestId'] = this.requestId;
-    map['requestKind'] = this.requestKind;
-    map['relyingParty'] = this.relyingParty;
-    map['challenge'] = this.challenge;
-    final _userJson = this.userJson;
-    if (_userJson != null) {
-      map['userJson'] = _userJson;
-    }
-    map['optionsJson'] = this.optionsJson;
+    map['request'] = this.request.toWire(depth: depth + 1, maxDepth: maxDepth);
     return map;
   }
 
@@ -5007,41 +4629,29 @@ final class PasskeyRequested extends WebViewEvent
   ///
   /// A pointer this node does not carry answers `null`.
   static ZorphyLens<PasskeyRequested, Object?>? resolvePath(String pointer) {
+    final separator = pointer.indexOf('/', 1);
+    if (separator > 0) {
+      final remainder = pointer.substring(separator);
+      if (pointer.startsWith('/request/')) {
+        final nested = PasskeyRequest.resolvePath(remainder);
+        if (nested == null) return null;
+        return ZorphyLens<PasskeyRequested, PasskeyRequest>(
+          path: requestPointer,
+          get: (root) => root.request,
+          set: (root, value) => root.copyWith(request: value as PasskeyRequest),
+        ).then(nested);
+      }
+    }
     return switch (pointer) {
       webViewIdPointer => ZorphyLens<PasskeyRequested, Object?>(
         path: webViewIdPointer,
         get: (root) => root.webViewId,
         set: (root, value) => root.copyWith(webViewId: value as String),
       ),
-      requestIdPointer => ZorphyLens<PasskeyRequested, Object?>(
-        path: requestIdPointer,
-        get: (root) => root.requestId,
-        set: (root, value) => root.copyWith(requestId: value as String),
-      ),
-      requestKindPointer => ZorphyLens<PasskeyRequested, Object?>(
-        path: requestKindPointer,
-        get: (root) => root.requestKind,
-        set: (root, value) => root.copyWith(requestKind: value as String),
-      ),
-      relyingPartyPointer => ZorphyLens<PasskeyRequested, Object?>(
-        path: relyingPartyPointer,
-        get: (root) => root.relyingParty,
-        set: (root, value) => root.copyWith(relyingParty: value as String),
-      ),
-      challengePointer => ZorphyLens<PasskeyRequested, Object?>(
-        path: challengePointer,
-        get: (root) => root.challenge,
-        set: (root, value) => root.copyWith(challenge: value as String),
-      ),
-      userJsonPointer => ZorphyLens<PasskeyRequested, Object?>(
-        path: userJsonPointer,
-        get: (root) => root.userJson,
-        set: (root, value) => root.copyWith(userJson: value as String?),
-      ),
-      optionsJsonPointer => ZorphyLens<PasskeyRequested, Object?>(
-        path: optionsJsonPointer,
-        get: (root) => root.optionsJson,
-        set: (root, value) => root.copyWith(optionsJson: value as String),
+      requestPointer => ZorphyLens<PasskeyRequested, Object?>(
+        path: requestPointer,
+        get: (root) => root.request,
+        set: (root, value) => root.copyWith(request: value as PasskeyRequest),
       ),
       _ => null,
     };
@@ -5049,15 +4659,7 @@ final class PasskeyRequested extends WebViewEvent
 }
 
 abstract interface class PasskeyRequestedCopyWith {
-  PasskeyRequested call({
-    String? webViewId,
-    String? requestId,
-    String? requestKind,
-    String? relyingParty,
-    String? challenge,
-    String? userJson,
-    String? optionsJson,
-  });
+  PasskeyRequested call({String? webViewId, PasskeyRequest? request});
 }
 
 final class _PasskeyRequestedCopyWith implements PasskeyRequestedCopyWith {
@@ -5066,32 +4668,11 @@ final class _PasskeyRequestedCopyWith implements PasskeyRequestedCopyWith {
   final PasskeyRequested _value;
 
   @override
-  PasskeyRequested call({
-    Object? webViewId,
-    Object? requestId,
-    Object? requestKind,
-    Object? relyingParty,
-    Object? challenge,
-    Object? userJson = _sentinel,
-    Object? optionsJson,
-  }) {
+  PasskeyRequested call({Object? webViewId, Object? request}) {
     _value;
     return PasskeyRequested.fromTrusted(
       webViewId: webViewId == null ? _value.webViewId : webViewId as String,
-      requestId: requestId == null ? _value.requestId : requestId as String,
-      requestKind: requestKind == null
-          ? _value.requestKind
-          : requestKind as String,
-      relyingParty: relyingParty == null
-          ? _value.relyingParty
-          : relyingParty as String,
-      challenge: challenge == null ? _value.challenge : challenge as String,
-      userJson: _zorphyCopyWithIdentical(userJson, _sentinel)
-          ? _value.userJson
-          : userJson as String?,
-      optionsJson: optionsJson == null
-          ? _value.optionsJson
-          : optionsJson as String,
+      request: request == null ? _value.request : request as PasskeyRequest,
     );
   }
 }
@@ -5287,33 +4868,18 @@ final class NotificationClicked extends WebViewEvent
     implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const NotificationClicked.fromTrusted({
     required this.webViewId,
-    required this.notificationId,
-    required this.title,
-    required this.body,
-    required this.dataJson,
+    required this.notification,
   });
 
   final String webViewId;
 
-  final String notificationId;
-
-  final String title;
-
-  final String body;
-
-  final String dataJson;
+  final WebNotification notification;
 
   static const NotificationClickedLenses lenses = NotificationClickedLenses();
 
   static const String webViewIdPointer = '/webViewId';
 
-  static const String notificationIdPointer = '/notificationId';
-
-  static const String titlePointer = '/title';
-
-  static const String bodyPointer = '/body';
-
-  static const String dataJsonPointer = '/dataJson';
+  static const String notificationPointer = '/notification';
 
   NotificationClickedCopyWith get copyWith =>
       _NotificationClickedCopyWith(this);
@@ -5323,19 +4889,15 @@ final class NotificationClicked extends WebViewEvent
     if (identical(this, other)) return true;
     return other is NotificationClicked &&
         this.webViewId == other.webViewId &&
-        this.notificationId == other.notificationId &&
-        this.title == other.title &&
-        this.body == other.body &&
-        this.dataJson == other.dataJson;
+        this.notification == other.notification;
   }
 
   @override
-  int get hashCode =>
-      Object.hashAll([webViewId, notificationId, title, body, dataJson]);
+  int get hashCode => Object.hashAll([webViewId, notification]);
 
   @override
   String toString() =>
-      'NotificationClicked(webViewId: ${webViewId}, notificationId: ${notificationId}, title: ${title}, body: ${body}, dataJson: ${dataJson})';
+      'NotificationClicked(webViewId: ${webViewId}, notification: ${notification})';
 
   static ZorphyBoundaryResult<NotificationClicked> fromWire(
     Map<String, Object?> raw, {
@@ -5383,14 +4945,7 @@ final class NotificationClicked extends WebViewEvent
     }
     if (mode == ZorphyWireMode.strict) {
       for (final key in rawMap.keys) {
-        if (!<String>{
-          'webViewId',
-          'notificationId',
-          'title',
-          'body',
-          'dataJson',
-          'kind',
-        }.contains(key)) {
+        if (!<String>{'webViewId', 'notification', 'kind'}.contains(key)) {
           violations.add(
             FieldViolation(
               path: '/${ZorphyPatchWire.pointerToken(key)}',
@@ -5408,30 +4963,28 @@ final class NotificationClicked extends WebViewEvent
       webViewIdPointer,
       violations,
     );
-    final Object? raw_notificationId = rawMap['notificationId'];
-    final String? _notificationId = _boundaryAs<String>(
-      raw_notificationId,
-      notificationIdPointer,
+    final Object? raw_notification = rawMap['notification'];
+    WebNotification? _notification;
+    final map_notification = _boundaryObject(
+      raw_notification,
+      notificationPointer,
       violations,
     );
-    final Object? raw_title = rawMap['title'];
-    final String? _title = _boundaryAs<String>(
-      raw_title,
-      titlePointer,
-      violations,
-    );
-    final Object? raw_body = rawMap['body'];
-    final String? _body = _boundaryAs<String>(
-      raw_body,
-      bodyPointer,
-      violations,
-    );
-    final Object? raw_dataJson = rawMap['dataJson'];
-    final String? _dataJson = _boundaryAs<String>(
-      raw_dataJson,
-      dataJsonPointer,
-      violations,
-    );
+    if (map_notification != null) {
+      WebNotification.fromWire(
+        map_notification,
+        mode: mode,
+        depth: depth + 1,
+        maxDepth: maxDepth,
+      ).fold(
+        (value) {
+          _notification = value;
+        },
+        (error) => violations.addAll(
+          _boundaryPrefix(error.violations, notificationPointer),
+        ),
+      );
+    }
     if (violations.isNotEmpty) {
       return BoundaryErr<NotificationClicked>(
         targetType: 'NotificationClicked',
@@ -5441,10 +4994,7 @@ final class NotificationClicked extends WebViewEvent
     return BoundaryOk<NotificationClicked>(
       NotificationClicked.fromTrusted(
         webViewId: _webViewId!,
-        notificationId: _notificationId!,
-        title: _title!,
-        body: _body!,
-        dataJson: _dataJson!,
+        notification: _notification!,
       ),
     );
   }
@@ -5457,10 +5007,10 @@ final class NotificationClicked extends WebViewEvent
     }
     final map = <String, Object?>{'kind': 'notification_clicked'};
     map['webViewId'] = this.webViewId;
-    map['notificationId'] = this.notificationId;
-    map['title'] = this.title;
-    map['body'] = this.body;
-    map['dataJson'] = this.dataJson;
+    map['notification'] = this.notification.toWire(
+      depth: depth + 1,
+      maxDepth: maxDepth,
+    );
     return map;
   }
 
@@ -5481,31 +5031,31 @@ final class NotificationClicked extends WebViewEvent
   ///
   /// A pointer this node does not carry answers `null`.
   static ZorphyLens<NotificationClicked, Object?>? resolvePath(String pointer) {
+    final separator = pointer.indexOf('/', 1);
+    if (separator > 0) {
+      final remainder = pointer.substring(separator);
+      if (pointer.startsWith('/notification/')) {
+        final nested = WebNotification.resolvePath(remainder);
+        if (nested == null) return null;
+        return ZorphyLens<NotificationClicked, WebNotification>(
+          path: notificationPointer,
+          get: (root) => root.notification,
+          set: (root, value) =>
+              root.copyWith(notification: value as WebNotification),
+        ).then(nested);
+      }
+    }
     return switch (pointer) {
       webViewIdPointer => ZorphyLens<NotificationClicked, Object?>(
         path: webViewIdPointer,
         get: (root) => root.webViewId,
         set: (root, value) => root.copyWith(webViewId: value as String),
       ),
-      notificationIdPointer => ZorphyLens<NotificationClicked, Object?>(
-        path: notificationIdPointer,
-        get: (root) => root.notificationId,
-        set: (root, value) => root.copyWith(notificationId: value as String),
-      ),
-      titlePointer => ZorphyLens<NotificationClicked, Object?>(
-        path: titlePointer,
-        get: (root) => root.title,
-        set: (root, value) => root.copyWith(title: value as String),
-      ),
-      bodyPointer => ZorphyLens<NotificationClicked, Object?>(
-        path: bodyPointer,
-        get: (root) => root.body,
-        set: (root, value) => root.copyWith(body: value as String),
-      ),
-      dataJsonPointer => ZorphyLens<NotificationClicked, Object?>(
-        path: dataJsonPointer,
-        get: (root) => root.dataJson,
-        set: (root, value) => root.copyWith(dataJson: value as String),
+      notificationPointer => ZorphyLens<NotificationClicked, Object?>(
+        path: notificationPointer,
+        get: (root) => root.notification,
+        set: (root, value) =>
+            root.copyWith(notification: value as WebNotification),
       ),
       _ => null,
     };
@@ -5513,13 +5063,7 @@ final class NotificationClicked extends WebViewEvent
 }
 
 abstract interface class NotificationClickedCopyWith {
-  NotificationClicked call({
-    String? webViewId,
-    String? notificationId,
-    String? title,
-    String? body,
-    String? dataJson,
-  });
+  NotificationClicked call({String? webViewId, WebNotification? notification});
 }
 
 final class _NotificationClickedCopyWith
@@ -5529,22 +5073,13 @@ final class _NotificationClickedCopyWith
   final NotificationClicked _value;
 
   @override
-  NotificationClicked call({
-    Object? webViewId,
-    Object? notificationId,
-    Object? title,
-    Object? body,
-    Object? dataJson,
-  }) {
+  NotificationClicked call({Object? webViewId, Object? notification}) {
     _value;
     return NotificationClicked.fromTrusted(
       webViewId: webViewId == null ? _value.webViewId : webViewId as String,
-      notificationId: notificationId == null
-          ? _value.notificationId
-          : notificationId as String,
-      title: title == null ? _value.title : title as String,
-      body: body == null ? _value.body : body as String,
-      dataJson: dataJson == null ? _value.dataJson : dataJson as String,
+      notification: notification == null
+          ? _value.notification
+          : notification as WebNotification,
     );
   }
 }
@@ -10096,12 +9631,14 @@ class NavigationStateChangedMockData {
   NavigationStateChangedMockData._();
 
   static NavigationStateChanged single({int seed = 0, int depth = 0}) {
+    if (depth > 8) {
+      throw UnsupportedError(
+        'NavigationStateChangedMockData cannot seed a cyclic contract graph: the nested chain is deeper than 8 levels',
+      );
+    }
     return NavigationStateChanged.fromTrusted(
       webViewId: 'webviewid-${seed}',
-      title: 'title-${seed}',
-      progress: (seed % 97 + 405).toDouble() + 0.5,
-      canGoBack: (seed + 487) % 2 == 0,
-      canGoForward: (seed + 213) % 2 == 0,
+      state: NavigationStateMockData.single(seed: seed, depth: depth + 1),
     );
   }
 
@@ -10272,12 +9809,14 @@ class WebMessageReceivedMockData {
   WebMessageReceivedMockData._();
 
   static WebMessageReceived single({int seed = 0, int depth = 0}) {
+    if (depth > 8) {
+      throw UnsupportedError(
+        'WebMessageReceivedMockData cannot seed a cyclic contract graph: the nested chain is deeper than 8 levels',
+      );
+    }
     return WebMessageReceived.fromTrusted(
       webViewId: 'webviewid-${seed}',
-      channelId: 'channelid-${seed}',
-      dataJson: 'datajson-${seed}',
-      sourceOrigin: 'sourceorigin-${seed}',
-      sourceFrameId: 'sourceframeid-${seed}',
+      message: WebMessageMockData.single(seed: seed, depth: depth + 1),
     );
   }
 
@@ -10301,8 +9840,15 @@ class PrintJobStateChangedMockData {
   PrintJobStateChangedMockData._();
 
   static PrintJobStateChanged single({int seed = 0, int depth = 0}) {
-    throw UnsupportedError(
-      'PrintJobStateChangedMockData has no seedable value: state is PrintJobState, which this emitter cannot seed',
+    if (depth > 8) {
+      throw UnsupportedError(
+        'PrintJobStateChangedMockData cannot seed a cyclic contract graph: the nested chain is deeper than 8 levels',
+      );
+    }
+    return PrintJobStateChanged.fromTrusted(
+      webViewId: 'webviewid-${seed}',
+      jobId: 'jobid-${seed}',
+      state: PrintJobStateMockData.single(seed: seed, depth: depth + 1),
     );
   }
 
@@ -10326,8 +9872,14 @@ class MediaCaptureStateChangedMockData {
   MediaCaptureStateChangedMockData._();
 
   static MediaCaptureStateChanged single({int seed = 0, int depth = 0}) {
-    throw UnsupportedError(
-      'MediaCaptureStateChangedMockData has no seedable value: state is MediaCaptureState, which this emitter cannot seed',
+    if (depth > 8) {
+      throw UnsupportedError(
+        'MediaCaptureStateChangedMockData cannot seed a cyclic contract graph: the nested chain is deeper than 8 levels',
+      );
+    }
+    return MediaCaptureStateChanged.fromTrusted(
+      webViewId: 'webviewid-${seed}',
+      state: MediaCaptureStateMockData.single(seed: seed, depth: depth + 1),
     );
   }
 
@@ -10351,14 +9903,14 @@ class PasskeyRequestedMockData {
   PasskeyRequestedMockData._();
 
   static PasskeyRequested single({int seed = 0, int depth = 0}) {
+    if (depth > 8) {
+      throw UnsupportedError(
+        'PasskeyRequestedMockData cannot seed a cyclic contract graph: the nested chain is deeper than 8 levels',
+      );
+    }
     return PasskeyRequested.fromTrusted(
       webViewId: 'webviewid-${seed}',
-      requestId: 'requestid-${seed}',
-      requestKind: 'requestkind-${seed}',
-      relyingParty: 'relyingparty-${seed}',
-      challenge: 'challenge-${seed}',
-      userJson: 'userjson-${seed}',
-      optionsJson: 'optionsjson-${seed}',
+      request: PasskeyRequestMockData.single(seed: seed, depth: depth + 1),
     );
   }
 
@@ -10411,12 +9963,17 @@ class NotificationClickedMockData {
   NotificationClickedMockData._();
 
   static NotificationClicked single({int seed = 0, int depth = 0}) {
+    if (depth > 8) {
+      throw UnsupportedError(
+        'NotificationClickedMockData cannot seed a cyclic contract graph: the nested chain is deeper than 8 levels',
+      );
+    }
     return NotificationClicked.fromTrusted(
       webViewId: 'webviewid-${seed}',
-      notificationId: 'notificationid-${seed}',
-      title: 'title-${seed}',
-      body: 'body-${seed}',
-      dataJson: 'datajson-${seed}',
+      notification: WebNotificationMockData.single(
+        seed: seed,
+        depth: depth + 1,
+      ),
     );
   }
 
@@ -11207,76 +10764,19 @@ final class NavigationStateChangedLenses {
     String value,
   ) => root.copyWith(webViewId: value);
 
-  ZorphyLens<NavigationStateChanged, Uri?> get url =>
-      const ZorphyLens<NavigationStateChanged, Uri?>(
-        path: NavigationStateChanged.urlPointer,
-        get: _getUrl,
-        set: _setUrl,
+  ZorphyLens<NavigationStateChanged, NavigationState> get state =>
+      const ZorphyLens<NavigationStateChanged, NavigationState>(
+        path: NavigationStateChanged.statePointer,
+        get: _getState,
+        set: _setState,
       );
 
-  static Uri? _getUrl(NavigationStateChanged root) => root.url;
+  static NavigationState _getState(NavigationStateChanged root) => root.state;
 
-  static NavigationStateChanged _setUrl(
+  static NavigationStateChanged _setState(
     NavigationStateChanged root,
-    Uri? value,
-  ) => root.copyWith(url: value);
-
-  ZorphyLens<NavigationStateChanged, String?> get title =>
-      const ZorphyLens<NavigationStateChanged, String?>(
-        path: NavigationStateChanged.titlePointer,
-        get: _getTitle,
-        set: _setTitle,
-      );
-
-  static String? _getTitle(NavigationStateChanged root) => root.title;
-
-  static NavigationStateChanged _setTitle(
-    NavigationStateChanged root,
-    String? value,
-  ) => root.copyWith(title: value);
-
-  ZorphyLens<NavigationStateChanged, double> get progress =>
-      const ZorphyLens<NavigationStateChanged, double>(
-        path: NavigationStateChanged.progressPointer,
-        get: _getProgress,
-        set: _setProgress,
-      );
-
-  static double _getProgress(NavigationStateChanged root) => root.progress;
-
-  static NavigationStateChanged _setProgress(
-    NavigationStateChanged root,
-    double value,
-  ) => root.copyWith(progress: value);
-
-  ZorphyLens<NavigationStateChanged, bool> get canGoBack =>
-      const ZorphyLens<NavigationStateChanged, bool>(
-        path: NavigationStateChanged.canGoBackPointer,
-        get: _getCanGoBack,
-        set: _setCanGoBack,
-      );
-
-  static bool _getCanGoBack(NavigationStateChanged root) => root.canGoBack;
-
-  static NavigationStateChanged _setCanGoBack(
-    NavigationStateChanged root,
-    bool value,
-  ) => root.copyWith(canGoBack: value);
-
-  ZorphyLens<NavigationStateChanged, bool> get canGoForward =>
-      const ZorphyLens<NavigationStateChanged, bool>(
-        path: NavigationStateChanged.canGoForwardPointer,
-        get: _getCanGoForward,
-        set: _setCanGoForward,
-      );
-
-  static bool _getCanGoForward(NavigationStateChanged root) =>
-      root.canGoForward;
-
-  static NavigationStateChanged _setCanGoForward(
-    NavigationStateChanged root,
-    bool value,
-  ) => root.copyWith(canGoForward: value);
+    NavigationState value,
+  ) => root.copyWith(state: value);
 }
 
 /// Typed lenses over [BridgeMessageReceived] — one per writable field.
@@ -11538,62 +11038,19 @@ final class WebMessageReceivedLenses {
     String value,
   ) => root.copyWith(webViewId: value);
 
-  ZorphyLens<WebMessageReceived, String> get channelId =>
-      const ZorphyLens<WebMessageReceived, String>(
-        path: WebMessageReceived.channelIdPointer,
-        get: _getChannelId,
-        set: _setChannelId,
+  ZorphyLens<WebMessageReceived, WebMessage> get message =>
+      const ZorphyLens<WebMessageReceived, WebMessage>(
+        path: WebMessageReceived.messagePointer,
+        get: _getMessage,
+        set: _setMessage,
       );
 
-  static String _getChannelId(WebMessageReceived root) => root.channelId;
+  static WebMessage _getMessage(WebMessageReceived root) => root.message;
 
-  static WebMessageReceived _setChannelId(
+  static WebMessageReceived _setMessage(
     WebMessageReceived root,
-    String value,
-  ) => root.copyWith(channelId: value);
-
-  ZorphyLens<WebMessageReceived, String> get dataJson =>
-      const ZorphyLens<WebMessageReceived, String>(
-        path: WebMessageReceived.dataJsonPointer,
-        get: _getDataJson,
-        set: _setDataJson,
-      );
-
-  static String _getDataJson(WebMessageReceived root) => root.dataJson;
-
-  static WebMessageReceived _setDataJson(
-    WebMessageReceived root,
-    String value,
-  ) => root.copyWith(dataJson: value);
-
-  ZorphyLens<WebMessageReceived, String> get sourceOrigin =>
-      const ZorphyLens<WebMessageReceived, String>(
-        path: WebMessageReceived.sourceOriginPointer,
-        get: _getSourceOrigin,
-        set: _setSourceOrigin,
-      );
-
-  static String _getSourceOrigin(WebMessageReceived root) => root.sourceOrigin;
-
-  static WebMessageReceived _setSourceOrigin(
-    WebMessageReceived root,
-    String value,
-  ) => root.copyWith(sourceOrigin: value);
-
-  ZorphyLens<WebMessageReceived, String> get sourceFrameId =>
-      const ZorphyLens<WebMessageReceived, String>(
-        path: WebMessageReceived.sourceFrameIdPointer,
-        get: _getSourceFrameId,
-        set: _setSourceFrameId,
-      );
-
-  static String _getSourceFrameId(WebMessageReceived root) =>
-      root.sourceFrameId;
-
-  static WebMessageReceived _setSourceFrameId(
-    WebMessageReceived root,
-    String value,
-  ) => root.copyWith(sourceFrameId: value);
+    WebMessage value,
+  ) => root.copyWith(message: value);
 }
 
 /// Typed lenses over [PrintJobStateChanged] — one per writable field.
@@ -11702,83 +11159,19 @@ final class PasskeyRequestedLenses {
   static PasskeyRequested _setWebViewId(PasskeyRequested root, String value) =>
       root.copyWith(webViewId: value);
 
-  ZorphyLens<PasskeyRequested, String> get requestId =>
-      const ZorphyLens<PasskeyRequested, String>(
-        path: PasskeyRequested.requestIdPointer,
-        get: _getRequestId,
-        set: _setRequestId,
+  ZorphyLens<PasskeyRequested, PasskeyRequest> get request =>
+      const ZorphyLens<PasskeyRequested, PasskeyRequest>(
+        path: PasskeyRequested.requestPointer,
+        get: _getRequest,
+        set: _setRequest,
       );
 
-  static String _getRequestId(PasskeyRequested root) => root.requestId;
+  static PasskeyRequest _getRequest(PasskeyRequested root) => root.request;
 
-  static PasskeyRequested _setRequestId(PasskeyRequested root, String value) =>
-      root.copyWith(requestId: value);
-
-  ZorphyLens<PasskeyRequested, String> get requestKind =>
-      const ZorphyLens<PasskeyRequested, String>(
-        path: PasskeyRequested.requestKindPointer,
-        get: _getRequestKind,
-        set: _setRequestKind,
-      );
-
-  static String _getRequestKind(PasskeyRequested root) => root.requestKind;
-
-  static PasskeyRequested _setRequestKind(
+  static PasskeyRequested _setRequest(
     PasskeyRequested root,
-    String value,
-  ) => root.copyWith(requestKind: value);
-
-  ZorphyLens<PasskeyRequested, String> get relyingParty =>
-      const ZorphyLens<PasskeyRequested, String>(
-        path: PasskeyRequested.relyingPartyPointer,
-        get: _getRelyingParty,
-        set: _setRelyingParty,
-      );
-
-  static String _getRelyingParty(PasskeyRequested root) => root.relyingParty;
-
-  static PasskeyRequested _setRelyingParty(
-    PasskeyRequested root,
-    String value,
-  ) => root.copyWith(relyingParty: value);
-
-  ZorphyLens<PasskeyRequested, String> get challenge =>
-      const ZorphyLens<PasskeyRequested, String>(
-        path: PasskeyRequested.challengePointer,
-        get: _getChallenge,
-        set: _setChallenge,
-      );
-
-  static String _getChallenge(PasskeyRequested root) => root.challenge;
-
-  static PasskeyRequested _setChallenge(PasskeyRequested root, String value) =>
-      root.copyWith(challenge: value);
-
-  ZorphyLens<PasskeyRequested, String?> get userJson =>
-      const ZorphyLens<PasskeyRequested, String?>(
-        path: PasskeyRequested.userJsonPointer,
-        get: _getUserJson,
-        set: _setUserJson,
-      );
-
-  static String? _getUserJson(PasskeyRequested root) => root.userJson;
-
-  static PasskeyRequested _setUserJson(PasskeyRequested root, String? value) =>
-      root.copyWith(userJson: value);
-
-  ZorphyLens<PasskeyRequested, String> get optionsJson =>
-      const ZorphyLens<PasskeyRequested, String>(
-        path: PasskeyRequested.optionsJsonPointer,
-        get: _getOptionsJson,
-        set: _setOptionsJson,
-      );
-
-  static String _getOptionsJson(PasskeyRequested root) => root.optionsJson;
-
-  static PasskeyRequested _setOptionsJson(
-    PasskeyRequested root,
-    String value,
-  ) => root.copyWith(optionsJson: value);
+    PasskeyRequest value,
+  ) => root.copyWith(request: value);
 }
 
 /// Typed lenses over [NotificationPermissionRequested] — one per writable field.
@@ -11840,60 +11233,20 @@ final class NotificationClickedLenses {
     String value,
   ) => root.copyWith(webViewId: value);
 
-  ZorphyLens<NotificationClicked, String> get notificationId =>
-      const ZorphyLens<NotificationClicked, String>(
-        path: NotificationClicked.notificationIdPointer,
-        get: _getNotificationId,
-        set: _setNotificationId,
+  ZorphyLens<NotificationClicked, WebNotification> get notification =>
+      const ZorphyLens<NotificationClicked, WebNotification>(
+        path: NotificationClicked.notificationPointer,
+        get: _getNotification,
+        set: _setNotification,
       );
 
-  static String _getNotificationId(NotificationClicked root) =>
-      root.notificationId;
+  static WebNotification _getNotification(NotificationClicked root) =>
+      root.notification;
 
-  static NotificationClicked _setNotificationId(
+  static NotificationClicked _setNotification(
     NotificationClicked root,
-    String value,
-  ) => root.copyWith(notificationId: value);
-
-  ZorphyLens<NotificationClicked, String> get title =>
-      const ZorphyLens<NotificationClicked, String>(
-        path: NotificationClicked.titlePointer,
-        get: _getTitle,
-        set: _setTitle,
-      );
-
-  static String _getTitle(NotificationClicked root) => root.title;
-
-  static NotificationClicked _setTitle(
-    NotificationClicked root,
-    String value,
-  ) => root.copyWith(title: value);
-
-  ZorphyLens<NotificationClicked, String> get body =>
-      const ZorphyLens<NotificationClicked, String>(
-        path: NotificationClicked.bodyPointer,
-        get: _getBody,
-        set: _setBody,
-      );
-
-  static String _getBody(NotificationClicked root) => root.body;
-
-  static NotificationClicked _setBody(NotificationClicked root, String value) =>
-      root.copyWith(body: value);
-
-  ZorphyLens<NotificationClicked, String> get dataJson =>
-      const ZorphyLens<NotificationClicked, String>(
-        path: NotificationClicked.dataJsonPointer,
-        get: _getDataJson,
-        set: _setDataJson,
-      );
-
-  static String _getDataJson(NotificationClicked root) => root.dataJson;
-
-  static NotificationClicked _setDataJson(
-    NotificationClicked root,
-    String value,
-  ) => root.copyWith(dataJson: value);
+    WebNotification value,
+  ) => root.copyWith(notification: value);
 }
 
 /// Typed lenses over [JavaScriptDialogRequested] — one per writable field.
@@ -13302,60 +12655,17 @@ abstract final class NavigationStateChangedFields {
         set: _setWebViewId,
       );
 
-  static const ZorphyField<NavigationStateChanged, Uri?> url =
-      ZorphyField<NavigationStateChanged, Uri?>(
-        name: 'url',
-        jsonKey: 'url',
-        pointer: NavigationStateChanged.urlPointer,
-        get: _getUrl,
-        set: _setUrl,
-      );
-
-  static const ZorphyField<NavigationStateChanged, String?> title =
-      ZorphyField<NavigationStateChanged, String?>(
-        name: 'title',
-        jsonKey: 'title',
-        pointer: NavigationStateChanged.titlePointer,
-        get: _getTitle,
-        set: _setTitle,
-      );
-
-  static const ZorphyField<NavigationStateChanged, double> progress =
-      ZorphyField<NavigationStateChanged, double>(
-        name: 'progress',
-        jsonKey: 'progress',
-        pointer: NavigationStateChanged.progressPointer,
-        get: _getProgress,
-        set: _setProgress,
-      );
-
-  static const ZorphyField<NavigationStateChanged, bool> canGoBack =
-      ZorphyField<NavigationStateChanged, bool>(
-        name: 'canGoBack',
-        jsonKey: 'canGoBack',
-        pointer: NavigationStateChanged.canGoBackPointer,
-        get: _getCanGoBack,
-        set: _setCanGoBack,
-      );
-
-  static const ZorphyField<NavigationStateChanged, bool> canGoForward =
-      ZorphyField<NavigationStateChanged, bool>(
-        name: 'canGoForward',
-        jsonKey: 'canGoForward',
-        pointer: NavigationStateChanged.canGoForwardPointer,
-        get: _getCanGoForward,
-        set: _setCanGoForward,
+  static const ZorphyField<NavigationStateChanged, NavigationState> state =
+      ZorphyField<NavigationStateChanged, NavigationState>(
+        name: 'state',
+        jsonKey: 'state',
+        pointer: NavigationStateChanged.statePointer,
+        get: _getState,
+        set: _setState,
       );
 
   static final List<ZorphyField<NavigationStateChanged, Object?>> all =
-      List.unmodifiable([
-        webViewId.asObject,
-        url.asObject,
-        title.asObject,
-        progress.asObject,
-        canGoBack.asObject,
-        canGoForward.asObject,
-      ]);
+      List.unmodifiable([webViewId.asObject, state.asObject]);
 
   static String _getWebViewId(NavigationStateChanged root) => root.webViewId;
 
@@ -13364,41 +12674,12 @@ abstract final class NavigationStateChangedFields {
     String value,
   ) => root.copyWith(webViewId: value);
 
-  static Uri? _getUrl(NavigationStateChanged root) => root.url;
+  static NavigationState _getState(NavigationStateChanged root) => root.state;
 
-  static NavigationStateChanged _setUrl(
+  static NavigationStateChanged _setState(
     NavigationStateChanged root,
-    Uri? value,
-  ) => root.copyWith(url: value);
-
-  static String? _getTitle(NavigationStateChanged root) => root.title;
-
-  static NavigationStateChanged _setTitle(
-    NavigationStateChanged root,
-    String? value,
-  ) => root.copyWith(title: value);
-
-  static double _getProgress(NavigationStateChanged root) => root.progress;
-
-  static NavigationStateChanged _setProgress(
-    NavigationStateChanged root,
-    double value,
-  ) => root.copyWith(progress: value);
-
-  static bool _getCanGoBack(NavigationStateChanged root) => root.canGoBack;
-
-  static NavigationStateChanged _setCanGoBack(
-    NavigationStateChanged root,
-    bool value,
-  ) => root.copyWith(canGoBack: value);
-
-  static bool _getCanGoForward(NavigationStateChanged root) =>
-      root.canGoForward;
-
-  static NavigationStateChanged _setCanGoForward(
-    NavigationStateChanged root,
-    bool value,
-  ) => root.copyWith(canGoForward: value);
+    NavigationState value,
+  ) => root.copyWith(state: value);
 }
 
 /// Typed field descriptors over [BridgeMessageReceived] — one
@@ -13721,50 +13002,17 @@ abstract final class WebMessageReceivedFields {
         set: _setWebViewId,
       );
 
-  static const ZorphyField<WebMessageReceived, String> channelId =
-      ZorphyField<WebMessageReceived, String>(
-        name: 'channelId',
-        jsonKey: 'channelId',
-        pointer: WebMessageReceived.channelIdPointer,
-        get: _getChannelId,
-        set: _setChannelId,
-      );
-
-  static const ZorphyField<WebMessageReceived, String> dataJson =
-      ZorphyField<WebMessageReceived, String>(
-        name: 'dataJson',
-        jsonKey: 'dataJson',
-        pointer: WebMessageReceived.dataJsonPointer,
-        get: _getDataJson,
-        set: _setDataJson,
-      );
-
-  static const ZorphyField<WebMessageReceived, String> sourceOrigin =
-      ZorphyField<WebMessageReceived, String>(
-        name: 'sourceOrigin',
-        jsonKey: 'sourceOrigin',
-        pointer: WebMessageReceived.sourceOriginPointer,
-        get: _getSourceOrigin,
-        set: _setSourceOrigin,
-      );
-
-  static const ZorphyField<WebMessageReceived, String> sourceFrameId =
-      ZorphyField<WebMessageReceived, String>(
-        name: 'sourceFrameId',
-        jsonKey: 'sourceFrameId',
-        pointer: WebMessageReceived.sourceFrameIdPointer,
-        get: _getSourceFrameId,
-        set: _setSourceFrameId,
+  static const ZorphyField<WebMessageReceived, WebMessage> message =
+      ZorphyField<WebMessageReceived, WebMessage>(
+        name: 'message',
+        jsonKey: 'message',
+        pointer: WebMessageReceived.messagePointer,
+        get: _getMessage,
+        set: _setMessage,
       );
 
   static final List<ZorphyField<WebMessageReceived, Object?>> all =
-      List.unmodifiable([
-        webViewId.asObject,
-        channelId.asObject,
-        dataJson.asObject,
-        sourceOrigin.asObject,
-        sourceFrameId.asObject,
-      ]);
+      List.unmodifiable([webViewId.asObject, message.asObject]);
 
   static String _getWebViewId(WebMessageReceived root) => root.webViewId;
 
@@ -13773,34 +13021,12 @@ abstract final class WebMessageReceivedFields {
     String value,
   ) => root.copyWith(webViewId: value);
 
-  static String _getChannelId(WebMessageReceived root) => root.channelId;
+  static WebMessage _getMessage(WebMessageReceived root) => root.message;
 
-  static WebMessageReceived _setChannelId(
+  static WebMessageReceived _setMessage(
     WebMessageReceived root,
-    String value,
-  ) => root.copyWith(channelId: value);
-
-  static String _getDataJson(WebMessageReceived root) => root.dataJson;
-
-  static WebMessageReceived _setDataJson(
-    WebMessageReceived root,
-    String value,
-  ) => root.copyWith(dataJson: value);
-
-  static String _getSourceOrigin(WebMessageReceived root) => root.sourceOrigin;
-
-  static WebMessageReceived _setSourceOrigin(
-    WebMessageReceived root,
-    String value,
-  ) => root.copyWith(sourceOrigin: value);
-
-  static String _getSourceFrameId(WebMessageReceived root) =>
-      root.sourceFrameId;
-
-  static WebMessageReceived _setSourceFrameId(
-    WebMessageReceived root,
-    String value,
-  ) => root.copyWith(sourceFrameId: value);
+    WebMessage value,
+  ) => root.copyWith(message: value);
 }
 
 /// Typed field descriptors over [PrintJobStateChanged] — one
@@ -13925,111 +13151,29 @@ abstract final class PasskeyRequestedFields {
         set: _setWebViewId,
       );
 
-  static const ZorphyField<PasskeyRequested, String> requestId =
-      ZorphyField<PasskeyRequested, String>(
-        name: 'requestId',
-        jsonKey: 'requestId',
-        pointer: PasskeyRequested.requestIdPointer,
-        get: _getRequestId,
-        set: _setRequestId,
-      );
-
-  static const ZorphyField<PasskeyRequested, String> requestKind =
-      ZorphyField<PasskeyRequested, String>(
-        name: 'requestKind',
-        jsonKey: 'requestKind',
-        pointer: PasskeyRequested.requestKindPointer,
-        get: _getRequestKind,
-        set: _setRequestKind,
-      );
-
-  static const ZorphyField<PasskeyRequested, String> relyingParty =
-      ZorphyField<PasskeyRequested, String>(
-        name: 'relyingParty',
-        jsonKey: 'relyingParty',
-        pointer: PasskeyRequested.relyingPartyPointer,
-        get: _getRelyingParty,
-        set: _setRelyingParty,
-      );
-
-  static const ZorphyField<PasskeyRequested, String> challenge =
-      ZorphyField<PasskeyRequested, String>(
-        name: 'challenge',
-        jsonKey: 'challenge',
-        pointer: PasskeyRequested.challengePointer,
-        get: _getChallenge,
-        set: _setChallenge,
-      );
-
-  static const ZorphyField<PasskeyRequested, String?> userJson =
-      ZorphyField<PasskeyRequested, String?>(
-        name: 'userJson',
-        jsonKey: 'userJson',
-        pointer: PasskeyRequested.userJsonPointer,
-        get: _getUserJson,
-        set: _setUserJson,
-      );
-
-  static const ZorphyField<PasskeyRequested, String> optionsJson =
-      ZorphyField<PasskeyRequested, String>(
-        name: 'optionsJson',
-        jsonKey: 'optionsJson',
-        pointer: PasskeyRequested.optionsJsonPointer,
-        get: _getOptionsJson,
-        set: _setOptionsJson,
+  static const ZorphyField<PasskeyRequested, PasskeyRequest> request =
+      ZorphyField<PasskeyRequested, PasskeyRequest>(
+        name: 'request',
+        jsonKey: 'request',
+        pointer: PasskeyRequested.requestPointer,
+        get: _getRequest,
+        set: _setRequest,
       );
 
   static final List<ZorphyField<PasskeyRequested, Object?>> all =
-      List.unmodifiable([
-        webViewId.asObject,
-        requestId.asObject,
-        requestKind.asObject,
-        relyingParty.asObject,
-        challenge.asObject,
-        userJson.asObject,
-        optionsJson.asObject,
-      ]);
+      List.unmodifiable([webViewId.asObject, request.asObject]);
 
   static String _getWebViewId(PasskeyRequested root) => root.webViewId;
 
   static PasskeyRequested _setWebViewId(PasskeyRequested root, String value) =>
       root.copyWith(webViewId: value);
 
-  static String _getRequestId(PasskeyRequested root) => root.requestId;
+  static PasskeyRequest _getRequest(PasskeyRequested root) => root.request;
 
-  static PasskeyRequested _setRequestId(PasskeyRequested root, String value) =>
-      root.copyWith(requestId: value);
-
-  static String _getRequestKind(PasskeyRequested root) => root.requestKind;
-
-  static PasskeyRequested _setRequestKind(
+  static PasskeyRequested _setRequest(
     PasskeyRequested root,
-    String value,
-  ) => root.copyWith(requestKind: value);
-
-  static String _getRelyingParty(PasskeyRequested root) => root.relyingParty;
-
-  static PasskeyRequested _setRelyingParty(
-    PasskeyRequested root,
-    String value,
-  ) => root.copyWith(relyingParty: value);
-
-  static String _getChallenge(PasskeyRequested root) => root.challenge;
-
-  static PasskeyRequested _setChallenge(PasskeyRequested root, String value) =>
-      root.copyWith(challenge: value);
-
-  static String? _getUserJson(PasskeyRequested root) => root.userJson;
-
-  static PasskeyRequested _setUserJson(PasskeyRequested root, String? value) =>
-      root.copyWith(userJson: value);
-
-  static String _getOptionsJson(PasskeyRequested root) => root.optionsJson;
-
-  static PasskeyRequested _setOptionsJson(
-    PasskeyRequested root,
-    String value,
-  ) => root.copyWith(optionsJson: value);
+    PasskeyRequest value,
+  ) => root.copyWith(request: value);
 }
 
 /// Typed field descriptors over [NotificationPermissionRequested] — one
@@ -14095,50 +13239,17 @@ abstract final class NotificationClickedFields {
         set: _setWebViewId,
       );
 
-  static const ZorphyField<NotificationClicked, String> notificationId =
-      ZorphyField<NotificationClicked, String>(
-        name: 'notificationId',
-        jsonKey: 'notificationId',
-        pointer: NotificationClicked.notificationIdPointer,
-        get: _getNotificationId,
-        set: _setNotificationId,
-      );
-
-  static const ZorphyField<NotificationClicked, String> title =
-      ZorphyField<NotificationClicked, String>(
-        name: 'title',
-        jsonKey: 'title',
-        pointer: NotificationClicked.titlePointer,
-        get: _getTitle,
-        set: _setTitle,
-      );
-
-  static const ZorphyField<NotificationClicked, String> body =
-      ZorphyField<NotificationClicked, String>(
-        name: 'body',
-        jsonKey: 'body',
-        pointer: NotificationClicked.bodyPointer,
-        get: _getBody,
-        set: _setBody,
-      );
-
-  static const ZorphyField<NotificationClicked, String> dataJson =
-      ZorphyField<NotificationClicked, String>(
-        name: 'dataJson',
-        jsonKey: 'dataJson',
-        pointer: NotificationClicked.dataJsonPointer,
-        get: _getDataJson,
-        set: _setDataJson,
+  static const ZorphyField<NotificationClicked, WebNotification> notification =
+      ZorphyField<NotificationClicked, WebNotification>(
+        name: 'notification',
+        jsonKey: 'notification',
+        pointer: NotificationClicked.notificationPointer,
+        get: _getNotification,
+        set: _setNotification,
       );
 
   static final List<ZorphyField<NotificationClicked, Object?>> all =
-      List.unmodifiable([
-        webViewId.asObject,
-        notificationId.asObject,
-        title.asObject,
-        body.asObject,
-        dataJson.asObject,
-      ]);
+      List.unmodifiable([webViewId.asObject, notification.asObject]);
 
   static String _getWebViewId(NotificationClicked root) => root.webViewId;
 
@@ -14147,32 +13258,13 @@ abstract final class NotificationClickedFields {
     String value,
   ) => root.copyWith(webViewId: value);
 
-  static String _getNotificationId(NotificationClicked root) =>
-      root.notificationId;
+  static WebNotification _getNotification(NotificationClicked root) =>
+      root.notification;
 
-  static NotificationClicked _setNotificationId(
+  static NotificationClicked _setNotification(
     NotificationClicked root,
-    String value,
-  ) => root.copyWith(notificationId: value);
-
-  static String _getTitle(NotificationClicked root) => root.title;
-
-  static NotificationClicked _setTitle(
-    NotificationClicked root,
-    String value,
-  ) => root.copyWith(title: value);
-
-  static String _getBody(NotificationClicked root) => root.body;
-
-  static NotificationClicked _setBody(NotificationClicked root, String value) =>
-      root.copyWith(body: value);
-
-  static String _getDataJson(NotificationClicked root) => root.dataJson;
-
-  static NotificationClicked _setDataJson(
-    NotificationClicked root,
-    String value,
-  ) => root.copyWith(dataJson: value);
+    WebNotification value,
+  ) => root.copyWith(notification: value);
 }
 
 /// Typed field descriptors over [JavaScriptDialogRequested] — one
@@ -15932,19 +15024,11 @@ extension CreatedMorphing on Created {
   }
 
   NavigationStateChanged changeToNavigationStateChanged({
-    Uri? url,
-    String? title,
-    required double progress,
-    required bool canGoBack,
-    required bool canGoForward,
+    required NavigationState state,
   }) {
     return NavigationStateChanged.fromTrusted(
       webViewId: webViewId,
-      url: url,
-      title: title,
-      progress: progress,
-      canGoBack: canGoBack,
-      canGoForward: canGoForward,
+      state: state,
     );
   }
 
@@ -15993,18 +15077,10 @@ extension CreatedMorphing on Created {
     );
   }
 
-  WebMessageReceived changeToWebMessageReceived({
-    required String channelId,
-    required String dataJson,
-    required String sourceOrigin,
-    required String sourceFrameId,
-  }) {
+  WebMessageReceived changeToWebMessageReceived({required WebMessage message}) {
     return WebMessageReceived.fromTrusted(
       webViewId: webViewId,
-      channelId: channelId,
-      dataJson: dataJson,
-      sourceOrigin: sourceOrigin,
-      sourceFrameId: sourceFrameId,
+      message: message,
     );
   }
 
@@ -16028,23 +15104,8 @@ extension CreatedMorphing on Created {
     );
   }
 
-  PasskeyRequested changeToPasskeyRequested({
-    required String requestId,
-    required String requestKind,
-    required String relyingParty,
-    required String challenge,
-    String? userJson,
-    required String optionsJson,
-  }) {
-    return PasskeyRequested.fromTrusted(
-      webViewId: webViewId,
-      requestId: requestId,
-      requestKind: requestKind,
-      relyingParty: relyingParty,
-      challenge: challenge,
-      userJson: userJson,
-      optionsJson: optionsJson,
-    );
+  PasskeyRequested changeToPasskeyRequested({required PasskeyRequest request}) {
+    return PasskeyRequested.fromTrusted(webViewId: webViewId, request: request);
   }
 
   NotificationPermissionRequested changeToNotificationPermissionRequested({
@@ -16057,17 +15118,11 @@ extension CreatedMorphing on Created {
   }
 
   NotificationClicked changeToNotificationClicked({
-    required String notificationId,
-    required String title,
-    required String body,
-    required String dataJson,
+    required WebNotification notification,
   }) {
     return NotificationClicked.fromTrusted(
       webViewId: webViewId,
-      notificationId: notificationId,
-      title: title,
-      body: body,
-      dataJson: dataJson,
+      notification: notification,
     );
   }
 
@@ -16332,19 +15387,11 @@ extension LoadStartedMorphing on LoadStarted {
   }
 
   NavigationStateChanged changeToNavigationStateChanged({
-    Uri? url,
-    String? title,
-    required double progress,
-    required bool canGoBack,
-    required bool canGoForward,
+    required NavigationState state,
   }) {
     return NavigationStateChanged.fromTrusted(
       webViewId: webViewId,
-      url: url ?? this.url,
-      title: title,
-      progress: progress,
-      canGoBack: canGoBack,
-      canGoForward: canGoForward,
+      state: state,
     );
   }
 
@@ -16393,18 +15440,10 @@ extension LoadStartedMorphing on LoadStarted {
     );
   }
 
-  WebMessageReceived changeToWebMessageReceived({
-    required String channelId,
-    required String dataJson,
-    required String sourceOrigin,
-    required String sourceFrameId,
-  }) {
+  WebMessageReceived changeToWebMessageReceived({required WebMessage message}) {
     return WebMessageReceived.fromTrusted(
       webViewId: webViewId,
-      channelId: channelId,
-      dataJson: dataJson,
-      sourceOrigin: sourceOrigin,
-      sourceFrameId: sourceFrameId,
+      message: message,
     );
   }
 
@@ -16428,23 +15467,8 @@ extension LoadStartedMorphing on LoadStarted {
     );
   }
 
-  PasskeyRequested changeToPasskeyRequested({
-    required String requestId,
-    required String requestKind,
-    required String relyingParty,
-    required String challenge,
-    String? userJson,
-    required String optionsJson,
-  }) {
-    return PasskeyRequested.fromTrusted(
-      webViewId: webViewId,
-      requestId: requestId,
-      requestKind: requestKind,
-      relyingParty: relyingParty,
-      challenge: challenge,
-      userJson: userJson,
-      optionsJson: optionsJson,
-    );
+  PasskeyRequested changeToPasskeyRequested({required PasskeyRequest request}) {
+    return PasskeyRequested.fromTrusted(webViewId: webViewId, request: request);
   }
 
   NotificationPermissionRequested changeToNotificationPermissionRequested({
@@ -16457,17 +15481,11 @@ extension LoadStartedMorphing on LoadStarted {
   }
 
   NotificationClicked changeToNotificationClicked({
-    required String notificationId,
-    required String title,
-    required String body,
-    required String dataJson,
+    required WebNotification notification,
   }) {
     return NotificationClicked.fromTrusted(
       webViewId: webViewId,
-      notificationId: notificationId,
-      title: title,
-      body: body,
-      dataJson: dataJson,
+      notification: notification,
     );
   }
 
@@ -16726,18 +15744,11 @@ extension ProgressChangedMorphing on ProgressChanged {
   }
 
   NavigationStateChanged changeToNavigationStateChanged({
-    Uri? url,
-    String? title,
-    required bool canGoBack,
-    required bool canGoForward,
+    required NavigationState state,
   }) {
     return NavigationStateChanged.fromTrusted(
       webViewId: webViewId,
-      url: url,
-      title: title,
-      progress: progress,
-      canGoBack: canGoBack,
-      canGoForward: canGoForward,
+      state: state,
     );
   }
 
@@ -16786,18 +15797,10 @@ extension ProgressChangedMorphing on ProgressChanged {
     );
   }
 
-  WebMessageReceived changeToWebMessageReceived({
-    required String channelId,
-    required String dataJson,
-    required String sourceOrigin,
-    required String sourceFrameId,
-  }) {
+  WebMessageReceived changeToWebMessageReceived({required WebMessage message}) {
     return WebMessageReceived.fromTrusted(
       webViewId: webViewId,
-      channelId: channelId,
-      dataJson: dataJson,
-      sourceOrigin: sourceOrigin,
-      sourceFrameId: sourceFrameId,
+      message: message,
     );
   }
 
@@ -16821,23 +15824,8 @@ extension ProgressChangedMorphing on ProgressChanged {
     );
   }
 
-  PasskeyRequested changeToPasskeyRequested({
-    required String requestId,
-    required String requestKind,
-    required String relyingParty,
-    required String challenge,
-    String? userJson,
-    required String optionsJson,
-  }) {
-    return PasskeyRequested.fromTrusted(
-      webViewId: webViewId,
-      requestId: requestId,
-      requestKind: requestKind,
-      relyingParty: relyingParty,
-      challenge: challenge,
-      userJson: userJson,
-      optionsJson: optionsJson,
-    );
+  PasskeyRequested changeToPasskeyRequested({required PasskeyRequest request}) {
+    return PasskeyRequested.fromTrusted(webViewId: webViewId, request: request);
   }
 
   NotificationPermissionRequested changeToNotificationPermissionRequested({
@@ -16850,17 +15838,11 @@ extension ProgressChangedMorphing on ProgressChanged {
   }
 
   NotificationClicked changeToNotificationClicked({
-    required String notificationId,
-    required String title,
-    required String body,
-    required String dataJson,
+    required WebNotification notification,
   }) {
     return NotificationClicked.fromTrusted(
       webViewId: webViewId,
-      notificationId: notificationId,
-      title: title,
-      body: body,
-      dataJson: dataJson,
+      notification: notification,
     );
   }
 
@@ -17121,19 +16103,11 @@ extension LoadStoppedMorphing on LoadStopped {
   }
 
   NavigationStateChanged changeToNavigationStateChanged({
-    Uri? url,
-    String? title,
-    required double progress,
-    required bool canGoBack,
-    required bool canGoForward,
+    required NavigationState state,
   }) {
     return NavigationStateChanged.fromTrusted(
       webViewId: webViewId,
-      url: url ?? this.url,
-      title: title ?? this.title,
-      progress: progress,
-      canGoBack: canGoBack,
-      canGoForward: canGoForward,
+      state: state,
     );
   }
 
@@ -17182,18 +16156,10 @@ extension LoadStoppedMorphing on LoadStopped {
     );
   }
 
-  WebMessageReceived changeToWebMessageReceived({
-    required String channelId,
-    required String dataJson,
-    required String sourceOrigin,
-    required String sourceFrameId,
-  }) {
+  WebMessageReceived changeToWebMessageReceived({required WebMessage message}) {
     return WebMessageReceived.fromTrusted(
       webViewId: webViewId,
-      channelId: channelId,
-      dataJson: dataJson,
-      sourceOrigin: sourceOrigin,
-      sourceFrameId: sourceFrameId,
+      message: message,
     );
   }
 
@@ -17217,23 +16183,8 @@ extension LoadStoppedMorphing on LoadStopped {
     );
   }
 
-  PasskeyRequested changeToPasskeyRequested({
-    required String requestId,
-    required String requestKind,
-    required String relyingParty,
-    required String challenge,
-    String? userJson,
-    required String optionsJson,
-  }) {
-    return PasskeyRequested.fromTrusted(
-      webViewId: webViewId,
-      requestId: requestId,
-      requestKind: requestKind,
-      relyingParty: relyingParty,
-      challenge: challenge,
-      userJson: userJson,
-      optionsJson: optionsJson,
-    );
+  PasskeyRequested changeToPasskeyRequested({required PasskeyRequest request}) {
+    return PasskeyRequested.fromTrusted(webViewId: webViewId, request: request);
   }
 
   NotificationPermissionRequested changeToNotificationPermissionRequested({
@@ -17246,17 +16197,11 @@ extension LoadStoppedMorphing on LoadStopped {
   }
 
   NotificationClicked changeToNotificationClicked({
-    required String notificationId,
-    required String title,
-    required String body,
-    required String dataJson,
+    required WebNotification notification,
   }) {
     return NotificationClicked.fromTrusted(
       webViewId: webViewId,
-      notificationId: notificationId,
-      title: title,
-      body: body,
-      dataJson: dataJson,
+      notification: notification,
     );
   }
 
@@ -17512,19 +16457,11 @@ extension LoadFailedMorphing on LoadFailed {
   }
 
   NavigationStateChanged changeToNavigationStateChanged({
-    Uri? url,
-    String? title,
-    required double progress,
-    required bool canGoBack,
-    required bool canGoForward,
+    required NavigationState state,
   }) {
     return NavigationStateChanged.fromTrusted(
       webViewId: webViewId,
-      url: url,
-      title: title,
-      progress: progress,
-      canGoBack: canGoBack,
-      canGoForward: canGoForward,
+      state: state,
     );
   }
 
@@ -17573,18 +16510,10 @@ extension LoadFailedMorphing on LoadFailed {
     );
   }
 
-  WebMessageReceived changeToWebMessageReceived({
-    required String channelId,
-    required String dataJson,
-    required String sourceOrigin,
-    required String sourceFrameId,
-  }) {
+  WebMessageReceived changeToWebMessageReceived({required WebMessage message}) {
     return WebMessageReceived.fromTrusted(
       webViewId: webViewId,
-      channelId: channelId,
-      dataJson: dataJson,
-      sourceOrigin: sourceOrigin,
-      sourceFrameId: sourceFrameId,
+      message: message,
     );
   }
 
@@ -17608,23 +16537,8 @@ extension LoadFailedMorphing on LoadFailed {
     );
   }
 
-  PasskeyRequested changeToPasskeyRequested({
-    required String requestId,
-    required String requestKind,
-    required String relyingParty,
-    required String challenge,
-    String? userJson,
-    required String optionsJson,
-  }) {
-    return PasskeyRequested.fromTrusted(
-      webViewId: webViewId,
-      requestId: requestId,
-      requestKind: requestKind,
-      relyingParty: relyingParty,
-      challenge: challenge,
-      userJson: userJson,
-      optionsJson: optionsJson,
-    );
+  PasskeyRequested changeToPasskeyRequested({required PasskeyRequest request}) {
+    return PasskeyRequested.fromTrusted(webViewId: webViewId, request: request);
   }
 
   NotificationPermissionRequested changeToNotificationPermissionRequested({
@@ -17637,17 +16551,11 @@ extension LoadFailedMorphing on LoadFailed {
   }
 
   NotificationClicked changeToNotificationClicked({
-    required String notificationId,
-    required String title,
-    required String body,
-    required String dataJson,
+    required WebNotification notification,
   }) {
     return NotificationClicked.fromTrusted(
       webViewId: webViewId,
-      notificationId: notificationId,
-      title: title,
-      body: body,
-      dataJson: dataJson,
+      notification: notification,
     );
   }
 
@@ -17885,7 +16793,7 @@ extension NavigationStateChangedMorphing on NavigationStateChanged {
     return LoadStarted.fromTrusted(webViewId: webViewId, url: url);
   }
 
-  ProgressChanged changeToProgressChanged() {
+  ProgressChanged changeToProgressChanged({required double progress}) {
     return ProgressChanged.fromTrusted(
       webViewId: webViewId,
       progress: progress,
@@ -17895,8 +16803,8 @@ extension NavigationStateChangedMorphing on NavigationStateChanged {
   LoadStopped changeToLoadStopped({Uri? url, String? title}) {
     return LoadStopped.fromTrusted(
       webViewId: webViewId,
-      url: url ?? this.url,
-      title: title ?? this.title,
+      url: url,
+      title: title,
     );
   }
 
@@ -17947,7 +16855,10 @@ extension NavigationStateChangedMorphing on NavigationStateChanged {
     return PageUrlChanged.fromTrusted(webViewId: webViewId, url: url);
   }
 
-  HistoryChanged changeToHistoryChanged() {
+  HistoryChanged changeToHistoryChanged({
+    required bool canGoBack,
+    required bool canGoForward,
+  }) {
     return HistoryChanged.fromTrusted(
       webViewId: webViewId,
       canGoBack: canGoBack,
@@ -17955,18 +16866,10 @@ extension NavigationStateChangedMorphing on NavigationStateChanged {
     );
   }
 
-  WebMessageReceived changeToWebMessageReceived({
-    required String channelId,
-    required String dataJson,
-    required String sourceOrigin,
-    required String sourceFrameId,
-  }) {
+  WebMessageReceived changeToWebMessageReceived({required WebMessage message}) {
     return WebMessageReceived.fromTrusted(
       webViewId: webViewId,
-      channelId: channelId,
-      dataJson: dataJson,
-      sourceOrigin: sourceOrigin,
-      sourceFrameId: sourceFrameId,
+      message: message,
     );
   }
 
@@ -17990,23 +16893,8 @@ extension NavigationStateChangedMorphing on NavigationStateChanged {
     );
   }
 
-  PasskeyRequested changeToPasskeyRequested({
-    required String requestId,
-    required String requestKind,
-    required String relyingParty,
-    required String challenge,
-    String? userJson,
-    required String optionsJson,
-  }) {
-    return PasskeyRequested.fromTrusted(
-      webViewId: webViewId,
-      requestId: requestId,
-      requestKind: requestKind,
-      relyingParty: relyingParty,
-      challenge: challenge,
-      userJson: userJson,
-      optionsJson: optionsJson,
-    );
+  PasskeyRequested changeToPasskeyRequested({required PasskeyRequest request}) {
+    return PasskeyRequested.fromTrusted(webViewId: webViewId, request: request);
   }
 
   NotificationPermissionRequested changeToNotificationPermissionRequested({
@@ -18019,17 +16907,11 @@ extension NavigationStateChangedMorphing on NavigationStateChanged {
   }
 
   NotificationClicked changeToNotificationClicked({
-    required String notificationId,
-    required String title,
-    required String body,
-    required String dataJson,
+    required WebNotification notification,
   }) {
     return NotificationClicked.fromTrusted(
       webViewId: webViewId,
-      notificationId: notificationId,
-      title: title,
-      body: body,
-      dataJson: dataJson,
+      notification: notification,
     );
   }
 
@@ -18079,7 +16961,7 @@ extension NavigationStateChangedMorphing on NavigationStateChanged {
   }) {
     return NetworkErrorReceived.fromTrusted(
       webViewId: webViewId,
-      url: url ?? this.url,
+      url: url,
       code: code,
       description: description,
     );
@@ -18298,19 +17180,11 @@ extension BridgeMessageReceivedMorphing on BridgeMessageReceived {
   }
 
   NavigationStateChanged changeToNavigationStateChanged({
-    Uri? url,
-    String? title,
-    required double progress,
-    required bool canGoBack,
-    required bool canGoForward,
+    required NavigationState state,
   }) {
     return NavigationStateChanged.fromTrusted(
       webViewId: webViewId,
-      url: url,
-      title: title,
-      progress: progress,
-      canGoBack: canGoBack,
-      canGoForward: canGoForward,
+      state: state,
     );
   }
 
@@ -18344,18 +17218,10 @@ extension BridgeMessageReceivedMorphing on BridgeMessageReceived {
     );
   }
 
-  WebMessageReceived changeToWebMessageReceived({
-    required String channelId,
-    required String dataJson,
-    required String sourceOrigin,
-    required String sourceFrameId,
-  }) {
+  WebMessageReceived changeToWebMessageReceived({required WebMessage message}) {
     return WebMessageReceived.fromTrusted(
       webViewId: webViewId,
-      channelId: channelId,
-      dataJson: dataJson,
-      sourceOrigin: sourceOrigin,
-      sourceFrameId: sourceFrameId,
+      message: message,
     );
   }
 
@@ -18379,23 +17245,8 @@ extension BridgeMessageReceivedMorphing on BridgeMessageReceived {
     );
   }
 
-  PasskeyRequested changeToPasskeyRequested({
-    required String requestId,
-    required String requestKind,
-    required String relyingParty,
-    required String challenge,
-    String? userJson,
-    required String optionsJson,
-  }) {
-    return PasskeyRequested.fromTrusted(
-      webViewId: webViewId,
-      requestId: requestId,
-      requestKind: requestKind,
-      relyingParty: relyingParty,
-      challenge: challenge,
-      userJson: userJson,
-      optionsJson: optionsJson,
-    );
+  PasskeyRequested changeToPasskeyRequested({required PasskeyRequest request}) {
+    return PasskeyRequested.fromTrusted(webViewId: webViewId, request: request);
   }
 
   NotificationPermissionRequested changeToNotificationPermissionRequested({
@@ -18408,17 +17259,11 @@ extension BridgeMessageReceivedMorphing on BridgeMessageReceived {
   }
 
   NotificationClicked changeToNotificationClicked({
-    required String notificationId,
-    required String title,
-    required String body,
-    required String dataJson,
+    required WebNotification notification,
   }) {
     return NotificationClicked.fromTrusted(
       webViewId: webViewId,
-      notificationId: notificationId,
-      title: title,
-      body: body,
-      dataJson: dataJson,
+      notification: notification,
     );
   }
 
@@ -18686,19 +17531,11 @@ extension CaptureRecordedMorphing on CaptureRecorded {
   }
 
   NavigationStateChanged changeToNavigationStateChanged({
-    Uri? url,
-    String? title,
-    required double progress,
-    required bool canGoBack,
-    required bool canGoForward,
+    required NavigationState state,
   }) {
     return NavigationStateChanged.fromTrusted(
       webViewId: webViewId,
-      url: url,
-      title: title,
-      progress: progress,
-      canGoBack: canGoBack,
-      canGoForward: canGoForward,
+      state: state,
     );
   }
 
@@ -18740,18 +17577,10 @@ extension CaptureRecordedMorphing on CaptureRecorded {
     );
   }
 
-  WebMessageReceived changeToWebMessageReceived({
-    required String channelId,
-    required String dataJson,
-    required String sourceOrigin,
-    required String sourceFrameId,
-  }) {
+  WebMessageReceived changeToWebMessageReceived({required WebMessage message}) {
     return WebMessageReceived.fromTrusted(
       webViewId: webViewId,
-      channelId: channelId,
-      dataJson: dataJson,
-      sourceOrigin: sourceOrigin,
-      sourceFrameId: sourceFrameId,
+      message: message,
     );
   }
 
@@ -18775,23 +17604,8 @@ extension CaptureRecordedMorphing on CaptureRecorded {
     );
   }
 
-  PasskeyRequested changeToPasskeyRequested({
-    required String requestId,
-    required String requestKind,
-    required String relyingParty,
-    required String challenge,
-    String? userJson,
-    required String optionsJson,
-  }) {
-    return PasskeyRequested.fromTrusted(
-      webViewId: webViewId,
-      requestId: requestId,
-      requestKind: requestKind,
-      relyingParty: relyingParty,
-      challenge: challenge,
-      userJson: userJson,
-      optionsJson: optionsJson,
-    );
+  PasskeyRequested changeToPasskeyRequested({required PasskeyRequest request}) {
+    return PasskeyRequested.fromTrusted(webViewId: webViewId, request: request);
   }
 
   NotificationPermissionRequested changeToNotificationPermissionRequested({
@@ -18804,17 +17618,11 @@ extension CaptureRecordedMorphing on CaptureRecorded {
   }
 
   NotificationClicked changeToNotificationClicked({
-    required String notificationId,
-    required String title,
-    required String body,
-    required String dataJson,
+    required WebNotification notification,
   }) {
     return NotificationClicked.fromTrusted(
       webViewId: webViewId,
-      notificationId: notificationId,
-      title: title,
-      body: body,
-      dataJson: dataJson,
+      notification: notification,
     );
   }
 
@@ -19083,19 +17891,11 @@ extension DisposedMorphing on Disposed {
   }
 
   NavigationStateChanged changeToNavigationStateChanged({
-    Uri? url,
-    String? title,
-    required double progress,
-    required bool canGoBack,
-    required bool canGoForward,
+    required NavigationState state,
   }) {
     return NavigationStateChanged.fromTrusted(
       webViewId: webViewId,
-      url: url,
-      title: title,
-      progress: progress,
-      canGoBack: canGoBack,
-      canGoForward: canGoForward,
+      state: state,
     );
   }
 
@@ -19140,18 +17940,10 @@ extension DisposedMorphing on Disposed {
     );
   }
 
-  WebMessageReceived changeToWebMessageReceived({
-    required String channelId,
-    required String dataJson,
-    required String sourceOrigin,
-    required String sourceFrameId,
-  }) {
+  WebMessageReceived changeToWebMessageReceived({required WebMessage message}) {
     return WebMessageReceived.fromTrusted(
       webViewId: webViewId,
-      channelId: channelId,
-      dataJson: dataJson,
-      sourceOrigin: sourceOrigin,
-      sourceFrameId: sourceFrameId,
+      message: message,
     );
   }
 
@@ -19175,23 +17967,8 @@ extension DisposedMorphing on Disposed {
     );
   }
 
-  PasskeyRequested changeToPasskeyRequested({
-    required String requestId,
-    required String requestKind,
-    required String relyingParty,
-    required String challenge,
-    String? userJson,
-    required String optionsJson,
-  }) {
-    return PasskeyRequested.fromTrusted(
-      webViewId: webViewId,
-      requestId: requestId,
-      requestKind: requestKind,
-      relyingParty: relyingParty,
-      challenge: challenge,
-      userJson: userJson,
-      optionsJson: optionsJson,
-    );
+  PasskeyRequested changeToPasskeyRequested({required PasskeyRequest request}) {
+    return PasskeyRequested.fromTrusted(webViewId: webViewId, request: request);
   }
 
   NotificationPermissionRequested changeToNotificationPermissionRequested({
@@ -19204,17 +17981,11 @@ extension DisposedMorphing on Disposed {
   }
 
   NotificationClicked changeToNotificationClicked({
-    required String notificationId,
-    required String title,
-    required String body,
-    required String dataJson,
+    required WebNotification notification,
   }) {
     return NotificationClicked.fromTrusted(
       webViewId: webViewId,
-      notificationId: notificationId,
-      title: title,
-      body: body,
-      dataJson: dataJson,
+      notification: notification,
     );
   }
 
@@ -19483,19 +18254,11 @@ extension PageTitleChangedMorphing on PageTitleChanged {
   }
 
   NavigationStateChanged changeToNavigationStateChanged({
-    Uri? url,
-    String? title,
-    required double progress,
-    required bool canGoBack,
-    required bool canGoForward,
+    required NavigationState state,
   }) {
     return NavigationStateChanged.fromTrusted(
       webViewId: webViewId,
-      url: url,
-      title: title ?? this.title,
-      progress: progress,
-      canGoBack: canGoBack,
-      canGoForward: canGoForward,
+      state: state,
     );
   }
 
@@ -19540,18 +18303,10 @@ extension PageTitleChangedMorphing on PageTitleChanged {
     );
   }
 
-  WebMessageReceived changeToWebMessageReceived({
-    required String channelId,
-    required String dataJson,
-    required String sourceOrigin,
-    required String sourceFrameId,
-  }) {
+  WebMessageReceived changeToWebMessageReceived({required WebMessage message}) {
     return WebMessageReceived.fromTrusted(
       webViewId: webViewId,
-      channelId: channelId,
-      dataJson: dataJson,
-      sourceOrigin: sourceOrigin,
-      sourceFrameId: sourceFrameId,
+      message: message,
     );
   }
 
@@ -19575,23 +18330,8 @@ extension PageTitleChangedMorphing on PageTitleChanged {
     );
   }
 
-  PasskeyRequested changeToPasskeyRequested({
-    required String requestId,
-    required String requestKind,
-    required String relyingParty,
-    required String challenge,
-    String? userJson,
-    required String optionsJson,
-  }) {
-    return PasskeyRequested.fromTrusted(
-      webViewId: webViewId,
-      requestId: requestId,
-      requestKind: requestKind,
-      relyingParty: relyingParty,
-      challenge: challenge,
-      userJson: userJson,
-      optionsJson: optionsJson,
-    );
+  PasskeyRequested changeToPasskeyRequested({required PasskeyRequest request}) {
+    return PasskeyRequested.fromTrusted(webViewId: webViewId, request: request);
   }
 
   NotificationPermissionRequested changeToNotificationPermissionRequested({
@@ -19604,16 +18344,11 @@ extension PageTitleChangedMorphing on PageTitleChanged {
   }
 
   NotificationClicked changeToNotificationClicked({
-    required String notificationId,
-    required String body,
-    required String dataJson,
+    required WebNotification notification,
   }) {
     return NotificationClicked.fromTrusted(
       webViewId: webViewId,
-      notificationId: notificationId,
-      title: title,
-      body: body,
-      dataJson: dataJson,
+      notification: notification,
     );
   }
 
@@ -19882,19 +18617,11 @@ extension PageUrlChangedMorphing on PageUrlChanged {
   }
 
   NavigationStateChanged changeToNavigationStateChanged({
-    Uri? url,
-    String? title,
-    required double progress,
-    required bool canGoBack,
-    required bool canGoForward,
+    required NavigationState state,
   }) {
     return NavigationStateChanged.fromTrusted(
       webViewId: webViewId,
-      url: url ?? this.url,
-      title: title,
-      progress: progress,
-      canGoBack: canGoBack,
-      canGoForward: canGoForward,
+      state: state,
     );
   }
 
@@ -19939,18 +18666,10 @@ extension PageUrlChangedMorphing on PageUrlChanged {
     );
   }
 
-  WebMessageReceived changeToWebMessageReceived({
-    required String channelId,
-    required String dataJson,
-    required String sourceOrigin,
-    required String sourceFrameId,
-  }) {
+  WebMessageReceived changeToWebMessageReceived({required WebMessage message}) {
     return WebMessageReceived.fromTrusted(
       webViewId: webViewId,
-      channelId: channelId,
-      dataJson: dataJson,
-      sourceOrigin: sourceOrigin,
-      sourceFrameId: sourceFrameId,
+      message: message,
     );
   }
 
@@ -19974,23 +18693,8 @@ extension PageUrlChangedMorphing on PageUrlChanged {
     );
   }
 
-  PasskeyRequested changeToPasskeyRequested({
-    required String requestId,
-    required String requestKind,
-    required String relyingParty,
-    required String challenge,
-    String? userJson,
-    required String optionsJson,
-  }) {
-    return PasskeyRequested.fromTrusted(
-      webViewId: webViewId,
-      requestId: requestId,
-      requestKind: requestKind,
-      relyingParty: relyingParty,
-      challenge: challenge,
-      userJson: userJson,
-      optionsJson: optionsJson,
-    );
+  PasskeyRequested changeToPasskeyRequested({required PasskeyRequest request}) {
+    return PasskeyRequested.fromTrusted(webViewId: webViewId, request: request);
   }
 
   NotificationPermissionRequested changeToNotificationPermissionRequested({
@@ -20003,17 +18707,11 @@ extension PageUrlChangedMorphing on PageUrlChanged {
   }
 
   NotificationClicked changeToNotificationClicked({
-    required String notificationId,
-    required String title,
-    required String body,
-    required String dataJson,
+    required WebNotification notification,
   }) {
     return NotificationClicked.fromTrusted(
       webViewId: webViewId,
-      notificationId: notificationId,
-      title: title,
-      body: body,
-      dataJson: dataJson,
+      notification: notification,
     );
   }
 
@@ -20279,17 +18977,11 @@ extension HistoryChangedMorphing on HistoryChanged {
   }
 
   NavigationStateChanged changeToNavigationStateChanged({
-    Uri? url,
-    String? title,
-    required double progress,
+    required NavigationState state,
   }) {
     return NavigationStateChanged.fromTrusted(
       webViewId: webViewId,
-      url: url,
-      title: title,
-      progress: progress,
-      canGoBack: canGoBack,
-      canGoForward: canGoForward,
+      state: state,
     );
   }
 
@@ -20327,18 +19019,10 @@ extension HistoryChangedMorphing on HistoryChanged {
     return PageUrlChanged.fromTrusted(webViewId: webViewId, url: url);
   }
 
-  WebMessageReceived changeToWebMessageReceived({
-    required String channelId,
-    required String dataJson,
-    required String sourceOrigin,
-    required String sourceFrameId,
-  }) {
+  WebMessageReceived changeToWebMessageReceived({required WebMessage message}) {
     return WebMessageReceived.fromTrusted(
       webViewId: webViewId,
-      channelId: channelId,
-      dataJson: dataJson,
-      sourceOrigin: sourceOrigin,
-      sourceFrameId: sourceFrameId,
+      message: message,
     );
   }
 
@@ -20362,23 +19046,8 @@ extension HistoryChangedMorphing on HistoryChanged {
     );
   }
 
-  PasskeyRequested changeToPasskeyRequested({
-    required String requestId,
-    required String requestKind,
-    required String relyingParty,
-    required String challenge,
-    String? userJson,
-    required String optionsJson,
-  }) {
-    return PasskeyRequested.fromTrusted(
-      webViewId: webViewId,
-      requestId: requestId,
-      requestKind: requestKind,
-      relyingParty: relyingParty,
-      challenge: challenge,
-      userJson: userJson,
-      optionsJson: optionsJson,
-    );
+  PasskeyRequested changeToPasskeyRequested({required PasskeyRequest request}) {
+    return PasskeyRequested.fromTrusted(webViewId: webViewId, request: request);
   }
 
   NotificationPermissionRequested changeToNotificationPermissionRequested({
@@ -20391,17 +19060,11 @@ extension HistoryChangedMorphing on HistoryChanged {
   }
 
   NotificationClicked changeToNotificationClicked({
-    required String notificationId,
-    required String title,
-    required String body,
-    required String dataJson,
+    required WebNotification notification,
   }) {
     return NotificationClicked.fromTrusted(
       webViewId: webViewId,
-      notificationId: notificationId,
-      title: title,
-      body: body,
-      dataJson: dataJson,
+      notification: notification,
     );
   }
 
@@ -20670,19 +19333,11 @@ extension WebMessageReceivedMorphing on WebMessageReceived {
   }
 
   NavigationStateChanged changeToNavigationStateChanged({
-    Uri? url,
-    String? title,
-    required double progress,
-    required bool canGoBack,
-    required bool canGoForward,
+    required NavigationState state,
   }) {
     return NavigationStateChanged.fromTrusted(
       webViewId: webViewId,
-      url: url,
-      title: title,
-      progress: progress,
-      canGoBack: canGoBack,
-      canGoForward: canGoForward,
+      state: state,
     );
   }
 
@@ -20751,23 +19406,8 @@ extension WebMessageReceivedMorphing on WebMessageReceived {
     );
   }
 
-  PasskeyRequested changeToPasskeyRequested({
-    required String requestId,
-    required String requestKind,
-    required String relyingParty,
-    required String challenge,
-    String? userJson,
-    required String optionsJson,
-  }) {
-    return PasskeyRequested.fromTrusted(
-      webViewId: webViewId,
-      requestId: requestId,
-      requestKind: requestKind,
-      relyingParty: relyingParty,
-      challenge: challenge,
-      userJson: userJson,
-      optionsJson: optionsJson,
-    );
+  PasskeyRequested changeToPasskeyRequested({required PasskeyRequest request}) {
+    return PasskeyRequested.fromTrusted(webViewId: webViewId, request: request);
   }
 
   NotificationPermissionRequested changeToNotificationPermissionRequested({
@@ -20780,16 +19420,11 @@ extension WebMessageReceivedMorphing on WebMessageReceived {
   }
 
   NotificationClicked changeToNotificationClicked({
-    required String notificationId,
-    required String title,
-    required String body,
+    required WebNotification notification,
   }) {
     return NotificationClicked.fromTrusted(
       webViewId: webViewId,
-      notificationId: notificationId,
-      title: title,
-      body: body,
-      dataJson: dataJson,
+      notification: notification,
     );
   }
 
@@ -21058,19 +19693,11 @@ extension PrintJobStateChangedMorphing on PrintJobStateChanged {
   }
 
   NavigationStateChanged changeToNavigationStateChanged({
-    Uri? url,
-    String? title,
-    required double progress,
-    required bool canGoBack,
-    required bool canGoForward,
+    required NavigationState state,
   }) {
     return NavigationStateChanged.fromTrusted(
       webViewId: webViewId,
-      url: url,
-      title: title,
-      progress: progress,
-      canGoBack: canGoBack,
-      canGoForward: canGoForward,
+      state: state,
     );
   }
 
@@ -21119,18 +19746,10 @@ extension PrintJobStateChangedMorphing on PrintJobStateChanged {
     );
   }
 
-  WebMessageReceived changeToWebMessageReceived({
-    required String channelId,
-    required String dataJson,
-    required String sourceOrigin,
-    required String sourceFrameId,
-  }) {
+  WebMessageReceived changeToWebMessageReceived({required WebMessage message}) {
     return WebMessageReceived.fromTrusted(
       webViewId: webViewId,
-      channelId: channelId,
-      dataJson: dataJson,
-      sourceOrigin: sourceOrigin,
-      sourceFrameId: sourceFrameId,
+      message: message,
     );
   }
 
@@ -21143,23 +19762,8 @@ extension PrintJobStateChangedMorphing on PrintJobStateChanged {
     );
   }
 
-  PasskeyRequested changeToPasskeyRequested({
-    required String requestId,
-    required String requestKind,
-    required String relyingParty,
-    required String challenge,
-    String? userJson,
-    required String optionsJson,
-  }) {
-    return PasskeyRequested.fromTrusted(
-      webViewId: webViewId,
-      requestId: requestId,
-      requestKind: requestKind,
-      relyingParty: relyingParty,
-      challenge: challenge,
-      userJson: userJson,
-      optionsJson: optionsJson,
-    );
+  PasskeyRequested changeToPasskeyRequested({required PasskeyRequest request}) {
+    return PasskeyRequested.fromTrusted(webViewId: webViewId, request: request);
   }
 
   NotificationPermissionRequested changeToNotificationPermissionRequested({
@@ -21172,17 +19776,11 @@ extension PrintJobStateChangedMorphing on PrintJobStateChanged {
   }
 
   NotificationClicked changeToNotificationClicked({
-    required String notificationId,
-    required String title,
-    required String body,
-    required String dataJson,
+    required WebNotification notification,
   }) {
     return NotificationClicked.fromTrusted(
       webViewId: webViewId,
-      notificationId: notificationId,
-      title: title,
-      body: body,
-      dataJson: dataJson,
+      notification: notification,
     );
   }
 
@@ -21451,19 +20049,11 @@ extension MediaCaptureStateChangedMorphing on MediaCaptureStateChanged {
   }
 
   NavigationStateChanged changeToNavigationStateChanged({
-    Uri? url,
-    String? title,
-    required double progress,
-    required bool canGoBack,
-    required bool canGoForward,
+    required NavigationState state,
   }) {
     return NavigationStateChanged.fromTrusted(
       webViewId: webViewId,
-      url: url,
-      title: title,
-      progress: progress,
-      canGoBack: canGoBack,
-      canGoForward: canGoForward,
+      state: state,
     );
   }
 
@@ -21512,18 +20102,10 @@ extension MediaCaptureStateChangedMorphing on MediaCaptureStateChanged {
     );
   }
 
-  WebMessageReceived changeToWebMessageReceived({
-    required String channelId,
-    required String dataJson,
-    required String sourceOrigin,
-    required String sourceFrameId,
-  }) {
+  WebMessageReceived changeToWebMessageReceived({required WebMessage message}) {
     return WebMessageReceived.fromTrusted(
       webViewId: webViewId,
-      channelId: channelId,
-      dataJson: dataJson,
-      sourceOrigin: sourceOrigin,
-      sourceFrameId: sourceFrameId,
+      message: message,
     );
   }
 
@@ -21538,23 +20120,8 @@ extension MediaCaptureStateChangedMorphing on MediaCaptureStateChanged {
     );
   }
 
-  PasskeyRequested changeToPasskeyRequested({
-    required String requestId,
-    required String requestKind,
-    required String relyingParty,
-    required String challenge,
-    String? userJson,
-    required String optionsJson,
-  }) {
-    return PasskeyRequested.fromTrusted(
-      webViewId: webViewId,
-      requestId: requestId,
-      requestKind: requestKind,
-      relyingParty: relyingParty,
-      challenge: challenge,
-      userJson: userJson,
-      optionsJson: optionsJson,
-    );
+  PasskeyRequested changeToPasskeyRequested({required PasskeyRequest request}) {
+    return PasskeyRequested.fromTrusted(webViewId: webViewId, request: request);
   }
 
   NotificationPermissionRequested changeToNotificationPermissionRequested({
@@ -21567,17 +20134,11 @@ extension MediaCaptureStateChangedMorphing on MediaCaptureStateChanged {
   }
 
   NotificationClicked changeToNotificationClicked({
-    required String notificationId,
-    required String title,
-    required String body,
-    required String dataJson,
+    required WebNotification notification,
   }) {
     return NotificationClicked.fromTrusted(
       webViewId: webViewId,
-      notificationId: notificationId,
-      title: title,
-      body: body,
-      dataJson: dataJson,
+      notification: notification,
     );
   }
 
@@ -21846,19 +20407,11 @@ extension PasskeyRequestedMorphing on PasskeyRequested {
   }
 
   NavigationStateChanged changeToNavigationStateChanged({
-    Uri? url,
-    String? title,
-    required double progress,
-    required bool canGoBack,
-    required bool canGoForward,
+    required NavigationState state,
   }) {
     return NavigationStateChanged.fromTrusted(
       webViewId: webViewId,
-      url: url,
-      title: title,
-      progress: progress,
-      canGoBack: canGoBack,
-      canGoForward: canGoForward,
+      state: state,
     );
   }
 
@@ -21907,18 +20460,10 @@ extension PasskeyRequestedMorphing on PasskeyRequested {
     );
   }
 
-  WebMessageReceived changeToWebMessageReceived({
-    required String channelId,
-    required String dataJson,
-    required String sourceOrigin,
-    required String sourceFrameId,
-  }) {
+  WebMessageReceived changeToWebMessageReceived({required WebMessage message}) {
     return WebMessageReceived.fromTrusted(
       webViewId: webViewId,
-      channelId: channelId,
-      dataJson: dataJson,
-      sourceOrigin: sourceOrigin,
-      sourceFrameId: sourceFrameId,
+      message: message,
     );
   }
 
@@ -21942,7 +20487,9 @@ extension PasskeyRequestedMorphing on PasskeyRequested {
     );
   }
 
-  NotificationPermissionRequested changeToNotificationPermissionRequested() {
+  NotificationPermissionRequested changeToNotificationPermissionRequested({
+    required String requestId,
+  }) {
     return NotificationPermissionRequested.fromTrusted(
       webViewId: webViewId,
       requestId: requestId,
@@ -21950,21 +20497,16 @@ extension PasskeyRequestedMorphing on PasskeyRequested {
   }
 
   NotificationClicked changeToNotificationClicked({
-    required String notificationId,
-    required String title,
-    required String body,
-    required String dataJson,
+    required WebNotification notification,
   }) {
     return NotificationClicked.fromTrusted(
       webViewId: webViewId,
-      notificationId: notificationId,
-      title: title,
-      body: body,
-      dataJson: dataJson,
+      notification: notification,
     );
   }
 
   JavaScriptDialogRequested changeToJavaScriptDialogRequested({
+    required String requestId,
     required String dialogKind,
     required String message,
     required String defaultText,
@@ -22024,6 +20566,7 @@ extension PasskeyRequestedMorphing on PasskeyRequested {
   }
 
   PermissionRequested changeToPermissionRequested({
+    required String requestId,
     required String resource,
     required String origin,
   }) {
@@ -22036,6 +20579,7 @@ extension PasskeyRequestedMorphing on PasskeyRequested {
   }
 
   WindowRequested changeToWindowRequested({
+    required String requestId,
     required String targetUrl,
     required String windowFeaturesJson,
   }) {
@@ -22048,6 +20592,7 @@ extension PasskeyRequestedMorphing on PasskeyRequested {
   }
 
   FileChooserRequested changeToFileChooserRequested({
+    required String requestId,
     required String acceptTypesJson,
     required bool allowsMultiple,
   }) {
@@ -22067,6 +20612,7 @@ extension PasskeyRequestedMorphing on PasskeyRequested {
   }
 
   DownloadRequested changeToDownloadRequested({
+    required String requestId,
     required String url,
     required String mimeType,
     required String filename,
@@ -22098,6 +20644,7 @@ extension PasskeyRequestedMorphing on PasskeyRequested {
   }
 
   ContextMenuRequested changeToContextMenuRequested({
+    required String requestId,
     required String linkUrl,
     required String imageUrl,
     required String selectionText,
@@ -22224,19 +20771,11 @@ extension NotificationPermissionRequestedMorphing
   }
 
   NavigationStateChanged changeToNavigationStateChanged({
-    Uri? url,
-    String? title,
-    required double progress,
-    required bool canGoBack,
-    required bool canGoForward,
+    required NavigationState state,
   }) {
     return NavigationStateChanged.fromTrusted(
       webViewId: webViewId,
-      url: url,
-      title: title,
-      progress: progress,
-      canGoBack: canGoBack,
-      canGoForward: canGoForward,
+      state: state,
     );
   }
 
@@ -22285,18 +20824,10 @@ extension NotificationPermissionRequestedMorphing
     );
   }
 
-  WebMessageReceived changeToWebMessageReceived({
-    required String channelId,
-    required String dataJson,
-    required String sourceOrigin,
-    required String sourceFrameId,
-  }) {
+  WebMessageReceived changeToWebMessageReceived({required WebMessage message}) {
     return WebMessageReceived.fromTrusted(
       webViewId: webViewId,
-      channelId: channelId,
-      dataJson: dataJson,
-      sourceOrigin: sourceOrigin,
-      sourceFrameId: sourceFrameId,
+      message: message,
     );
   }
 
@@ -22320,36 +20851,16 @@ extension NotificationPermissionRequestedMorphing
     );
   }
 
-  PasskeyRequested changeToPasskeyRequested({
-    required String requestKind,
-    required String relyingParty,
-    required String challenge,
-    String? userJson,
-    required String optionsJson,
-  }) {
-    return PasskeyRequested.fromTrusted(
-      webViewId: webViewId,
-      requestId: requestId,
-      requestKind: requestKind,
-      relyingParty: relyingParty,
-      challenge: challenge,
-      userJson: userJson,
-      optionsJson: optionsJson,
-    );
+  PasskeyRequested changeToPasskeyRequested({required PasskeyRequest request}) {
+    return PasskeyRequested.fromTrusted(webViewId: webViewId, request: request);
   }
 
   NotificationClicked changeToNotificationClicked({
-    required String notificationId,
-    required String title,
-    required String body,
-    required String dataJson,
+    required WebNotification notification,
   }) {
     return NotificationClicked.fromTrusted(
       webViewId: webViewId,
-      notificationId: notificationId,
-      title: title,
-      body: body,
-      dataJson: dataJson,
+      notification: notification,
     );
   }
 
@@ -22594,7 +21105,7 @@ extension NotificationClickedMorphing on NotificationClicked {
     return LoadStopped.fromTrusted(
       webViewId: webViewId,
       url: url,
-      title: title ?? this.title,
+      title: title,
     );
   }
 
@@ -22612,19 +21123,11 @@ extension NotificationClickedMorphing on NotificationClicked {
   }
 
   NavigationStateChanged changeToNavigationStateChanged({
-    Uri? url,
-    String? title,
-    required double progress,
-    required bool canGoBack,
-    required bool canGoForward,
+    required NavigationState state,
   }) {
     return NavigationStateChanged.fromTrusted(
       webViewId: webViewId,
-      url: url,
-      title: title ?? this.title,
-      progress: progress,
-      canGoBack: canGoBack,
-      canGoForward: canGoForward,
+      state: state,
     );
   }
 
@@ -22654,7 +21157,7 @@ extension NotificationClickedMorphing on NotificationClicked {
     return Disposed.fromTrusted(webViewId: webViewId);
   }
 
-  PageTitleChanged changeToPageTitleChanged() {
+  PageTitleChanged changeToPageTitleChanged({required String title}) {
     return PageTitleChanged.fromTrusted(webViewId: webViewId, title: title);
   }
 
@@ -22673,17 +21176,10 @@ extension NotificationClickedMorphing on NotificationClicked {
     );
   }
 
-  WebMessageReceived changeToWebMessageReceived({
-    required String channelId,
-    required String sourceOrigin,
-    required String sourceFrameId,
-  }) {
+  WebMessageReceived changeToWebMessageReceived({required WebMessage message}) {
     return WebMessageReceived.fromTrusted(
       webViewId: webViewId,
-      channelId: channelId,
-      dataJson: dataJson,
-      sourceOrigin: sourceOrigin,
-      sourceFrameId: sourceFrameId,
+      message: message,
     );
   }
 
@@ -22707,23 +21203,8 @@ extension NotificationClickedMorphing on NotificationClicked {
     );
   }
 
-  PasskeyRequested changeToPasskeyRequested({
-    required String requestId,
-    required String requestKind,
-    required String relyingParty,
-    required String challenge,
-    String? userJson,
-    required String optionsJson,
-  }) {
-    return PasskeyRequested.fromTrusted(
-      webViewId: webViewId,
-      requestId: requestId,
-      requestKind: requestKind,
-      relyingParty: relyingParty,
-      challenge: challenge,
-      userJson: userJson,
-      optionsJson: optionsJson,
-    );
+  PasskeyRequested changeToPasskeyRequested({required PasskeyRequest request}) {
+    return PasskeyRequested.fromTrusted(webViewId: webViewId, request: request);
   }
 
   NotificationPermissionRequested changeToNotificationPermissionRequested({
@@ -22996,19 +21477,11 @@ extension JavaScriptDialogRequestedMorphing on JavaScriptDialogRequested {
   }
 
   NavigationStateChanged changeToNavigationStateChanged({
-    Uri? url,
-    String? title,
-    required double progress,
-    required bool canGoBack,
-    required bool canGoForward,
+    required NavigationState state,
   }) {
     return NavigationStateChanged.fromTrusted(
       webViewId: webViewId,
-      url: url,
-      title: title,
-      progress: progress,
-      canGoBack: canGoBack,
-      canGoForward: canGoForward,
+      state: state,
     );
   }
 
@@ -23057,18 +21530,10 @@ extension JavaScriptDialogRequestedMorphing on JavaScriptDialogRequested {
     );
   }
 
-  WebMessageReceived changeToWebMessageReceived({
-    required String channelId,
-    required String dataJson,
-    required String sourceOrigin,
-    required String sourceFrameId,
-  }) {
+  WebMessageReceived changeToWebMessageReceived({required WebMessage message}) {
     return WebMessageReceived.fromTrusted(
       webViewId: webViewId,
-      channelId: channelId,
-      dataJson: dataJson,
-      sourceOrigin: sourceOrigin,
-      sourceFrameId: sourceFrameId,
+      message: message,
     );
   }
 
@@ -23092,22 +21557,8 @@ extension JavaScriptDialogRequestedMorphing on JavaScriptDialogRequested {
     );
   }
 
-  PasskeyRequested changeToPasskeyRequested({
-    required String requestKind,
-    required String relyingParty,
-    required String challenge,
-    String? userJson,
-    required String optionsJson,
-  }) {
-    return PasskeyRequested.fromTrusted(
-      webViewId: webViewId,
-      requestId: requestId,
-      requestKind: requestKind,
-      relyingParty: relyingParty,
-      challenge: challenge,
-      userJson: userJson,
-      optionsJson: optionsJson,
-    );
+  PasskeyRequested changeToPasskeyRequested({required PasskeyRequest request}) {
+    return PasskeyRequested.fromTrusted(webViewId: webViewId, request: request);
   }
 
   NotificationPermissionRequested changeToNotificationPermissionRequested() {
@@ -23118,17 +21569,11 @@ extension JavaScriptDialogRequestedMorphing on JavaScriptDialogRequested {
   }
 
   NotificationClicked changeToNotificationClicked({
-    required String notificationId,
-    required String title,
-    required String body,
-    required String dataJson,
+    required WebNotification notification,
   }) {
     return NotificationClicked.fromTrusted(
       webViewId: webViewId,
-      notificationId: notificationId,
-      title: title,
-      body: body,
-      dataJson: dataJson,
+      notification: notification,
     );
   }
 
@@ -23377,19 +21822,11 @@ extension ConsoleMessageLoggedMorphing on ConsoleMessageLogged {
   }
 
   NavigationStateChanged changeToNavigationStateChanged({
-    Uri? url,
-    String? title,
-    required double progress,
-    required bool canGoBack,
-    required bool canGoForward,
+    required NavigationState state,
   }) {
     return NavigationStateChanged.fromTrusted(
       webViewId: webViewId,
-      url: url,
-      title: title,
-      progress: progress,
-      canGoBack: canGoBack,
-      canGoForward: canGoForward,
+      state: state,
     );
   }
 
@@ -23438,18 +21875,10 @@ extension ConsoleMessageLoggedMorphing on ConsoleMessageLogged {
     );
   }
 
-  WebMessageReceived changeToWebMessageReceived({
-    required String channelId,
-    required String dataJson,
-    required String sourceOrigin,
-    required String sourceFrameId,
-  }) {
+  WebMessageReceived changeToWebMessageReceived({required WebMessage message}) {
     return WebMessageReceived.fromTrusted(
       webViewId: webViewId,
-      channelId: channelId,
-      dataJson: dataJson,
-      sourceOrigin: sourceOrigin,
-      sourceFrameId: sourceFrameId,
+      message: message,
     );
   }
 
@@ -23473,23 +21902,8 @@ extension ConsoleMessageLoggedMorphing on ConsoleMessageLogged {
     );
   }
 
-  PasskeyRequested changeToPasskeyRequested({
-    required String requestId,
-    required String requestKind,
-    required String relyingParty,
-    required String challenge,
-    String? userJson,
-    required String optionsJson,
-  }) {
-    return PasskeyRequested.fromTrusted(
-      webViewId: webViewId,
-      requestId: requestId,
-      requestKind: requestKind,
-      relyingParty: relyingParty,
-      challenge: challenge,
-      userJson: userJson,
-      optionsJson: optionsJson,
-    );
+  PasskeyRequested changeToPasskeyRequested({required PasskeyRequest request}) {
+    return PasskeyRequested.fromTrusted(webViewId: webViewId, request: request);
   }
 
   NotificationPermissionRequested changeToNotificationPermissionRequested({
@@ -23502,17 +21916,11 @@ extension ConsoleMessageLoggedMorphing on ConsoleMessageLogged {
   }
 
   NotificationClicked changeToNotificationClicked({
-    required String notificationId,
-    required String title,
-    required String body,
-    required String dataJson,
+    required WebNotification notification,
   }) {
     return NotificationClicked.fromTrusted(
       webViewId: webViewId,
-      notificationId: notificationId,
-      title: title,
-      body: body,
-      dataJson: dataJson,
+      notification: notification,
     );
   }
 
@@ -23768,19 +22176,11 @@ extension HttpErrorReceivedMorphing on HttpErrorReceived {
   }
 
   NavigationStateChanged changeToNavigationStateChanged({
-    Uri? url,
-    String? title,
-    required double progress,
-    required bool canGoBack,
-    required bool canGoForward,
+    required NavigationState state,
   }) {
     return NavigationStateChanged.fromTrusted(
       webViewId: webViewId,
-      url: url ?? this.url,
-      title: title,
-      progress: progress,
-      canGoBack: canGoBack,
-      canGoForward: canGoForward,
+      state: state,
     );
   }
 
@@ -23829,18 +22229,10 @@ extension HttpErrorReceivedMorphing on HttpErrorReceived {
     );
   }
 
-  WebMessageReceived changeToWebMessageReceived({
-    required String channelId,
-    required String dataJson,
-    required String sourceOrigin,
-    required String sourceFrameId,
-  }) {
+  WebMessageReceived changeToWebMessageReceived({required WebMessage message}) {
     return WebMessageReceived.fromTrusted(
       webViewId: webViewId,
-      channelId: channelId,
-      dataJson: dataJson,
-      sourceOrigin: sourceOrigin,
-      sourceFrameId: sourceFrameId,
+      message: message,
     );
   }
 
@@ -23864,23 +22256,8 @@ extension HttpErrorReceivedMorphing on HttpErrorReceived {
     );
   }
 
-  PasskeyRequested changeToPasskeyRequested({
-    required String requestId,
-    required String requestKind,
-    required String relyingParty,
-    required String challenge,
-    String? userJson,
-    required String optionsJson,
-  }) {
-    return PasskeyRequested.fromTrusted(
-      webViewId: webViewId,
-      requestId: requestId,
-      requestKind: requestKind,
-      relyingParty: relyingParty,
-      challenge: challenge,
-      userJson: userJson,
-      optionsJson: optionsJson,
-    );
+  PasskeyRequested changeToPasskeyRequested({required PasskeyRequest request}) {
+    return PasskeyRequested.fromTrusted(webViewId: webViewId, request: request);
   }
 
   NotificationPermissionRequested changeToNotificationPermissionRequested({
@@ -23893,17 +22270,11 @@ extension HttpErrorReceivedMorphing on HttpErrorReceived {
   }
 
   NotificationClicked changeToNotificationClicked({
-    required String notificationId,
-    required String title,
-    required String body,
-    required String dataJson,
+    required WebNotification notification,
   }) {
     return NotificationClicked.fromTrusted(
       webViewId: webViewId,
-      notificationId: notificationId,
-      title: title,
-      body: body,
-      dataJson: dataJson,
+      notification: notification,
     );
   }
 
@@ -24157,19 +22528,11 @@ extension NetworkErrorReceivedMorphing on NetworkErrorReceived {
   }
 
   NavigationStateChanged changeToNavigationStateChanged({
-    Uri? url,
-    String? title,
-    required double progress,
-    required bool canGoBack,
-    required bool canGoForward,
+    required NavigationState state,
   }) {
     return NavigationStateChanged.fromTrusted(
       webViewId: webViewId,
-      url: url ?? this.url,
-      title: title,
-      progress: progress,
-      canGoBack: canGoBack,
-      canGoForward: canGoForward,
+      state: state,
     );
   }
 
@@ -24218,18 +22581,10 @@ extension NetworkErrorReceivedMorphing on NetworkErrorReceived {
     );
   }
 
-  WebMessageReceived changeToWebMessageReceived({
-    required String channelId,
-    required String dataJson,
-    required String sourceOrigin,
-    required String sourceFrameId,
-  }) {
+  WebMessageReceived changeToWebMessageReceived({required WebMessage message}) {
     return WebMessageReceived.fromTrusted(
       webViewId: webViewId,
-      channelId: channelId,
-      dataJson: dataJson,
-      sourceOrigin: sourceOrigin,
-      sourceFrameId: sourceFrameId,
+      message: message,
     );
   }
 
@@ -24253,23 +22608,8 @@ extension NetworkErrorReceivedMorphing on NetworkErrorReceived {
     );
   }
 
-  PasskeyRequested changeToPasskeyRequested({
-    required String requestId,
-    required String requestKind,
-    required String relyingParty,
-    required String challenge,
-    String? userJson,
-    required String optionsJson,
-  }) {
-    return PasskeyRequested.fromTrusted(
-      webViewId: webViewId,
-      requestId: requestId,
-      requestKind: requestKind,
-      relyingParty: relyingParty,
-      challenge: challenge,
-      userJson: userJson,
-      optionsJson: optionsJson,
-    );
+  PasskeyRequested changeToPasskeyRequested({required PasskeyRequest request}) {
+    return PasskeyRequested.fromTrusted(webViewId: webViewId, request: request);
   }
 
   NotificationPermissionRequested changeToNotificationPermissionRequested({
@@ -24282,17 +22622,11 @@ extension NetworkErrorReceivedMorphing on NetworkErrorReceived {
   }
 
   NotificationClicked changeToNotificationClicked({
-    required String notificationId,
-    required String title,
-    required String body,
-    required String dataJson,
+    required WebNotification notification,
   }) {
     return NotificationClicked.fromTrusted(
       webViewId: webViewId,
-      notificationId: notificationId,
-      title: title,
-      body: body,
-      dataJson: dataJson,
+      notification: notification,
     );
   }
 
@@ -24548,19 +22882,11 @@ extension ProcessTerminatedMorphing on ProcessTerminated {
   }
 
   NavigationStateChanged changeToNavigationStateChanged({
-    Uri? url,
-    String? title,
-    required double progress,
-    required bool canGoBack,
-    required bool canGoForward,
+    required NavigationState state,
   }) {
     return NavigationStateChanged.fromTrusted(
       webViewId: webViewId,
-      url: url,
-      title: title,
-      progress: progress,
-      canGoBack: canGoBack,
-      canGoForward: canGoForward,
+      state: state,
     );
   }
 
@@ -24609,18 +22935,10 @@ extension ProcessTerminatedMorphing on ProcessTerminated {
     );
   }
 
-  WebMessageReceived changeToWebMessageReceived({
-    required String channelId,
-    required String dataJson,
-    required String sourceOrigin,
-    required String sourceFrameId,
-  }) {
+  WebMessageReceived changeToWebMessageReceived({required WebMessage message}) {
     return WebMessageReceived.fromTrusted(
       webViewId: webViewId,
-      channelId: channelId,
-      dataJson: dataJson,
-      sourceOrigin: sourceOrigin,
-      sourceFrameId: sourceFrameId,
+      message: message,
     );
   }
 
@@ -24644,23 +22962,8 @@ extension ProcessTerminatedMorphing on ProcessTerminated {
     );
   }
 
-  PasskeyRequested changeToPasskeyRequested({
-    required String requestId,
-    required String requestKind,
-    required String relyingParty,
-    required String challenge,
-    String? userJson,
-    required String optionsJson,
-  }) {
-    return PasskeyRequested.fromTrusted(
-      webViewId: webViewId,
-      requestId: requestId,
-      requestKind: requestKind,
-      relyingParty: relyingParty,
-      challenge: challenge,
-      userJson: userJson,
-      optionsJson: optionsJson,
-    );
+  PasskeyRequested changeToPasskeyRequested({required PasskeyRequest request}) {
+    return PasskeyRequested.fromTrusted(webViewId: webViewId, request: request);
   }
 
   NotificationPermissionRequested changeToNotificationPermissionRequested({
@@ -24673,17 +22976,11 @@ extension ProcessTerminatedMorphing on ProcessTerminated {
   }
 
   NotificationClicked changeToNotificationClicked({
-    required String notificationId,
-    required String title,
-    required String body,
-    required String dataJson,
+    required WebNotification notification,
   }) {
     return NotificationClicked.fromTrusted(
       webViewId: webViewId,
-      notificationId: notificationId,
-      title: title,
-      body: body,
-      dataJson: dataJson,
+      notification: notification,
     );
   }
 
@@ -24948,19 +23245,11 @@ extension ProcessUnresponsiveMorphing on ProcessUnresponsive {
   }
 
   NavigationStateChanged changeToNavigationStateChanged({
-    Uri? url,
-    String? title,
-    required double progress,
-    required bool canGoBack,
-    required bool canGoForward,
+    required NavigationState state,
   }) {
     return NavigationStateChanged.fromTrusted(
       webViewId: webViewId,
-      url: url,
-      title: title,
-      progress: progress,
-      canGoBack: canGoBack,
-      canGoForward: canGoForward,
+      state: state,
     );
   }
 
@@ -25009,18 +23298,10 @@ extension ProcessUnresponsiveMorphing on ProcessUnresponsive {
     );
   }
 
-  WebMessageReceived changeToWebMessageReceived({
-    required String channelId,
-    required String dataJson,
-    required String sourceOrigin,
-    required String sourceFrameId,
-  }) {
+  WebMessageReceived changeToWebMessageReceived({required WebMessage message}) {
     return WebMessageReceived.fromTrusted(
       webViewId: webViewId,
-      channelId: channelId,
-      dataJson: dataJson,
-      sourceOrigin: sourceOrigin,
-      sourceFrameId: sourceFrameId,
+      message: message,
     );
   }
 
@@ -25044,23 +23325,8 @@ extension ProcessUnresponsiveMorphing on ProcessUnresponsive {
     );
   }
 
-  PasskeyRequested changeToPasskeyRequested({
-    required String requestId,
-    required String requestKind,
-    required String relyingParty,
-    required String challenge,
-    String? userJson,
-    required String optionsJson,
-  }) {
-    return PasskeyRequested.fromTrusted(
-      webViewId: webViewId,
-      requestId: requestId,
-      requestKind: requestKind,
-      relyingParty: relyingParty,
-      challenge: challenge,
-      userJson: userJson,
-      optionsJson: optionsJson,
-    );
+  PasskeyRequested changeToPasskeyRequested({required PasskeyRequest request}) {
+    return PasskeyRequested.fromTrusted(webViewId: webViewId, request: request);
   }
 
   NotificationPermissionRequested changeToNotificationPermissionRequested({
@@ -25073,17 +23339,11 @@ extension ProcessUnresponsiveMorphing on ProcessUnresponsive {
   }
 
   NotificationClicked changeToNotificationClicked({
-    required String notificationId,
-    required String title,
-    required String body,
-    required String dataJson,
+    required WebNotification notification,
   }) {
     return NotificationClicked.fromTrusted(
       webViewId: webViewId,
-      notificationId: notificationId,
-      title: title,
-      body: body,
-      dataJson: dataJson,
+      notification: notification,
     );
   }
 
@@ -25348,19 +23608,11 @@ extension PermissionRequestedMorphing on PermissionRequested {
   }
 
   NavigationStateChanged changeToNavigationStateChanged({
-    Uri? url,
-    String? title,
-    required double progress,
-    required bool canGoBack,
-    required bool canGoForward,
+    required NavigationState state,
   }) {
     return NavigationStateChanged.fromTrusted(
       webViewId: webViewId,
-      url: url,
-      title: title,
-      progress: progress,
-      canGoBack: canGoBack,
-      canGoForward: canGoForward,
+      state: state,
     );
   }
 
@@ -25408,18 +23660,10 @@ extension PermissionRequestedMorphing on PermissionRequested {
     );
   }
 
-  WebMessageReceived changeToWebMessageReceived({
-    required String channelId,
-    required String dataJson,
-    required String sourceOrigin,
-    required String sourceFrameId,
-  }) {
+  WebMessageReceived changeToWebMessageReceived({required WebMessage message}) {
     return WebMessageReceived.fromTrusted(
       webViewId: webViewId,
-      channelId: channelId,
-      dataJson: dataJson,
-      sourceOrigin: sourceOrigin,
-      sourceFrameId: sourceFrameId,
+      message: message,
     );
   }
 
@@ -25443,22 +23687,8 @@ extension PermissionRequestedMorphing on PermissionRequested {
     );
   }
 
-  PasskeyRequested changeToPasskeyRequested({
-    required String requestKind,
-    required String relyingParty,
-    required String challenge,
-    String? userJson,
-    required String optionsJson,
-  }) {
-    return PasskeyRequested.fromTrusted(
-      webViewId: webViewId,
-      requestId: requestId,
-      requestKind: requestKind,
-      relyingParty: relyingParty,
-      challenge: challenge,
-      userJson: userJson,
-      optionsJson: optionsJson,
-    );
+  PasskeyRequested changeToPasskeyRequested({required PasskeyRequest request}) {
+    return PasskeyRequested.fromTrusted(webViewId: webViewId, request: request);
   }
 
   NotificationPermissionRequested changeToNotificationPermissionRequested() {
@@ -25469,17 +23699,11 @@ extension PermissionRequestedMorphing on PermissionRequested {
   }
 
   NotificationClicked changeToNotificationClicked({
-    required String notificationId,
-    required String title,
-    required String body,
-    required String dataJson,
+    required WebNotification notification,
   }) {
     return NotificationClicked.fromTrusted(
       webViewId: webViewId,
-      notificationId: notificationId,
-      title: title,
-      body: body,
-      dataJson: dataJson,
+      notification: notification,
     );
   }
 
@@ -25730,19 +23954,11 @@ extension WindowRequestedMorphing on WindowRequested {
   }
 
   NavigationStateChanged changeToNavigationStateChanged({
-    Uri? url,
-    String? title,
-    required double progress,
-    required bool canGoBack,
-    required bool canGoForward,
+    required NavigationState state,
   }) {
     return NavigationStateChanged.fromTrusted(
       webViewId: webViewId,
-      url: url,
-      title: title,
-      progress: progress,
-      canGoBack: canGoBack,
-      canGoForward: canGoForward,
+      state: state,
     );
   }
 
@@ -25791,18 +24007,10 @@ extension WindowRequestedMorphing on WindowRequested {
     );
   }
 
-  WebMessageReceived changeToWebMessageReceived({
-    required String channelId,
-    required String dataJson,
-    required String sourceOrigin,
-    required String sourceFrameId,
-  }) {
+  WebMessageReceived changeToWebMessageReceived({required WebMessage message}) {
     return WebMessageReceived.fromTrusted(
       webViewId: webViewId,
-      channelId: channelId,
-      dataJson: dataJson,
-      sourceOrigin: sourceOrigin,
-      sourceFrameId: sourceFrameId,
+      message: message,
     );
   }
 
@@ -25826,22 +24034,8 @@ extension WindowRequestedMorphing on WindowRequested {
     );
   }
 
-  PasskeyRequested changeToPasskeyRequested({
-    required String requestKind,
-    required String relyingParty,
-    required String challenge,
-    String? userJson,
-    required String optionsJson,
-  }) {
-    return PasskeyRequested.fromTrusted(
-      webViewId: webViewId,
-      requestId: requestId,
-      requestKind: requestKind,
-      relyingParty: relyingParty,
-      challenge: challenge,
-      userJson: userJson,
-      optionsJson: optionsJson,
-    );
+  PasskeyRequested changeToPasskeyRequested({required PasskeyRequest request}) {
+    return PasskeyRequested.fromTrusted(webViewId: webViewId, request: request);
   }
 
   NotificationPermissionRequested changeToNotificationPermissionRequested() {
@@ -25852,17 +24046,11 @@ extension WindowRequestedMorphing on WindowRequested {
   }
 
   NotificationClicked changeToNotificationClicked({
-    required String notificationId,
-    required String title,
-    required String body,
-    required String dataJson,
+    required WebNotification notification,
   }) {
     return NotificationClicked.fromTrusted(
       webViewId: webViewId,
-      notificationId: notificationId,
-      title: title,
-      body: body,
-      dataJson: dataJson,
+      notification: notification,
     );
   }
 
@@ -26113,19 +24301,11 @@ extension FileChooserRequestedMorphing on FileChooserRequested {
   }
 
   NavigationStateChanged changeToNavigationStateChanged({
-    Uri? url,
-    String? title,
-    required double progress,
-    required bool canGoBack,
-    required bool canGoForward,
+    required NavigationState state,
   }) {
     return NavigationStateChanged.fromTrusted(
       webViewId: webViewId,
-      url: url,
-      title: title,
-      progress: progress,
-      canGoBack: canGoBack,
-      canGoForward: canGoForward,
+      state: state,
     );
   }
 
@@ -26174,18 +24354,10 @@ extension FileChooserRequestedMorphing on FileChooserRequested {
     );
   }
 
-  WebMessageReceived changeToWebMessageReceived({
-    required String channelId,
-    required String dataJson,
-    required String sourceOrigin,
-    required String sourceFrameId,
-  }) {
+  WebMessageReceived changeToWebMessageReceived({required WebMessage message}) {
     return WebMessageReceived.fromTrusted(
       webViewId: webViewId,
-      channelId: channelId,
-      dataJson: dataJson,
-      sourceOrigin: sourceOrigin,
-      sourceFrameId: sourceFrameId,
+      message: message,
     );
   }
 
@@ -26209,22 +24381,8 @@ extension FileChooserRequestedMorphing on FileChooserRequested {
     );
   }
 
-  PasskeyRequested changeToPasskeyRequested({
-    required String requestKind,
-    required String relyingParty,
-    required String challenge,
-    String? userJson,
-    required String optionsJson,
-  }) {
-    return PasskeyRequested.fromTrusted(
-      webViewId: webViewId,
-      requestId: requestId,
-      requestKind: requestKind,
-      relyingParty: relyingParty,
-      challenge: challenge,
-      userJson: userJson,
-      optionsJson: optionsJson,
-    );
+  PasskeyRequested changeToPasskeyRequested({required PasskeyRequest request}) {
+    return PasskeyRequested.fromTrusted(webViewId: webViewId, request: request);
   }
 
   NotificationPermissionRequested changeToNotificationPermissionRequested() {
@@ -26235,17 +24393,11 @@ extension FileChooserRequestedMorphing on FileChooserRequested {
   }
 
   NotificationClicked changeToNotificationClicked({
-    required String notificationId,
-    required String title,
-    required String body,
-    required String dataJson,
+    required WebNotification notification,
   }) {
     return NotificationClicked.fromTrusted(
       webViewId: webViewId,
-      notificationId: notificationId,
-      title: title,
-      body: body,
-      dataJson: dataJson,
+      notification: notification,
     );
   }
 
@@ -26496,19 +24648,11 @@ extension FullscreenChangedMorphing on FullscreenChanged {
   }
 
   NavigationStateChanged changeToNavigationStateChanged({
-    Uri? url,
-    String? title,
-    required double progress,
-    required bool canGoBack,
-    required bool canGoForward,
+    required NavigationState state,
   }) {
     return NavigationStateChanged.fromTrusted(
       webViewId: webViewId,
-      url: url,
-      title: title,
-      progress: progress,
-      canGoBack: canGoBack,
-      canGoForward: canGoForward,
+      state: state,
     );
   }
 
@@ -26557,18 +24701,10 @@ extension FullscreenChangedMorphing on FullscreenChanged {
     );
   }
 
-  WebMessageReceived changeToWebMessageReceived({
-    required String channelId,
-    required String dataJson,
-    required String sourceOrigin,
-    required String sourceFrameId,
-  }) {
+  WebMessageReceived changeToWebMessageReceived({required WebMessage message}) {
     return WebMessageReceived.fromTrusted(
       webViewId: webViewId,
-      channelId: channelId,
-      dataJson: dataJson,
-      sourceOrigin: sourceOrigin,
-      sourceFrameId: sourceFrameId,
+      message: message,
     );
   }
 
@@ -26592,23 +24728,8 @@ extension FullscreenChangedMorphing on FullscreenChanged {
     );
   }
 
-  PasskeyRequested changeToPasskeyRequested({
-    required String requestId,
-    required String requestKind,
-    required String relyingParty,
-    required String challenge,
-    String? userJson,
-    required String optionsJson,
-  }) {
-    return PasskeyRequested.fromTrusted(
-      webViewId: webViewId,
-      requestId: requestId,
-      requestKind: requestKind,
-      relyingParty: relyingParty,
-      challenge: challenge,
-      userJson: userJson,
-      optionsJson: optionsJson,
-    );
+  PasskeyRequested changeToPasskeyRequested({required PasskeyRequest request}) {
+    return PasskeyRequested.fromTrusted(webViewId: webViewId, request: request);
   }
 
   NotificationPermissionRequested changeToNotificationPermissionRequested({
@@ -26621,17 +24742,11 @@ extension FullscreenChangedMorphing on FullscreenChanged {
   }
 
   NotificationClicked changeToNotificationClicked({
-    required String notificationId,
-    required String title,
-    required String body,
-    required String dataJson,
+    required WebNotification notification,
   }) {
     return NotificationClicked.fromTrusted(
       webViewId: webViewId,
-      notificationId: notificationId,
-      title: title,
-      body: body,
-      dataJson: dataJson,
+      notification: notification,
     );
   }
 
@@ -26893,19 +25008,11 @@ extension DownloadRequestedMorphing on DownloadRequested {
   }
 
   NavigationStateChanged changeToNavigationStateChanged({
-    Uri? url,
-    String? title,
-    required double progress,
-    required bool canGoBack,
-    required bool canGoForward,
+    required NavigationState state,
   }) {
     return NavigationStateChanged.fromTrusted(
       webViewId: webViewId,
-      url: url,
-      title: title,
-      progress: progress,
-      canGoBack: canGoBack,
-      canGoForward: canGoForward,
+      state: state,
     );
   }
 
@@ -26954,18 +25061,10 @@ extension DownloadRequestedMorphing on DownloadRequested {
     );
   }
 
-  WebMessageReceived changeToWebMessageReceived({
-    required String channelId,
-    required String dataJson,
-    required String sourceOrigin,
-    required String sourceFrameId,
-  }) {
+  WebMessageReceived changeToWebMessageReceived({required WebMessage message}) {
     return WebMessageReceived.fromTrusted(
       webViewId: webViewId,
-      channelId: channelId,
-      dataJson: dataJson,
-      sourceOrigin: sourceOrigin,
-      sourceFrameId: sourceFrameId,
+      message: message,
     );
   }
 
@@ -26989,22 +25088,8 @@ extension DownloadRequestedMorphing on DownloadRequested {
     );
   }
 
-  PasskeyRequested changeToPasskeyRequested({
-    required String requestKind,
-    required String relyingParty,
-    required String challenge,
-    String? userJson,
-    required String optionsJson,
-  }) {
-    return PasskeyRequested.fromTrusted(
-      webViewId: webViewId,
-      requestId: requestId,
-      requestKind: requestKind,
-      relyingParty: relyingParty,
-      challenge: challenge,
-      userJson: userJson,
-      optionsJson: optionsJson,
-    );
+  PasskeyRequested changeToPasskeyRequested({required PasskeyRequest request}) {
+    return PasskeyRequested.fromTrusted(webViewId: webViewId, request: request);
   }
 
   NotificationPermissionRequested changeToNotificationPermissionRequested() {
@@ -27015,17 +25100,11 @@ extension DownloadRequestedMorphing on DownloadRequested {
   }
 
   NotificationClicked changeToNotificationClicked({
-    required String notificationId,
-    required String title,
-    required String body,
-    required String dataJson,
+    required WebNotification notification,
   }) {
     return NotificationClicked.fromTrusted(
       webViewId: webViewId,
-      notificationId: notificationId,
-      title: title,
-      body: body,
-      dataJson: dataJson,
+      notification: notification,
     );
   }
 
@@ -27271,19 +25350,11 @@ extension DownloadProgressChangedMorphing on DownloadProgressChanged {
   }
 
   NavigationStateChanged changeToNavigationStateChanged({
-    Uri? url,
-    String? title,
-    required double progress,
-    required bool canGoBack,
-    required bool canGoForward,
+    required NavigationState state,
   }) {
     return NavigationStateChanged.fromTrusted(
       webViewId: webViewId,
-      url: url,
-      title: title,
-      progress: progress,
-      canGoBack: canGoBack,
-      canGoForward: canGoForward,
+      state: state,
     );
   }
 
@@ -27332,18 +25403,10 @@ extension DownloadProgressChangedMorphing on DownloadProgressChanged {
     );
   }
 
-  WebMessageReceived changeToWebMessageReceived({
-    required String channelId,
-    required String dataJson,
-    required String sourceOrigin,
-    required String sourceFrameId,
-  }) {
+  WebMessageReceived changeToWebMessageReceived({required WebMessage message}) {
     return WebMessageReceived.fromTrusted(
       webViewId: webViewId,
-      channelId: channelId,
-      dataJson: dataJson,
-      sourceOrigin: sourceOrigin,
-      sourceFrameId: sourceFrameId,
+      message: message,
     );
   }
 
@@ -27367,23 +25430,8 @@ extension DownloadProgressChangedMorphing on DownloadProgressChanged {
     );
   }
 
-  PasskeyRequested changeToPasskeyRequested({
-    required String requestId,
-    required String requestKind,
-    required String relyingParty,
-    required String challenge,
-    String? userJson,
-    required String optionsJson,
-  }) {
-    return PasskeyRequested.fromTrusted(
-      webViewId: webViewId,
-      requestId: requestId,
-      requestKind: requestKind,
-      relyingParty: relyingParty,
-      challenge: challenge,
-      userJson: userJson,
-      optionsJson: optionsJson,
-    );
+  PasskeyRequested changeToPasskeyRequested({required PasskeyRequest request}) {
+    return PasskeyRequested.fromTrusted(webViewId: webViewId, request: request);
   }
 
   NotificationPermissionRequested changeToNotificationPermissionRequested({
@@ -27396,17 +25444,11 @@ extension DownloadProgressChangedMorphing on DownloadProgressChanged {
   }
 
   NotificationClicked changeToNotificationClicked({
-    required String notificationId,
-    required String title,
-    required String body,
-    required String dataJson,
+    required WebNotification notification,
   }) {
     return NotificationClicked.fromTrusted(
       webViewId: webViewId,
-      notificationId: notificationId,
-      title: title,
-      body: body,
-      dataJson: dataJson,
+      notification: notification,
     );
   }
 
@@ -27660,19 +25702,11 @@ extension ContextMenuRequestedMorphing on ContextMenuRequested {
   }
 
   NavigationStateChanged changeToNavigationStateChanged({
-    Uri? url,
-    String? title,
-    required double progress,
-    required bool canGoBack,
-    required bool canGoForward,
+    required NavigationState state,
   }) {
     return NavigationStateChanged.fromTrusted(
       webViewId: webViewId,
-      url: url,
-      title: title,
-      progress: progress,
-      canGoBack: canGoBack,
-      canGoForward: canGoForward,
+      state: state,
     );
   }
 
@@ -27721,18 +25755,10 @@ extension ContextMenuRequestedMorphing on ContextMenuRequested {
     );
   }
 
-  WebMessageReceived changeToWebMessageReceived({
-    required String channelId,
-    required String dataJson,
-    required String sourceOrigin,
-    required String sourceFrameId,
-  }) {
+  WebMessageReceived changeToWebMessageReceived({required WebMessage message}) {
     return WebMessageReceived.fromTrusted(
       webViewId: webViewId,
-      channelId: channelId,
-      dataJson: dataJson,
-      sourceOrigin: sourceOrigin,
-      sourceFrameId: sourceFrameId,
+      message: message,
     );
   }
 
@@ -27756,22 +25782,8 @@ extension ContextMenuRequestedMorphing on ContextMenuRequested {
     );
   }
 
-  PasskeyRequested changeToPasskeyRequested({
-    required String requestKind,
-    required String relyingParty,
-    required String challenge,
-    String? userJson,
-    required String optionsJson,
-  }) {
-    return PasskeyRequested.fromTrusted(
-      webViewId: webViewId,
-      requestId: requestId,
-      requestKind: requestKind,
-      relyingParty: relyingParty,
-      challenge: challenge,
-      userJson: userJson,
-      optionsJson: optionsJson,
-    );
+  PasskeyRequested changeToPasskeyRequested({required PasskeyRequest request}) {
+    return PasskeyRequested.fromTrusted(webViewId: webViewId, request: request);
   }
 
   NotificationPermissionRequested changeToNotificationPermissionRequested() {
@@ -27782,17 +25794,11 @@ extension ContextMenuRequestedMorphing on ContextMenuRequested {
   }
 
   NotificationClicked changeToNotificationClicked({
-    required String notificationId,
-    required String title,
-    required String body,
-    required String dataJson,
+    required WebNotification notification,
   }) {
     return NotificationClicked.fromTrusted(
       webViewId: webViewId,
-      notificationId: notificationId,
-      title: title,
-      body: body,
-      dataJson: dataJson,
+      notification: notification,
     );
   }
 
@@ -28037,19 +26043,11 @@ extension HttpAuthRequestedMorphing on HttpAuthRequested {
   }
 
   NavigationStateChanged changeToNavigationStateChanged({
-    Uri? url,
-    String? title,
-    required double progress,
-    required bool canGoBack,
-    required bool canGoForward,
+    required NavigationState state,
   }) {
     return NavigationStateChanged.fromTrusted(
       webViewId: webViewId,
-      url: url,
-      title: title,
-      progress: progress,
-      canGoBack: canGoBack,
-      canGoForward: canGoForward,
+      state: state,
     );
   }
 
@@ -28098,18 +26096,10 @@ extension HttpAuthRequestedMorphing on HttpAuthRequested {
     );
   }
 
-  WebMessageReceived changeToWebMessageReceived({
-    required String channelId,
-    required String dataJson,
-    required String sourceOrigin,
-    required String sourceFrameId,
-  }) {
+  WebMessageReceived changeToWebMessageReceived({required WebMessage message}) {
     return WebMessageReceived.fromTrusted(
       webViewId: webViewId,
-      channelId: channelId,
-      dataJson: dataJson,
-      sourceOrigin: sourceOrigin,
-      sourceFrameId: sourceFrameId,
+      message: message,
     );
   }
 
@@ -28133,23 +26123,8 @@ extension HttpAuthRequestedMorphing on HttpAuthRequested {
     );
   }
 
-  PasskeyRequested changeToPasskeyRequested({
-    required String requestId,
-    required String requestKind,
-    required String relyingParty,
-    required String challenge,
-    String? userJson,
-    required String optionsJson,
-  }) {
-    return PasskeyRequested.fromTrusted(
-      webViewId: webViewId,
-      requestId: requestId,
-      requestKind: requestKind,
-      relyingParty: relyingParty,
-      challenge: challenge,
-      userJson: userJson,
-      optionsJson: optionsJson,
-    );
+  PasskeyRequested changeToPasskeyRequested({required PasskeyRequest request}) {
+    return PasskeyRequested.fromTrusted(webViewId: webViewId, request: request);
   }
 
   NotificationPermissionRequested changeToNotificationPermissionRequested({
@@ -28162,17 +26137,11 @@ extension HttpAuthRequestedMorphing on HttpAuthRequested {
   }
 
   NotificationClicked changeToNotificationClicked({
-    required String notificationId,
-    required String title,
-    required String body,
-    required String dataJson,
+    required WebNotification notification,
   }) {
     return NotificationClicked.fromTrusted(
       webViewId: webViewId,
-      notificationId: notificationId,
-      title: title,
-      body: body,
-      dataJson: dataJson,
+      notification: notification,
     );
   }
 
@@ -28420,19 +26389,11 @@ extension ClientCertRequestedMorphing on ClientCertRequested {
   }
 
   NavigationStateChanged changeToNavigationStateChanged({
-    Uri? url,
-    String? title,
-    required double progress,
-    required bool canGoBack,
-    required bool canGoForward,
+    required NavigationState state,
   }) {
     return NavigationStateChanged.fromTrusted(
       webViewId: webViewId,
-      url: url,
-      title: title,
-      progress: progress,
-      canGoBack: canGoBack,
-      canGoForward: canGoForward,
+      state: state,
     );
   }
 
@@ -28481,18 +26442,10 @@ extension ClientCertRequestedMorphing on ClientCertRequested {
     );
   }
 
-  WebMessageReceived changeToWebMessageReceived({
-    required String channelId,
-    required String dataJson,
-    required String sourceOrigin,
-    required String sourceFrameId,
-  }) {
+  WebMessageReceived changeToWebMessageReceived({required WebMessage message}) {
     return WebMessageReceived.fromTrusted(
       webViewId: webViewId,
-      channelId: channelId,
-      dataJson: dataJson,
-      sourceOrigin: sourceOrigin,
-      sourceFrameId: sourceFrameId,
+      message: message,
     );
   }
 
@@ -28516,23 +26469,8 @@ extension ClientCertRequestedMorphing on ClientCertRequested {
     );
   }
 
-  PasskeyRequested changeToPasskeyRequested({
-    required String requestId,
-    required String requestKind,
-    required String relyingParty,
-    required String challenge,
-    String? userJson,
-    required String optionsJson,
-  }) {
-    return PasskeyRequested.fromTrusted(
-      webViewId: webViewId,
-      requestId: requestId,
-      requestKind: requestKind,
-      relyingParty: relyingParty,
-      challenge: challenge,
-      userJson: userJson,
-      optionsJson: optionsJson,
-    );
+  PasskeyRequested changeToPasskeyRequested({required PasskeyRequest request}) {
+    return PasskeyRequested.fromTrusted(webViewId: webViewId, request: request);
   }
 
   NotificationPermissionRequested changeToNotificationPermissionRequested({
@@ -28545,17 +26483,11 @@ extension ClientCertRequestedMorphing on ClientCertRequested {
   }
 
   NotificationClicked changeToNotificationClicked({
-    required String notificationId,
-    required String title,
-    required String body,
-    required String dataJson,
+    required WebNotification notification,
   }) {
     return NotificationClicked.fromTrusted(
       webViewId: webViewId,
-      notificationId: notificationId,
-      title: title,
-      body: body,
-      dataJson: dataJson,
+      notification: notification,
     );
   }
 
@@ -28806,19 +26738,11 @@ extension ServerTrustRequestedMorphing on ServerTrustRequested {
   }
 
   NavigationStateChanged changeToNavigationStateChanged({
-    Uri? url,
-    String? title,
-    required double progress,
-    required bool canGoBack,
-    required bool canGoForward,
+    required NavigationState state,
   }) {
     return NavigationStateChanged.fromTrusted(
       webViewId: webViewId,
-      url: url,
-      title: title,
-      progress: progress,
-      canGoBack: canGoBack,
-      canGoForward: canGoForward,
+      state: state,
     );
   }
 
@@ -28867,18 +26791,10 @@ extension ServerTrustRequestedMorphing on ServerTrustRequested {
     );
   }
 
-  WebMessageReceived changeToWebMessageReceived({
-    required String channelId,
-    required String dataJson,
-    required String sourceOrigin,
-    required String sourceFrameId,
-  }) {
+  WebMessageReceived changeToWebMessageReceived({required WebMessage message}) {
     return WebMessageReceived.fromTrusted(
       webViewId: webViewId,
-      channelId: channelId,
-      dataJson: dataJson,
-      sourceOrigin: sourceOrigin,
-      sourceFrameId: sourceFrameId,
+      message: message,
     );
   }
 
@@ -28902,23 +26818,8 @@ extension ServerTrustRequestedMorphing on ServerTrustRequested {
     );
   }
 
-  PasskeyRequested changeToPasskeyRequested({
-    required String requestId,
-    required String requestKind,
-    required String relyingParty,
-    required String challenge,
-    String? userJson,
-    required String optionsJson,
-  }) {
-    return PasskeyRequested.fromTrusted(
-      webViewId: webViewId,
-      requestId: requestId,
-      requestKind: requestKind,
-      relyingParty: relyingParty,
-      challenge: challenge,
-      userJson: userJson,
-      optionsJson: optionsJson,
-    );
+  PasskeyRequested changeToPasskeyRequested({required PasskeyRequest request}) {
+    return PasskeyRequested.fromTrusted(webViewId: webViewId, request: request);
   }
 
   NotificationPermissionRequested changeToNotificationPermissionRequested({
@@ -28931,17 +26832,11 @@ extension ServerTrustRequestedMorphing on ServerTrustRequested {
   }
 
   NotificationClicked changeToNotificationClicked({
-    required String notificationId,
-    required String title,
-    required String body,
-    required String dataJson,
+    required WebNotification notification,
   }) {
     return NotificationClicked.fromTrusted(
       webViewId: webViewId,
-      notificationId: notificationId,
-      title: title,
-      body: body,
-      dataJson: dataJson,
+      notification: notification,
     );
   }
 
@@ -29189,19 +27084,11 @@ extension SslErrorOccurredMorphing on SslErrorOccurred {
   }
 
   NavigationStateChanged changeToNavigationStateChanged({
-    Uri? url,
-    String? title,
-    required double progress,
-    required bool canGoBack,
-    required bool canGoForward,
+    required NavigationState state,
   }) {
     return NavigationStateChanged.fromTrusted(
       webViewId: webViewId,
-      url: url,
-      title: title,
-      progress: progress,
-      canGoBack: canGoBack,
-      canGoForward: canGoForward,
+      state: state,
     );
   }
 
@@ -29250,18 +27137,10 @@ extension SslErrorOccurredMorphing on SslErrorOccurred {
     );
   }
 
-  WebMessageReceived changeToWebMessageReceived({
-    required String channelId,
-    required String dataJson,
-    required String sourceOrigin,
-    required String sourceFrameId,
-  }) {
+  WebMessageReceived changeToWebMessageReceived({required WebMessage message}) {
     return WebMessageReceived.fromTrusted(
       webViewId: webViewId,
-      channelId: channelId,
-      dataJson: dataJson,
-      sourceOrigin: sourceOrigin,
-      sourceFrameId: sourceFrameId,
+      message: message,
     );
   }
 
@@ -29285,23 +27164,8 @@ extension SslErrorOccurredMorphing on SslErrorOccurred {
     );
   }
 
-  PasskeyRequested changeToPasskeyRequested({
-    required String requestId,
-    required String requestKind,
-    required String relyingParty,
-    required String challenge,
-    String? userJson,
-    required String optionsJson,
-  }) {
-    return PasskeyRequested.fromTrusted(
-      webViewId: webViewId,
-      requestId: requestId,
-      requestKind: requestKind,
-      relyingParty: relyingParty,
-      challenge: challenge,
-      userJson: userJson,
-      optionsJson: optionsJson,
-    );
+  PasskeyRequested changeToPasskeyRequested({required PasskeyRequest request}) {
+    return PasskeyRequested.fromTrusted(webViewId: webViewId, request: request);
   }
 
   NotificationPermissionRequested changeToNotificationPermissionRequested({
@@ -29314,17 +27178,11 @@ extension SslErrorOccurredMorphing on SslErrorOccurred {
   }
 
   NotificationClicked changeToNotificationClicked({
-    required String notificationId,
-    required String title,
-    required String body,
-    required String dataJson,
+    required WebNotification notification,
   }) {
     return NotificationClicked.fromTrusted(
       webViewId: webViewId,
-      notificationId: notificationId,
-      title: title,
-      body: body,
-      dataJson: dataJson,
+      notification: notification,
     );
   }
 
@@ -29574,19 +27432,11 @@ extension SafeBrowsingHitOccurredMorphing on SafeBrowsingHitOccurred {
   }
 
   NavigationStateChanged changeToNavigationStateChanged({
-    Uri? url,
-    String? title,
-    required double progress,
-    required bool canGoBack,
-    required bool canGoForward,
+    required NavigationState state,
   }) {
     return NavigationStateChanged.fromTrusted(
       webViewId: webViewId,
-      url: url,
-      title: title,
-      progress: progress,
-      canGoBack: canGoBack,
-      canGoForward: canGoForward,
+      state: state,
     );
   }
 
@@ -29635,18 +27485,10 @@ extension SafeBrowsingHitOccurredMorphing on SafeBrowsingHitOccurred {
     );
   }
 
-  WebMessageReceived changeToWebMessageReceived({
-    required String channelId,
-    required String dataJson,
-    required String sourceOrigin,
-    required String sourceFrameId,
-  }) {
+  WebMessageReceived changeToWebMessageReceived({required WebMessage message}) {
     return WebMessageReceived.fromTrusted(
       webViewId: webViewId,
-      channelId: channelId,
-      dataJson: dataJson,
-      sourceOrigin: sourceOrigin,
-      sourceFrameId: sourceFrameId,
+      message: message,
     );
   }
 
@@ -29670,23 +27512,8 @@ extension SafeBrowsingHitOccurredMorphing on SafeBrowsingHitOccurred {
     );
   }
 
-  PasskeyRequested changeToPasskeyRequested({
-    required String requestId,
-    required String requestKind,
-    required String relyingParty,
-    required String challenge,
-    String? userJson,
-    required String optionsJson,
-  }) {
-    return PasskeyRequested.fromTrusted(
-      webViewId: webViewId,
-      requestId: requestId,
-      requestKind: requestKind,
-      relyingParty: relyingParty,
-      challenge: challenge,
-      userJson: userJson,
-      optionsJson: optionsJson,
-    );
+  PasskeyRequested changeToPasskeyRequested({required PasskeyRequest request}) {
+    return PasskeyRequested.fromTrusted(webViewId: webViewId, request: request);
   }
 
   NotificationPermissionRequested changeToNotificationPermissionRequested({
@@ -29699,17 +27526,11 @@ extension SafeBrowsingHitOccurredMorphing on SafeBrowsingHitOccurred {
   }
 
   NotificationClicked changeToNotificationClicked({
-    required String notificationId,
-    required String title,
-    required String body,
-    required String dataJson,
+    required WebNotification notification,
   }) {
     return NotificationClicked.fromTrusted(
       webViewId: webViewId,
-      notificationId: notificationId,
-      title: title,
-      body: body,
-      dataJson: dataJson,
+      notification: notification,
     );
   }
 

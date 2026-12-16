@@ -7,7 +7,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/src/data/platforms/host_webview_adapter.dart';
-import 'package:zuraffa_webview/src/domain/entities/context_menu_entry/context_menu_entry.dart';
 import 'package:zuraffa_webview/src/domain/entities/dropped_file/dropped_file.dart';
 import 'package:zuraffa_webview/src/domain/entities/embedded_view_size/embedded_view_size.dart';
 import 'package:zuraffa_webview/src/presentation/webview/embedded_webview.dart';
@@ -132,6 +131,28 @@ void main() {
 
       expect(host.reportedViewSizes.length, first + 1);
       expect(host.reportedViewSizes.last.$2.width, 150);
+    });
+
+    testWidgets('a reported size reaches onSizeChanged', (tester) async {
+      final sizes = <({int width, int height, double devicePixelRatio})>[];
+      await tester.pumpWidget(
+        wrap(
+          SizedBox(
+            width: 320,
+            height: 240,
+            child: EmbeddedWebView(
+              controller: controller,
+              onSizeChanged: sizes.add,
+              surfaceBuilder: (_, __) => const SizedBox.expand(),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(sizes, isNotEmpty);
+      expect(sizes.last.width, 320);
+      expect(sizes.last.height, 240);
     });
 
     test('pixelsFor clamps and rounds', () {
@@ -443,10 +464,7 @@ void main() {
         WebViewContextMenuAction(id: 'b', label: 'B', onSelected: () {}),
       ]);
 
-      expect(entries, [
-        const ContextMenuEntry.fromTrusted(id: 'a', label: 'A'),
-        const ContextMenuEntry.fromTrusted(id: 'b', label: 'B'),
-      ]);
+      expect(entries, [(id: 'a', label: 'A'), (id: 'b', label: 'B')]);
     });
   });
 

@@ -111,11 +111,10 @@ CLI stay documented.
   gitignored), so **every clone must run `dart run hooksman register` once**
   after `flutter pub get`. `hooks/_/.gitignore` and `hooks/_/README.md` are
   committed; the shims are not.
-- **`sip run proof` is defined but red on `master`**: `zfa proof check`
-  reports presentation-layer ZFA004/ZFA006/ZFA007 findings that
-  arrrrny/zuraffa_webview#40 (PR #48) repairs. CI does not gate `proof` until
-  that lands, and the `pre_push` hook runs it **advisory** (it prints the
-  findings without blocking the push) for the same reason.
+- **`sip run proof` is green and gated**: `zfa proof check` passes on the
+  package tree, `zfa plugin verify` is ZFA019-clean, and `zfa doctor --strict`
+  exits 0. The CI `proof` job runs the same chain alongside
+  `proof check --app example` (arrrrny/zuraffa_webview#49).
 - **`sip run build macos|ios` needs a macOS host.** The native example builds
   run on the CI runners (macOS/Windows); only `build android` is exercisable on
   a Linux host.

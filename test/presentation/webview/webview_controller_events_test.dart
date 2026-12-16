@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zuraffa_webview/src/domain/entities/navigation_state/navigation_state.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
 import 'package:zuraffa_webview/src/presentation/webview/webview_controller.dart';
 
@@ -21,11 +22,14 @@ void main() {
       port.emit(
         NavigationStateChanged.fromTrusted(
           webViewId: 'w1',
-          url: Uri.parse('https://a.test/'),
-          title: 'A',
-          progress: 0.5,
-          canGoBack: true,
-          canGoForward: false,
+          state: NavigationState.fromTrusted(
+            url: Uri.parse('https://a.test/'),
+            title: 'A',
+            isLoading: 0.5 < 1,
+            progress: 0.5,
+            canGoBack: true,
+            canGoForward: false,
+          ),
         ),
       );
       await Future<void>.delayed(Duration.zero);

@@ -94,11 +94,14 @@ void main() {
       port.emit(
         NavigationStateChanged.fromTrusted(
           webViewId: 'w1',
-          url: Uri.parse('https://a.test/'),
-          title: 'A',
-          progress: 0.5,
-          canGoBack: true,
-          canGoForward: true,
+          state: NavigationState.fromTrusted(
+            url: Uri.parse('https://a.test/'),
+            title: 'A',
+            isLoading: 0.5 < 1,
+            progress: 0.5,
+            canGoBack: true,
+            canGoForward: true,
+          ),
         ),
       );
       await Future<void>.delayed(Duration.zero);
@@ -208,11 +211,14 @@ void main() {
         port.emit(
           NavigationStateChanged.fromTrusted(
             webViewId: 'w1',
-            url: Uri.parse('https://a.test/'),
-            title: 'A',
-            progress: 1,
-            canGoBack: true,
-            canGoForward: true,
+            state: NavigationState.fromTrusted(
+              url: Uri.parse('https://a.test/'),
+              title: 'A',
+              isLoading: 1 < 1,
+              progress: 1,
+              canGoBack: true,
+              canGoForward: true,
+            ),
           ),
         );
         await Future<void>.delayed(Duration.zero);

@@ -5,6 +5,7 @@ import 'package:zuraffa_webview/src/domain/entities/notification_permission/noti
 import 'package:zuraffa_webview/src/domain/entities/passkey_result/passkey_result.dart';
 import 'package:zuraffa_webview/src/domain/entities/platform_capabilities/platform_capabilities.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_notification/web_notification.dart';
+import 'package:zuraffa_webview/src/domain/entities/passkey_request/passkey_request.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
 import 'package:zuraffa_webview/src/domain/intents/create_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/dispose_webview_intent.dart';
@@ -65,12 +66,14 @@ PasskeyRequested passkeyRequest({
   String optionsJson = '{}',
 }) => PasskeyRequested.fromTrusted(
   webViewId: webViewId,
-  requestId: requestId,
-  requestKind: kind,
-  relyingParty: relyingParty,
-  challenge: challenge,
-  userJson: null,
-  optionsJson: optionsJson,
+  request: PasskeyRequest.fromTrusted(
+    requestId: requestId,
+    kind: kind,
+    relyingParty: relyingParty,
+    challenge: challenge,
+    userJson: null,
+    optionsJson: optionsJson,
+  ),
 );
 
 Future<void> settle() => Future<void>.delayed(Duration.zero);
@@ -98,7 +101,7 @@ void main() {
 
       expect(
         events.whereType<PasskeyRequested>().map(
-          (event) => (event.requestId, event.requestKind),
+          (event) => (event.request.requestId, event.request.kind),
         ),
         [('p1', 'create'), ('p2', 'get')],
       );
@@ -152,10 +155,12 @@ void main() {
 
       final click = NotificationClicked.fromTrusted(
         webViewId: 'w1',
-        notificationId: 'n1',
-        title: 'T',
-        body: 'B',
-        dataJson: '{"a":1}',
+        notification: WebNotification.fromTrusted(
+          id: 'n1',
+          title: 'T',
+          body: 'B',
+          dataJson: '{"a":1}',
+        ),
       );
       host.emit(click);
       host.emit(click);
@@ -189,10 +194,12 @@ void main() {
       );
       NotificationClicked click() => NotificationClicked.fromTrusted(
         webViewId: 'w1',
-        notificationId: 'n1',
-        title: 'T',
-        body: 'B',
-        dataJson: '{}',
+        notification: WebNotification.fromTrusted(
+          id: 'n1',
+          title: 'T',
+          body: 'B',
+          dataJson: '{}',
+        ),
       );
 
       await adapter.showNotification('w1', notification);

@@ -20,10 +20,12 @@ Future<WebViewController> liveController(RecordingWebViewPort port) async {
 WebMessageReceived pageMessage(String channelId) =>
     WebMessageReceived.fromTrusted(
       webViewId: 'w1',
-      channelId: channelId,
-      dataJson: '{"a":1}',
-      sourceOrigin: 'https://a.test',
-      sourceFrameId: 'main',
+      message: WebMessage.fromTrusted(
+        channelId: channelId,
+        dataJson: '{"a":1}',
+        sourceOrigin: 'https://a.test',
+        sourceFrameId: 'main',
+      ),
     );
 
 void main() {

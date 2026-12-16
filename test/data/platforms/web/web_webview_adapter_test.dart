@@ -1441,11 +1441,14 @@ void main() {
       LoadFailed.fromTrusted(webViewId: 'w1', code: 'c', message: 'm'),
       NavigationStateChanged.fromTrusted(
         webViewId: 'w1',
-        url: null,
-        title: null,
-        progress: 1,
-        canGoBack: false,
-        canGoForward: false,
+        state: NavigationState.fromTrusted(
+          url: null,
+          title: null,
+          isLoading: 1 < 1,
+          progress: 1,
+          canGoBack: false,
+          canGoForward: false,
+        ),
       ),
       BridgeMessageReceived.fromTrusted(
         webViewId: 'w1',

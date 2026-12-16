@@ -297,18 +297,17 @@ final class WebViewSettingsPolicy {
 
   /// The names whose resolved value differs between [previous] and [next].
   ///
-  /// The legacy 11-field surface is diffed as a typed [WebViewSettingsPatch]:
-  /// the generated algebra knows each field's real equality (a list compares
-  /// by content, a union by its variant). Every other catalog field keeps its
-  /// encoded comparison.
+  /// The legacy 11-field surface is diffed field by field with its real
+  /// equality (a list compares by content, a union by its variant). Every
+  /// other catalog field keeps its encoded comparison.
   static Set<String> _changedNames(
     Map<String, Object?> previous,
     Map<String, Object?> next,
   ) {
-    final changedFields = WebViewSettingsPatch.diff(
+    final changedFields = _changedLegacyNames(
       _legacySettings(previous),
       _legacySettings(next),
-    ).toWire().keys.toSet();
+    );
     return <String>{
       for (final entry in next.entries)
         if (changedFields.contains(entry.key) ||
@@ -342,6 +341,64 @@ final class WebViewSettingsPolicy {
           const <String>[],
       captureEnabled: value('captureEnabled') as bool,
     );
+  }
+
+  /// The legacy 11-field names whose value differs between [previous] and
+  /// [next].
+  ///
+  /// Each field is compared with its real equality rather than its encoded
+  /// form: a collection compares by content and a union by its variant (see
+  /// [_sameValue]).
+  static Set<String> _changedLegacyNames(
+    WebViewSettings previous,
+    WebViewSettings next,
+  ) {
+    final changed = <String>{};
+    void check(String name, Object? before, Object? after) {
+      if (!_sameValue(before, after)) changed.add(name);
+    }
+
+    check(
+      'javaScriptEnabled',
+      previous.javaScriptEnabled,
+      next.javaScriptEnabled,
+    );
+    check(
+      'domStorageEnabled',
+      previous.domStorageEnabled,
+      next.domStorageEnabled,
+    );
+    check('userAgent', previous.userAgent, next.userAgent);
+    check(
+      'mediaPlaybackRequiresUserGesture',
+      previous.mediaPlaybackRequiresUserGesture,
+      next.mediaPlaybackRequiresUserGesture,
+    );
+    check('mixedContentMode', previous.mixedContentMode, next.mixedContentMode);
+    check('supportZoom', previous.supportZoom, next.supportZoom);
+    check('backgroundColor', previous.backgroundColor, next.backgroundColor);
+    check('debuggingEnabled', previous.debuggingEnabled, next.debuggingEnabled);
+    check('bridgeEnabled', previous.bridgeEnabled, next.bridgeEnabled);
+    check(
+      'bridgeAllowedOrigins',
+      previous.bridgeAllowedOrigins,
+      next.bridgeAllowedOrigins,
+    );
+    check('captureEnabled', previous.captureEnabled, next.captureEnabled);
+    return changed;
+  }
+
+  /// Structural equality for a legacy field value: a list compares element by
+  /// element, everything else by `==`.
+  static bool _sameValue(Object? before, Object? after) {
+    if (before is List && after is List) {
+      if (before.length != after.length) return false;
+      for (var index = 0; index < before.length; index++) {
+        if (!_sameValue(before[index], after[index])) return false;
+      }
+      return true;
+    }
+    return before == after;
   }
 
   /// The [MixedContentMode] variant named by each catalog wire value.

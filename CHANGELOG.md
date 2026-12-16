@@ -25,13 +25,37 @@
   the single source of truth for macOS, iOS, Android, Web, Windows and Linux,
   and a shared parity matrix asserts descriptor/behavior agreement for every
   operation on every testable adapter.
-* The presentation surface is reactive: `WebViewController` implements the
-  `ZfaController` contract and exposes `navigationState`, `pageInfo`,
-  `webHistory` and `navigationSlice` as `ZfaSignal`s, with `canGoBack`,
-  `canGoForward` and `isLoading` as `ZfaComputed` projections. This is a
-  breaking change for consumers of the published API: `navigationState` was a
-  `ValueListenable<NavigationState>`, so `ValueListenableBuilder` and
-  `addListener` call sites must move to `ZfaSignalBuilder` / `ZfaEffect`.
+* The presentation surface is reactive: `WebViewController` exposes
+  `navigationState`, `pageInfo`, `webHistory` and `navigationSlice` as
+  `ZfaSignal`s, with `canGoBack`, `canGoForward` and `isLoading` as
+  `ZfaComputed` projections. The reactive core is a dedicated
+  `ZfaController<NavigationState, ZorphyIntentBase, NavigationState>`;
+  `WebViewController` stays the Flutter-facing facade over the platform
+  operations. This is a breaking change for consumers of the published API:
+  `WebViewController` no longer extends
+  `ZfaController<NavigationState, ZorphyIntentBase, NavigationState>`,
+  `navigationState` was a `ValueListenable<NavigationState>` (so
+  `ValueListenableBuilder` and `addListener` call sites must move to
+  `ZfaSignalBuilder` / `ZfaEffect`), `EmbeddedWebView.onSizeChanged` now
+  takes a `({int width, int height, double devicePixelRatio})` record
+  instead of an `EmbeddedViewSize`,
+  `WebViewController.reportViewSize` takes named
+  `{required int width, required int height, required double devicePixelRatio}`
+  arguments, `setContextMenuEntries` takes
+  `List<({String id, String label})>` records, and `WebViewPlatformPort`
+  gains `profileStoreKeys`, `initialNavigationStateOf` and
+  `createPrintJobRegistry`.
+* The architectural proof gates are green and wired: `zfa proof check`
+  reports zero boundary violations on the package tree and
+  `zfa doctor --strict` exits 0 in CI alongside `zfa proof skew`,
+  `zfa plugin verify`, `zfa app --dry-run` and `zfa proof check --app example`
+  (webview#49). The event union now carries typed entities
+  (`NavigationStateChanged.state`, `WebMessageReceived.message`,
+  `PasskeyRequested.request`, `NotificationClicked.notification`), and
+  `WebViewSettings` is a `@ZorphyValue` (a settings profile is a value, not
+  behavioral state). `WebViewSessionService` is renamed
+  `WebViewSessionDataSource`; the profile-store keys, print-job registry and
+  headless pool reach presentation through domain ports.
 
 ## 8.0.0-dev.38
 
