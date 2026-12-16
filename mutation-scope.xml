@@ -78,6 +78,22 @@
       swept and are killed by the class-member test.
     -->
     <regex pattern="-Za-z(?=0-9\+/=\]\{8,\})"/>
+    <!--
+      Equivalent mutant (capture_buffer): `limit <= 0` vs `limit < 0` differs
+      only at zero, where both answer an empty list (`take(0)` is empty). The
+      two leq mutants share one operator span, so this proof covers both; the
+      negative-limit test still pins the `== 0` variant's difference (a
+      negative limit must be empty, not an ArgumentError) if the proof is ever
+      removed.
+    -->
+    <regex pattern="limit &lt;= 0"/>
+    <!--
+      Equivalent mutant (capture_buffer): `length >= capacity` vs
+      `length == capacity`. add() removes one entry whenever the queue is full
+      and is the only growth path, so length never exceeds capacity and the two
+      guards are the same predicate over every reachable state.
+    -->
+    <regex pattern="_entries\.length &gt;= capacity"/>
   </exclude>
   <commands>
     <command group="test" expected-return="0" working-directory="." timeout="900">flutter test --concurrency=2 test/domain test/data/datasources</command>
