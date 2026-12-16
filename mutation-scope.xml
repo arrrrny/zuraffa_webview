@@ -94,6 +94,16 @@
       guards are the same predicate over every reachable state.
     -->
     <regex pattern="_entries\.length &gt;= capacity"/>
+    <!--
+      Equivalent mutant (headless_view_pool): dropping `_holds.remove(id)` in
+      the abandoned-wait path only leaks a completer nobody awaits - the
+      callback returns before awaiting the hold, and a later acquire of the
+      same id overwrites the entry. removeVoidCall2 anchors on the previous
+      statement's `;`, so the shared span also covers removal of that
+      `_queued.remove(id);`; the abandonment test still pins its behavior
+      (stateOf answers null right after the abandon).
+    -->
+    <regex pattern=";\s*_holds\.remove\(id\);"/>
   </exclude>
   <commands>
     <command group="test" expected-return="0" working-directory="." timeout="900">flutter test --concurrency=2 test/domain test/data/datasources</command>
