@@ -85,6 +85,15 @@ void main() {
       );
     });
 
+    test('an empty request path is the root path', () {
+      final jar = CookieJar()..store(cookie());
+
+      expect(
+        jar.cookiesFor(Uri.parse('https://example.com'), now: now),
+        hasLength(1),
+      );
+    });
+
     test('path matching is segment-aware', () {
       final jar = CookieJar()..store(cookie(path: '/app'));
 

@@ -26,12 +26,48 @@
 -->
 <mutations version="1.2">
   <files>
+    <file>lib/src/data/datasources/cookie_jar.dart</file>
+    <file>lib/src/data/datasources/print_job_manager.dart</file>
+    <file>lib/src/data/datasources/profile_store_registry.dart</file>
+    <file>lib/src/data/datasources/webview_command_queue.dart</file>
+    <file>lib/src/data/datasources/webview_failure_mapper.dart</file>
     <file>lib/src/domain/usecases/apply_settings.dart</file>
     <file>lib/src/domain/usecases/clear_storage.dart</file>
     <file>lib/src/domain/usecases/close_browser.dart</file>
     <file>lib/src/domain/usecases/configure_tracing.dart</file>
     <file>lib/src/domain/usecases/create_headless_web_view.dart</file>
   </files>
+  <exclude>
+    <!--
+      Equivalent mutant (profile_store_registry): clearing the seed list of the
+      private ZfaTypeRegistry changes nothing observable. ZfaStore never
+      consults its registry on the upsert/read path this class uses - both take
+      the descriptor the caller passes - and the registry is not exposed, so no
+      test can tell an empty seed from the ProfileStoreEntry seed. The narrowed
+      pattern covers exactly the list.clear match (`>[...]`), not the arg3
+      mutants of the surrounding call.
+    -->
+    <regex pattern="&gt;\[\s*ProfileStoreEntry\.descriptor,\s*\]"/>
+    <!--
+      Equivalent mutant (profile_store_registry): removing the private
+      `_store.upsert` changes nothing observable. The incognito key is
+      `incognito:$profileId:$_processNonce` with a per-instance nonce, so a
+      second call recomputes the identical string whether or not the row was
+      cached; the store is private and its revision is never read by this
+      class. The pattern spans the call because removeVoidCall2 anchors on the
+      `;` of the previous statement and the end of the removed call.
+    -->
+    <regex pattern="_store\.upsert\([\s\S]*?return storeKey;" dotAll="true"/>
+    <!--
+      Equivalent mutant (print_job_manager): clearing the seed list of the
+      private ZfaTypeRegistry changes nothing observable. The store only
+      consults its registry when minting a profile handle (`forProfile`), which
+      this class never calls - upsert/readAll/query/delete all take the
+      descriptor the caller passes - and the store is private, so no test can
+      read the registry back.
+    -->
+    <regex pattern="&gt;\[\s*PrintJob\.descriptor,\s*\]"/>
+  </exclude>
   <commands>
     <command group="test" expected-return="0" working-directory="." timeout="900">flutter test --concurrency=2 test/domain test/data/datasources</command>
   </commands>

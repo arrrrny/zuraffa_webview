@@ -75,6 +75,28 @@ void main() {
       expect(() => registry.storeKey(''), throwsA(isA<ArgumentError>()));
     });
 
+    test('an empty profile name names the field and the reason', () {
+      final registry = ProfileStoreRegistry(processNonce: 'run-1');
+
+      try {
+        registry.storeKey('');
+        fail('expected an ArgumentError');
+      } on ArgumentError catch (error) {
+        expect(error.name, 'profileId');
+        expect(error.message, 'must not be empty');
+        expect(error.invalidValue, '');
+      }
+    });
+
+    test('the default nonce joins its two parts with a dash', () {
+      final registry = ProfileStoreRegistry();
+
+      expect(
+        registry.storeKey('shopping', incognito: true),
+        matches(RegExp(r'^incognito:shopping:[0-9a-z]+-\d+$')),
+      );
+    });
+
     test('the process nonce makes two default registries distinct', () {
       final first = ProfileStoreRegistry();
       final second = ProfileStoreRegistry();
