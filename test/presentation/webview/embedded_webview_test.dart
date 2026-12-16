@@ -7,7 +7,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/src/data/platforms/host_webview_adapter.dart';
-import 'package:zuraffa_webview/src/domain/entities/context_menu_entry/context_menu_entry.dart';
 import 'package:zuraffa_webview/src/domain/entities/dropped_file/dropped_file.dart';
 import 'package:zuraffa_webview/src/domain/entities/embedded_view_size/embedded_view_size.dart';
 import 'package:zuraffa_webview/src/presentation/webview/embedded_webview.dart';
