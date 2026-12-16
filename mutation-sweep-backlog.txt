@@ -29,6 +29,7 @@ lib/src/data/datasources/profile_store_registry.dart	widening backlog: 11 measur
 lib/src/data/datasources/secret_redactor.dart	widening backlog: 36 measured mutants, not yet surveyed
 lib/src/data/datasources/web_view_channel_envelope.dart	widening backlog: 14 measured mutants, not yet surveyed
 lib/src/data/datasources/web_view_configuration_policy.dart	widening backlog: 37 measured mutants, not yet surveyed
+lib/src/data/datasources/web_view_session_service.dart	widening backlog: 37 measured mutants, not yet surveyed
 lib/src/data/datasources/web_view_settings_catalog.dart	widening backlog: 64 measured mutants, not yet surveyed
 lib/src/data/datasources/web_view_settings_policy.dart	widening backlog: 104 measured mutants, not yet surveyed
 lib/src/data/datasources/webview_command_queue.dart	widening backlog: 20 measured mutants, not yet surveyed
