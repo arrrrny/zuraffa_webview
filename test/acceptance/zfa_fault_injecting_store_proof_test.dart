@@ -110,6 +110,11 @@ void main() {
                   adapter.upsert(WebViewHandle.fromTrusted(id: 'w1')),
               ZfaStoreOp.patch: () => adapter.patch('w1', WebViewHandlePatch()),
               ZfaStoreOp.delete: () => adapter.delete('w1'),
+              ZfaStoreOp.compareAndSet: () => adapter.compareAndSet(
+                'w1',
+                (_) => true,
+                (_) => WebViewHandle.fromTrusted(id: 'w1'),
+              ),
             };
         expect(
           invocations.keys,
