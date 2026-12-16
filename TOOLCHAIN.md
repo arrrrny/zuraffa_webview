@@ -8,7 +8,12 @@ The lockstep train this repository resolves is:
 | `zuraffa_core` | `^8.0.0-dev.40` |
 | `zuraffa` / `zuraffa_flutter` | `^8.0.0-dev.38` |
 | `zorphy` / `zorphy_annotation` | `^3.9.1` |
-| `zuraffa_codegen` | `^8.0.0-dev.43` |
+
+The `zfa` CLI is the machine's global install (`PATH="$HOME/.pub-cache/bin:$PATH" zfa`),
+not a project dev dependency: pinning `zuraffa_codegen` here forced a committed
+`dependency_overrides: equatable` (hooksman pins `^2.0.7`, `cli_completion` under
+`zuraffa_codegen` requires `^3.0.0`), which `pub publish` refuses. The pinned
+version at the time of the notes below was `zuraffa_codegen 8.0.0-dev.43`.
 
 Per the project mandate, each defect below was reported upstream before its
 workaround was applied. Workarounds whose trackers have closed were retired
@@ -28,13 +33,10 @@ CLI stay documented.
 - **Status**: the rebuild script was fixed upstream (issue closed 2026-12-12),
   but a `~/.local/bin/zfa` compiled before that fix can still shadow the
   pub-managed wrapper, so preferring the wrapper stays documented.
-- **Workaround**: use the pub-managed wrapper explicitly, or run the CLI through
-  the project's pinned dependency:
+- **Workaround**: use the pub-managed wrapper explicitly:
 
   ```bash
   PATH="$HOME/.pub-cache/bin:$PATH" zfa <command>
-  # or, the version this repo pins:
-  dart run zuraffa_codegen:zfa <command>
   ```
 
 ## 2. v8 CLI subcommand surface is narrower than the docs
@@ -43,11 +45,11 @@ CLI stay documented.
   (`zfa entity --help` lists only `migrate`), and `zfa build` is not a command.
 - **Status**: still true on `zuraffa_codegen 8.0.0-dev.43` (measured 2026-12-16).
   The tracker https://github.com/arrrrny/zuraffa_codegen/issues/491 is closed,
-  but the subcommands are still missing from the pinned CLI.
+  but the subcommands are still missing from the CLI.
 - **Workaround**: the same capability is reachable through the plugin system:
 
   ```bash
-  dart run zuraffa_codegen:zfa make entity:WebViewHandle \
+  PATH="$HOME/.pub-cache/bin:$PATH" zfa make entity:WebViewHandle \
     --spec '{"principalKey":"id","fields":{"id":"String"}}'
   ```
 

@@ -62,19 +62,23 @@ jobs:
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: stable
+      - name: Install zfa
+        run: |
+          dart pub global activate zuraffa_codegen 8.0.0-dev.43
+          echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
       - run: flutter pub get
       - name: Zuraffa three-layer skew
-        run: dart run zuraffa_codegen:zfa proof skew
+        run: zfa proof skew
       - name: Federated plugin audit (ZFA019)
-        run: dart run zuraffa_codegen:zfa plugin verify
+        run: zfa plugin verify
       - name: Package manifest
-        run: dart run zuraffa_codegen:zfa app --dry-run
+        run: zfa app --dry-run
       - name: Consumer application proof
-        run: dart run zuraffa_codegen:zfa proof check --app example
+        run: zfa proof check --app example
       - name: Package boundary proof
-        run: dart run zuraffa_codegen:zfa proof check
+        run: zfa proof check
       - name: Doctor (strict)
-        run: dart run zuraffa_codegen:zfa doctor --strict
+        run: zfa doctor --strict
 
   test-web:
     name: test-web
