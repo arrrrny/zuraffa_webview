@@ -432,8 +432,10 @@ private class WebViewHost {
                     result.success(ok(null))
                 }
             "stopLoading" ->
-                withView(payload, result) { webView, _ ->
+                withView(payload, result) { webView, id ->
                     webView.stopLoading()
+                    // A stopped archive load never reaches onPageFinished.
+                    lowerArchiveFileAccess(webView, id)
                     result.success(ok(null))
                 }
             "goBack" ->
@@ -947,9 +949,13 @@ private class WebViewHost {
                     settings["bypassList"] =
                         (payload["bypassList"] as? List<*>)?.filterIsInstance<String>()
                             ?: emptyList<String>()
-                    proxySettings = settings
-                    applyProxy(settings)
-                    result.success(ok(settings))
+                    if (!applyProxy(settings)) {
+                        reject(result, "unsupported",
+                            "This WebView build does not support proxy overrides")
+                    } else {
+                        proxySettings = settings
+                        result.success(ok(settings))
+                    }
                 }
             }
             "readProxy" -> result.success(ok(proxySettings))
@@ -1327,9 +1333,7 @@ private class WebViewHost {
                         view?.let { applyBlockerStyles(it, id) }
                         // File access was raised only to open an archive:
                         // lower it again once that document has loaded.
-                        if (archiveFileAccess.remove(id) != null) {
-                            view?.settings?.allowFileAccess = false
-                        }
+                        lowerArchiveFileAccess(view, id)
                         emit(id, "loadStopped", mapOf("url" to url, "title" to view?.title))
                     }
 
@@ -1338,6 +1342,10 @@ private class WebViewHost {
                         request: WebResourceRequest?,
                         error: WebResourceError?,
                     ) {
+                        // A failed archive load never reaches onPageFinished.
+                        if (request?.isForMainFrame == true) {
+                            lowerArchiveFileAccess(view, id)
+                        }
                         emit(id, "loadFailed", mapOf(
                             "code" to error?.errorCode?.toString(),
                             "message" to error?.description?.toString(),
@@ -1494,6 +1502,7 @@ private class WebViewHost {
                 bridgeInterfaces.remove(id)
                 bridgeNonces.remove(id)
                 pullToRefresh.remove(id)
+                archiveFileAccess.remove(id)
                 synchronized(contentBlockers) { contentBlockers.remove(id) }
                 clearPendingRequests(id)
                 reloadGenerations.remove(id)
@@ -2046,21 +2055,35 @@ private class WebViewHost {
         }
     }
 
-    /** Applies [settings] (or clears the proxy when null) process-wide. */
-    private fun applyProxy(settings: Map<String, Any?>?) {
-        if (!WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) return
+    /** Applies [settings] (or clears the proxy when null) process-wide.
+     *
+     *  Returns false when this WebView build has no proxy override, so the
+     *  caller can answer `unsupported` instead of claiming it applied.
+     */
+    private fun applyProxy(settings: Map<String, Any?>?): Boolean {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) {
+            return false
+        }
         val controller = ProxyController.getInstance()
         val executor = java.util.concurrent.Executor { it.run() }
         val host = settings?.get("host") as? String
         val port = (settings?.get("port") as? Number)?.toInt()
         if (host == null || port == null) {
             controller.clearProxyOverride(executor) {}
-            return
+            return true
         }
         val builder = ProxyConfig.Builder().addProxyRule("$host:$port")
         (settings["bypassList"] as? List<*>)?.filterIsInstance<String>()
             ?.forEach { builder.addBypassRule(it) }
         controller.setProxyOverride(builder.build(), executor) {}
+        return true
+    }
+
+    /** Lowers the file access raised to open an archive, once it is done. */
+    private fun lowerArchiveFileAccess(view: WebView?, id: String) {
+        if (archiveFileAccess.remove(id) != null) {
+            view?.settings?.allowFileAccess = false
+        }
     }
 
     /** The tracing settings as the host currently knows them. */

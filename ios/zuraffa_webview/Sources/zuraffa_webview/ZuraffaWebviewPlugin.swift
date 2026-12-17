@@ -900,22 +900,30 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     case "startLocalhostServer":
       guard let root = payload["root"] as? String,
         let port = payload["port"] as? Int,
+        port > 0,
         let rawPort = UInt16(exactly: port)
       else {
         result(Self.invalid("The server needs a root and a port 1..65535"))
         return
       }
-      do {
-        let server = LocalhostServer(root: root, port: rawPort)
-        try server.start()
-        localhostServer?.stop()
-        localhostServer = server
-        result(
-          Self.ok([
-            "root": root, "port": Int(server.port), "running": true,
-          ]))
-      } catch {
-        result(Self.platformFailure("server", error))
+      // The old listener releases the port before the new one binds.
+      localhostServer?.stop()
+      localhostServer = nil
+      let server = LocalhostServer(root: root, port: rawPort)
+      localhostServer = server
+      server.start { [weak self, weak server] outcome in
+        switch outcome {
+        case .success(let boundPort):
+          result(
+            Self.ok([
+              "root": root, "port": Int(boundPort), "running": true,
+            ]))
+        case .failure(let error):
+          if let server = server, self?.localhostServer === server {
+            self?.localhostServer = nil
+          }
+          result(Self.platformFailure("server", error))
+        }
       }
     case "stopLocalhostServer":
       let root = localhostServer?.root ?? ""
@@ -937,22 +945,42 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
         result(Self.invalid("A service-worker scope is required"))
         return
       }
+      // WebKit files a registration under its origin, not its scope: a scope
+      // URL is therefore matched on scheme://host[:port].
+      var origin: String?
+      if let url = URL(string: scope), let scheme = url.scheme,
+        let host = url.host
+      {
+        var value = "\(scheme)://\(host)"
+        if let port = url.port { value += ":\(port)" }
+        origin = value
+      }
       let store = WKWebsiteDataStore.default()
       store.fetchDataRecords(ofTypes: [WKWebsiteDataTypeServiceWorkerRegistrations]) {
         records in
-        let matching = records.filter { $0.displayName == scope }
-        store.removeData(
-          ofTypes: [WKWebsiteDataTypeServiceWorkerRegistrations], for: matching
-        ) {
-          // Dart decodes the remaining workers as a list, never a map.
+        let matches: (WKWebsiteDataRecord) -> Bool = { record in
+          guard let origin = origin else { return record.displayName == scope }
+          return record.displayName.caseInsensitiveCompare(origin) == .orderedSame
+        }
+        let matching = records.filter(matches)
+        let remaining = records.filter { !matches($0) }
+        // Dart decodes the remaining workers as a list, never a map.
+        let reply = {
           result(
             Self.ok(
-              records.filter { $0.displayName != scope }.map {
+              remaining.map {
                 [
                   "scope": $0.displayName, "state": "registered",
                   "origin": $0.displayName,
                 ]
               }))
+        }
+        if matching.isEmpty {
+          reply()
+        } else {
+          store.removeData(
+            ofTypes: [WKWebsiteDataTypeServiceWorkerRegistrations], for: matching,
+            completionHandler: reply)
         }
       }
     case "configureTracing":
@@ -2648,17 +2676,17 @@ extension WebViewHost {
 
   static let stopMediaScript = """
     (function () {
+      var camera = false, microphone = false;
       var streams = (window.__zuraffaMedia && window.__zuraffaMedia.streams) \
     || [];
       streams.forEach(function (stream) {
-        stream.getTracks().forEach(function (track) { track.stop(); });
-      });
-      var camera = false, microphone = false;
-      streams.forEach(function (stream) {
         stream.getTracks().forEach(function (track) {
-          if (track.readyState !== 'live') return;
-          if (track.kind === 'video') camera = true;
-          if (track.kind === 'audio') microphone = true;
+          // stop() ends the track, so its state is read first.
+          if (track.readyState === 'live') {
+            if (track.kind === 'video') camera = true;
+            if (track.kind === 'audio') microphone = true;
+          }
+          track.stop();
         });
       });
       if (window.__zuraffaMedia) window.__zuraffaMedia.streams = [];
@@ -2673,24 +2701,48 @@ final class LocalhostServer {
   private(set) var port: UInt16
   private var listener: NWListener?
   private var connections: [NWConnection] = []
+  private var pending: ((Result<UInt16, Error>) -> Void)?
 
   init(root: String, port: UInt16) {
     self.root = root
     self.port = port
   }
 
-  func start() throws {
+  /// Starts the listener and answers once it is ready, with the bound port
+  /// (an ephemeral request resolves here), or once it has failed to bind.
+  /// Network.framework reports both asynchronously through the handler.
+  func start(completion: @escaping (Result<UInt16, Error>) -> Void) {
     let parameters = NWParameters.tcp
     parameters.allowLocalEndpointReuse = true
     parameters.requiredInterfaceType = .loopback
-    let listener = try NWListener(
-      using: parameters, on: NWEndpoint.Port(rawValue: port) ?? .any)
+    let listener: NWListener
+    do {
+      listener = try NWListener(
+        using: parameters, on: NWEndpoint.Port(rawValue: port) ?? .any)
+    } catch {
+      completion(.failure(error))
+      return
+    }
+    pending = completion
     listener.newConnectionHandler = { [weak self] connection in
       self?.accept(connection)
     }
-    listener.start(queue: .main)
+    listener.stateUpdateHandler = { [weak self] state in
+      guard let self = self else { return }
+      switch state {
+      case .ready:
+        if let actual = self.listener?.port?.rawValue { self.port = actual }
+        self.settle(.success(self.port))
+      case .failed(let error):
+        self.listener?.cancel()
+        self.listener = nil
+        self.settle(.failure(error))
+      default:
+        break
+      }
+    }
     self.listener = listener
-    if let actual = listener.port?.rawValue { port = actual }
+    listener.start(queue: .main)
   }
 
   func stop() {
@@ -2698,9 +2750,16 @@ final class LocalhostServer {
     listener = nil
     connections.forEach { $0.cancel() }
     connections.removeAll()
+    settle(.failure(NWError.posix(.ECANCELED)))
   }
 
   deinit { stop() }
+
+  private func settle(_ outcome: Result<UInt16, Error>) {
+    guard let completion = pending else { return }
+    pending = nil
+    completion(outcome)
+  }
 
   private func accept(_ connection: NWConnection) {
     connections.append(connection)

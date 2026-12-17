@@ -104,7 +104,10 @@ PlatformCapabilities iosWebViewCapabilities() =>
           'the interactive delegates, web-auth, printing, find, web messages, '
           'proxy (the system WebKit proxy, iOS 17+), credentials, the '
           'localhost server, service workers, tracing, web archives and media '
-          'capture. Print-job listing and cancellation are a platform rule: '
+          'capture. Service-worker unregistration removes every worker '
+          'registered for the scope\'s origin: WebKit files registrations '
+          'per origin, not per scope. Print-job listing and cancellation are '
+          'a platform rule: '
           'iOS exposes no API to enumerate or cancel the OS print queue. '
           'Dropped files and the passkey/notification/context-menu delegates '
           'remain unserved.',

@@ -118,12 +118,12 @@ A missing operation is a typed refusal (`webview.unsupported`), never a silent n
 Not declared: `setContextMenuEntries`, `readEffectiveSettings`.
 
 ### iOS
-> The iOS host serves navigation, page info, storage enumeration, the interactive delegates, web-auth, printing, find, web messages, proxy (the system WebKit proxy, iOS 17+), credentials, the localhost server, service workers, tracing, web archives and media capture. Print-job listing and cancellation are a platform rule: iOS exposes no API to enumerate or cancel the OS print queue. Dropped files and the passkey/notification/context-menu delegates remain unserved.
+> The iOS host serves navigation, page info, storage enumeration, the interactive delegates, web-auth, printing, find, web messages, proxy (the system WebKit proxy, iOS 17+), credentials, the localhost server, service workers, tracing, web archives and media capture. Service-worker unregistration removes every worker registered for the scope's origin: WebKit files registrations per origin, not per scope. Print-job listing and cancellation are a platform rule: iOS exposes no API to enumerate or cancel the OS print queue. Dropped files and the passkey/notification/context-menu delegates remain unserved.
 
 Not declared: `listPrintJobs`, `cancelPrintJob`, `takeDroppedFiles`, `setContextMenuEntries`, `reportViewSize`, `insertText`, `respondToPasskey`, `respondToNotificationPermission`, `respondToContextMenu`, `showNotification`, `readEffectiveSettings`.
 
 ### Android
-> The Android host serves navigation, page info, storage enumeration, the interactive delegates, web-auth, printing, find, web messages, proxy, credentials, the localhost server, tracing, web archives and media capture. Service-worker registration is a platform rule: Android's public WebView API cannot enumerate or unregister them. Print-job listing and cancellation are a platform rule too: no public API exposes the OS print queue. Dropped files and the passkey/notification/context-menu delegates remain unserved.
+> The Android host serves navigation, page info, storage enumeration, the interactive delegates, web-auth, printing, find, web messages, proxy, credentials, the localhost server, tracing, web archives and media capture. Saved web archives are MHTML (multipart/related), not the webarchive plist (application/x-webarchive) the Apple hosts return. Service-worker registration is a platform rule: Android's public WebView API cannot enumerate or unregister them. Print-job listing and cancellation are a platform rule too: no public API exposes the OS print queue. Dropped files and the passkey/notification/context-menu delegates remain unserved.
 
 Not declared: `listServiceWorkers`, `unregisterServiceWorker`, `listPrintJobs`, `cancelPrintJob`, `takeDroppedFiles`, `setContextMenuEntries`, `reportViewSize`, `insertText`, `respondToPasskey`, `respondToNotificationPermission`, `respondToContextMenu`, `showNotification`, `readEffectiveSettings`.
 
