@@ -55,6 +55,19 @@ PlatformCapabilities iosWebViewCapabilities() =>
         'readWebHistory',
         'reloadFromOrigin',
         'readPageInfo',
+        'setProxy',
+        'readProxy',
+        'clearProxy',
+        'storeCredentials',
+        'readCredentials',
+        'deleteCredentials',
+        'startLocalhostServer',
+        'stopLocalhostServer',
+        'listServiceWorkers',
+        'unregisterServiceWorker',
+        'configureTracing',
+        'startTracing',
+        'stopTracing',
         'setPullToRefresh',
         'respondToAuthChallenge',
         'respondToJavaScriptDialog',
@@ -68,10 +81,13 @@ PlatformCapabilities iosWebViewCapabilities() =>
         'startWebAuthSession',
         'printPage',
         'createPdf',
+        'saveWebArchive',
+        'openWebArchive',
         'findInPage',
         'findNext',
         'findPrevious',
         'clearFind',
+        'stopMediaCapture',
         'createWebMessageChannel',
         'postWebMessage',
         'closeWebMessageChannel',
@@ -85,11 +101,13 @@ PlatformCapabilities iosWebViewCapabilities() =>
       supportsFileAccess: true,
       notes:
           'The iOS host serves navigation, page info, storage enumeration, '
-          'the interactive delegates, web-auth, printing, find and web '
-          'messages. Proxy, credentials, localhost service, service workers, '
-          'tracing, print-job listing, media capture, dropped files, archives '
-          'and the passkey/notification/context-menu delegates remain '
-          'unserved.',
+          'the interactive delegates, web-auth, printing, find, web messages, '
+          'proxy (the system WebKit proxy, iOS 17+), credentials, the '
+          'localhost server, service workers, tracing, web archives and media '
+          'capture. Print-job listing and cancellation are a platform rule: '
+          'iOS exposes no API to enumerate or cancel the OS print queue. '
+          'Dropped files and the passkey/notification/context-menu delegates '
+          'remain unserved.',
     );
 
 /// Builds the iOS adapter over its method channel.

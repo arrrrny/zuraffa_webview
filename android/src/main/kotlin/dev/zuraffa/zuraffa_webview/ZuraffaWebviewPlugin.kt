@@ -2,6 +2,7 @@ package dev.zuraffa.zuraffa_webview
 
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.pdf.PdfDocument
@@ -10,6 +11,8 @@ import android.os.Handler
 import android.os.Looper
 import android.print.PrintAttributes
 import android.print.PrintManager
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
 import android.util.Base64
 import android.webkit.CookieManager
 import android.webkit.HttpAuthHandler
@@ -25,6 +28,11 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.webkit.ProxyConfig
+import androidx.webkit.ProxyController
+import androidx.webkit.TracingConfig
+import androidx.webkit.TracingController
+import androidx.webkit.WebViewFeature
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -36,7 +44,15 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.net.HttpURLConnection
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.net.Socket
 import java.net.URL
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -95,6 +111,22 @@ private class WebViewHost {
     private val bridgeNonces = mutableMapOf<String, String>()
     private var nextId = 0
     private var nextRequestId = 0
+
+    /** The proxy configuration last applied through the process-wide API. */
+    private var proxySettings: Map<String, Any?> = emptyMap()
+    /** Stored auth credentials keyed `realm@host`. */
+    private val credentialStore = mutableMapOf<String, Map<String, String>>()
+    /** Whether the persisted credentials were loaded into [credentialStore]. */
+    private var credentialsLoaded = false
+    /** The localhost static-file server, while one is running. */
+    private var localhostServer: LocalhostServer? = null
+    /** The categories the tracing controller filters on. */
+    private var tracingCategories: List<String> = emptyList()
+    /** Where tracing writes, or null for the app cache. */
+    private var tracingDestination: String? = null
+    private var tracingActive = false
+    /** Views whose file access was raised to open a web archive. */
+    private val archiveFileAccess = mutableSetOf<String>()
 
     private data class PendingDialog(val jsResult: JsResult, val kind: String)
     private data class PendingWindow(
@@ -901,6 +933,208 @@ private class WebViewHost {
                         }
                     }
                 }
+            "setProxy" -> {
+                val host = payload["host"] as? String
+                val port = (payload["port"] as? Number)?.toInt()
+                if (host == null || port == null) {
+                    proxySettings = emptyMap()
+                    applyProxy(null)
+                    result.success(ok(mapOf("bypassList" to emptyList<String>())))
+                } else {
+                    val settings = mutableMapOf<String, Any?>("host" to host, "port" to port)
+                    (payload["username"] as? String)?.let { settings["username"] = it }
+                    (payload["password"] as? String)?.let { settings["password"] = it }
+                    settings["bypassList"] =
+                        (payload["bypassList"] as? List<*>)?.filterIsInstance<String>()
+                            ?: emptyList<String>()
+                    proxySettings = settings
+                    applyProxy(settings)
+                    result.success(ok(settings))
+                }
+            }
+            "readProxy" -> result.success(ok(proxySettings))
+            "clearProxy" -> {
+                proxySettings = emptyMap()
+                applyProxy(null)
+                result.success(ok(mapOf("bypassList" to emptyList<String>())))
+            }
+            "storeCredentials" -> {
+                ensureCredentialsLoaded()
+                val host = payload["host"] as? String
+                val realm = payload["realm"] as? String
+                val username = payload["username"] as? String
+                val password = payload["password"] as? String
+                if (host == null || realm == null || username == null || password == null) {
+                    reject(result, "invalidRequest",
+                        "Credentials need host, realm, username and password")
+                } else {
+                    val entry = mapOf(
+                        "host" to host, "realm" to realm,
+                        "username" to username, "password" to password)
+                    val key = "$realm@$host"
+                    credentialStore[key] = entry
+                    persistCredential(key, entry)
+                    result.success(ok(entry))
+                }
+            }
+            "readCredentials" -> {
+                ensureCredentialsLoaded()
+                val host = payload["host"] as? String
+                val realm = payload["realm"] as? String
+                if (host == null || realm == null) {
+                    reject(result, "invalidRequest", "Credentials need host and realm")
+                } else {
+                    result.success(ok(
+                        credentialStore["$realm@$host"]
+                            ?: mapOf(
+                                "host" to host, "realm" to realm,
+                                "username" to "", "password" to "")))
+                }
+            }
+            "deleteCredentials" -> {
+                ensureCredentialsLoaded()
+                val host = payload["host"] as? String
+                val realm = payload["realm"] as? String
+                if (host == null || realm == null) {
+                    reject(result, "invalidRequest", "Credentials need host and realm")
+                } else {
+                    val key = "$realm@$host"
+                    credentialStore.remove(key)
+                    persistCredential(key, null)
+                    result.success(ok(null))
+                }
+            }
+            "startLocalhostServer" -> {
+                val root = payload["root"] as? String
+                val port = (payload["port"] as? Number)?.toInt()
+                if (root == null || port == null || port !in 1..65535) {
+                    reject(result, "invalidRequest",
+                        "The server needs a root and a port 1..65535")
+                } else {
+                    try {
+                        localhostServer?.stop()
+                        val server = LocalhostServer(File(root), port)
+                        server.start()
+                        localhostServer = server
+                        result.success(ok(mapOf(
+                            "root" to root, "port" to server.port, "running" to true)))
+                    } catch (error: Throwable) {
+                        result.success(mapOf(
+                            "ok" to false, "code" to "server",
+                            "message" to (error.message ?: "The server could not start")))
+                    }
+                }
+            }
+            "stopLocalhostServer" -> {
+                val root = localhostServer?.root?.path ?: ""
+                localhostServer?.stop()
+                localhostServer = null
+                result.success(ok(mapOf("root" to root, "port" to 0, "running" to false)))
+            }
+            "configureTracing" -> {
+                tracingCategories =
+                    (payload["categories"] as? List<*>)?.filterIsInstance<String>()
+                        ?: emptyList()
+                tracingDestination = payload["destination"] as? String
+                result.success(ok(tracingSettings()))
+            }
+            "startTracing" -> {
+                if (!WebViewFeature.isFeatureSupported(
+                        WebViewFeature.TRACING_CONTROLLER_BASIC_USAGE)
+                ) {
+                    reject(result, "tracingUnavailable",
+                        "This WebView does not support tracing")
+                } else {
+                    try {
+                        val builder = TracingConfig.Builder()
+                            .setTracingMode(TracingConfig.RECORD_CONTINUOUSLY)
+                        if (tracingCategories.isEmpty()) {
+                            builder.addCategories(TracingConfig.CATEGORIES_WEB_DEVELOPER)
+                        } else {
+                            tracingCategories.forEach { builder.addCategories(it) }
+                        }
+                        TracingController.getInstance().start(builder.build())
+                        tracingActive = true
+                        result.success(ok(tracingSettings()))
+                    } catch (error: Throwable) {
+                        reject(result, "tracingUnavailable",
+                            error.message ?: "Tracing could not start")
+                    }
+                }
+            }
+            "stopTracing" -> {
+                if (tracingActive && WebViewFeature.isFeatureSupported(
+                        WebViewFeature.TRACING_CONTROLLER_BASIC_USAGE)
+                ) {
+                    try {
+                        val destination = tracingDestination
+                            ?.takeIf { it.isNotEmpty() && it != "console" }
+                            ?: File(context?.cacheDir ?: File("."), "zuraffa-trace.json")
+                                .absolutePath
+                        val output = java.io.FileOutputStream(destination)
+                        TracingController.getInstance().stop(
+                            output,
+                            java.util.concurrent.Executor { command ->
+                                command.run()
+                                runCatching { output.close() }
+                            },
+                        )
+                    } catch (_: Throwable) {
+                        // The tracing state below is the answer the app reads.
+                    }
+                }
+                tracingActive = false
+                result.success(ok(tracingSettings()))
+            }
+            "saveWebArchive" ->
+                withView(payload, result) { webView, _ ->
+                    val directory = context?.cacheDir ?: File(".")
+                    val file = File.createTempFile("zuraffa-archive-", ".mht", directory)
+                    webView.saveWebArchive(file.absolutePath, false) { saved ->
+                        main.post {
+                            val bytes = saved
+                                ?.let { runCatching { File(it).readBytes() }.getOrNull() }
+                            if (bytes == null || bytes.isEmpty()) {
+                                reject(result, "invalidRequest",
+                                    "saveWebArchive returned no archive")
+                            } else {
+                                result.success(ok(mapOf(
+                                    "bytes" to Base64.encodeToString(
+                                        bytes, Base64.NO_WRAP),
+                                    "mimeType" to "multipart/related")))
+                            }
+                        }
+                    }
+                }
+            "openWebArchive" ->
+                withView(payload, result) { webView, id ->
+                    val data = (payload["data"] as? String)?.let {
+                        runCatching { Base64.decode(it, Base64.DEFAULT) }.getOrNull()
+                    }
+                    if (data == null || data.isEmpty()) {
+                        reject(result, "invalidRequest", "Missing archive data")
+                    } else {
+                        val file = File.createTempFile(
+                            "zuraffa-archive-", ".mht", context?.cacheDir ?: File("."))
+                        file.writeBytes(data)
+                        // A file URL needs file access on API 30+; the view is
+                        // the caller's own, and the archive is a private cache
+                        // file it just asked to open. onPageFinished lowers
+                        // it again.
+                        if (!webView.settings.allowFileAccess) {
+                            webView.settings.allowFileAccess = true
+                            archiveFileAccess.add(id)
+                        }
+                        webView.loadUrl("file://${file.absolutePath}")
+                        result.success(ok(null))
+                    }
+                }
+            "stopMediaCapture" ->
+                withView(payload, result) { webView, _ ->
+                    webView.evaluateJavascript(stopMediaScript) { value ->
+                        main.post { result.success(ok(decodeJavascriptValue(value))) }
+                    }
+                }
             else -> reject(result, "unsupported", "The Android host does not support $op")
         }
     }
@@ -1091,6 +1325,11 @@ private class WebViewHost {
                         // The injected stylesheet lives in the document, so
                         // it is gone after every navigation: re-apply it.
                         view?.let { applyBlockerStyles(it, id) }
+                        // File access was raised only to open an archive:
+                        // lower it again once that document has loaded.
+                        if (archiveFileAccess.remove(id) != null) {
+                            view?.settings?.allowFileAccess = false
+                        }
                         emit(id, "loadStopped", mapOf("url" to url, "title" to view?.title))
                     }
 
@@ -1807,6 +2046,103 @@ private class WebViewHost {
         }
     }
 
+    /** Applies [settings] (or clears the proxy when null) process-wide. */
+    private fun applyProxy(settings: Map<String, Any?>?) {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) return
+        val controller = ProxyController.getInstance()
+        val executor = java.util.concurrent.Executor { it.run() }
+        val host = settings?.get("host") as? String
+        val port = (settings?.get("port") as? Number)?.toInt()
+        if (host == null || port == null) {
+            controller.clearProxyOverride(executor) {}
+            return
+        }
+        val builder = ProxyConfig.Builder().addProxyRule("$host:$port")
+        (settings["bypassList"] as? List<*>)?.filterIsInstance<String>()
+            ?.forEach { builder.addBypassRule(it) }
+        controller.setProxyOverride(builder.build(), executor) {}
+    }
+
+    /** The tracing settings as the host currently knows them. */
+    private fun tracingSettings(): Map<String, Any?> = mapOf(
+        "categories" to tracingCategories,
+        "destination" to tracingDestination,
+    )
+
+    private fun credentialPreferences(): SharedPreferences? =
+        context?.getSharedPreferences("zuraffa_webview_credentials", Context.MODE_PRIVATE)
+
+    private fun ensureCredentialsLoaded() {
+        if (credentialsLoaded) return
+        credentialsLoaded = true
+        val prefs = credentialPreferences() ?: return
+        for (key in prefs.getStringSet("keys", emptySet()) ?: emptySet()) {
+            val stored = prefs.getString("entry:$key", null) ?: continue
+            val parts = stored.split(":", limit = 2)
+            if (parts.size != 2) continue
+            try {
+                val iv = Base64.decode(parts[0], Base64.NO_WRAP)
+                val cipher = credentialCipher(encrypt = false, iv = iv)
+                val plain = cipher.doFinal(Base64.decode(parts[1], Base64.NO_WRAP))
+                val entry = JSONObject(String(plain, Charsets.UTF_8)).toMap()
+                credentialStore[key] = entry.mapValues { it.value.toString() }
+            } catch (_: Throwable) {
+                // A key the Keystore can no longer unwrap is dropped, not fatal.
+                prefs.edit().remove("entry:$key").apply()
+            }
+        }
+    }
+
+    /** Stores one credential encrypted under an Android Keystore key. */
+    private fun persistCredential(key: String, entry: Map<String, String>?) {
+        val prefs = credentialPreferences() ?: return
+        val keys = (prefs.getStringSet("keys", emptySet()) ?: emptySet()).toMutableSet()
+        if (entry == null) {
+            keys.remove(key)
+            prefs.edit().remove("entry:$key").putStringSet("keys", keys).apply()
+            return
+        }
+        try {
+            val cipher = credentialCipher(encrypt = true)
+            val json = JSONObject().apply {
+                entry.forEach { (name, value) -> put(name, value) }
+            }.toString()
+            val encrypted = cipher.doFinal(json.toByteArray(Charsets.UTF_8))
+            val stored = Base64.encodeToString(cipher.iv, Base64.NO_WRAP) + ":" +
+                Base64.encodeToString(encrypted, Base64.NO_WRAP)
+            keys.add(key)
+            prefs.edit().putString("entry:$key", stored)
+                .putStringSet("keys", keys).apply()
+        } catch (_: Throwable) {
+            // Storage is best effort: the in-memory entry still serves this run.
+        }
+    }
+
+    private fun credentialCipher(encrypt: Boolean, iv: ByteArray? = null): Cipher {
+        val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        val alias = "zuraffa_webview_credentials"
+        if (!keyStore.containsAlias(alias)) {
+            val generator = KeyGenerator.getInstance(
+                KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+            generator.init(
+                KeyGenParameterSpec.Builder(
+                    alias,
+                    KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                    .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                    .build())
+            generator.generateKey()
+        }
+        val key = keyStore.getKey(alias, null) as SecretKey
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        if (encrypt) {
+            cipher.init(Cipher.ENCRYPT_MODE, key)
+        } else {
+            cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, iv))
+        }
+        return cipher
+    }
+
     private fun withView(
         payload: Map<String, Any?>,
         result: MethodChannel.Result,
@@ -1847,6 +2183,8 @@ private class WebViewHost {
             findCounts.clear()
             findActive.clear()
             pendingFinds.clear()
+            localhostServer?.stop()
+            localhostServer = null
         }
     }
 
@@ -1862,6 +2200,29 @@ private class WebViewHost {
 
         /** Raw message bound checked before parsing: the payload cap plus envelope headroom. */
         const val MAX_BRIDGE_MESSAGE_CHARS = MAX_BRIDGE_PAYLOAD_BYTES + 64 * 1024
+
+        /** Stops every live capture stream and reports what was stopped. */
+        val stopMediaScript = """
+(function () {
+  var stopped = {camera: false, microphone: false};
+  function stop(stream) {
+    if (!stream || !stream.getTracks) return;
+    stream.getTracks().forEach(function (track) {
+      if (track.readyState === 'live') {
+        if (track.kind === 'video') stopped.camera = true;
+        if (track.kind === 'audio') stopped.microphone = true;
+      }
+      track.stop();
+    });
+  }
+  ((window.__zuraffaMedia && window.__zuraffaMedia.streams) || []).forEach(stop);
+  Array.prototype.forEach.call(document.querySelectorAll('video, audio'), function (element) {
+    stop(element.srcObject);
+  });
+  if (window.__zuraffaMedia) window.__zuraffaMedia.streams = [];
+  return stopped;
+})();
+"""
 
         /** A page-side pull-to-refresh: a downward wheel at the top reloads once. */
         val pullToRefreshShim = """
@@ -1947,6 +2308,118 @@ private class WebViewHost {
 """
 
     }
+}
+
+/** A loopback static-file HTTP server, the Android peer of the macOS one. */
+private class LocalhostServer(val root: File, port: Int) {
+    private var serverSocket: ServerSocket? = null
+    private var worker: Thread? = null
+    var port: Int = port
+        private set
+
+    fun start() {
+        val socket = ServerSocket()
+        socket.reuseAddress = true
+        socket.bind(
+            java.net.InetSocketAddress(InetAddress.getByName("127.0.0.1"), port), 50)
+        serverSocket = socket
+        this.port = socket.localPort
+        worker = Thread({
+            while (true) {
+                val connection = try {
+                    socket.accept()
+                } catch (_: Throwable) {
+                    break
+                }
+                Thread { serve(connection) }.apply { isDaemon = true }.start()
+            }
+        }, "zuraffa-localhost-server").apply {
+            isDaemon = true
+            start()
+        }
+    }
+
+    fun stop() {
+        try {
+            serverSocket?.close()
+        } catch (_: Throwable) {
+            // Closing an already-closed socket is the expected path.
+        }
+        serverSocket = null
+        worker = null
+    }
+
+    private fun serve(connection: Socket) {
+        connection.use { socket ->
+            try {
+                val requestLine = readLine(socket.getInputStream()) ?: return
+                val target = requestLine.split(" ").getOrNull(1) ?: "/"
+                val relative = Uri.decode(target.substringBefore("?").trimStart('/'))
+                // Containment: both paths are canonical before the prefix
+                // check, so neither `..` segments nor symlinks escape root.
+                val base = root.canonicalFile
+                val file = File(base, relative).canonicalFile
+                val inside =
+                    file == base || file.path.startsWith(base.path + File.separator)
+                val status: Int
+                val type: String
+                val body: ByteArray
+                when {
+                    !inside -> {
+                        status = 403
+                        type = "text/plain"
+                        body = "Forbidden".toByteArray()
+                    }
+                    file.isFile -> {
+                        status = 200
+                        type = contentType(file.extension)
+                        body = file.readBytes()
+                    }
+                    else -> {
+                        status = 404
+                        type = "text/plain"
+                        body = "Not Found".toByteArray()
+                    }
+                }
+                val reason = when (status) {
+                    200 -> "OK"
+                    403 -> "Forbidden"
+                    else -> "Not Found"
+                }
+                val header =
+                    "HTTP/1.1 $status $reason\r\nContent-Type: $type\r\n" +
+                        "Content-Length: ${body.size}\r\nConnection: close\r\n\r\n"
+                val output = socket.getOutputStream()
+                output.write(header.toByteArray())
+                output.write(body)
+                output.flush()
+            } catch (_: Throwable) {
+                // One broken connection never stops the listener.
+            }
+        }
+    }
+
+    private fun readLine(input: java.io.InputStream): String? {
+        val line = StringBuilder()
+        while (true) {
+            val byte = input.read()
+            if (byte == -1) return if (line.isEmpty()) null else line.toString()
+            if (byte == '\n'.code) return line.toString().trimEnd('\r')
+            line.append(byte.toChar())
+        }
+    }
+
+    private fun contentType(extension: String): String =
+        when (extension.lowercase()) {
+            "html", "htm" -> "text/html"
+            "css" -> "text/css"
+            "js" -> "text/javascript"
+            "json" -> "application/json"
+            "png" -> "image/png"
+            "jpg", "jpeg" -> "image/jpeg"
+            "svg" -> "image/svg+xml"
+            else -> "application/octet-stream"
+        }
 }
 
 /** Embeds an existing [WebView] in the Flutter widget tree. */

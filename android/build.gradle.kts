@@ -72,5 +72,6 @@ kotlin {
 }
 
 dependencies {
+    implementation("androidx.webkit:webkit:1.15.0")
     testImplementation("org.jetbrains.kotlin:kotlin-test")
 }

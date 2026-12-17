@@ -55,6 +55,17 @@ PlatformCapabilities androidWebViewCapabilities() =>
         'readWebHistory',
         'reloadFromOrigin',
         'readPageInfo',
+        'setProxy',
+        'readProxy',
+        'clearProxy',
+        'storeCredentials',
+        'readCredentials',
+        'deleteCredentials',
+        'startLocalhostServer',
+        'stopLocalhostServer',
+        'configureTracing',
+        'startTracing',
+        'stopTracing',
         'setPullToRefresh',
         'respondToAuthChallenge',
         'respondToJavaScriptDialog',
@@ -68,10 +79,13 @@ PlatformCapabilities androidWebViewCapabilities() =>
         'startWebAuthSession',
         'printPage',
         'createPdf',
+        'saveWebArchive',
+        'openWebArchive',
         'findInPage',
         'findNext',
         'findPrevious',
         'clearFind',
+        'stopMediaCapture',
         'createWebMessageChannel',
         'postWebMessage',
         'closeWebMessageChannel',
@@ -85,12 +99,14 @@ PlatformCapabilities androidWebViewCapabilities() =>
       supportsFileAccess: true,
       notes:
           'The Android host serves navigation, page info, storage '
-          'enumeration, the interactive delegates, web-auth, printing, find '
-          'and web messages. Capture requires the page bridge '
-          '(bridgeEnabled). Proxy, credentials, localhost service, service '
-          'workers, tracing, print-job listing, media capture, dropped files, '
-          'archives and the passkey/notification/context-menu delegates '
-          'remain unserved.',
+          'enumeration, the interactive delegates, web-auth, printing, find, '
+          'web messages, proxy, credentials, the localhost server, tracing, '
+          'web archives and media capture. Service-worker registration is a '
+          'platform rule: Android\'s public WebView API cannot enumerate or '
+          'unregister them. Print-job listing and cancellation are a platform '
+          'rule too: no public API exposes the OS print queue. Dropped files '
+          'and the passkey/notification/context-menu delegates remain '
+          'unserved.',
     );
 
 /// Builds the Android adapter over its method channel.

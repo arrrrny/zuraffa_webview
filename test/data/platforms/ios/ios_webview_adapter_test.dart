@@ -81,4 +81,31 @@ void main() {
       ]),
     );
   });
+
+  test('the descriptor declares the platform services surface', () {
+    final capabilities =
+        createIosWebViewAdapter().capabilities.supportedOperations;
+
+    expect(
+      capabilities,
+      containsAll(<String>[
+        'setProxy',
+        'readProxy',
+        'clearProxy',
+        'storeCredentials',
+        'readCredentials',
+        'deleteCredentials',
+        'startLocalhostServer',
+        'stopLocalhostServer',
+        'listServiceWorkers',
+        'unregisterServiceWorker',
+        'configureTracing',
+        'startTracing',
+        'stopTracing',
+        'saveWebArchive',
+        'openWebArchive',
+        'stopMediaCapture',
+      ]),
+    );
+  });
 }
