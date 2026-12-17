@@ -80,13 +80,13 @@ Every `WebViewPlatformPort` operation against every platform descriptor. `yes` m
 | `postWebMessage` | yes | yes | yes | no | no | no |
 | `closeWebMessageChannel` | yes | yes | yes | no | no | no |
 | `setPullToRefresh` | yes | yes | yes | no | no | no |
-| `takeDroppedFiles` | yes | no | no | no | no | no |
+| `takeDroppedFiles` | yes | yes | yes | no | no | no |
 | `setContextMenuEntries` | no | no | no | no | no | no |
-| `reportViewSize` | yes | no | no | no | no | no |
-| `insertText` | yes | no | no | no | no | no |
-| `respondToPasskey` | yes | no | no | no | no | no |
+| `reportViewSize` | yes | yes | yes | no | no | no |
+| `insertText` | yes | yes | yes | no | no | no |
+| `respondToPasskey` | yes | yes | yes | no | no | no |
 | `respondToAuthChallenge` | yes | yes | yes | no | no | no |
-| `respondToNotificationPermission` | yes | no | no | no | no | no |
+| `respondToNotificationPermission` | yes | yes | yes | no | no | no |
 | `respondToJavaScriptDialog` | yes | yes | yes | no | no | no |
 | `respondToPermission` | yes | yes | yes | no | no | no |
 | `respondToWindow` | yes | yes | yes | no | no | no |
@@ -95,7 +95,7 @@ Every `WebViewPlatformPort` operation against every platform descriptor. `yes` m
 | `respondToContextMenu` | yes | no | no | no | no | no |
 | `addContentBlockerRules` | yes | yes | yes | no | no | no |
 | `removeContentBlockerRules` | yes | yes | yes | no | no | no |
-| `showNotification` | yes | no | no | no | no | no |
+| `showNotification` | yes | yes | yes | no | no | no |
 | `printPage` | yes | yes | yes | no | no | no |
 | `createPdf` | yes | yes | yes | no | no | no |
 | `captureScreenshot` | yes | yes | yes | no | no | no |
@@ -118,14 +118,14 @@ A missing operation is a typed refusal (`webview.unsupported`), never a silent n
 Not declared: `setContextMenuEntries`, `readEffectiveSettings`.
 
 ### iOS
-> The iOS host serves navigation, page info, storage enumeration, the interactive delegates, web-auth, printing, find, web messages, proxy (the system WebKit proxy, iOS 17+), credentials, the localhost server, service workers, tracing, web archives and media capture. Service-worker unregistration removes every worker registered for the scope's origin: WebKit files registrations per origin, not per scope. Print-job listing and cancellation are a platform rule: iOS exposes no API to enumerate or cancel the OS print queue. Dropped files and the passkey/notification/context-menu delegates remain unserved.
+> The iOS host serves navigation, page info, storage enumeration, the interactive delegates, web-auth, printing, find, web messages, proxy (the system WebKit proxy, iOS 17+), credentials, the localhost server, service workers, tracing, web archives, media capture, passkeys, web notifications and the embedding input surface. Service-worker unregistration removes every worker registered for the scope's origin: WebKit files registrations per origin, not per scope. Print-job listing and cancellation are a platform rule: iOS exposes no API to enumerate or cancel the OS print queue. The context-menu delegate remains unserved.
 
-Not declared: `listPrintJobs`, `cancelPrintJob`, `takeDroppedFiles`, `setContextMenuEntries`, `reportViewSize`, `insertText`, `respondToPasskey`, `respondToNotificationPermission`, `respondToContextMenu`, `showNotification`, `readEffectiveSettings`.
+Not declared: `listPrintJobs`, `cancelPrintJob`, `setContextMenuEntries`, `respondToContextMenu`, `readEffectiveSettings`.
 
 ### Android
-> The Android host serves navigation, page info, storage enumeration, the interactive delegates, web-auth, printing, find, web messages, proxy, credentials, the localhost server, tracing, web archives and media capture. Saved web archives are MHTML (multipart/related), not the webarchive plist (application/x-webarchive) the Apple hosts return. Service-worker registration is a platform rule: Android's public WebView API cannot enumerate or unregister them. Print-job listing and cancellation are a platform rule too: no public API exposes the OS print queue. Dropped files and the passkey/notification/context-menu delegates remain unserved.
+> The Android host serves navigation, page info, storage enumeration, the interactive delegates, web-auth, printing, find, web messages, proxy, credentials, the localhost server, tracing, web archives, media capture, passkeys, web notifications and the embedding input surface. Capture requires the page bridge (bridgeEnabled). Saved web archives are MHTML (multipart/related), not the webarchive plist (application/x-webarchive) the Apple hosts return. Service-worker registration is a platform rule: Android's public WebView API cannot enumerate or unregister them. Print-job listing and cancellation are a platform rule too: no public API exposes the OS print queue. The context-menu delegate remains unserved.
 
-Not declared: `listServiceWorkers`, `unregisterServiceWorker`, `listPrintJobs`, `cancelPrintJob`, `takeDroppedFiles`, `setContextMenuEntries`, `reportViewSize`, `insertText`, `respondToPasskey`, `respondToNotificationPermission`, `respondToContextMenu`, `showNotification`, `readEffectiveSettings`.
+Not declared: `listServiceWorkers`, `unregisterServiceWorker`, `listPrintJobs`, `cancelPrintJob`, `setContextMenuEntries`, `respondToContextMenu`, `readEffectiveSettings`.
 
 ### Web
 > The Web adapter is an iframe: cross-origin pages are opaque.
@@ -141,4 +141,5 @@ Not declared: `setInterceptionRules`, `userScripts`, `setCookie`, `readCookies`,
 > The WebKitGTK host runs headless; the embedded widget surface is not wired yet. Capture and interception are not implemented. supportZoom and mixedContentMode are not applied.
 
 Not declared: `setInterceptionRules`, `userScripts`, `createHeadlessView`, `startCapture`, `stopCapture`, `readCapturedExchanges`, `registerBridgeHandler`, `unregisterBridgeHandler`, `openBrowser`, `closeBrowser`, `setProxy`, `readProxy`, `clearProxy`, `storeCredentials`, `readCredentials`, `deleteCredentials`, `startLocalhostServer`, `stopLocalhostServer`, `listServiceWorkers`, `unregisterServiceWorker`, `configureTracing`, `startTracing`, `stopTracing`, `startWebAuthSession`, `listPrintJobs`, `cancelPrintJob`, `injectStyle`, `injectJavaScript`, `addUserScriptGroup`, `removeUserScriptGroup`, `listStorageOrigins`, `readOriginStorage`, `deleteOriginStorage`, `deleteAllStorage`, `createWebMessageChannel`, `postWebMessage`, `closeWebMessageChannel`, `setPullToRefresh`, `takeDroppedFiles`, `setContextMenuEntries`, `reportViewSize`, `insertText`, `respondToPasskey`, `respondToAuthChallenge`, `respondToNotificationPermission`, `respondToJavaScriptDialog`, `respondToPermission`, `respondToWindow`, `respondToFileChooser`, `respondToDownload`, `respondToContextMenu`, `addContentBlockerRules`, `removeContentBlockerRules`, `showNotification`, `printPage`, `createPdf`, `captureScreenshot`, `saveWebArchive`, `openWebArchive`, `findInPage`, `findNext`, `findPrevious`, `clearFind`, `stopMediaCapture`, `readEffectiveSettings`.
+
 <!-- parity:end -->

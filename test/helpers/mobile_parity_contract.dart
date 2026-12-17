@@ -2,7 +2,12 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
+import 'package:zuraffa_webview/src/domain/entities/notification_permission/notification_permission.dart';
+import 'package:zuraffa_webview/src/domain/entities/passkey_request/passkey_request.dart';
+import 'package:zuraffa_webview/src/domain/entities/passkey_result/passkey_result.dart';
 import 'package:zuraffa_webview/src/domain/entities/print_job_state/print_job_state.dart';
+import 'package:zuraffa_webview/src/domain/entities/web_notification/web_notification.dart';
+import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
 import 'package:zuraffa_webview/src/domain/intents/clear_find_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/create_pdf_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/create_webview_intent.dart';
@@ -15,7 +20,9 @@ import 'package:zuraffa_webview/src/domain/intents/start_web_auth_session_intent
 import 'platform_port_contract.dart';
 
 /// Runs the shared contract of the mobile parity operations the issue #83
-/// surface adds: web-auth, printing, PDF, find and web-message channels.
+/// surface adds (web-auth, printing, PDF, find, web-message channels) and the
+/// Spec 011/012 surface issue #86 adds (passkeys, web notifications, embedding
+/// input UX).
 ///
 /// The harness answers each host call with a well-formed reply, so every
 /// adapter that declares an operation must decode it into its typed value.
@@ -167,6 +174,93 @@ void runMobileParityContract(
         'channel-1',
       );
       expect(closed.isOk, isTrue, reason: '${closed.errorOrNull}');
+    });
+
+    test('reportViewSize forwards the embedded size', () async {
+      final result = await harness.port.reportViewSize(
+        viewId,
+        width: 640,
+        height: 480,
+        devicePixelRatio: 2,
+      );
+
+      expect(result.isOk, isTrue, reason: '${result.errorOrNull}');
+    });
+
+    test('insertText forwards the text', () async {
+      final result = await harness.port.insertText(viewId, 'hello');
+
+      expect(result.isOk, isTrue, reason: '${result.errorOrNull}');
+    });
+
+    test('takeDroppedFiles decodes the dropped entries', () async {
+      final result = await harness.port.takeDroppedFiles(viewId);
+
+      expect(result.isOk, isTrue, reason: '${result.errorOrNull}');
+      expect(result.valueOrNull!.map((file) => (file.path, file.mimeType)), [
+        ('/tmp/a.txt', 'text/plain'),
+        ('/tmp/b.pdf', 'application/pdf'),
+      ]);
+    });
+
+    test('a requested passkey ceremony is answered', () async {
+      final events = <WebViewEvent>[];
+      final subscription = harness.port.eventsOf(viewId).listen(events.add);
+      addTearDown(subscription.cancel);
+
+      harness.emit(
+        PasskeyRequested.fromTrusted(
+          webViewId: viewId,
+          request: PasskeyRequest.fromTrusted(
+            requestId: 'pk-1',
+            kind: 'create',
+            relyingParty: 'a.test',
+            challenge: 'Y2hhbGxlbmdl',
+            userJson: null,
+            optionsJson: '{}',
+          ),
+        ),
+      );
+      await pumpEventQueue();
+      expect(events.whereType<PasskeyRequested>(), hasLength(1));
+
+      final result = await harness.port.respondToPasskey(
+        viewId,
+        'pk-1',
+        PasskeyCancelled.fromTrusted(),
+      );
+
+      expect(result.isOk, isTrue, reason: '${result.errorOrNull}');
+    });
+
+    test('a notification decision enables showing', () async {
+      final subscription = harness.port.eventsOf(viewId).listen((_) {});
+      addTearDown(subscription.cancel);
+      harness.emit(
+        NotificationPermissionRequested.fromTrusted(
+          webViewId: viewId,
+          requestId: 'perm-1',
+        ),
+      );
+      await pumpEventQueue();
+
+      final answered = await harness.port.respondToNotificationPermission(
+        viewId,
+        'perm-1',
+        NotificationGranted.fromTrusted(),
+      );
+      final shown = await harness.port.showNotification(
+        viewId,
+        WebNotification.fromTrusted(
+          id: 'n1',
+          title: 'T',
+          body: 'B',
+          dataJson: '{}',
+        ),
+      );
+
+      expect(answered.isOk, isTrue, reason: '${answered.errorOrNull}');
+      expect(shown.isOk, isTrue, reason: '${shown.errorOrNull}');
     });
   });
 }

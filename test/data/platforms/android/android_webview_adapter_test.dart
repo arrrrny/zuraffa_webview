@@ -297,6 +297,12 @@ void main() {
         'readOriginStorage',
         'deleteOriginStorage',
         'deleteAllStorage',
+        'respondToPasskey',
+        'respondToNotificationPermission',
+        'showNotification',
+        'reportViewSize',
+        'insertText',
+        'takeDroppedFiles',
       ]),
     );
   });

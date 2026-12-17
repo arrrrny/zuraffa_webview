@@ -2,11 +2,18 @@ package dev.zuraffa.zuraffa_webview
 
 import android.content.Context
 import android.content.Intent
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.pdf.PdfDocument
 import android.net.Uri
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.print.PrintAttributes
@@ -14,6 +21,7 @@ import android.print.PrintManager
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import android.view.DragEvent
 import android.webkit.CookieManager
 import android.webkit.HttpAuthHandler
 import android.webkit.JavascriptInterface
@@ -111,6 +119,25 @@ private class WebViewHost {
     private val bridgeNonces = mutableMapOf<String, String>()
     private var nextId = 0
     private var nextRequestId = 0
+    /** Views carrying the passkey/notification page shim. */
+    private val passkeyViews = mutableSetOf<String>()
+    /** The passkey shim nonce of each view. */
+    private val passkeyNonces = mutableMapOf<String, String>()
+    /** Passkey ceremonies waiting for the app's answer: request id -> view. */
+    private val pendingPasskeys = mutableMapOf<String, String>()
+    /** Notification permission requests waiting for the app: id -> view. */
+    private val pendingNotificationPermissions = mutableMapOf<String, String>()
+    /** The session permission decision of a view. */
+    private val notificationPermissions = mutableMapOf<String, String>()
+    /** Displayed notifications by identifier, for the click payload. */
+    private val notificationPayloads = mutableMapOf<String, Map<String, String>>()
+    /** The stable, unique PendingIntent request code of each notification. */
+    private val notificationRequestCodes = mutableMapOf<String, Int>()
+    private var nextNotificationRequestCode = 1
+    /** Files dropped on each view, drained by `takeDroppedFiles`. */
+    private val droppedFiles = mutableMapOf<String, MutableList<Pair<String, String>>>()
+    /** Receives notification clicks while the engine is attached. */
+    private var notificationReceiver: BroadcastReceiver? = null
 
     /** The proxy configuration last applied through the process-wide API. */
     private var proxySettings: Map<String, Any?> = emptyMap()
@@ -595,6 +622,152 @@ private class WebViewHost {
                     )
                     result.success(ok(null))
                 }
+            "reportViewSize" ->
+                withView(payload, result) { webView, _ ->
+                    val width = (payload["width"] as? Number)?.toInt() ?: 0
+                    val height = (payload["height"] as? Number)?.toInt() ?: 0
+                    val ratio =
+                        (payload["devicePixelRatio"] as? Number)?.toDouble() ?: 1.0
+                    webView.evaluateJavascript(
+                        "window.__zuraffaViewSize = {width: $width, height: $height, " +
+                            "devicePixelRatio: $ratio};" +
+                            "window.dispatchEvent(new Event('resize'));",
+                        null,
+                    )
+                    result.success(ok(null))
+                }
+            "insertText" ->
+                withView(payload, result) { webView, _ ->
+                    val text = payload["text"] as? String
+                    if (text == null) {
+                        reject(result, "invalidRequest", "Missing text")
+                    } else {
+                        webView.evaluateJavascript(
+                            "document.execCommand('insertText', false, " +
+                                "${JSONObject.quote(text)});",
+                            null,
+                        )
+                        result.success(ok(null))
+                    }
+                }
+            "takeDroppedFiles" -> {
+                val id = payload["webViewId"] as? String
+                if (id == null) {
+                    reject(result, "invalidRequest", "Missing webViewId")
+                } else {
+                    val files = droppedFiles.remove(id) ?: mutableListOf()
+                    result.success(ok(files.map { (path, mime) ->
+                        mapOf("path" to path, "mimeType" to mime)
+                    }))
+                }
+            }
+            "respondToPasskey" -> {
+                val webViewId = payload["webViewId"] as? String
+                val requestId = payload["requestId"] as? String
+                val encoded = payload["result"] as? Map<*, *>
+                val webView = webViewId?.let { views[it] }
+                if (webViewId == null || requestId == null ||
+                    encoded == null || webView == null
+                ) {
+                    reject(result, "invalidRequest", "Missing passkey answer")
+                } else if (pendingPasskeys[requestId] != webViewId) {
+                    reject(result, "invalidRequest", "Unknown passkey request")
+                } else {
+                    val status = encoded["status"] as? String ?: "failed"
+                    val script = if (status == "credential") {
+                        val credentialJson =
+                            encoded["credentialJson"] as? String ?: "{}"
+                        "window.__zuraffaPasskeyResolve(${JSONObject.quote(requestId)}, " +
+                            "${JSONObject.quote(credentialJson)});"
+                    } else {
+                        val code = if (status == "cancelled") "cancelled"
+                            else encoded["code"] as? String ?: "failed"
+                        val message = encoded["message"] as? String
+                            ?: if (status == "cancelled") "The user cancelled"
+                            else "The passkey ceremony failed"
+                        "window.__zuraffaPasskeyReject(${JSONObject.quote(requestId)}, " +
+                            "${JSONObject.quote(code)}, ${JSONObject.quote(message)});"
+                    }
+                    webView.evaluateJavascript(script) { value ->
+                        if (value == null) {
+                            // The script threw: the page is still waiting, so
+                            // the request stays answerable.
+                            main.post {
+                                reject(
+                                    result, "unknown",
+                                    "The page script failed",
+                                )
+                            }
+                        } else {
+                            pendingPasskeys.remove(requestId)
+                            main.post { result.success(ok(null)) }
+                        }
+                    }
+                }
+            }
+            "respondToNotificationPermission" -> {
+                val webViewId = payload["webViewId"] as? String
+                val requestId = payload["requestId"] as? String
+                val permission = payload["permission"] as? String
+                val webView = webViewId?.let { views[it] }
+                if (webViewId == null || requestId == null ||
+                    permission == null || webView == null
+                ) {
+                    reject(result, "invalidRequest", "Missing notification answer")
+                } else if (pendingNotificationPermissions[requestId] != webViewId) {
+                    reject(result, "invalidRequest", "Unknown notification request")
+                } else {
+                    webView.evaluateJavascript(
+                        "window.__zuraffaNotificationPermission(" +
+                            "${JSONObject.quote(requestId)}, " +
+                            "${JSONObject.quote(permission)});",
+                    ) { value ->
+                        if (value == null) {
+                            // The script threw: the request stays answerable
+                            // and the decision is not recorded.
+                            main.post {
+                                reject(
+                                    result, "unknown",
+                                    "The page script failed",
+                                )
+                            }
+                        } else {
+                            pendingNotificationPermissions.remove(requestId)
+                            notificationPermissions[webViewId] = permission
+                            main.post { result.success(ok(null)) }
+                        }
+                    }
+                }
+            }
+            "showNotification" -> {
+                val webViewId = payload["webViewId"] as? String
+                val notification =
+                    payload["notification"] as? Map<*, *> ?: emptyMap<Any, Any>()
+                val identifier = notification["id"] as? String
+                val webView = webViewId?.let { views[it] }
+                if (webViewId == null || identifier == null || webView == null) {
+                    reject(result, "invalidRequest", "Missing notification")
+                } else if (notificationPermissions[webViewId] != "granted") {
+                    reject(
+                        result, "notificationDenied",
+                        "Notification permission is not granted",
+                    )
+                } else {
+                    displayNotification(
+                        webViewId,
+                        identifier,
+                        notification["title"] as? String ?: "",
+                        notification["body"] as? String ?: "",
+                        notification["dataJson"] as? String ?: "{}",
+                    ) { error ->
+                        if (error != null) {
+                            reject(result, "unknown", error)
+                        } else {
+                            result.success(ok(null))
+                        }
+                    }
+                }
+            }
             "respondToJavaScriptDialog" -> {
                 val requestId = payload["requestId"] as? String
                 val pending =
@@ -1311,6 +1484,7 @@ private class WebViewHost {
                             view?.let { ensureBridgeInterface(it, id) }
                             injectBridge(view, id, rotateNonce = true)
                         }
+                        if (passkeyViews.contains(id)) injectPasskeyShim(view, id)
                         emit(id, "loadStarted", mapOf("url" to url))
                     }
 
@@ -1328,6 +1502,7 @@ private class WebViewHost {
                                 null,
                             )
                         }
+                        if (passkeyViews.contains(id)) injectPasskeyShim(view, id)
                         // The injected stylesheet lives in the document, so
                         // it is gone after every navigation: re-apply it.
                         view?.let { applyBlockerStyles(it, id) }
@@ -1485,6 +1660,8 @@ private class WebViewHost {
             }
             views[id] = webView
             if (settingsMap["bridgeEnabled"] == true) enableBridge(webView, id)
+            installPasskeyShim(webView, id)
+            webView.setOnDragListener { _, event -> handleDrop(id, event) }
             (payload["initialUrl"] as? String)?.let { webView.loadUrl(it) }
             emit(id, "created", emptyMap<String, Any?>())
             result.success(ok(id))
@@ -1511,6 +1688,15 @@ private class WebViewHost {
                 findQueries.remove(id)
                 findCounts.remove(id)
                 findActive.remove(id)
+                passkeyViews.remove(id)
+                passkeyNonces.remove(id)
+                notificationPermissions.remove(id)
+                notificationPayloads.entries.removeAll { it.value["webViewId"] == id }
+                pendingPasskeys.entries.removeAll { it.value == id }
+                pendingNotificationPermissions.entries.removeAll { it.value == id }
+                droppedFiles.remove(id)?.forEach { (path, _) ->
+                    deleteDropCopy(path)
+                }
                 pendingFinds.remove(id)?.result?.success(mapOf(
                     "ok" to false, "code" to "disposed",
                     "message" to "Unknown WebView"))
@@ -2206,9 +2392,338 @@ private class WebViewHost {
             findCounts.clear()
             findActive.clear()
             pendingFinds.clear()
+            passkeyViews.clear()
+            passkeyNonces.clear()
+            pendingPasskeys.clear()
+            pendingNotificationPermissions.clear()
+            notificationPermissions.clear()
+            notificationPayloads.clear()
+            notificationRequestCodes.clear()
+            droppedFiles.values.flatten().forEach { (path, _) ->
+                deleteDropCopy(path)
+            }
+            droppedFiles.clear()
+            notificationReceiver?.let { receiver ->
+                try {
+                    context?.unregisterReceiver(receiver)
+                } catch (error: IllegalArgumentException) {
+                    // Already unregistered: nothing to release.
+                }
+            }
+            notificationReceiver = null
             localhostServer?.stop()
             localhostServer = null
         }
+    }
+
+    // ---------------------------------------------------------------------
+    // Passkeys, web notifications and dropped files (specs 011/012)
+    // ---------------------------------------------------------------------
+
+    /** One page-to-host message from the passkey/notification shim. */
+    private inner class PasskeyEndpoint(private val id: String) {
+        @JavascriptInterface
+        fun postMessage(message: String) {
+            main.post { onPasskeyMessage(id, message) }
+        }
+    }
+
+    /** Installs the passkey/notification shim and its JS interface once. */
+    private fun installPasskeyShim(webView: WebView, id: String) {
+        if (!passkeyViews.add(id)) return
+        webView.addJavascriptInterface(
+            PasskeyEndpoint(id), PASSKEY_INTERFACE_NAME)
+        passkeyNonces[id] = java.util.UUID.randomUUID().toString()
+        injectPasskeyShim(webView, id)
+    }
+
+    /** (Re-)injects the shim into the current document. */
+    private fun injectPasskeyShim(webView: WebView?, id: String) {
+        val nonce = passkeyNonces[id] ?: return
+        webView?.evaluateJavascript(
+            "window.__zuraffaPasskeyNonce = ${JSONObject.quote(nonce)};\n" +
+                passkeyShim.replace("__NONCE__", nonce),
+            null,
+        )
+    }
+
+    /** Dispatches one shim message: a ceremony, a permission ask or a show. */
+    private fun onPasskeyMessage(id: String, raw: String) {
+        val webView = views[id] ?: return
+        if (raw.length > MAX_BRIDGE_MESSAGE_CHARS) return
+        val body = try {
+            JSONObject(raw)
+        } catch (error: JSONException) {
+            return
+        }
+        if (body.optString("nonce") != passkeyNonces[id]) return
+        val requestId = body.optString("requestId")
+        when (body.optString("kind")) {
+            "passkey" -> {
+                fun reject(reason: String) {
+                    if (requestId.isEmpty()) return
+                    webView.evaluateJavascript(
+                        "window.__zuraffaPasskeyReject(" +
+                            "${JSONObject.quote(requestId)}, 'invalidRequest', " +
+                            "${JSONObject.quote(reason)});",
+                        null,
+                    )
+                }
+                val ceremony = body.optString("ceremony")
+                val relyingParty = body.optString("relyingParty")
+                val challenge = body.optString("challenge")
+                val optionsJson = body.optString("optionsJson")
+                val options = try {
+                    JSONTokener(optionsJson).nextValue()
+                } catch (error: JSONException) {
+                    null
+                }
+                if (requestId.isEmpty() ||
+                    (ceremony != "create" && ceremony != "get") ||
+                    relyingParty.isEmpty() || challenge.isEmpty() ||
+                    options !is JSONObject
+                ) {
+                    reject("The passkey request is malformed")
+                    return
+                }
+                pendingPasskeys[requestId] = id
+                emit(id, "passkeyRequested", mapOf(
+                    "requestId" to requestId,
+                    "kind" to ceremony,
+                    "relyingParty" to relyingParty,
+                    "challenge" to challenge,
+                    "userJson" to body.opt("userJson"),
+                    "optionsJson" to optionsJson,
+                ))
+            }
+            "permission" -> {
+                // A decision already made this session is answered without
+                // the app (SC-003).
+                val decided = notificationPermissions[id]
+                if (decided != null) {
+                    webView.evaluateJavascript(
+                        "window.__zuraffaNotificationPermission(" +
+                            "${JSONObject.quote(requestId)}, " +
+                            "${JSONObject.quote(decided)});",
+                        null,
+                    )
+                } else {
+                    pendingNotificationPermissions[requestId] = id
+                    emit(id, "notificationPermissionRequested", mapOf(
+                        "requestId" to requestId))
+                }
+            }
+            "show" -> {
+                if (notificationPermissions[id] != "granted") {
+                    webView.evaluateJavascript(
+                        "window.__zuraffaNotificationRejected(" +
+                            "${JSONObject.quote(requestId)}, 'Permission denied');",
+                        null,
+                    )
+                } else {
+                    displayNotification(
+                        id, requestId,
+                        body.optString("title"),
+                        body.optString("body"),
+                        body.optString("dataJson", "null"),
+                    ) { error ->
+                        val script = if (error != null) {
+                            "window.__zuraffaNotificationRejected(" +
+                                "${JSONObject.quote(requestId)}, " +
+                                "${JSONObject.quote(error)});"
+                        } else {
+                            "window.__zuraffaNotificationShown(" +
+                                "${JSONObject.quote(requestId)});"
+                        }
+                        webView.evaluateJavascript(script, null)
+                    }
+                }
+            }
+        }
+    }
+
+    /** Shows one notification, reporting the failure, if any, on the main thread. */
+    private fun displayNotification(
+        viewId: String,
+        identifier: String,
+        title: String,
+        body: String,
+        dataJson: String,
+        completion: (String?) -> Unit,
+    ) {
+        val ctx = context
+        if (ctx == null) {
+            completion("No Android context")
+            return
+        }
+        val manager = ctx.getSystemService(
+            Context.NOTIFICATION_SERVICE) as? NotificationManager
+        if (manager == null) {
+            completion("No notification manager")
+            return
+        }
+        if (!manager.areNotificationsEnabled()) {
+            completion("Notifications are not authorized")
+            return
+        }
+        val channelId = NOTIFICATION_CHANNEL_ID
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            manager.createNotificationChannel(
+                NotificationChannel(
+                    channelId, "Web notifications",
+                    NotificationManager.IMPORTANCE_DEFAULT,
+                ))
+        }
+        ensureNotificationReceiver()
+        val click = Intent(NOTIFICATION_CLICK_ACTION)
+            .setPackage(ctx.packageName)
+            .putExtra("notificationId", identifier)
+            .putExtra("webViewId", viewId)
+            .putExtra("title", title)
+            .putExtra("body", body)
+            .putExtra("dataJson", dataJson)
+        // `hashCode()` can collide, and FLAG_UPDATE_CURRENT would then let two
+        // notifications rewrite each other's PendingIntent: give every
+        // identifier its own stable code instead. The click is delivered
+        // in-process only — the receiver is registered while the engine is
+        // attached, so a tap after process death starts the app with no
+        // payload; the extras are what a manifest-declared receiver would read.
+        val requestCode = notificationRequestCodes.getOrPut(identifier) {
+            nextNotificationRequestCode++
+        }
+        val pending = PendingIntent.getBroadcast(
+            ctx, requestCode, click,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        @Suppress("DEPRECATION")
+        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Notification.Builder(ctx, channelId)
+        } else {
+            Notification.Builder(ctx)
+        }
+        builder
+            .setContentTitle(title)
+            .setContentText(body)
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentIntent(pending)
+            .setAutoCancel(true)
+        try {
+            manager.notify(requestCode, builder.build())
+            notificationPayloads[identifier] = mapOf(
+                "webViewId" to viewId,
+                "title" to title,
+                "body" to body,
+                "dataJson" to dataJson,
+            )
+            completion(null)
+        } catch (error: Exception) {
+            completion(error.message ?: "The notification could not be shown")
+        }
+    }
+
+    /** Registers the click receiver once while the engine is attached. */
+    private fun ensureNotificationReceiver() {
+        if (notificationReceiver != null) return
+        val ctx = context ?: return
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(receiverContext: Context?, intent: Intent?) {
+                val data = intent ?: return
+                val identifier =
+                    data.getStringExtra("notificationId") ?: return
+                notificationRequestCodes.remove(identifier)
+                // The extras outlive this plugin instance; the payload map is
+                // the fast path while the same instance still holds it.
+                val payload = notificationPayloads.remove(identifier)
+                    ?: run {
+                        val viewId =
+                            data.getStringExtra("webViewId") ?: return
+                        mapOf(
+                            "webViewId" to viewId,
+                            "title" to (data.getStringExtra("title") ?: ""),
+                            "body" to (data.getStringExtra("body") ?: ""),
+                            "dataJson" to
+                                (data.getStringExtra("dataJson") ?: "null"),
+                        )
+                    }
+                val viewId = payload["webViewId"] ?: return
+                emit(viewId, "notificationClicked", mapOf(
+                    "notificationId" to identifier,
+                    "title" to payload["title"],
+                    "body" to payload["body"],
+                    "dataJson" to payload["dataJson"],
+                ))
+                views[viewId]?.evaluateJavascript(
+                    "window.__zuraffaNotificationClick && " +
+                        "window.__zuraffaNotificationClick(" +
+                        "${JSONObject.quote(identifier)});",
+                    null,
+                )
+            }
+        }
+        val filter = IntentFilter(NOTIFICATION_CLICK_ACTION)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            ctx.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            ctx.registerReceiver(receiver, filter)
+        }
+        notificationReceiver = receiver
+    }
+
+    /** Buffers files dropped on a view for `takeDroppedFiles`. */
+    private fun handleDrop(id: String, event: DragEvent): Boolean {
+        when (event.action) {
+            // The framework only keeps delivering a drag gesture to a view
+            // that consumed its start: a declined start means no ACTION_DROP
+            // ever arrives.
+            DragEvent.ACTION_DRAG_STARTED,
+            DragEvent.ACTION_DRAG_ENTERED ->
+                return event.clipData?.let { it.itemCount > 0 } == true
+            DragEvent.ACTION_DROP -> Unit
+            else -> return false
+        }
+        val clip = event.clipData ?: return false
+        val ctx = context ?: return false
+        var accepted = false
+        for (index in 0 until clip.itemCount) {
+            val item = clip.getItemAt(index) ?: continue
+            val uri = item.uri ?: continue
+            val mime = ctx.contentResolver.getType(uri) ?: ""
+            val path = when (uri.scheme) {
+                "file" -> uri.path
+                else -> {
+                    // A content URI is not a path: keep a private copy so the
+                    // app receives a real file it can read after the drop.
+                    val target = File(
+                        File(ctx.cacheDir, "zuraffa_drops"),
+                        "${java.util.UUID.randomUUID()}-" +
+                            (item.text ?: "dropped"),
+                    )
+                    target.parentFile?.mkdirs()
+                    try {
+                        ctx.contentResolver.openInputStream(uri)?.use { input ->
+                            target.outputStream().use { output ->
+                                input.copyTo(output)
+                            }
+                        }
+                    } catch (error: Exception) {
+                        null
+                    }
+                    target.takeIf { it.exists() }?.absolutePath
+                }
+            }
+            if (path != null) {
+                droppedFiles.getOrPut(id) { mutableListOf() }.add(path to mime)
+                accepted = true
+            }
+        }
+        return accepted
+    }
+
+    /** Deletes a private dropped-file copy; an original path is never touched. */
+    private fun deleteDropCopy(path: String) {
+        val root = context?.let { File(it.cacheDir, "zuraffa_drops") } ?: return
+        val file = File(path)
+        if (file.parentFile?.absolutePath == root.absolutePath) file.delete()
     }
 
     private fun ok(value: Any?): Map<String, Any?> = mapOf("ok" to true, "value" to value)
@@ -2224,6 +2739,293 @@ private class WebViewHost {
         /** Raw message bound checked before parsing: the payload cap plus envelope headroom. */
         const val MAX_BRIDGE_MESSAGE_CHARS = MAX_BRIDGE_PAYLOAD_BYTES + 64 * 1024
 
+        const val PASSKEY_INTERFACE_NAME = "zuraffaPasskeyNative"
+        const val NOTIFICATION_CHANNEL_ID = "zuraffa_webview"
+        const val NOTIFICATION_CLICK_ACTION = "dev.zuraffa.webview.NOTIFICATION_CLICKED"
+
+        /** The passkey and notification page shim (specs 011/012). */
+        val passkeyShim = """
+  (function () {
+    if (window.__zuraffaPasskeyBridge) return;
+    window.__zuraffaPasskeyBridge = true;
+
+    var passkeys = {};
+    var permissionRequests = {};
+    var shownNotifications = {};
+    var notificationObjects = {};
+    var sessionPermission = 'default';
+
+    function newId(prefix) {
+      return prefix + '-' + Math.random().toString(36).slice(2) + '-' + Date.now();
+    }
+
+    function toBase64(buffer) {
+      var bytes = new Uint8Array(buffer);
+      var binary = '';
+      for (var i = 0; i < bytes.length; i++) {
+        binary += String.fromCharCode(bytes[i]);
+      }
+      return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+${'$'}/, '');
+    }
+
+    function fromBase64(value) {
+      var padded = String(value || '').replace(/-/g, '+').replace(/_/g, '/');
+      while (padded.length % 4) padded += '=';
+      var binary = atob(padded);
+      var bytes = new Uint8Array(binary.length);
+      for (var i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return bytes.buffer;
+    }
+
+    function encode(value) {
+      if (value === null || value === undefined) return value;
+      if (value instanceof ArrayBuffer) return { __buffer: toBase64(value) };
+      if (ArrayBuffer.isView(value)) {
+        return {
+          __buffer: toBase64(
+            value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength))
+        };
+      }
+      if (Array.isArray(value)) return value.map(encode);
+      if (typeof value === 'object') {
+        var out = {};
+        Object.keys(value).forEach(function (key) { out[key] = encode(value[key]); });
+        return out;
+      }
+      return value;
+    }
+
+    function send(message) {
+      message.nonce = window.__zuraffaPasskeyNonce || '__NONCE__';
+      window.zuraffaPasskeyNative.postMessage(JSON.stringify(message));
+    }
+
+    function post(message) {
+      send(message);
+    }
+
+    function postNotification(message) {
+      send(message);
+    }
+
+    function ceremony(kind) {
+      return function (options) {
+        return new Promise(function (resolve, reject) {
+          var publicKey = options && options.publicKey;
+          try {
+            if (!publicKey || typeof publicKey !== 'object') {
+              throw new TypeError('The options are malformed');
+            }
+            if (!publicKey.challenge) throw new TypeError('The challenge is missing');
+            if (kind === 'create' && (!publicKey.rp || !publicKey.user)) {
+              throw new TypeError('The relying party or user is missing');
+            }
+          } catch (error) {
+            reject(error);
+            return;
+          }
+          var requestId = newId('pk');
+          passkeys[requestId] = { resolve: resolve, reject: reject };
+          var relyingParty =
+            (publicKey.rp && publicKey.rp.id) || publicKey.rpId ||
+            window.location.hostname;
+          var user = kind === 'create' ? publicKey.user : null;
+          post({
+            kind: 'passkey',
+            ceremony: kind,
+            requestId: requestId,
+            relyingParty: relyingParty,
+            challenge: toBase64(publicKey.challenge),
+            userJson: user ? JSON.stringify(encode(user)) : null,
+            optionsJson: JSON.stringify(encode(publicKey))
+          });
+        });
+      };
+    }
+
+    if (navigator.credentials) {
+      var originalCreate = navigator.credentials.create
+        ? navigator.credentials.create.bind(navigator.credentials) : null;
+      var originalGet = navigator.credentials.get
+        ? navigator.credentials.get.bind(navigator.credentials) : null;
+      var createCeremony = ceremony('create');
+      var getCeremony = ceremony('get');
+      navigator.credentials.create = function (options) {
+        if (options && options.publicKey) return createCeremony(options);
+        return originalCreate
+          ? originalCreate(options)
+          : Promise.reject(new TypeError('Unsupported credential type'));
+      };
+      navigator.credentials.get = function (options) {
+        if (options && options.publicKey) return getCeremony(options);
+        return originalGet
+          ? originalGet(options)
+          : Promise.reject(new TypeError('Unsupported credential type'));
+      };
+    }
+
+    window.__zuraffaPasskeyResolve = function (requestId, credentialJson) {
+      var entry = passkeys[requestId];
+      if (!entry) return;
+      delete passkeys[requestId];
+      try {
+        var raw =
+          typeof credentialJson === 'string'
+            ? JSON.parse(credentialJson) : credentialJson;
+        var response = raw.response || {};
+        var credential = {
+          id: raw.id || '',
+          rawId: fromBase64(raw.rawId || raw.id || ''),
+          type: raw.type || 'public-key',
+          authenticatorAttachment: raw.authenticatorAttachment || 'platform',
+          getClientExtensionResults: function () { return {}; }
+        };
+        if (response.attestationObject) {
+          credential.response = {
+            clientDataJSON: fromBase64(response.clientDataJSON || ''),
+            attestationObject: fromBase64(response.attestationObject || ''),
+            transports: response.transports || [],
+            getTransports: function () { return response.transports || []; },
+            getPublicKey: function () { return null; },
+            getPublicKeyAlgorithm: function () {
+              return response.publicKeyAlgorithm || -7;
+            },
+            getAuthenticatorData: function () {
+              return fromBase64(response.authenticatorData || '');
+            }
+          };
+        } else {
+          credential.response = {
+            clientDataJSON: fromBase64(response.clientDataJSON || ''),
+            authenticatorData: fromBase64(response.authenticatorData || ''),
+            signature: fromBase64(response.signature || ''),
+            userHandle: response.userHandle
+              ? fromBase64(response.userHandle) : null
+          };
+        }
+        entry.resolve(credential);
+      } catch (error) {
+        entry.reject(error);
+      }
+    };
+
+    window.__zuraffaPasskeyReject = function (requestId, code, message) {
+      var entry = passkeys[requestId];
+      if (!entry) return;
+      delete passkeys[requestId];
+      var name = code === 'cancelled' ? 'AbortError' : 'NotAllowedError';
+      entry.reject(
+        new DOMException(message || code || 'The passkey ceremony failed', name));
+    };
+
+    window.__zuraffaSeedNotificationPermission = function (status) {
+      sessionPermission = status || 'default';
+      if (window.Notification) window.Notification.permission = sessionPermission;
+    };
+
+    window.__zuraffaNotificationPermission = function (requestId, status) {
+      var entry = permissionRequests[requestId];
+      if (!entry) return;
+      delete permissionRequests[requestId];
+      sessionPermission = status;
+      if (window.Notification) window.Notification.permission = status;
+      if (typeof entry.callback === 'function') {
+        try { entry.callback(status); } catch (error) {}
+      }
+      entry.resolve(status);
+    };
+
+    window.__zuraffaNotificationShown = function (requestId) {
+      var entry = shownNotifications[requestId];
+      if (!entry) return;
+      delete shownNotifications[requestId];
+      entry.resolve();
+    };
+
+    window.__zuraffaNotificationRejected = function (requestId, message) {
+      var entry = shownNotifications[requestId];
+      if (!entry) return;
+      delete shownNotifications[requestId];
+      delete notificationObjects[requestId];
+      entry.reject(new TypeError(message || 'Permission denied'));
+    };
+
+    window.__zuraffaNotificationClick = function (notificationId) {
+      var target = notificationObjects[notificationId];
+      delete notificationObjects[notificationId];
+      if (target) target.dispatchEvent('click');
+    };
+
+    if (window.Notification) {
+      function ZuraffaNotification(title, options) {
+        options = options || {};
+        var self = this;
+        var requestId = newId('nt');
+        self.__id = requestId;
+        self.__listeners = {};
+        self.title = String(title);
+        self.body = options.body || '';
+        self.data = options.data;
+        self.tag = options.tag || '';
+        self.onclick = null;
+        self.onclose = null;
+        self.onerror = null;
+        self.onshow = null;
+        notificationObjects[requestId] = self;
+        shownNotifications[requestId] = {
+          resolve: function () { self.dispatchEvent('show'); },
+          reject: function (error) { self.dispatchEvent('error'); }
+        };
+        postNotification({
+          kind: 'show',
+          requestId: requestId,
+          title: self.title,
+          body: self.body,
+          dataJson: JSON.stringify(options.data === undefined ? null : options.data)
+        });
+      }
+      ZuraffaNotification.prototype.close = function () {
+        delete notificationObjects[this.__id];
+        delete shownNotifications[this.__id];
+      };
+      ZuraffaNotification.prototype.addEventListener = function (type, listener) {
+        (this.__listeners[type] || (this.__listeners[type] = [])).push(listener);
+      };
+      ZuraffaNotification.prototype.removeEventListener = function (type, listener) {
+        this.__listeners[type] = (this.__listeners[type] || []).filter(
+          function (item) { return item !== listener; });
+      };
+      ZuraffaNotification.prototype.dispatchEvent = function (type) {
+        var event = { type: type, target: this };
+        this.__listeners = this.__listeners || {};
+        (this.__listeners[type] || []).forEach(function (listener) {
+          try { listener.call(this, event); } catch (error) {}
+        }, this);
+        var handler = this['on' + type];
+        if (typeof handler === 'function') {
+          try { handler.call(this, event); } catch (error) {}
+        }
+        return true;
+      };
+      ZuraffaNotification.requestPermission = function (callback) {
+        return new Promise(function (resolve, reject) {
+          var requestId = newId('perm');
+          permissionRequests[requestId] = {
+            resolve: resolve, reject: reject, callback: callback
+          };
+          postNotification({ kind: 'permission', requestId: requestId });
+        });
+      };
+      ZuraffaNotification.permission = sessionPermission;
+      if (window.Notification.maxActions) {
+        ZuraffaNotification.maxActions = window.Notification.maxActions;
+      }
+      window.Notification = ZuraffaNotification;
+    }
+  })();
+"""
         /** Stops every live capture stream and reports what was stopped. */
         val stopMediaScript = """
 (function () {
