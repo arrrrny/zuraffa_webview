@@ -5,10 +5,10 @@ The lockstep train this repository resolves is:
 
 | Package | Constraint |
 | --- | --- |
-| `zuraffa_core` | `^8.0.0-dev.40` |
-| `zuraffa` / `zuraffa_flutter` | `^8.0.0-dev.38` |
-| `zorphy` / `zorphy_annotation` | `^3.9.1` |
-| `zuraffa_codegen` | `^8.0.0-dev.43` |
+| `zuraffa_core` | `^8.0.0-dev.44` |
+| `zuraffa` / `zuraffa_flutter` | `^8.0.0-dev.44` |
+| `zorphy` / `zorphy_annotation` | `^3.9.4` |
+| `zuraffa_codegen` | `^8.0.0-dev.44` |
 
 Per the project mandate, each defect below was reported upstream before its
 workaround was applied. Workarounds whose trackers have closed were retired
@@ -41,9 +41,10 @@ CLI stay documented.
 
 - **Symptom**: `zfa entity create` (the documented canonical first step) is absent
   (`zfa entity --help` lists only `migrate`), and `zfa build` is not a command.
-- **Status**: still true on `zuraffa_codegen 8.0.0-dev.43` (measured 2026-12-16).
-  The tracker https://github.com/arrrrny/zuraffa_codegen/issues/491 is closed,
-  but the subcommands are still missing from the pinned CLI.
+- **Status**: still true when last measured on `zuraffa_codegen 8.0.0-dev.43`
+  (2026-12-16; not re-measured since the train moved to dev.44). The tracker
+  https://github.com/arrrrny/zuraffa_codegen/issues/491 is closed, but the
+  subcommands are still missing from the pinned CLI.
 - **Workaround**: the same capability is reachable through the plugin system:
 
   ```bash
@@ -76,12 +77,13 @@ CLI stay documented.
 - **Symptom**: an intent field typed with a project union fails generation:
   `ZORPHY_E004: intent field "method" has type "WebViewHttpMethod" with no canonical
   command wire envelope` (`--> fix: replace with a @ZorphyValue command payload`).
-- **Status**: still enforced on the pinned zorphy 3.9.1 (retried 2026-12-13, also
-  with a `@ZorphyValue` union root - still refused).
+- **Status**: still enforced when last measured on zorphy 3.9.1 (retried
+  2026-12-13, also with a `@ZorphyValue` union root - still refused); not
+  re-measured on the current 3.9.4 pin.
 - **Workaround**: intents carry primitives (the union case as a `String`); the typed
   unions live on the domain entities and the adapter converts at the boundary.
 
-## 5. zuraffa_core 8.0.0-dev.41 is not adoptable until zuraffa catches up
+## 5. zuraffa_core 8.0.0-dev.41 was not adoptable until zuraffa caught up (resolved in dev.44)
 
 - **Symptom**: with `zuraffa_core 8.0.0-dev.41` resolved, every test importing
   `package:zuraffa` fails to compile:
@@ -90,13 +92,13 @@ CLI stay documented.
 - **Cause**: dev.41 added `{ZfaComputePool? computePool}` to
   `ZfaStoreAdapter.decode`; the newest published `zuraffa` (8.0.0-dev.40) still
   implements `decode(Map<String, Object?>)`.
-- **Status**: measured 2026-12-16 against zuraffa 8.0.0-dev.40 / zuraffa_flutter
-  8.0.0-dev.40 (no newer prerelease exists on pub.dev, and the zuraffa master
-  source still carries the old signature). The release-train tracker is
-  https://github.com/arrrrny/zuraffa/issues/2454.
-- **Impact**: `ZfaPlatformConformanceSuite` ships only in dev.41, so the
-  platform conformance wiring of arrrrny/zuraffa_webview#58 waits on this.
-- **Workaround**: stay on `zuraffa_core 8.0.0-dev.40` until zuraffa adapts.
+- **Status**: RESOLVED 2026-12-16. `zuraffa 8.0.0-dev.44` now implements
+  `decode(Map<String, Object?> raw, {ZfaComputePool? computePool})`, so the
+  dev.44 pair (`zuraffa` / `zuraffa_core` / `zuraffa_flutter`) resolves and
+  compiles. Original tracker: https://github.com/arrrrny/zuraffa/issues/2454.
+- **Impact**: `ZfaPlatformConformanceSuite` is wired in
+  `test/data/platforms/platform_conformance_test.dart` (arrrrny/zuraffa_webview#78).
+- **Workaround**: none needed; the package resolves the dev.44 train.
 
 ## 8. Sip and hooksman gates
 
@@ -147,6 +149,7 @@ train no longer reproduces them:
 | zuraffa_codegen#574 ephemeral use case scaffold | closed | retired |
 | zuraffa_codegen#577 tdd verify crash on non-Dart evidence | open | cite only Dart test files in the test column |
 | zorphy#1040 mutable collection fields | closed | retired; U16 is DONE |
+| zuraffa#2454 dev.41 store decode | closed in dev.44 | retired; §5 resolved |
 
 ## Rules that stay in force
 
