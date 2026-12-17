@@ -165,6 +165,86 @@ void main() {
       );
     });
 
+    test('every closed enumeration keeps exactly its allowed values', () {
+      const expected = <String, List<String>>{
+        'preferredContentMode': ['RECOMMENDED', 'MOBILE', 'DESKTOP'],
+        'mixedContentMode': ['neverAllow', 'alwaysAllow', 'compatibilityMode'],
+        'cacheMode': [
+          'LOAD_DEFAULT',
+          'LOAD_NO_CACHE',
+          'LOAD_CACHE_ELSE_NETWORK',
+          'LOAD_CACHE_ONLY',
+        ],
+        'forceDark': ['AUTO', 'FORCE_DARK_ON', 'FORCE_DARK_OFF'],
+        'forceDarkStrategy': [
+          'WEB_CONTENT_ONLY',
+          'USER_AGENT_DARKENING_ONLY',
+          'ALL',
+        ],
+        'layoutAlgorithm': [
+          'NORMAL',
+          'SINGLE_COLUMN',
+          'NARROW_COLUMNS',
+          'TEXT_AUTOSIZING',
+        ],
+        'overScrollMode': ['ALWAYS', 'IF_CONTENT_SCROLLS', 'NEVER'],
+        'scrollBarStyle': [
+          'INSIDE_OVERLAY',
+          'INSIDE_INSET',
+          'OUTSIDE_OVERLAY',
+          'OUTSIDE_INSET',
+        ],
+        'verticalScrollbarPosition': [
+          'POSITION_UNSPECIFIED',
+          'POSITION_LEFT',
+          'POSITION_RIGHT',
+        ],
+        'webAuthenticationSupport': ['NONE', 'FOR_APP', 'FOR_BROWSER'],
+        'selectionGranularity': ['DYNAMIC', 'CHARACTER'],
+        'dataDetectorTypes': [
+          'NONE',
+          'PHONE_NUMBER',
+          'LINK',
+          'ADDRESS',
+          'CALENDAR_EVENT',
+          'TRACKING_NUMBER',
+          'LOOKUP_SUGGESTION',
+          'ALL',
+        ],
+        'decelerationRate': ['NORMAL', 'FAST'],
+        'contentInsetAdjustmentBehavior': [
+          'AUTOMATIC',
+          'SCROLLABLE_AXES',
+          'NEVER',
+          'ALWAYS',
+        ],
+        'iframeReferrerPolicy': ['NO_REFERRER', 'ORIGIN', 'UNSAFE_URL'],
+        'networkCaptureUrlPatternType': ['WILDCARD', 'REGEXP'],
+      };
+
+      for (final entry in expected.entries) {
+        final field = WebViewSettingsCatalog.byName[entry.key]!;
+        expect(field.allowedValues, entry.value, reason: entry.key);
+        for (final value in entry.value) {
+          final probe = field.kind == SettingKind.stringList
+              ? <String>[value]
+              : value;
+          expect(field.validate(probe), isNull, reason: '${entry.key} $value');
+        }
+        final unknown = field.kind == SettingKind.stringList
+            ? <String>['__not_allowed__']
+            : '__not_allowed__';
+        expect(field.validate(unknown), isNotNull, reason: entry.key);
+      }
+      expect(
+        WebViewSettingsCatalog.fields
+            .where((field) => field.allowedValues.isNotEmpty)
+            .map((field) => field.name)
+            .toSet(),
+        expected.keys.toSet(),
+      );
+    });
+
     test('closed enumerations reject unknown names', () {
       expect(
         descriptor('mixedContentMode').validate('sometimes'),
