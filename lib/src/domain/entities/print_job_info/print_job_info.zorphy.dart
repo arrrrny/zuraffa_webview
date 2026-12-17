@@ -1,7 +1,6 @@
 // dart format width=80
 part of 'print_job_info.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
 final class PrintJobInfo
     implements ZorphyValueBase, ZorphyBoundedWireEncodable {
@@ -202,7 +201,7 @@ class PrintJobInfoMockData {
 
   static PrintJobInfo single({int seed = 0, int depth = 0}) {
     return PrintJobInfo.fromTrusted(
-      id: 'id-${seed}',
+      id: '1f77ddc5-49df-4456-81f4-49df45651f77',
       name: 'name-${seed}',
       state: 'state-${seed}',
     );
@@ -222,14 +221,18 @@ class PrintJobInfoMockData {
 }
 
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,

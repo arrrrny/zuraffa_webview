@@ -1,17 +1,29 @@
 // dart format width=80
 part of 'write_storage_intent.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
+final class _ZorphyCopyWithSentinel {
+  const _ZorphyCopyWithSentinel();
+}
+
+const Object _sentinel = _ZorphyCopyWithSentinel();
+bool _zorphyCopyWithIdentical(Object? a, Object? b) {
+  return identical(a, b);
+}
+
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -22,7 +34,69 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class WriteStorageIntent
+/// Typed lenses over [WriteStorageIntent] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `WriteStorageIntent.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class WriteStorageIntentLenses {
+  const WriteStorageIntentLenses();
+
+  ZorphyLens<WriteStorageIntent, String> get webViewId =>
+      const ZorphyLens<WriteStorageIntent, String>(
+        path: WriteStorageIntent.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static String _getWebViewId(WriteStorageIntent root) => root.webViewId;
+
+  static WriteStorageIntent _setWebViewId(
+    WriteStorageIntent root,
+    String value,
+  ) => root.copyWith(webViewId: value);
+
+  ZorphyLens<WriteStorageIntent, String> get area =>
+      const ZorphyLens<WriteStorageIntent, String>(
+        path: WriteStorageIntent.areaPointer,
+        get: _getArea,
+        set: _setArea,
+      );
+
+  static String _getArea(WriteStorageIntent root) => root.area;
+
+  static WriteStorageIntent _setArea(WriteStorageIntent root, String value) =>
+      root.copyWith(area: value);
+
+  ZorphyLens<WriteStorageIntent, String> get entriesJson =>
+      const ZorphyLens<WriteStorageIntent, String>(
+        path: WriteStorageIntent.entriesJsonPointer,
+        get: _getEntriesJson,
+        set: _setEntriesJson,
+      );
+
+  static String _getEntriesJson(WriteStorageIntent root) => root.entriesJson;
+
+  static WriteStorageIntent _setEntriesJson(
+    WriteStorageIntent root,
+    String value,
+  ) => root.copyWith(entriesJson: value);
+
+  ZorphyLens<WriteStorageIntent, String?> get origin =>
+      const ZorphyLens<WriteStorageIntent, String?>(
+        path: WriteStorageIntent.originPointer,
+        get: _getOrigin,
+        set: _setOrigin,
+      );
+
+  static String? _getOrigin(WriteStorageIntent root) => root.origin;
+
+  static WriteStorageIntent _setOrigin(
+    WriteStorageIntent root,
+    String? value,
+  ) => root.copyWith(origin: value);
+}
+
+final class WriteStorageIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
@@ -44,6 +118,16 @@ class WriteStorageIntent
 
   static const ZorphyIntentDescriptor<WriteStorageIntent> descriptor =
       _WriteStorageIntentDescriptor._();
+
+  static const WriteStorageIntentLenses lenses = WriteStorageIntentLenses();
+
+  static const String webViewIdPointer = '/webViewId';
+
+  static const String areaPointer = '/area';
+
+  static const String entriesJsonPointer = '/entriesJson';
+
+  static const String originPointer = '/origin';
 
   static ZorphyBoundaryResult<WriteStorageIntent> fromWire(
     Map<String, Object?> raw, {
@@ -87,6 +171,16 @@ class WriteStorageIntent
             code: 'max_depth_exceeded',
           ),
         ],
+      );
+    }
+    final Object? tag = rawMap['kind'];
+    if (tag != 'write_storage_intent') {
+      violations.add(
+        FieldViolation(
+          path: '/kind',
+          expected: 'write_storage_intent',
+          actual: _boundaryDescribe(tag),
+        ),
       );
     }
     if (mode == ZorphyWireMode.strict) {
@@ -175,6 +269,88 @@ class WriteStorageIntent
       return _origin == null ? null : _origin;
     })(),
   });
+
+  WriteStorageIntentCopyWith get copyWith => _WriteStorageIntentCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (_zorphyIntentIdentical(this, other)) return true;
+    return other is WriteStorageIntent &&
+        this.webViewId == other.webViewId &&
+        this.area == other.area &&
+        this.entriesJson == other.entriesJson &&
+        this.origin == other.origin;
+  }
+
+  @override
+  int get hashCode => Object.hashAll([webViewId, area, entriesJson, origin]);
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [WriteStorageIntent].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<WriteStorageIntent, Object?>? resolvePath(String pointer) {
+    return switch (pointer) {
+      webViewIdPointer => ZorphyLens<WriteStorageIntent, Object?>(
+        path: webViewIdPointer,
+        get: (root) => root.webViewId,
+        set: (root, value) => root.copyWith(webViewId: value as String),
+      ),
+      areaPointer => ZorphyLens<WriteStorageIntent, Object?>(
+        path: areaPointer,
+        get: (root) => root.area,
+        set: (root, value) => root.copyWith(area: value as String),
+      ),
+      entriesJsonPointer => ZorphyLens<WriteStorageIntent, Object?>(
+        path: entriesJsonPointer,
+        get: (root) => root.entriesJson,
+        set: (root, value) => root.copyWith(entriesJson: value as String),
+      ),
+      originPointer => ZorphyLens<WriteStorageIntent, Object?>(
+        path: originPointer,
+        get: (root) => root.origin,
+        set: (root, value) => root.copyWith(origin: value as String?),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class WriteStorageIntentCopyWith {
+  WriteStorageIntent call({
+    String? webViewId,
+    String? area,
+    String? entriesJson,
+    String? origin,
+  });
+}
+
+final class _WriteStorageIntentCopyWith implements WriteStorageIntentCopyWith {
+  const _WriteStorageIntentCopyWith(this._value);
+
+  final WriteStorageIntent _value;
+
+  @override
+  WriteStorageIntent call({
+    Object? webViewId,
+    Object? area,
+    Object? entriesJson,
+    Object? origin = _sentinel,
+  }) {
+    _value;
+    return WriteStorageIntent(
+      webViewId: webViewId == null ? _value.webViewId : webViewId as String,
+      area: area == null ? _value.area : area as String,
+      entriesJson: entriesJson == null
+          ? _value.entriesJson
+          : entriesJson as String,
+      origin: _zorphyCopyWithIdentical(origin, _sentinel)
+          ? _value.origin
+          : origin as String?,
+    );
+  }
 }
 
 class _WriteStorageIntentDescriptor
@@ -197,6 +373,10 @@ class _WriteStorageIntentDescriptor
   ) {
     return WriteStorageIntent.fromWire(raw);
   }
+}
+
+bool _zorphyIntentIdentical(Object? a, Object? b) {
+  return identical(a, b);
 }
 
 class WriteStorageIntentMockData {

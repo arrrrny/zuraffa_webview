@@ -48,7 +48,7 @@ PlatformCapabilities uiCapabilities({
 final class FakeTimerFactory {
   final List<(Duration, void Function())> timers =
       <(Duration, void Function())>[];
-  final List<_FakeTimer> created = <_FakeTimer>[];
+  final List<Timer> created = <Timer>[];
 
   Timer call(Duration duration, void Function() callback) {
     timers.add((duration, callback));
@@ -84,7 +84,7 @@ Future<HostWebViewAdapter> live({
   final adapter = HostWebViewAdapter(
     contentHost,
     defaultResponseTimeout: timeout,
-    timerFactory: timers == null ? null : timers.call,
+    timerFactory: timers?.call,
   );
   final created = await adapter.createView(
     CreateWebViewIntent(

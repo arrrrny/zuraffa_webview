@@ -1,17 +1,20 @@
 // dart format width=80
 part of 'read_credentials_intent.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -22,7 +25,43 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class ReadCredentialsIntent
+/// Typed lenses over [ReadCredentialsIntent] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `ReadCredentialsIntent.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class ReadCredentialsIntentLenses {
+  const ReadCredentialsIntentLenses();
+
+  ZorphyLens<ReadCredentialsIntent, String> get host =>
+      const ZorphyLens<ReadCredentialsIntent, String>(
+        path: ReadCredentialsIntent.hostPointer,
+        get: _getHost,
+        set: _setHost,
+      );
+
+  static String _getHost(ReadCredentialsIntent root) => root.host;
+
+  static ReadCredentialsIntent _setHost(
+    ReadCredentialsIntent root,
+    String value,
+  ) => root.copyWith(host: value);
+
+  ZorphyLens<ReadCredentialsIntent, String> get realm =>
+      const ZorphyLens<ReadCredentialsIntent, String>(
+        path: ReadCredentialsIntent.realmPointer,
+        get: _getRealm,
+        set: _setRealm,
+      );
+
+  static String _getRealm(ReadCredentialsIntent root) => root.realm;
+
+  static ReadCredentialsIntent _setRealm(
+    ReadCredentialsIntent root,
+    String value,
+  ) => root.copyWith(realm: value);
+}
+
+final class ReadCredentialsIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
@@ -35,6 +74,13 @@ class ReadCredentialsIntent
 
   static const ZorphyIntentDescriptor<ReadCredentialsIntent> descriptor =
       _ReadCredentialsIntentDescriptor._();
+
+  static const ReadCredentialsIntentLenses lenses =
+      ReadCredentialsIntentLenses();
+
+  static const String hostPointer = '/host';
+
+  static const String realmPointer = '/realm';
 
   static ZorphyBoundaryResult<ReadCredentialsIntent> fromWire(
     Map<String, Object?> raw, {
@@ -78,6 +124,16 @@ class ReadCredentialsIntent
             code: 'max_depth_exceeded',
           ),
         ],
+      );
+    }
+    final Object? tag = rawMap['kind'];
+    if (tag != 'read_credentials_intent') {
+      violations.add(
+        FieldViolation(
+          path: '/kind',
+          expected: 'read_credentials_intent',
+          actual: _boundaryDescribe(tag),
+        ),
       );
     }
     if (mode == ZorphyWireMode.strict) {
@@ -130,6 +186,64 @@ class ReadCredentialsIntent
     'host': this.host,
     'realm': this.realm,
   });
+
+  ReadCredentialsIntentCopyWith get copyWith =>
+      _ReadCredentialsIntentCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (_zorphyIntentIdentical(this, other)) return true;
+    return other is ReadCredentialsIntent &&
+        this.host == other.host &&
+        this.realm == other.realm;
+  }
+
+  @override
+  int get hashCode => Object.hashAll([host, realm]);
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [ReadCredentialsIntent].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<ReadCredentialsIntent, Object?>? resolvePath(
+    String pointer,
+  ) {
+    return switch (pointer) {
+      hostPointer => ZorphyLens<ReadCredentialsIntent, Object?>(
+        path: hostPointer,
+        get: (root) => root.host,
+        set: (root, value) => root.copyWith(host: value as String),
+      ),
+      realmPointer => ZorphyLens<ReadCredentialsIntent, Object?>(
+        path: realmPointer,
+        get: (root) => root.realm,
+        set: (root, value) => root.copyWith(realm: value as String),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class ReadCredentialsIntentCopyWith {
+  ReadCredentialsIntent call({String? host, String? realm});
+}
+
+final class _ReadCredentialsIntentCopyWith
+    implements ReadCredentialsIntentCopyWith {
+  const _ReadCredentialsIntentCopyWith(this._value);
+
+  final ReadCredentialsIntent _value;
+
+  @override
+  ReadCredentialsIntent call({Object? host, Object? realm}) {
+    _value;
+    return ReadCredentialsIntent(
+      host: host == null ? _value.host : host as String,
+      realm: realm == null ? _value.realm : realm as String,
+    );
+  }
 }
 
 class _ReadCredentialsIntentDescriptor
@@ -154,6 +268,10 @@ class _ReadCredentialsIntentDescriptor
   ) {
     return ReadCredentialsIntent.fromWire(raw);
   }
+}
+
+bool _zorphyIntentIdentical(Object? a, Object? b) {
+  return identical(a, b);
 }
 
 class ReadCredentialsIntentMockData {

@@ -1,7 +1,6 @@
 // dart format width=80
 part of 'web_view_event.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
 final class _ZorphyCopyWithSentinel {
   const _ZorphyCopyWithSentinel();
@@ -1729,7 +1728,7 @@ final class LoadStarted extends WebViewEvent
       violations,
     );
     final Object? raw_url = rawMap['url'];
-    final Uri? _url = _boundaryAs<Uri>(raw_url, urlPointer, violations);
+    final Uri? _url = _boundaryUri(raw_url, urlPointer, violations);
     if (violations.isNotEmpty) {
       return BoundaryErr<LoadStarted>(
         targetType: 'LoadStarted',
@@ -1749,7 +1748,7 @@ final class LoadStarted extends WebViewEvent
     }
     final map = <String, Object?>{'kind': 'load_started'};
     map['webViewId'] = this.webViewId;
-    map['url'] = this.url;
+    map['url'] = this.url.toString();
     return map;
   }
 
@@ -2089,7 +2088,7 @@ final class LoadStopped extends WebViewEvent
     final Object? raw_url = rawMap['url'];
     Uri? _url;
     if (raw_url != null) {
-      _url = _boundaryAs<Uri>(raw_url, urlPointer, violations);
+      _url = _boundaryUri(raw_url, urlPointer, violations);
     }
     final Object? raw_title = rawMap['title'];
     String? _title;
@@ -2117,7 +2116,7 @@ final class LoadStopped extends WebViewEvent
     map['webViewId'] = this.webViewId;
     final _url = this.url;
     if (_url != null) {
-      map['url'] = _url;
+      map['url'] = _url.toString();
     }
     final _title = this.title;
     if (_title != null) {
@@ -2603,7 +2602,7 @@ final class NavigationStateChanged extends WebViewEvent
         return ZorphyLens<NavigationStateChanged, NavigationState>(
           path: statePointer,
           get: (root) => root.state,
-          set: (root, value) => root.copyWith(state: value as NavigationState),
+          set: (root, value) => root.copyWith(state: value),
         ).then(nested);
       }
     }
@@ -3523,7 +3522,7 @@ final class PageUrlChanged extends WebViewEvent
       violations,
     );
     final Object? raw_url = rawMap['url'];
-    final Uri? _url = _boundaryAs<Uri>(raw_url, urlPointer, violations);
+    final Uri? _url = _boundaryUri(raw_url, urlPointer, violations);
     if (violations.isNotEmpty) {
       return BoundaryErr<PageUrlChanged>(
         targetType: 'PageUrlChanged',
@@ -3543,7 +3542,7 @@ final class PageUrlChanged extends WebViewEvent
     }
     final map = <String, Object?>{'kind': 'page_url_changed'};
     map['webViewId'] = this.webViewId;
-    map['url'] = this.url;
+    map['url'] = this.url.toString();
     return map;
   }
 
@@ -3984,7 +3983,7 @@ final class WebMessageReceived extends WebViewEvent
         return ZorphyLens<WebMessageReceived, WebMessage>(
           path: messagePointer,
           get: (root) => root.message,
-          set: (root, value) => root.copyWith(message: value as WebMessage),
+          set: (root, value) => root.copyWith(message: value),
         ).then(nested);
       }
     }
@@ -4207,7 +4206,7 @@ final class PrintJobStateChanged extends WebViewEvent
         return ZorphyLens<PrintJobStateChanged, PrintJobState>(
           path: statePointer,
           get: (root) => root.state,
-          set: (root, value) => root.copyWith(state: value as PrintJobState),
+          set: (root, value) => root.copyWith(state: value),
         ).then(nested);
       }
     }
@@ -4428,8 +4427,7 @@ final class MediaCaptureStateChanged extends WebViewEvent
         return ZorphyLens<MediaCaptureStateChanged, MediaCaptureState>(
           path: statePointer,
           get: (root) => root.state,
-          set: (root, value) =>
-              root.copyWith(state: value as MediaCaptureState),
+          set: (root, value) => root.copyWith(state: value),
         ).then(nested);
       }
     }
@@ -4638,7 +4636,7 @@ final class PasskeyRequested extends WebViewEvent
         return ZorphyLens<PasskeyRequested, PasskeyRequest>(
           path: requestPointer,
           get: (root) => root.request,
-          set: (root, value) => root.copyWith(request: value as PasskeyRequest),
+          set: (root, value) => root.copyWith(request: value),
         ).then(nested);
       }
     }
@@ -5040,8 +5038,7 @@ final class NotificationClicked extends WebViewEvent
         return ZorphyLens<NotificationClicked, WebNotification>(
           path: notificationPointer,
           get: (root) => root.notification,
-          set: (root, value) =>
-              root.copyWith(notification: value as WebNotification),
+          set: (root, value) => root.copyWith(notification: value),
         ).then(nested);
       }
     }
@@ -5700,7 +5697,7 @@ final class HttpErrorReceived extends WebViewEvent
       violations,
     );
     final Object? raw_url = rawMap['url'];
-    final Uri? _url = _boundaryAs<Uri>(raw_url, urlPointer, violations);
+    final Uri? _url = _boundaryUri(raw_url, urlPointer, violations);
     final Object? raw_statusCode = rawMap['statusCode'];
     final int? _statusCode = _boundaryAs<int>(
       raw_statusCode,
@@ -5730,7 +5727,7 @@ final class HttpErrorReceived extends WebViewEvent
     }
     final map = <String, Object?>{'kind': 'http_error_received'};
     map['webViewId'] = this.webViewId;
-    map['url'] = this.url;
+    map['url'] = this.url.toString();
     map['statusCode'] = this.statusCode;
     return map;
   }
@@ -5913,7 +5910,7 @@ final class NetworkErrorReceived extends WebViewEvent
     final Object? raw_url = rawMap['url'];
     Uri? _url;
     if (raw_url != null) {
-      _url = _boundaryAs<Uri>(raw_url, urlPointer, violations);
+      _url = _boundaryUri(raw_url, urlPointer, violations);
     }
     final Object? raw_code = rawMap['code'];
     final String? _code = _boundaryAs<String>(
@@ -5953,7 +5950,7 @@ final class NetworkErrorReceived extends WebViewEvent
     map['webViewId'] = this.webViewId;
     final _url = this.url;
     if (_url != null) {
-      map['url'] = _url;
+      map['url'] = _url.toString();
     }
     map['code'] = this.code;
     map['description'] = this.description;
@@ -9535,8 +9532,9 @@ class LoadStartedMockData {
   LoadStartedMockData._();
 
   static LoadStarted single({int seed = 0, int depth = 0}) {
-    throw UnsupportedError(
-      'LoadStartedMockData has no seedable value: url is Uri, which this emitter cannot seed',
+    return LoadStarted.fromTrusted(
+      webViewId: 'webviewid-${seed}',
+      url: Uri.parse('https://example.com/${seed}'),
     );
   }
 
@@ -9585,6 +9583,7 @@ class LoadStoppedMockData {
   static LoadStopped single({int seed = 0, int depth = 0}) {
     return LoadStopped.fromTrusted(
       webViewId: 'webviewid-${seed}',
+      url: Uri.parse('https://example.com/${seed}'),
       title: 'title-${seed}',
     );
   }
@@ -9763,8 +9762,9 @@ class PageUrlChangedMockData {
   PageUrlChangedMockData._();
 
   static PageUrlChanged single({int seed = 0, int depth = 0}) {
-    throw UnsupportedError(
-      'PageUrlChangedMockData has no seedable value: url is Uri, which this emitter cannot seed',
+    return PageUrlChanged.fromTrusted(
+      webViewId: 'webviewid-${seed}',
+      url: Uri.parse('https://example.com/${seed}'),
     );
   }
 
@@ -10054,8 +10054,10 @@ class HttpErrorReceivedMockData {
   HttpErrorReceivedMockData._();
 
   static HttpErrorReceived single({int seed = 0, int depth = 0}) {
-    throw UnsupportedError(
-      'HttpErrorReceivedMockData has no seedable value: url is Uri, which this emitter cannot seed',
+    return HttpErrorReceived.fromTrusted(
+      webViewId: 'webviewid-${seed}',
+      url: Uri.parse('https://example.com/${seed}'),
+      statusCode: seed % 97 + 535,
     );
   }
 
@@ -10081,6 +10083,7 @@ class NetworkErrorReceivedMockData {
   static NetworkErrorReceived single({int seed = 0, int depth = 0}) {
     return NetworkErrorReceived.fromTrusted(
       webViewId: 'webviewid-${seed}',
+      url: Uri.parse('https://example.com/${seed}'),
       code: 'code-${seed}',
       description: 'description-${seed}',
     );
@@ -10494,7 +10497,9 @@ class SafeBrowsingHitOccurredMockData {
 }
 
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
@@ -10517,7 +10522,9 @@ List<FieldViolation> _boundaryPrefix(
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -10533,7 +10540,9 @@ Map<String, Object?>? _boundaryObject(
   String path,
   List<FieldViolation> violations,
 ) {
-  if (value is Map<String, Object?>) return value;
+  if (value is Map<String, Object?>) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -10549,12 +10558,36 @@ double? _boundaryDouble(
   String path,
   List<FieldViolation> violations,
 ) {
-  if (value is double) return value;
-  if (value is num) return value.toDouble();
+  if (value is double) {
+    return value;
+  }
+  if (value is num) {
+    return value.toDouble();
+  }
   violations.add(
     FieldViolation(
       path: path,
       expected: 'double',
+      actual: _boundaryDescribe(value),
+    ),
+  );
+  return null;
+}
+
+Uri? _boundaryUri(Object? value, String path, List<FieldViolation> violations) {
+  if (value is Uri) {
+    return value;
+  }
+  if (value is String) {
+    final parsed = Uri.tryParse(value);
+    if (parsed != null) {
+      return parsed;
+    }
+  }
+  violations.add(
+    FieldViolation(
+      path: path,
+      expected: 'Uri (String)',
       actual: _boundaryDescribe(value),
     ),
   );

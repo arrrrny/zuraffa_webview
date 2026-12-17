@@ -1,7 +1,6 @@
 // dart format width=80
 part of 'download_request.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
 typedef DownloadRequestKey = ({String url, String filename});
 
@@ -553,7 +552,7 @@ class DownloadRequestMockData {
     DownloadRequestKey? key,
   }) {
     return DownloadRequest.fromTrusted(
-      url: key != null ? key.url : 'url-${seed}',
+      url: key != null ? key.url : 'https://example.com/url',
       mimeType: 'mimetype-${seed}',
       filename: key != null ? key.filename : 'filename-${seed}',
       disposition: 'disposition-${seed}',
@@ -577,7 +576,7 @@ class DownloadRequestMockData {
 
   static DownloadRequestPatch samplePatch() {
     var patch = DownloadRequestPatch();
-    patch = patch.withUrl('url-${0}');
+    patch = patch.withUrl('https://example.com/url');
     patch = patch.withMimeType('mimetype-${0}');
     patch = patch.withFilename('filename-${0}');
     patch = patch.withDisposition('disposition-${0}');
@@ -608,14 +607,18 @@ class DownloadRequestWireFixtures {
 }
 
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,

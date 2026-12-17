@@ -1,7 +1,6 @@
 // dart format width=80
 part of 'web_view_handle.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
 final class _ZorphyCopyWithSentinel {
   const _ZorphyCopyWithSentinel();
@@ -421,7 +420,18 @@ class WebViewHandleMockData {
   WebViewHandleMockData._();
 
   static WebViewHandle single({int seed = 0, int depth = 0}) {
-    return WebViewHandle.fromTrusted(id: 'id-${seed}');
+    if (depth > 8) {
+      throw UnsupportedError(
+        'WebViewHandleMockData cannot seed a cyclic contract graph: the nested chain is deeper than 8 levels',
+      );
+    }
+    return WebViewHandle.fromTrusted(
+      id: '1f77ddc5-49df-4456-81f4-49df45651f77',
+      settingsReport: SettingsReportMockData.maybeSingle(
+        seed: seed,
+        depth: depth + 1,
+      ),
+    );
   }
 
   static WebViewHandle? maybeSingle({int seed = 0, int depth = 0}) {
@@ -438,7 +448,10 @@ class WebViewHandleMockData {
 
   static WebViewHandlePatch samplePatch() {
     var patch = WebViewHandlePatch();
-    patch = patch.withId('id-${0}');
+    patch = patch.withId('1f77ddc5-49df-4456-81f4-49df45651f77');
+    patch = patch.withSettingsReport(
+      SettingsReportMockData.maybeSingle(seed: 0, depth: 1),
+    );
     return patch;
   }
 }
@@ -461,7 +474,9 @@ class WebViewHandleWireFixtures {
 }
 
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
@@ -484,7 +499,9 @@ List<FieldViolation> _boundaryPrefix(
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -500,7 +517,9 @@ Map<String, Object?>? _boundaryObject(
   String path,
   List<FieldViolation> violations,
 ) {
-  if (value is Map<String, Object?>) return value;
+  if (value is Map<String, Object?>) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,

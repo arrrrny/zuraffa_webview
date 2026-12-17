@@ -1,17 +1,20 @@
 // dart format width=80
 part of 'read_effective_settings_intent.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -22,7 +25,30 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class ReadEffectiveSettingsIntent
+/// Typed lenses over [ReadEffectiveSettingsIntent] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `ReadEffectiveSettingsIntent.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class ReadEffectiveSettingsIntentLenses {
+  const ReadEffectiveSettingsIntentLenses();
+
+  ZorphyLens<ReadEffectiveSettingsIntent, String> get webViewId =>
+      const ZorphyLens<ReadEffectiveSettingsIntent, String>(
+        path: ReadEffectiveSettingsIntent.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static String _getWebViewId(ReadEffectiveSettingsIntent root) =>
+      root.webViewId;
+
+  static ReadEffectiveSettingsIntent _setWebViewId(
+    ReadEffectiveSettingsIntent root,
+    String value,
+  ) => root.copyWith(webViewId: value);
+}
+
+final class ReadEffectiveSettingsIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
@@ -33,6 +59,11 @@ class ReadEffectiveSettingsIntent
 
   static const ZorphyIntentDescriptor<ReadEffectiveSettingsIntent> descriptor =
       _ReadEffectiveSettingsIntentDescriptor._();
+
+  static const ReadEffectiveSettingsIntentLenses lenses =
+      ReadEffectiveSettingsIntentLenses();
+
+  static const String webViewIdPointer = '/webViewId';
 
   static ZorphyBoundaryResult<ReadEffectiveSettingsIntent> fromWire(
     Map<String, Object?> raw, {
@@ -137,6 +168,57 @@ class ReadEffectiveSettingsIntent
 
   String intentDigest() =>
       ZorphyIntentDigest.compute(intentName, {'webViewId': this.webViewId});
+
+  ReadEffectiveSettingsIntentCopyWith get copyWith =>
+      _ReadEffectiveSettingsIntentCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (_zorphyIntentIdentical(this, other)) return true;
+    return other is ReadEffectiveSettingsIntent &&
+        this.webViewId == other.webViewId;
+  }
+
+  @override
+  int get hashCode => Object.hashAll([webViewId]);
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [ReadEffectiveSettingsIntent].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<ReadEffectiveSettingsIntent, Object?>? resolvePath(
+    String pointer,
+  ) {
+    return switch (pointer) {
+      webViewIdPointer => ZorphyLens<ReadEffectiveSettingsIntent, Object?>(
+        path: webViewIdPointer,
+        get: (root) => root.webViewId,
+        set: (root, value) => root.copyWith(webViewId: value as String),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class ReadEffectiveSettingsIntentCopyWith {
+  ReadEffectiveSettingsIntent call({String? webViewId});
+}
+
+final class _ReadEffectiveSettingsIntentCopyWith
+    implements ReadEffectiveSettingsIntentCopyWith {
+  const _ReadEffectiveSettingsIntentCopyWith(this._value);
+
+  final ReadEffectiveSettingsIntent _value;
+
+  @override
+  ReadEffectiveSettingsIntent call({Object? webViewId}) {
+    _value;
+    return ReadEffectiveSettingsIntent(
+      webViewId: webViewId == null ? _value.webViewId : webViewId as String,
+    );
+  }
 }
 
 class _ReadEffectiveSettingsIntentDescriptor
@@ -161,6 +243,10 @@ class _ReadEffectiveSettingsIntentDescriptor
   ) {
     return ReadEffectiveSettingsIntent.fromWire(raw);
   }
+}
+
+bool _zorphyIntentIdentical(Object? a, Object? b) {
+  return identical(a, b);
 }
 
 class ReadEffectiveSettingsIntentMockData {

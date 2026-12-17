@@ -1,16 +1,17 @@
 // dart format width=80
 part of 'list_print_jobs_intent.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
-class ListPrintJobsIntent
+final class ListPrintJobsIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
@@ -64,6 +65,16 @@ class ListPrintJobsIntent
         ],
       );
     }
+    final Object? tag = rawMap['kind'];
+    if (tag != 'list_print_jobs_intent') {
+      violations.add(
+        FieldViolation(
+          path: '/kind',
+          expected: 'list_print_jobs_intent',
+          actual: _boundaryDescribe(tag),
+        ),
+      );
+    }
     if (mode == ZorphyWireMode.strict) {
       for (final key in rawMap.keys) {
         if (!<String>{'kind'}.contains(key)) {
@@ -101,6 +112,47 @@ class ListPrintJobsIntent
   }
 
   String intentDigest() => ZorphyIntentDigest.compute(intentName, {});
+
+  ListPrintJobsIntentCopyWith get copyWith =>
+      _ListPrintJobsIntentCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (_zorphyIntentIdentical(this, other)) return true;
+    return other is ListPrintJobsIntent;
+  }
+
+  @override
+  int get hashCode => runtimeType.hashCode;
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [ListPrintJobsIntent].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<ListPrintJobsIntent, Object?>? resolvePath(String pointer) {
+    return switch (pointer) {
+      _ => null,
+    };
+  }
+}
+
+abstract interface class ListPrintJobsIntentCopyWith {
+  ListPrintJobsIntent call();
+}
+
+final class _ListPrintJobsIntentCopyWith
+    implements ListPrintJobsIntentCopyWith {
+  const _ListPrintJobsIntentCopyWith(this._value);
+
+  final ListPrintJobsIntent _value;
+
+  @override
+  ListPrintJobsIntent call() {
+    _value;
+    return ListPrintJobsIntent();
+  }
 }
 
 class _ListPrintJobsIntentDescriptor
@@ -123,6 +175,10 @@ class _ListPrintJobsIntentDescriptor
   ) {
     return ListPrintJobsIntent.fromWire(raw);
   }
+}
+
+bool _zorphyIntentIdentical(Object? a, Object? b) {
+  return identical(a, b);
 }
 
 class ListPrintJobsIntentMockData {
@@ -156,7 +212,6 @@ class ListPrintJobsIntentWireFixtures {
   }
 
   static List<Map<String, Object?>> corruptMaps() {
-    final base = validMap();
     final maps = <Map<String, Object?>>[];
     return maps;
   }

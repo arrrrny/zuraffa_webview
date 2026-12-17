@@ -1,0 +1,17 @@
+name: mutation
+
+# The shared mutation gate in diff mode: only the mutants a pull request
+# touches are swept, so the gate is proportional to the change. The full
+# unsharded sweep stays the repo's own `sip run mutation`.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  mutation:
+    uses: arrrrny/zuraffa_mutation_gate/.github/workflows/reusable-mutation.yml@7b7b42e778ad4216376e3812cf53a06cd7ab129b
+    with:
+      mode: diff
+      auto-scope: true

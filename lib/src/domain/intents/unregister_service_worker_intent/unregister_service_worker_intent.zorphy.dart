@@ -1,17 +1,20 @@
 // dart format width=80
 part of 'unregister_service_worker_intent.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -22,7 +25,29 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class UnregisterServiceWorkerIntent
+/// Typed lenses over [UnregisterServiceWorkerIntent] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `UnregisterServiceWorkerIntent.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class UnregisterServiceWorkerIntentLenses {
+  const UnregisterServiceWorkerIntentLenses();
+
+  ZorphyLens<UnregisterServiceWorkerIntent, String> get scope =>
+      const ZorphyLens<UnregisterServiceWorkerIntent, String>(
+        path: UnregisterServiceWorkerIntent.scopePointer,
+        get: _getScope,
+        set: _setScope,
+      );
+
+  static String _getScope(UnregisterServiceWorkerIntent root) => root.scope;
+
+  static UnregisterServiceWorkerIntent _setScope(
+    UnregisterServiceWorkerIntent root,
+    String value,
+  ) => root.copyWith(scope: value);
+}
+
+final class UnregisterServiceWorkerIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
@@ -33,6 +58,11 @@ class UnregisterServiceWorkerIntent
 
   static const ZorphyIntentDescriptor<UnregisterServiceWorkerIntent>
   descriptor = _UnregisterServiceWorkerIntentDescriptor._();
+
+  static const UnregisterServiceWorkerIntentLenses lenses =
+      UnregisterServiceWorkerIntentLenses();
+
+  static const String scopePointer = '/scope';
 
   static ZorphyBoundaryResult<UnregisterServiceWorkerIntent> fromWire(
     Map<String, Object?> raw, {
@@ -76,6 +106,16 @@ class UnregisterServiceWorkerIntent
             code: 'max_depth_exceeded',
           ),
         ],
+      );
+    }
+    final Object? tag = rawMap['kind'];
+    if (tag != 'unregister_service_worker_intent') {
+      violations.add(
+        FieldViolation(
+          path: '/kind',
+          expected: 'unregister_service_worker_intent',
+          actual: _boundaryDescribe(tag),
+        ),
       );
     }
     if (mode == ZorphyWireMode.strict) {
@@ -123,6 +163,56 @@ class UnregisterServiceWorkerIntent
 
   String intentDigest() =>
       ZorphyIntentDigest.compute(intentName, {'scope': this.scope});
+
+  UnregisterServiceWorkerIntentCopyWith get copyWith =>
+      _UnregisterServiceWorkerIntentCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (_zorphyIntentIdentical(this, other)) return true;
+    return other is UnregisterServiceWorkerIntent && this.scope == other.scope;
+  }
+
+  @override
+  int get hashCode => Object.hashAll([scope]);
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [UnregisterServiceWorkerIntent].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<UnregisterServiceWorkerIntent, Object?>? resolvePath(
+    String pointer,
+  ) {
+    return switch (pointer) {
+      scopePointer => ZorphyLens<UnregisterServiceWorkerIntent, Object?>(
+        path: scopePointer,
+        get: (root) => root.scope,
+        set: (root, value) => root.copyWith(scope: value as String),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class UnregisterServiceWorkerIntentCopyWith {
+  UnregisterServiceWorkerIntent call({String? scope});
+}
+
+final class _UnregisterServiceWorkerIntentCopyWith
+    implements UnregisterServiceWorkerIntentCopyWith {
+  const _UnregisterServiceWorkerIntentCopyWith(this._value);
+
+  final UnregisterServiceWorkerIntent _value;
+
+  @override
+  UnregisterServiceWorkerIntent call({Object? scope}) {
+    _value;
+    return UnregisterServiceWorkerIntent(
+      scope: scope == null ? _value.scope : scope as String,
+    );
+  }
 }
 
 class _UnregisterServiceWorkerIntentDescriptor
@@ -147,6 +237,10 @@ class _UnregisterServiceWorkerIntentDescriptor
   ) {
     return UnregisterServiceWorkerIntent.fromWire(raw);
   }
+}
+
+bool _zorphyIntentIdentical(Object? a, Object? b) {
+  return identical(a, b);
 }
 
 class UnregisterServiceWorkerIntentMockData {

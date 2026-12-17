@@ -1,7 +1,6 @@
 // dart format width=80
 part of 'cookie.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
 final class _ZorphyCopyWithSentinel {
   const _ZorphyCopyWithSentinel();
@@ -298,8 +297,7 @@ final class Cookie
         return ZorphyLens<Cookie, SameSitePolicy>(
           path: sameSitePointer,
           get: (root) => root.sameSite,
-          set: (root, value) =>
-              root.copyWith(sameSite: value as SameSitePolicy),
+          set: (root, value) => root.copyWith(sameSite: value),
         ).then(nested);
       }
     }
@@ -929,8 +927,20 @@ class CookieMockData {
   CookieMockData._();
 
   static Cookie single({int seed = 0, int depth = 0, CookieKey? key}) {
-    throw UnsupportedError(
-      'CookieMockData has no seedable value: sameSite is SameSitePolicy, which this emitter cannot seed',
+    if (depth > 8) {
+      throw UnsupportedError(
+        'CookieMockData cannot seed a cyclic contract graph: the nested chain is deeper than 8 levels',
+      );
+    }
+    return Cookie.fromTrusted(
+      name: key != null ? key.name : 'name-${seed}',
+      value: 'value-${seed}',
+      domain: key != null ? key.domain : 'domain-${seed}',
+      path: key != null ? key.path : 'path-${seed}',
+      expiresAt: DateTime.utc(2026, 1, 1).add(Duration(hours: seed + 919)),
+      secure: (seed + 367) % 2 == 0,
+      httpOnly: seed.isEven,
+      sameSite: SameSitePolicyMockData.single(seed: seed, depth: depth + 1),
     );
   }
 
@@ -957,6 +967,9 @@ class CookieMockData {
     );
     patch = patch.withSecure((0 + 367) % 2 == 0);
     patch = patch.withHttpOnly(0.isEven);
+    patch = patch.withSameSite(
+      SameSitePolicyMockData.single(seed: 0, depth: 1),
+    );
     return patch;
   }
 }
@@ -990,7 +1003,9 @@ class CookieWireFixtures {
 }
 
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
@@ -1013,7 +1028,9 @@ List<FieldViolation> _boundaryPrefix(
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -1029,7 +1046,9 @@ Map<String, Object?>? _boundaryObject(
   String path,
   List<FieldViolation> violations,
 ) {
-  if (value is Map<String, Object?>) return value;
+  if (value is Map<String, Object?>) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -1045,10 +1064,14 @@ DateTime? _boundaryDateTime(
   String path,
   List<FieldViolation> violations,
 ) {
-  if (value is DateTime) return value;
+  if (value is DateTime) {
+    return value;
+  }
   if (value is String) {
     final parsed = DateTime.tryParse(value);
-    if (parsed != null) return parsed;
+    if (parsed != null) {
+      return parsed;
+    }
   }
   violations.add(
     FieldViolation(

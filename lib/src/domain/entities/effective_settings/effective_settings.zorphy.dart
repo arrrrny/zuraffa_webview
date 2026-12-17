@@ -1,7 +1,6 @@
 // dart format width=80
 part of 'effective_settings.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
 final class EffectiveSettings
     implements ZorphyValueBase, ZorphyBoundedWireEncodable {
@@ -186,8 +185,7 @@ final class EffectiveSettings
         return ZorphyLens<EffectiveSettings, WebViewSettings>(
           path: settingsPointer,
           get: (root) => root.settings,
-          set: (root, value) =>
-              root.copyWith(settings: value as WebViewSettings),
+          set: (root, value) => root.copyWith(settings: value),
         ).then(nested);
       }
       if (pointer.startsWith('/report/')) {
@@ -196,7 +194,7 @@ final class EffectiveSettings
         return ZorphyLens<EffectiveSettings, SettingsReport>(
           path: reportPointer,
           get: (root) => root.report,
-          set: (root, value) => root.copyWith(report: value as SettingsReport),
+          set: (root, value) => root.copyWith(report: value),
         ).then(nested);
       }
     }
@@ -241,8 +239,14 @@ class EffectiveSettingsMockData {
   EffectiveSettingsMockData._();
 
   static EffectiveSettings single({int seed = 0, int depth = 0}) {
-    throw UnsupportedError(
-      'EffectiveSettingsMockData has no seedable value: settings is WebViewSettings, which this emitter cannot seed',
+    if (depth > 8) {
+      throw UnsupportedError(
+        'EffectiveSettingsMockData cannot seed a cyclic contract graph: the nested chain is deeper than 8 levels',
+      );
+    }
+    return EffectiveSettings.fromTrusted(
+      settings: WebViewSettingsMockData.single(seed: seed, depth: depth + 1),
+      report: SettingsReportMockData.single(seed: seed, depth: depth + 1),
     );
   }
 
@@ -263,7 +267,9 @@ class EffectiveSettingsMockData {
 }
 
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
@@ -290,7 +296,9 @@ Map<String, Object?>? _boundaryObject(
   String path,
   List<FieldViolation> violations,
 ) {
-  if (value is Map<String, Object?>) return value;
+  if (value is Map<String, Object?>) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,

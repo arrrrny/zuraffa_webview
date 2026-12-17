@@ -1,3 +1,9 @@
+## 8.0.0-dev.45
+
+* Align with the Zuraffa 8.0.0-dev.45 fleet: `zorphy`/`zorphy_annotation`
+  `^3.9.5`, `zuraffa_core`/`zuraffa`/`zuraffa_flutter`/`zuraffa_codegen`
+  `^8.0.0-dev.45`, and regenerate every Zorphy part.
+
 ## 8.0.0-dev.39
 
 * Mobile interactive parity (#47): the iOS and Android hosts now serve page
