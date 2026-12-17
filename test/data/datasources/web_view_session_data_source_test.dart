@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/src/data/datasources/web_view_session_data_source.dart';
@@ -129,6 +131,33 @@ void main() {
 
       expect(portable.readCookies(), isEmpty);
       expect(portable.readStorage('local'), isNull);
+    });
+
+    test('a cookie entry missing any attribute is skipped', () {
+      const full = <String, Object?>{
+        'name': 'a',
+        'value': 'b',
+        'domain': 'c',
+        'path': '/',
+      };
+      for (final missing in <String>['name', 'value', 'domain', 'path']) {
+        final entry = Map<String, Object?>.of(full)..remove(missing);
+        final session = MemorySessionService()
+          ..entries[PortableSession.cookiesKey] = jsonEncode([entry]);
+
+        expect(
+          PortableSession(session).readCookies(),
+          isEmpty,
+          reason: missing,
+        );
+      }
+    });
+
+    test('a storage entry with a non-string value is skipped', () {
+      final session = MemorySessionService()
+        ..entries[PortableSession.storageKey('local')] = '{"k":1,"ok":"v"}';
+
+      expect(PortableSession(session).readStorage('local'), {'ok': 'v'});
     });
 
     test('clear drops every stored entry', () {

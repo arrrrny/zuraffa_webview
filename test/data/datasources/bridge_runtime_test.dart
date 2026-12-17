@@ -104,6 +104,16 @@ void main() {
     expect(host.bridgeMessages, isEmpty);
   });
 
+  test('attaching twice still forwards one reply', () async {
+    protocol.registerHandler('geo.lookup', (message) async => '{"found":true}');
+
+    runtime.attach();
+    host.emit(pageCall());
+    await flush();
+
+    expect(host.bridgeMessages, hasLength(1));
+  });
+
   test('events after dispose are ignored and dispose is idempotent', () async {
     await runtime.dispose();
     await runtime.dispose();

@@ -26,13 +26,33 @@
 -->
 <mutations version="1.2">
   <files>
+    <file>lib/src/data/datasources/bridge_protocol.dart</file>
+    <file>lib/src/data/datasources/bridge_runtime.dart</file>
+    <file>lib/src/data/datasources/capture_buffer.dart</file>
+    <file>lib/src/data/datasources/capture_feed.dart</file>
     <file>lib/src/data/datasources/capture_instrumentation_script.dart</file>
+    <file>lib/src/data/datasources/capture_recorder.dart</file>
+    <file>lib/src/data/datasources/capture_session.dart</file>
     <file>lib/src/data/datasources/cookie_jar.dart</file>
+    <file>lib/src/data/datasources/credential_challenge_registry.dart</file>
+    <file>lib/src/data/datasources/headless_view_pool.dart</file>
+    <file>lib/src/data/datasources/injection_content_resolver.dart</file>
+    <file>lib/src/data/datasources/interception_evaluator.dart</file>
+    <file>lib/src/data/datasources/javascript_evaluation.dart</file>
+    <file>lib/src/data/datasources/javascript_result_mapper.dart</file>
+    <file>lib/src/data/datasources/navigation_scheme_policy.dart</file>
     <file>lib/src/data/datasources/print_job_manager.dart</file>
-    <file>lib/src/data/datasources/secret_redactor.dart</file>
     <file>lib/src/data/datasources/profile_store_registry.dart</file>
+    <file>lib/src/data/datasources/secret_redactor.dart</file>
+    <file>lib/src/data/datasources/web_view_channel_envelope.dart</file>
+    <file>lib/src/data/datasources/web_view_configuration_policy.dart</file>
+    <file>lib/src/data/datasources/web_view_session_data_source.dart</file>
+    <file>lib/src/data/datasources/web_view_settings_catalog.dart</file>
+    <file>lib/src/data/datasources/web_view_settings_policy.dart</file>
     <file>lib/src/data/datasources/webview_command_queue.dart</file>
+    <file>lib/src/data/datasources/webview_event_stream.dart</file>
     <file>lib/src/data/datasources/webview_failure_mapper.dart</file>
+    <file>lib/src/data/datasources/webview_lifecycle_owner.dart</file>
     <file>lib/src/domain/usecases/apply_settings.dart</file>
     <file>lib/src/domain/usecases/clear_storage.dart</file>
     <file>lib/src/domain/usecases/close_browser.dart</file>
@@ -122,6 +142,21 @@
       removing it changes no observable answer.
     -->
     <regex pattern="assert\(mode != null[\s\S]*?\);\s*" dotAll="true"/>
+    <!--
+      Equivalent mutant (web_view_session_data_source): the default context's
+      trace id is diagnostic metadata - it is never read back by this class,
+      the port calls carry their own request ids, and the fake host records
+      none of it - so `webview-session` vs `webview+session` is unobservable.
+    -->
+    <regex pattern="traceId: 'webview-session'"/>
+    <!--
+      Equivalent mutants (web_view_session_data_source): request ids are
+      opaque correlation tokens handed to the port. The host double records the
+      webViewId, never the id, so changing a separator or a prefix word in one
+      changes nothing any caller can observe - uniqueness is unaffected.
+    -->
+    <regex pattern="'(harvest-cookies|harvest-\$area|restore-cookie-\$\{cookie\.name\}|restore-\$area)'"/>
+    <regex pattern="'\$prefix-\$\{_requestCounter\+\+\}'"/>
   </exclude>
   <commands>
     <command group="test" expected-return="0" working-directory="." timeout="900">flutter test --concurrency=2 test/domain test/data/datasources</command>

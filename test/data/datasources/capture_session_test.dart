@@ -72,6 +72,23 @@ void main() {
       expect(session.read().map((e) => e.id), ['e2']);
     });
 
+    test('the default capacity is a working buffer', () {
+      final defaulted = CaptureSession(webViewId: 'w1')..start();
+
+      expect(defaulted.isActive, isTrue);
+      expect(
+        defaulted.record(
+          id: 'e1',
+          requestUri: Uri.parse('https://a.test/'),
+          method: 'GET',
+          requestHeaders: const {},
+          startedAt: startedAt,
+          durationMs: 1,
+        ),
+        isNotNull,
+      );
+    });
+
     test('a second start keeps the existing buffer', () {
       session.start();
       record('e1');
