@@ -7,11 +7,8 @@ The lockstep train this repository resolves is:
 | --- | --- |
 | `zuraffa_core` | `^8.0.0-dev.44` |
 | `zuraffa` / `zuraffa_flutter` | `^8.0.0-dev.44` |
-| `zorphy` / `zorphy_annotation` | `^3.9.1` |
+| `zorphy` / `zorphy_annotation` | `^3.9.4` |
 | `zuraffa_codegen` | `^8.0.0-dev.44` |
-
-`zuraffa` / `zuraffa_core` dev.44 require `zorphy ^3.9.3`, so the lock resolves
-`zorphy` / `zorphy_annotation` 3.9.4 inside this repository's `^3.9.1`.
 
 Per the project mandate, each defect below was reported upstream before its
 workaround was applied. Workarounds whose trackers have closed were retired
@@ -79,26 +76,28 @@ CLI stay documented.
 - **Symptom**: an intent field typed with a project union fails generation:
   `ZORPHY_E004: intent field "method" has type "WebViewHttpMethod" with no canonical
   command wire envelope` (`--> fix: replace with a @ZorphyValue command payload`).
-- **Status**: still enforced as measured on zorphy 3.9.1 (retried 2026-12-13,
-  also with a `@ZorphyValue` union root - still refused); not re-measured on the
-  3.9.4 the lock now resolves.
+- **Status**: still enforced when last measured on zorphy 3.9.1 (retried
+  2026-12-13, also with a `@ZorphyValue` union root - still refused); not
+  re-measured on the current 3.9.4 pin.
 - **Workaround**: intents carry primitives (the union case as a `String`); the typed
   unions live on the domain entities and the adapter converts at the boundary.
 
-## 5. zuraffa_core dev.41 adoption: resolved upstream (kept for history)
+## 5. zuraffa_core 8.0.0-dev.41 was not adoptable until zuraffa caught up (resolved in dev.44)
 
-- **Symptom (past)**: with `zuraffa_core 8.0.0-dev.41` resolved, every test
-  importing `package:zuraffa` failed to compile:
+- **Symptom**: with `zuraffa_core 8.0.0-dev.41` resolved, every test importing
+  `package:zuraffa` fails to compile:
   `lib/src/persistence/sqlite_store_datasource.dart:50:33: Error: The method 'SqliteStoreDataSource.decode' has fewer named arguments than those of overridden method 'ZfaStoreAdapter.decode'`
   (`--> Context: zuraffa_core/lib/src/durable/store/zfa_store_adapter.dart:85:33`).
 - **Cause**: dev.41 added `{ZfaComputePool? computePool}` to
-  `ZfaStoreAdapter.decode`; the then-published `zuraffa` (8.0.0-dev.40) still
-  implemented `decode(Map<String, Object?>)`.
-- **Resolution**: `zuraffa` 8.0.0-dev.44 carries the `computePool` parameter
-  (release-train tracker https://github.com/arrrrny/zuraffa/issues/2454), so
-  the whole lockstep train moved to dev.44 and `ZfaPlatformConformanceSuite` is
-  wired in `test/data/platforms/platform_conformance_test.dart`
-  (arrrrny/zuraffa_webview#58).
+  `ZfaStoreAdapter.decode`; the newest published `zuraffa` (8.0.0-dev.40) still
+  implements `decode(Map<String, Object?>)`.
+- **Status**: RESOLVED 2026-12-16. `zuraffa 8.0.0-dev.44` now implements
+  `decode(Map<String, Object?> raw, {ZfaComputePool? computePool})`, so the
+  dev.44 pair (`zuraffa` / `zuraffa_core` / `zuraffa_flutter`) resolves and
+  compiles. Original tracker: https://github.com/arrrrny/zuraffa/issues/2454.
+- **Impact**: `ZfaPlatformConformanceSuite` is wired in
+  `test/data/platforms/platform_conformance_test.dart` (arrrrny/zuraffa_webview#78).
+- **Workaround**: none needed; the package resolves the dev.44 train.
 
 ## 8. Sip and hooksman gates
 
@@ -149,6 +148,7 @@ train no longer reproduces them:
 | zuraffa_codegen#574 ephemeral use case scaffold | closed | retired |
 | zuraffa_codegen#577 tdd verify crash on non-Dart evidence | open | cite only Dart test files in the test column |
 | zorphy#1040 mutable collection fields | closed | retired; U16 is DONE |
+| zuraffa#2454 dev.41 store decode | closed in dev.44 | retired; §5 resolved |
 
 ## Rules that stay in force
 
