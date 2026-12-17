@@ -56,7 +56,12 @@ PlatformCapabilities iosWebViewCapabilities() =>
         'reloadFromOrigin',
         'readPageInfo',
         'setPullToRefresh',
+        'takeDroppedFiles',
+        'reportViewSize',
+        'insertText',
+        'respondToPasskey',
         'respondToAuthChallenge',
+        'respondToNotificationPermission',
         'respondToJavaScriptDialog',
         'respondToPermission',
         'respondToWindow',
@@ -64,6 +69,7 @@ PlatformCapabilities iosWebViewCapabilities() =>
         'respondToDownload',
         'addContentBlockerRules',
         'removeContentBlockerRules',
+        'showNotification',
         'captureScreenshot',
         'startWebAuthSession',
         'printPage',
@@ -85,11 +91,11 @@ PlatformCapabilities iosWebViewCapabilities() =>
       supportsFileAccess: true,
       notes:
           'The iOS host serves navigation, page info, storage enumeration, '
-          'the interactive delegates, web-auth, printing, find and web '
-          'messages. Proxy, credentials, localhost service, service workers, '
-          'tracing, print-job listing, media capture, dropped files, archives '
-          'and the passkey/notification/context-menu delegates remain '
-          'unserved.',
+          'the interactive delegates, web-auth, printing, find, web messages, '
+          'passkeys, web notifications and the embedding input surface. Proxy, '
+          'credentials, localhost service, service workers, tracing, '
+          'print-job listing, media capture, archives and the context-menu '
+          'delegate remain unserved.',
     );
 
 /// Builds the iOS adapter over its method channel.

@@ -78,6 +78,12 @@ void main() {
         'createWebMessageChannel',
         'postWebMessage',
         'closeWebMessageChannel',
+        'respondToPasskey',
+        'respondToNotificationPermission',
+        'showNotification',
+        'reportViewSize',
+        'insertText',
+        'takeDroppedFiles',
       ]),
     );
   });

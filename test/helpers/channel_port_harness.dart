@@ -70,6 +70,15 @@ final class ChannelPortHarness implements PortHarness {
         'value': {'query': 'needle', 'matchCount': 3, 'activeIndex': 1},
       },
       'createMessageChannel' => {'ok': true, 'value': 'channel-1'},
+      'takeDroppedFiles' => {
+        'ok': true,
+        'value': [
+          {'path': '/tmp/a.txt', 'mimeType': 'text/plain'},
+          {'path': '/tmp/b.pdf', 'mimeType': 'application/pdf'},
+          {'path': '', 'mimeType': 'application/octet-stream'},
+          'not-a-map',
+        ],
+      },
       _ => {'ok': true, 'value': null},
     };
   }
@@ -94,6 +103,23 @@ final class ChannelPortHarness implements PortHarness {
         'disposed',
         webViewId,
         const <String, Object?>{},
+      ),
+      PasskeyRequested(:final webViewId, :final request) => (
+        'passkeyRequested',
+        webViewId,
+        <String, Object?>{
+          'requestId': request.requestId,
+          'kind': request.kind,
+          'relyingParty': request.relyingParty,
+          'challenge': request.challenge,
+          'userJson': request.userJson,
+          'optionsJson': request.optionsJson,
+        },
+      ),
+      NotificationPermissionRequested(:final webViewId, :final requestId) => (
+        'notificationPermissionRequested',
+        webViewId,
+        <String, Object?>{'requestId': requestId},
       ),
       _ => throw ArgumentError.value(
         event,

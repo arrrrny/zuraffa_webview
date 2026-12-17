@@ -56,7 +56,12 @@ PlatformCapabilities androidWebViewCapabilities() =>
         'reloadFromOrigin',
         'readPageInfo',
         'setPullToRefresh',
+        'takeDroppedFiles',
+        'reportViewSize',
+        'insertText',
+        'respondToPasskey',
         'respondToAuthChallenge',
+        'respondToNotificationPermission',
         'respondToJavaScriptDialog',
         'respondToPermission',
         'respondToWindow',
@@ -64,6 +69,7 @@ PlatformCapabilities androidWebViewCapabilities() =>
         'respondToDownload',
         'addContentBlockerRules',
         'removeContentBlockerRules',
+        'showNotification',
         'captureScreenshot',
         'startWebAuthSession',
         'printPage',
@@ -85,12 +91,12 @@ PlatformCapabilities androidWebViewCapabilities() =>
       supportsFileAccess: true,
       notes:
           'The Android host serves navigation, page info, storage '
-          'enumeration, the interactive delegates, web-auth, printing, find '
-          'and web messages. Capture requires the page bridge '
-          '(bridgeEnabled). Proxy, credentials, localhost service, service '
-          'workers, tracing, print-job listing, media capture, dropped files, '
-          'archives and the passkey/notification/context-menu delegates '
-          'remain unserved.',
+          'enumeration, the interactive delegates, web-auth, printing, find, '
+          'web messages, passkeys, web notifications and the embedding input '
+          'surface. Capture requires the page bridge (bridgeEnabled). Proxy, '
+          'credentials, localhost service, service workers, tracing, '
+          'print-job listing, media capture, archives and the context-menu '
+          'delegate remain unserved.',
     );
 
 /// Builds the Android adapter over its method channel.

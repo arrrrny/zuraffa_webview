@@ -80,13 +80,13 @@ Every `WebViewPlatformPort` operation against every platform descriptor. `yes` m
 | `postWebMessage` | yes | yes | yes | no | no | no |
 | `closeWebMessageChannel` | yes | yes | yes | no | no | no |
 | `setPullToRefresh` | yes | yes | yes | no | no | no |
-| `takeDroppedFiles` | yes | no | no | no | no | no |
+| `takeDroppedFiles` | yes | yes | yes | no | no | no |
 | `setContextMenuEntries` | no | no | no | no | no | no |
-| `reportViewSize` | yes | no | no | no | no | no |
-| `insertText` | yes | no | no | no | no | no |
-| `respondToPasskey` | yes | no | no | no | no | no |
+| `reportViewSize` | yes | yes | yes | no | no | no |
+| `insertText` | yes | yes | yes | no | no | no |
+| `respondToPasskey` | yes | yes | yes | no | no | no |
 | `respondToAuthChallenge` | yes | yes | yes | no | no | no |
-| `respondToNotificationPermission` | yes | no | no | no | no | no |
+| `respondToNotificationPermission` | yes | yes | yes | no | no | no |
 | `respondToJavaScriptDialog` | yes | yes | yes | no | no | no |
 | `respondToPermission` | yes | yes | yes | no | no | no |
 | `respondToWindow` | yes | yes | yes | no | no | no |
@@ -95,7 +95,7 @@ Every `WebViewPlatformPort` operation against every platform descriptor. `yes` m
 | `respondToContextMenu` | yes | no | no | no | no | no |
 | `addContentBlockerRules` | yes | yes | yes | no | no | no |
 | `removeContentBlockerRules` | yes | yes | yes | no | no | no |
-| `showNotification` | yes | no | no | no | no | no |
+| `showNotification` | yes | yes | yes | no | no | no |
 | `printPage` | yes | yes | yes | no | no | no |
 | `createPdf` | yes | yes | yes | no | no | no |
 | `captureScreenshot` | yes | yes | yes | no | no | no |
@@ -118,14 +118,14 @@ A missing operation is a typed refusal (`webview.unsupported`), never a silent n
 Not declared: `setContextMenuEntries`, `readEffectiveSettings`.
 
 ### iOS
-> The iOS host serves navigation, page info, storage enumeration, the interactive delegates, web-auth, printing, find and web messages. Proxy, credentials, localhost service, service workers, tracing, print-job listing, media capture, dropped files, archives and the passkey/notification/context-menu delegates remain unserved.
+> The iOS host serves navigation, page info, storage enumeration, the interactive delegates, web-auth, printing, find, web messages, passkeys, web notifications and the embedding input surface. Proxy, credentials, localhost service, service workers, tracing, print-job listing, media capture, archives and the context-menu delegate remain unserved.
 
-Not declared: `setProxy`, `readProxy`, `clearProxy`, `storeCredentials`, `readCredentials`, `deleteCredentials`, `startLocalhostServer`, `stopLocalhostServer`, `listServiceWorkers`, `unregisterServiceWorker`, `configureTracing`, `startTracing`, `stopTracing`, `listPrintJobs`, `cancelPrintJob`, `takeDroppedFiles`, `setContextMenuEntries`, `reportViewSize`, `insertText`, `respondToPasskey`, `respondToNotificationPermission`, `respondToContextMenu`, `showNotification`, `saveWebArchive`, `openWebArchive`, `stopMediaCapture`, `readEffectiveSettings`.
+Not declared: `setProxy`, `readProxy`, `clearProxy`, `storeCredentials`, `readCredentials`, `deleteCredentials`, `startLocalhostServer`, `stopLocalhostServer`, `listServiceWorkers`, `unregisterServiceWorker`, `configureTracing`, `startTracing`, `stopTracing`, `listPrintJobs`, `cancelPrintJob`, `setContextMenuEntries`, `respondToContextMenu`, `saveWebArchive`, `openWebArchive`, `stopMediaCapture`, `readEffectiveSettings`.
 
 ### Android
-> The Android host serves navigation, page info, storage enumeration, the interactive delegates, web-auth, printing, find and web messages. Capture requires the page bridge (bridgeEnabled). Proxy, credentials, localhost service, service workers, tracing, print-job listing, media capture, dropped files, archives and the passkey/notification/context-menu delegates remain unserved.
+> The Android host serves navigation, page info, storage enumeration, the interactive delegates, web-auth, printing, find, web messages, passkeys, web notifications and the embedding input surface. Capture requires the page bridge (bridgeEnabled). Proxy, credentials, localhost service, service workers, tracing, print-job listing, media capture, archives and the context-menu delegate remain unserved.
 
-Not declared: `setProxy`, `readProxy`, `clearProxy`, `storeCredentials`, `readCredentials`, `deleteCredentials`, `startLocalhostServer`, `stopLocalhostServer`, `listServiceWorkers`, `unregisterServiceWorker`, `configureTracing`, `startTracing`, `stopTracing`, `listPrintJobs`, `cancelPrintJob`, `takeDroppedFiles`, `setContextMenuEntries`, `reportViewSize`, `insertText`, `respondToPasskey`, `respondToNotificationPermission`, `respondToContextMenu`, `showNotification`, `saveWebArchive`, `openWebArchive`, `stopMediaCapture`, `readEffectiveSettings`.
+Not declared: `setProxy`, `readProxy`, `clearProxy`, `storeCredentials`, `readCredentials`, `deleteCredentials`, `startLocalhostServer`, `stopLocalhostServer`, `listServiceWorkers`, `unregisterServiceWorker`, `configureTracing`, `startTracing`, `stopTracing`, `listPrintJobs`, `cancelPrintJob`, `setContextMenuEntries`, `respondToContextMenu`, `saveWebArchive`, `openWebArchive`, `stopMediaCapture`, `readEffectiveSettings`.
 
 ### Web
 > The Web adapter is an iframe: cross-origin pages are opaque.
