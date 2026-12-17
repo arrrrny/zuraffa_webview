@@ -21,6 +21,7 @@ dependencies:
   zuraffa_flutter: ^8.0.0-dev.45
   zuraffa: ^8.0.0-dev.45
   webview_windows: ^0.4.0
+  material_ui: ^1.14.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -34,6 +35,7 @@ dev_dependencies:
   hooksman: ^3.3.1
   mutation_test: ^1.8.1
   zuraffa_mutation_gate: ^0.11.1
+  zuraffa_ci: ^1.1.0
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

@@ -887,6 +887,15 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
       let script =
         "document.execCommand('insertText', false, \(Self.literal(text)));"
       webView.evaluateJavaScript(script) { _, error in
+        if let error = error {
+          result([
+            "ok": false, "code": "javascriptException",
+            "message": error.localizedDescription,
+          ])
+        } else {
+          result(Self.ok(NSNull()))
+        }
+      }
     case "setProxy":
       guard let host = payload["host"] as? String,
         let port = payload["port"] as? Int
@@ -3234,6 +3243,8 @@ extension WebViewHost {
     }
   })();
   """#
+}
+
 // MARK: - Platform services (spec 010)
 
 extension WebViewHost {
