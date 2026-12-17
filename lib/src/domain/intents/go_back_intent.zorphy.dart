@@ -1,17 +1,20 @@
 // dart format width=80
 part of 'go_back_intent.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -22,7 +25,27 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class GoBackIntent
+/// Typed lenses over [GoBackIntent] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `GoBackIntent.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class GoBackIntentLenses {
+  const GoBackIntentLenses();
+
+  ZorphyLens<GoBackIntent, String> get webViewId =>
+      const ZorphyLens<GoBackIntent, String>(
+        path: GoBackIntent.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static String _getWebViewId(GoBackIntent root) => root.webViewId;
+
+  static GoBackIntent _setWebViewId(GoBackIntent root, String value) =>
+      root.copyWith(webViewId: value);
+}
+
+final class GoBackIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
@@ -33,6 +56,10 @@ class GoBackIntent
 
   static const ZorphyIntentDescriptor<GoBackIntent> descriptor =
       _GoBackIntentDescriptor._();
+
+  static const GoBackIntentLenses lenses = GoBackIntentLenses();
+
+  static const String webViewIdPointer = '/webViewId';
 
   static ZorphyBoundaryResult<GoBackIntent> fromWire(
     Map<String, Object?> raw, {
@@ -76,6 +103,16 @@ class GoBackIntent
             code: 'max_depth_exceeded',
           ),
         ],
+      );
+    }
+    final Object? tag = rawMap['kind'];
+    if (tag != 'go_back_intent') {
+      violations.add(
+        FieldViolation(
+          path: '/kind',
+          expected: 'go_back_intent',
+          actual: _boundaryDescribe(tag),
+        ),
       );
     }
     if (mode == ZorphyWireMode.strict) {
@@ -125,6 +162,52 @@ class GoBackIntent
 
   String intentDigest() =>
       ZorphyIntentDigest.compute(intentName, {'webViewId': this.webViewId});
+
+  GoBackIntentCopyWith get copyWith => _GoBackIntentCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (_zorphyIntentIdentical(this, other)) return true;
+    return other is GoBackIntent && this.webViewId == other.webViewId;
+  }
+
+  @override
+  int get hashCode => Object.hashAll([webViewId]);
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [GoBackIntent].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<GoBackIntent, Object?>? resolvePath(String pointer) {
+    return switch (pointer) {
+      webViewIdPointer => ZorphyLens<GoBackIntent, Object?>(
+        path: webViewIdPointer,
+        get: (root) => root.webViewId,
+        set: (root, value) => root.copyWith(webViewId: value as String),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class GoBackIntentCopyWith {
+  GoBackIntent call({String? webViewId});
+}
+
+final class _GoBackIntentCopyWith implements GoBackIntentCopyWith {
+  const _GoBackIntentCopyWith(this._value);
+
+  final GoBackIntent _value;
+
+  @override
+  GoBackIntent call({Object? webViewId}) {
+    _value;
+    return GoBackIntent(
+      webViewId: webViewId == null ? _value.webViewId : webViewId as String,
+    );
+  }
 }
 
 class _GoBackIntentDescriptor implements ZorphyIntentDescriptor<GoBackIntent> {
@@ -146,6 +229,10 @@ class _GoBackIntentDescriptor implements ZorphyIntentDescriptor<GoBackIntent> {
   ) {
     return GoBackIntent.fromWire(raw);
   }
+}
+
+bool _zorphyIntentIdentical(Object? a, Object? b) {
+  return identical(a, b);
 }
 
 class GoBackIntentMockData {

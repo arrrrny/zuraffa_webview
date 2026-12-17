@@ -1,7 +1,6 @@
 // dart format width=80
 part of 'mixed_content_mode.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
 sealed class MixedContentMode
     implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
@@ -590,7 +589,9 @@ class AlwaysAllowMockData {
 }
 
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';

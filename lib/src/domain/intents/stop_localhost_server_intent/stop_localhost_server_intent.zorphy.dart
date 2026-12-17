@@ -1,16 +1,17 @@
 // dart format width=80
 part of 'stop_localhost_server_intent.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
-class StopLocalhostServerIntent
+final class StopLocalhostServerIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
@@ -64,6 +65,16 @@ class StopLocalhostServerIntent
         ],
       );
     }
+    final Object? tag = rawMap['kind'];
+    if (tag != 'stop_localhost_server_intent') {
+      violations.add(
+        FieldViolation(
+          path: '/kind',
+          expected: 'stop_localhost_server_intent',
+          actual: _boundaryDescribe(tag),
+        ),
+      );
+    }
     if (mode == ZorphyWireMode.strict) {
       for (final key in rawMap.keys) {
         if (!<String>{'kind'}.contains(key)) {
@@ -101,6 +112,49 @@ class StopLocalhostServerIntent
   }
 
   String intentDigest() => ZorphyIntentDigest.compute(intentName, {});
+
+  StopLocalhostServerIntentCopyWith get copyWith =>
+      _StopLocalhostServerIntentCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (_zorphyIntentIdentical(this, other)) return true;
+    return other is StopLocalhostServerIntent;
+  }
+
+  @override
+  int get hashCode => runtimeType.hashCode;
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [StopLocalhostServerIntent].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<StopLocalhostServerIntent, Object?>? resolvePath(
+    String pointer,
+  ) {
+    return switch (pointer) {
+      _ => null,
+    };
+  }
+}
+
+abstract interface class StopLocalhostServerIntentCopyWith {
+  StopLocalhostServerIntent call();
+}
+
+final class _StopLocalhostServerIntentCopyWith
+    implements StopLocalhostServerIntentCopyWith {
+  const _StopLocalhostServerIntentCopyWith(this._value);
+
+  final StopLocalhostServerIntent _value;
+
+  @override
+  StopLocalhostServerIntent call() {
+    _value;
+    return StopLocalhostServerIntent();
+  }
 }
 
 class _StopLocalhostServerIntentDescriptor
@@ -125,6 +179,10 @@ class _StopLocalhostServerIntentDescriptor
   ) {
     return StopLocalhostServerIntent.fromWire(raw);
   }
+}
+
+bool _zorphyIntentIdentical(Object? a, Object? b) {
+  return identical(a, b);
 }
 
 class StopLocalhostServerIntentMockData {
@@ -158,7 +216,6 @@ class StopLocalhostServerIntentWireFixtures {
   }
 
   static List<Map<String, Object?>> corruptMaps() {
-    final base = validMap();
     final maps = <Map<String, Object?>>[];
     return maps;
   }

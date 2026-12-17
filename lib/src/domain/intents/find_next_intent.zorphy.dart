@@ -1,17 +1,20 @@
 // dart format width=80
 part of 'find_next_intent.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -22,7 +25,27 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class FindNextIntent
+/// Typed lenses over [FindNextIntent] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `FindNextIntent.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class FindNextIntentLenses {
+  const FindNextIntentLenses();
+
+  ZorphyLens<FindNextIntent, String> get webViewId =>
+      const ZorphyLens<FindNextIntent, String>(
+        path: FindNextIntent.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static String _getWebViewId(FindNextIntent root) => root.webViewId;
+
+  static FindNextIntent _setWebViewId(FindNextIntent root, String value) =>
+      root.copyWith(webViewId: value);
+}
+
+final class FindNextIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
@@ -33,6 +56,10 @@ class FindNextIntent
 
   static const ZorphyIntentDescriptor<FindNextIntent> descriptor =
       _FindNextIntentDescriptor._();
+
+  static const FindNextIntentLenses lenses = FindNextIntentLenses();
+
+  static const String webViewIdPointer = '/webViewId';
 
   static ZorphyBoundaryResult<FindNextIntent> fromWire(
     Map<String, Object?> raw, {
@@ -76,6 +103,16 @@ class FindNextIntent
             code: 'max_depth_exceeded',
           ),
         ],
+      );
+    }
+    final Object? tag = rawMap['kind'];
+    if (tag != 'find_next_intent') {
+      violations.add(
+        FieldViolation(
+          path: '/kind',
+          expected: 'find_next_intent',
+          actual: _boundaryDescribe(tag),
+        ),
       );
     }
     if (mode == ZorphyWireMode.strict) {
@@ -125,6 +162,52 @@ class FindNextIntent
 
   String intentDigest() =>
       ZorphyIntentDigest.compute(intentName, {'webViewId': this.webViewId});
+
+  FindNextIntentCopyWith get copyWith => _FindNextIntentCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (_zorphyIntentIdentical(this, other)) return true;
+    return other is FindNextIntent && this.webViewId == other.webViewId;
+  }
+
+  @override
+  int get hashCode => Object.hashAll([webViewId]);
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [FindNextIntent].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<FindNextIntent, Object?>? resolvePath(String pointer) {
+    return switch (pointer) {
+      webViewIdPointer => ZorphyLens<FindNextIntent, Object?>(
+        path: webViewIdPointer,
+        get: (root) => root.webViewId,
+        set: (root, value) => root.copyWith(webViewId: value as String),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class FindNextIntentCopyWith {
+  FindNextIntent call({String? webViewId});
+}
+
+final class _FindNextIntentCopyWith implements FindNextIntentCopyWith {
+  const _FindNextIntentCopyWith(this._value);
+
+  final FindNextIntent _value;
+
+  @override
+  FindNextIntent call({Object? webViewId}) {
+    _value;
+    return FindNextIntent(
+      webViewId: webViewId == null ? _value.webViewId : webViewId as String,
+    );
+  }
 }
 
 class _FindNextIntentDescriptor
@@ -147,6 +230,10 @@ class _FindNextIntentDescriptor
   ) {
     return FindNextIntent.fromWire(raw);
   }
+}
+
+bool _zorphyIntentIdentical(Object? a, Object? b) {
+  return identical(a, b);
 }
 
 class FindNextIntentMockData {

@@ -55,6 +55,17 @@ PlatformCapabilities androidWebViewCapabilities() =>
         'readWebHistory',
         'reloadFromOrigin',
         'readPageInfo',
+        'setProxy',
+        'readProxy',
+        'clearProxy',
+        'storeCredentials',
+        'readCredentials',
+        'deleteCredentials',
+        'startLocalhostServer',
+        'stopLocalhostServer',
+        'configureTracing',
+        'startTracing',
+        'stopTracing',
         'setPullToRefresh',
         'takeDroppedFiles',
         'reportViewSize',
@@ -74,10 +85,13 @@ PlatformCapabilities androidWebViewCapabilities() =>
         'startWebAuthSession',
         'printPage',
         'createPdf',
+        'saveWebArchive',
+        'openWebArchive',
         'findInPage',
         'findNext',
         'findPrevious',
         'clearFind',
+        'stopMediaCapture',
         'createWebMessageChannel',
         'postWebMessage',
         'closeWebMessageChannel',
@@ -92,11 +106,16 @@ PlatformCapabilities androidWebViewCapabilities() =>
       notes:
           'The Android host serves navigation, page info, storage '
           'enumeration, the interactive delegates, web-auth, printing, find, '
-          'web messages, passkeys, web notifications and the embedding input '
-          'surface. Capture requires the page bridge (bridgeEnabled). Proxy, '
-          'credentials, localhost service, service workers, tracing, '
-          'print-job listing, media capture, archives and the context-menu '
-          'delegate remain unserved.',
+          'web messages, proxy, credentials, the localhost server, tracing, '
+          'web archives, media capture, passkeys, web notifications and the '
+          'embedding input surface. Capture requires the page bridge '
+          '(bridgeEnabled). Saved web archives are MHTML (multipart/related), '
+          'not the webarchive plist (application/x-webarchive) the Apple '
+          'hosts return. Service-worker registration is a platform rule: '
+          'Android\'s public WebView API cannot enumerate or unregister them. '
+          'Print-job listing and cancellation are a platform rule too: no '
+          'public API exposes the OS print queue. The context-menu delegate '
+          'remains unserved.',
     );
 
 /// Builds the Android adapter over its method channel.

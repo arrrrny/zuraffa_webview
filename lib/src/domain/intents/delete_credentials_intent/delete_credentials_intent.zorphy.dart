@@ -1,17 +1,20 @@
 // dart format width=80
 part of 'delete_credentials_intent.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -22,7 +25,43 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class DeleteCredentialsIntent
+/// Typed lenses over [DeleteCredentialsIntent] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `DeleteCredentialsIntent.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class DeleteCredentialsIntentLenses {
+  const DeleteCredentialsIntentLenses();
+
+  ZorphyLens<DeleteCredentialsIntent, String> get host =>
+      const ZorphyLens<DeleteCredentialsIntent, String>(
+        path: DeleteCredentialsIntent.hostPointer,
+        get: _getHost,
+        set: _setHost,
+      );
+
+  static String _getHost(DeleteCredentialsIntent root) => root.host;
+
+  static DeleteCredentialsIntent _setHost(
+    DeleteCredentialsIntent root,
+    String value,
+  ) => root.copyWith(host: value);
+
+  ZorphyLens<DeleteCredentialsIntent, String> get realm =>
+      const ZorphyLens<DeleteCredentialsIntent, String>(
+        path: DeleteCredentialsIntent.realmPointer,
+        get: _getRealm,
+        set: _setRealm,
+      );
+
+  static String _getRealm(DeleteCredentialsIntent root) => root.realm;
+
+  static DeleteCredentialsIntent _setRealm(
+    DeleteCredentialsIntent root,
+    String value,
+  ) => root.copyWith(realm: value);
+}
+
+final class DeleteCredentialsIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
@@ -35,6 +74,13 @@ class DeleteCredentialsIntent
 
   static const ZorphyIntentDescriptor<DeleteCredentialsIntent> descriptor =
       _DeleteCredentialsIntentDescriptor._();
+
+  static const DeleteCredentialsIntentLenses lenses =
+      DeleteCredentialsIntentLenses();
+
+  static const String hostPointer = '/host';
+
+  static const String realmPointer = '/realm';
 
   static ZorphyBoundaryResult<DeleteCredentialsIntent> fromWire(
     Map<String, Object?> raw, {
@@ -78,6 +124,16 @@ class DeleteCredentialsIntent
             code: 'max_depth_exceeded',
           ),
         ],
+      );
+    }
+    final Object? tag = rawMap['kind'];
+    if (tag != 'delete_credentials_intent') {
+      violations.add(
+        FieldViolation(
+          path: '/kind',
+          expected: 'delete_credentials_intent',
+          actual: _boundaryDescribe(tag),
+        ),
       );
     }
     if (mode == ZorphyWireMode.strict) {
@@ -130,6 +186,64 @@ class DeleteCredentialsIntent
     'host': this.host,
     'realm': this.realm,
   });
+
+  DeleteCredentialsIntentCopyWith get copyWith =>
+      _DeleteCredentialsIntentCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (_zorphyIntentIdentical(this, other)) return true;
+    return other is DeleteCredentialsIntent &&
+        this.host == other.host &&
+        this.realm == other.realm;
+  }
+
+  @override
+  int get hashCode => Object.hashAll([host, realm]);
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [DeleteCredentialsIntent].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<DeleteCredentialsIntent, Object?>? resolvePath(
+    String pointer,
+  ) {
+    return switch (pointer) {
+      hostPointer => ZorphyLens<DeleteCredentialsIntent, Object?>(
+        path: hostPointer,
+        get: (root) => root.host,
+        set: (root, value) => root.copyWith(host: value as String),
+      ),
+      realmPointer => ZorphyLens<DeleteCredentialsIntent, Object?>(
+        path: realmPointer,
+        get: (root) => root.realm,
+        set: (root, value) => root.copyWith(realm: value as String),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class DeleteCredentialsIntentCopyWith {
+  DeleteCredentialsIntent call({String? host, String? realm});
+}
+
+final class _DeleteCredentialsIntentCopyWith
+    implements DeleteCredentialsIntentCopyWith {
+  const _DeleteCredentialsIntentCopyWith(this._value);
+
+  final DeleteCredentialsIntent _value;
+
+  @override
+  DeleteCredentialsIntent call({Object? host, Object? realm}) {
+    _value;
+    return DeleteCredentialsIntent(
+      host: host == null ? _value.host : host as String,
+      realm: realm == null ? _value.realm : realm as String,
+    );
+  }
 }
 
 class _DeleteCredentialsIntentDescriptor
@@ -154,6 +268,10 @@ class _DeleteCredentialsIntentDescriptor
   ) {
     return DeleteCredentialsIntent.fromWire(raw);
   }
+}
+
+bool _zorphyIntentIdentical(Object? a, Object? b) {
+  return identical(a, b);
 }
 
 class DeleteCredentialsIntentMockData {

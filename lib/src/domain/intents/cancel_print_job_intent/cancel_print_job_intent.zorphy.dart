@@ -1,17 +1,20 @@
 // dart format width=80
 part of 'cancel_print_job_intent.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -22,7 +25,29 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class CancelPrintJobIntent
+/// Typed lenses over [CancelPrintJobIntent] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `CancelPrintJobIntent.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class CancelPrintJobIntentLenses {
+  const CancelPrintJobIntentLenses();
+
+  ZorphyLens<CancelPrintJobIntent, String> get jobId =>
+      const ZorphyLens<CancelPrintJobIntent, String>(
+        path: CancelPrintJobIntent.jobIdPointer,
+        get: _getJobId,
+        set: _setJobId,
+      );
+
+  static String _getJobId(CancelPrintJobIntent root) => root.jobId;
+
+  static CancelPrintJobIntent _setJobId(
+    CancelPrintJobIntent root,
+    String value,
+  ) => root.copyWith(jobId: value);
+}
+
+final class CancelPrintJobIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
@@ -33,6 +58,10 @@ class CancelPrintJobIntent
 
   static const ZorphyIntentDescriptor<CancelPrintJobIntent> descriptor =
       _CancelPrintJobIntentDescriptor._();
+
+  static const CancelPrintJobIntentLenses lenses = CancelPrintJobIntentLenses();
+
+  static const String jobIdPointer = '/jobId';
 
   static ZorphyBoundaryResult<CancelPrintJobIntent> fromWire(
     Map<String, Object?> raw, {
@@ -76,6 +105,16 @@ class CancelPrintJobIntent
             code: 'max_depth_exceeded',
           ),
         ],
+      );
+    }
+    final Object? tag = rawMap['kind'];
+    if (tag != 'cancel_print_job_intent') {
+      violations.add(
+        FieldViolation(
+          path: '/kind',
+          expected: 'cancel_print_job_intent',
+          actual: _boundaryDescribe(tag),
+        ),
       );
     }
     if (mode == ZorphyWireMode.strict) {
@@ -123,6 +162,56 @@ class CancelPrintJobIntent
 
   String intentDigest() =>
       ZorphyIntentDigest.compute(intentName, {'jobId': this.jobId});
+
+  CancelPrintJobIntentCopyWith get copyWith =>
+      _CancelPrintJobIntentCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (_zorphyIntentIdentical(this, other)) return true;
+    return other is CancelPrintJobIntent && this.jobId == other.jobId;
+  }
+
+  @override
+  int get hashCode => Object.hashAll([jobId]);
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [CancelPrintJobIntent].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<CancelPrintJobIntent, Object?>? resolvePath(
+    String pointer,
+  ) {
+    return switch (pointer) {
+      jobIdPointer => ZorphyLens<CancelPrintJobIntent, Object?>(
+        path: jobIdPointer,
+        get: (root) => root.jobId,
+        set: (root, value) => root.copyWith(jobId: value as String),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class CancelPrintJobIntentCopyWith {
+  CancelPrintJobIntent call({String? jobId});
+}
+
+final class _CancelPrintJobIntentCopyWith
+    implements CancelPrintJobIntentCopyWith {
+  const _CancelPrintJobIntentCopyWith(this._value);
+
+  final CancelPrintJobIntent _value;
+
+  @override
+  CancelPrintJobIntent call({Object? jobId}) {
+    _value;
+    return CancelPrintJobIntent(
+      jobId: jobId == null ? _value.jobId : jobId as String,
+    );
+  }
 }
 
 class _CancelPrintJobIntentDescriptor
@@ -147,6 +236,10 @@ class _CancelPrintJobIntentDescriptor
   ) {
     return CancelPrintJobIntent.fromWire(raw);
   }
+}
+
+bool _zorphyIntentIdentical(Object? a, Object? b) {
+  return identical(a, b);
 }
 
 class CancelPrintJobIntentMockData {

@@ -1,17 +1,20 @@
 // dart format width=80
 part of 'reload_intent.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -22,7 +25,27 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class ReloadIntent
+/// Typed lenses over [ReloadIntent] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `ReloadIntent.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class ReloadIntentLenses {
+  const ReloadIntentLenses();
+
+  ZorphyLens<ReloadIntent, String> get webViewId =>
+      const ZorphyLens<ReloadIntent, String>(
+        path: ReloadIntent.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static String _getWebViewId(ReloadIntent root) => root.webViewId;
+
+  static ReloadIntent _setWebViewId(ReloadIntent root, String value) =>
+      root.copyWith(webViewId: value);
+}
+
+final class ReloadIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
@@ -33,6 +56,10 @@ class ReloadIntent
 
   static const ZorphyIntentDescriptor<ReloadIntent> descriptor =
       _ReloadIntentDescriptor._();
+
+  static const ReloadIntentLenses lenses = ReloadIntentLenses();
+
+  static const String webViewIdPointer = '/webViewId';
 
   static ZorphyBoundaryResult<ReloadIntent> fromWire(
     Map<String, Object?> raw, {
@@ -76,6 +103,16 @@ class ReloadIntent
             code: 'max_depth_exceeded',
           ),
         ],
+      );
+    }
+    final Object? tag = rawMap['kind'];
+    if (tag != 'reload_intent') {
+      violations.add(
+        FieldViolation(
+          path: '/kind',
+          expected: 'reload_intent',
+          actual: _boundaryDescribe(tag),
+        ),
       );
     }
     if (mode == ZorphyWireMode.strict) {
@@ -125,6 +162,52 @@ class ReloadIntent
 
   String intentDigest() =>
       ZorphyIntentDigest.compute(intentName, {'webViewId': this.webViewId});
+
+  ReloadIntentCopyWith get copyWith => _ReloadIntentCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (_zorphyIntentIdentical(this, other)) return true;
+    return other is ReloadIntent && this.webViewId == other.webViewId;
+  }
+
+  @override
+  int get hashCode => Object.hashAll([webViewId]);
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [ReloadIntent].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<ReloadIntent, Object?>? resolvePath(String pointer) {
+    return switch (pointer) {
+      webViewIdPointer => ZorphyLens<ReloadIntent, Object?>(
+        path: webViewIdPointer,
+        get: (root) => root.webViewId,
+        set: (root, value) => root.copyWith(webViewId: value as String),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class ReloadIntentCopyWith {
+  ReloadIntent call({String? webViewId});
+}
+
+final class _ReloadIntentCopyWith implements ReloadIntentCopyWith {
+  const _ReloadIntentCopyWith(this._value);
+
+  final ReloadIntent _value;
+
+  @override
+  ReloadIntent call({Object? webViewId}) {
+    _value;
+    return ReloadIntent(
+      webViewId: webViewId == null ? _value.webViewId : webViewId as String,
+    );
+  }
 }
 
 class _ReloadIntentDescriptor implements ZorphyIntentDescriptor<ReloadIntent> {
@@ -146,6 +229,10 @@ class _ReloadIntentDescriptor implements ZorphyIntentDescriptor<ReloadIntent> {
   ) {
     return ReloadIntent.fromWire(raw);
   }
+}
+
+bool _zorphyIntentIdentical(Object? a, Object? b) {
+  return identical(a, b);
 }
 
 class ReloadIntentMockData {

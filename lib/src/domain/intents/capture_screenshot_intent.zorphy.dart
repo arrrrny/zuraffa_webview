@@ -1,17 +1,29 @@
 // dart format width=80
 part of 'capture_screenshot_intent.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
+final class _ZorphyCopyWithSentinel {
+  const _ZorphyCopyWithSentinel();
+}
+
+const Object _sentinel = _ZorphyCopyWithSentinel();
+bool _zorphyCopyWithIdentical(Object? a, Object? b) {
+  return identical(a, b);
+}
+
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -22,7 +34,85 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class CaptureScreenshotIntent
+/// Typed lenses over [CaptureScreenshotIntent] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `CaptureScreenshotIntent.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class CaptureScreenshotIntentLenses {
+  const CaptureScreenshotIntentLenses();
+
+  ZorphyLens<CaptureScreenshotIntent, String> get webViewId =>
+      const ZorphyLens<CaptureScreenshotIntent, String>(
+        path: CaptureScreenshotIntent.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static String _getWebViewId(CaptureScreenshotIntent root) => root.webViewId;
+
+  static CaptureScreenshotIntent _setWebViewId(
+    CaptureScreenshotIntent root,
+    String value,
+  ) => root.copyWith(webViewId: value);
+
+  ZorphyLens<CaptureScreenshotIntent, int?> get x =>
+      const ZorphyLens<CaptureScreenshotIntent, int?>(
+        path: CaptureScreenshotIntent.xPointer,
+        get: _getX,
+        set: _setX,
+      );
+
+  static int? _getX(CaptureScreenshotIntent root) => root.x;
+
+  static CaptureScreenshotIntent _setX(
+    CaptureScreenshotIntent root,
+    int? value,
+  ) => root.copyWith(x: value);
+
+  ZorphyLens<CaptureScreenshotIntent, int?> get y =>
+      const ZorphyLens<CaptureScreenshotIntent, int?>(
+        path: CaptureScreenshotIntent.yPointer,
+        get: _getY,
+        set: _setY,
+      );
+
+  static int? _getY(CaptureScreenshotIntent root) => root.y;
+
+  static CaptureScreenshotIntent _setY(
+    CaptureScreenshotIntent root,
+    int? value,
+  ) => root.copyWith(y: value);
+
+  ZorphyLens<CaptureScreenshotIntent, int?> get width =>
+      const ZorphyLens<CaptureScreenshotIntent, int?>(
+        path: CaptureScreenshotIntent.widthPointer,
+        get: _getWidth,
+        set: _setWidth,
+      );
+
+  static int? _getWidth(CaptureScreenshotIntent root) => root.width;
+
+  static CaptureScreenshotIntent _setWidth(
+    CaptureScreenshotIntent root,
+    int? value,
+  ) => root.copyWith(width: value);
+
+  ZorphyLens<CaptureScreenshotIntent, int?> get height =>
+      const ZorphyLens<CaptureScreenshotIntent, int?>(
+        path: CaptureScreenshotIntent.heightPointer,
+        get: _getHeight,
+        set: _setHeight,
+      );
+
+  static int? _getHeight(CaptureScreenshotIntent root) => root.height;
+
+  static CaptureScreenshotIntent _setHeight(
+    CaptureScreenshotIntent root,
+    int? value,
+  ) => root.copyWith(height: value);
+}
+
+final class CaptureScreenshotIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
@@ -47,6 +137,19 @@ class CaptureScreenshotIntent
 
   static const ZorphyIntentDescriptor<CaptureScreenshotIntent> descriptor =
       _CaptureScreenshotIntentDescriptor._();
+
+  static const CaptureScreenshotIntentLenses lenses =
+      CaptureScreenshotIntentLenses();
+
+  static const String webViewIdPointer = '/webViewId';
+
+  static const String xPointer = '/x';
+
+  static const String yPointer = '/y';
+
+  static const String widthPointer = '/width';
+
+  static const String heightPointer = '/height';
 
   static ZorphyBoundaryResult<CaptureScreenshotIntent> fromWire(
     Map<String, Object?> raw, {
@@ -90,6 +193,16 @@ class CaptureScreenshotIntent
             code: 'max_depth_exceeded',
           ),
         ],
+      );
+    }
+    final Object? tag = rawMap['kind'];
+    if (tag != 'capture_screenshot_intent') {
+      violations.add(
+        FieldViolation(
+          path: '/kind',
+          expected: 'capture_screenshot_intent',
+          actual: _boundaryDescribe(tag),
+        ),
       );
     }
     if (mode == ZorphyWireMode.strict) {
@@ -207,6 +320,101 @@ class CaptureScreenshotIntent
       return _height == null ? null : _height;
     })(),
   });
+
+  CaptureScreenshotIntentCopyWith get copyWith =>
+      _CaptureScreenshotIntentCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (_zorphyIntentIdentical(this, other)) return true;
+    return other is CaptureScreenshotIntent &&
+        this.webViewId == other.webViewId &&
+        this.x == other.x &&
+        this.y == other.y &&
+        this.width == other.width &&
+        this.height == other.height;
+  }
+
+  @override
+  int get hashCode => Object.hashAll([webViewId, x, y, width, height]);
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [CaptureScreenshotIntent].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<CaptureScreenshotIntent, Object?>? resolvePath(
+    String pointer,
+  ) {
+    return switch (pointer) {
+      webViewIdPointer => ZorphyLens<CaptureScreenshotIntent, Object?>(
+        path: webViewIdPointer,
+        get: (root) => root.webViewId,
+        set: (root, value) => root.copyWith(webViewId: value as String),
+      ),
+      xPointer => ZorphyLens<CaptureScreenshotIntent, Object?>(
+        path: xPointer,
+        get: (root) => root.x,
+        set: (root, value) => root.copyWith(x: value as int?),
+      ),
+      yPointer => ZorphyLens<CaptureScreenshotIntent, Object?>(
+        path: yPointer,
+        get: (root) => root.y,
+        set: (root, value) => root.copyWith(y: value as int?),
+      ),
+      widthPointer => ZorphyLens<CaptureScreenshotIntent, Object?>(
+        path: widthPointer,
+        get: (root) => root.width,
+        set: (root, value) => root.copyWith(width: value as int?),
+      ),
+      heightPointer => ZorphyLens<CaptureScreenshotIntent, Object?>(
+        path: heightPointer,
+        get: (root) => root.height,
+        set: (root, value) => root.copyWith(height: value as int?),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class CaptureScreenshotIntentCopyWith {
+  CaptureScreenshotIntent call({
+    String? webViewId,
+    int? x,
+    int? y,
+    int? width,
+    int? height,
+  });
+}
+
+final class _CaptureScreenshotIntentCopyWith
+    implements CaptureScreenshotIntentCopyWith {
+  const _CaptureScreenshotIntentCopyWith(this._value);
+
+  final CaptureScreenshotIntent _value;
+
+  @override
+  CaptureScreenshotIntent call({
+    Object? webViewId,
+    Object? x = _sentinel,
+    Object? y = _sentinel,
+    Object? width = _sentinel,
+    Object? height = _sentinel,
+  }) {
+    _value;
+    return CaptureScreenshotIntent(
+      webViewId: webViewId == null ? _value.webViewId : webViewId as String,
+      x: _zorphyCopyWithIdentical(x, _sentinel) ? _value.x : x as int?,
+      y: _zorphyCopyWithIdentical(y, _sentinel) ? _value.y : y as int?,
+      width: _zorphyCopyWithIdentical(width, _sentinel)
+          ? _value.width
+          : width as int?,
+      height: _zorphyCopyWithIdentical(height, _sentinel)
+          ? _value.height
+          : height as int?,
+    );
+  }
 }
 
 class _CaptureScreenshotIntentDescriptor
@@ -231,6 +439,10 @@ class _CaptureScreenshotIntentDescriptor
   ) {
     return CaptureScreenshotIntent.fromWire(raw);
   }
+}
+
+bool _zorphyIntentIdentical(Object? a, Object? b) {
+  return identical(a, b);
 }
 
 class CaptureScreenshotIntentMockData {

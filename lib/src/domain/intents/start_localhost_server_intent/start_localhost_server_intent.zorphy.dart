@@ -1,17 +1,20 @@
 // dart format width=80
 part of 'start_localhost_server_intent.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -22,7 +25,43 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class StartLocalhostServerIntent
+/// Typed lenses over [StartLocalhostServerIntent] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `StartLocalhostServerIntent.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class StartLocalhostServerIntentLenses {
+  const StartLocalhostServerIntentLenses();
+
+  ZorphyLens<StartLocalhostServerIntent, String> get root =>
+      const ZorphyLens<StartLocalhostServerIntent, String>(
+        path: StartLocalhostServerIntent.rootPointer,
+        get: _getRoot,
+        set: _setRoot,
+      );
+
+  static String _getRoot(StartLocalhostServerIntent root) => root.root;
+
+  static StartLocalhostServerIntent _setRoot(
+    StartLocalhostServerIntent root,
+    String value,
+  ) => root.copyWith(root: value);
+
+  ZorphyLens<StartLocalhostServerIntent, int> get port =>
+      const ZorphyLens<StartLocalhostServerIntent, int>(
+        path: StartLocalhostServerIntent.portPointer,
+        get: _getPort,
+        set: _setPort,
+      );
+
+  static int _getPort(StartLocalhostServerIntent root) => root.port;
+
+  static StartLocalhostServerIntent _setPort(
+    StartLocalhostServerIntent root,
+    int value,
+  ) => root.copyWith(port: value);
+}
+
+final class StartLocalhostServerIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
@@ -35,6 +74,13 @@ class StartLocalhostServerIntent
 
   static const ZorphyIntentDescriptor<StartLocalhostServerIntent> descriptor =
       _StartLocalhostServerIntentDescriptor._();
+
+  static const StartLocalhostServerIntentLenses lenses =
+      StartLocalhostServerIntentLenses();
+
+  static const String rootPointer = '/root';
+
+  static const String portPointer = '/port';
 
   static ZorphyBoundaryResult<StartLocalhostServerIntent> fromWire(
     Map<String, Object?> raw, {
@@ -78,6 +124,16 @@ class StartLocalhostServerIntent
             code: 'max_depth_exceeded',
           ),
         ],
+      );
+    }
+    final Object? tag = rawMap['kind'];
+    if (tag != 'start_localhost_server_intent') {
+      violations.add(
+        FieldViolation(
+          path: '/kind',
+          expected: 'start_localhost_server_intent',
+          actual: _boundaryDescribe(tag),
+        ),
       );
     }
     if (mode == ZorphyWireMode.strict) {
@@ -130,6 +186,64 @@ class StartLocalhostServerIntent
     'root': this.root,
     'port': this.port,
   });
+
+  StartLocalhostServerIntentCopyWith get copyWith =>
+      _StartLocalhostServerIntentCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (_zorphyIntentIdentical(this, other)) return true;
+    return other is StartLocalhostServerIntent &&
+        this.root == other.root &&
+        this.port == other.port;
+  }
+
+  @override
+  int get hashCode => Object.hashAll([root, port]);
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [StartLocalhostServerIntent].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<StartLocalhostServerIntent, Object?>? resolvePath(
+    String pointer,
+  ) {
+    return switch (pointer) {
+      rootPointer => ZorphyLens<StartLocalhostServerIntent, Object?>(
+        path: rootPointer,
+        get: (root) => root.root,
+        set: (root, value) => root.copyWith(root: value as String),
+      ),
+      portPointer => ZorphyLens<StartLocalhostServerIntent, Object?>(
+        path: portPointer,
+        get: (root) => root.port,
+        set: (root, value) => root.copyWith(port: value as int),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class StartLocalhostServerIntentCopyWith {
+  StartLocalhostServerIntent call({String? root, int? port});
+}
+
+final class _StartLocalhostServerIntentCopyWith
+    implements StartLocalhostServerIntentCopyWith {
+  const _StartLocalhostServerIntentCopyWith(this._value);
+
+  final StartLocalhostServerIntent _value;
+
+  @override
+  StartLocalhostServerIntent call({Object? root, Object? port}) {
+    _value;
+    return StartLocalhostServerIntent(
+      root: root == null ? _value.root : root as String,
+      port: port == null ? _value.port : port as int,
+    );
+  }
 }
 
 class _StartLocalhostServerIntentDescriptor
@@ -154,6 +268,10 @@ class _StartLocalhostServerIntentDescriptor
   ) {
     return StartLocalhostServerIntent.fromWire(raw);
   }
+}
+
+bool _zorphyIntentIdentical(Object? a, Object? b) {
+  return identical(a, b);
 }
 
 class StartLocalhostServerIntentMockData {

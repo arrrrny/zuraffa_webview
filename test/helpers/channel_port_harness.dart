@@ -79,6 +79,72 @@ final class ChannelPortHarness implements PortHarness {
           'not-a-map',
         ],
       },
+      'setProxy' || 'readProxy' => {
+        'ok': true,
+        'value': {
+          'host': 'proxy.test',
+          'port': 3128,
+          'bypassList': ['a.test'],
+        },
+      },
+      'clearProxy' => {
+        'ok': true,
+        'value': {'bypassList': <String>[]},
+      },
+      'storeCredentials' || 'readCredentials' || 'deleteCredentials' => {
+        'ok': true,
+        'value': {
+          'host': 'a.test',
+          'realm': 'realm',
+          'username': 'user',
+          'password': 'secret',
+        },
+      },
+      'startLocalhostServer' => {
+        'ok': true,
+        'value': {'root': '/tmp', 'port': 8080, 'running': true},
+      },
+      'stopLocalhostServer' => {
+        'ok': true,
+        'value': {'root': '/tmp', 'port': 0, 'running': false},
+      },
+      'listServiceWorkers' => {
+        'ok': true,
+        'value': [
+          {
+            'scope': 'https://a.test/',
+            'state': 'registered',
+            'origin': 'https://a.test',
+          },
+        ],
+      },
+      'unregisterServiceWorker' => {'ok': true, 'value': <Object?>[]},
+      'configureTracing' || 'startTracing' || 'stopTracing' => {
+        'ok': true,
+        'value': {
+          'categories': ['webview'],
+          'destination': null,
+        },
+      },
+      'listPrintJobs' => {
+        'ok': true,
+        'value': [
+          {'id': 'print-1', 'name': 'Job', 'state': 'pending'},
+        ],
+      },
+      'cancelPrintJob' => {'ok': true, 'value': <Object?>[]},
+      'saveWebArchive' => {
+        'ok': true,
+        'value': {
+          'bytes': base64Encode(utf8.encode('%WebArchive')),
+          'mimeType': 'application/x-webarchive',
+        },
+      },
+      'openWebArchive' => {'ok': true, 'value': null},
+      'stopMediaCapture' => {
+        'ok': true,
+        'value': {'camera': true, 'microphone': false},
+      },
       _ => {'ok': true, 'value': null},
     };
   }

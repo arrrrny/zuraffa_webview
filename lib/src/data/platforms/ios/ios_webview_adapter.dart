@@ -55,6 +55,19 @@ PlatformCapabilities iosWebViewCapabilities() =>
         'readWebHistory',
         'reloadFromOrigin',
         'readPageInfo',
+        'setProxy',
+        'readProxy',
+        'clearProxy',
+        'storeCredentials',
+        'readCredentials',
+        'deleteCredentials',
+        'startLocalhostServer',
+        'stopLocalhostServer',
+        'listServiceWorkers',
+        'unregisterServiceWorker',
+        'configureTracing',
+        'startTracing',
+        'stopTracing',
         'setPullToRefresh',
         'takeDroppedFiles',
         'reportViewSize',
@@ -74,10 +87,13 @@ PlatformCapabilities iosWebViewCapabilities() =>
         'startWebAuthSession',
         'printPage',
         'createPdf',
+        'saveWebArchive',
+        'openWebArchive',
         'findInPage',
         'findNext',
         'findPrevious',
         'clearFind',
+        'stopMediaCapture',
         'createWebMessageChannel',
         'postWebMessage',
         'closeWebMessageChannel',
@@ -92,10 +108,15 @@ PlatformCapabilities iosWebViewCapabilities() =>
       notes:
           'The iOS host serves navigation, page info, storage enumeration, '
           'the interactive delegates, web-auth, printing, find, web messages, '
-          'passkeys, web notifications and the embedding input surface. Proxy, '
-          'credentials, localhost service, service workers, tracing, '
-          'print-job listing, media capture, archives and the context-menu '
-          'delegate remain unserved.',
+          'proxy (the system WebKit proxy, iOS 17+), credentials, the '
+          'localhost server, service workers, tracing, web archives, media '
+          'capture, passkeys, web notifications and the embedding input '
+          'surface. Service-worker unregistration removes every worker '
+          'registered for the scope\'s origin: WebKit files registrations '
+          'per origin, not per scope. Print-job listing and cancellation are '
+          'a platform rule: '
+          'iOS exposes no API to enumerate or cancel the OS print queue. '
+          'The context-menu delegate remains unserved.',
     );
 
 /// Builds the iOS adapter over its method channel.

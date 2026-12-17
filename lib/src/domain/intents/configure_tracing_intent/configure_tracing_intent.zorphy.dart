@@ -1,17 +1,29 @@
 // dart format width=80
 part of 'configure_tracing_intent.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
+final class _ZorphyCopyWithSentinel {
+  const _ZorphyCopyWithSentinel();
+}
+
+const Object _sentinel = _ZorphyCopyWithSentinel();
+bool _zorphyCopyWithIdentical(Object? a, Object? b) {
+  return identical(a, b);
+}
+
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -27,8 +39,12 @@ List<Object?>? _boundaryList(
   String path,
   List<FieldViolation> violations,
 ) {
-  if (value is List<Object?>) return value;
-  if (value is List) return List<Object?>.of(value);
+  if (value is List<Object?>) {
+    return value;
+  }
+  if (value is List) {
+    return List<Object?>.of(value);
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -39,7 +55,45 @@ List<Object?>? _boundaryList(
   return null;
 }
 
-class ConfigureTracingIntent
+/// Typed lenses over [ConfigureTracingIntent] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `ConfigureTracingIntent.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class ConfigureTracingIntentLenses {
+  const ConfigureTracingIntentLenses();
+
+  ZorphyLens<ConfigureTracingIntent, List<String>> get categories =>
+      const ZorphyLens<ConfigureTracingIntent, List<String>>(
+        path: ConfigureTracingIntent.categoriesPointer,
+        get: _getCategories,
+        set: _setCategories,
+      );
+
+  static List<String> _getCategories(ConfigureTracingIntent root) =>
+      root.categories;
+
+  static ConfigureTracingIntent _setCategories(
+    ConfigureTracingIntent root,
+    List<String> value,
+  ) => root.copyWith(categories: value);
+
+  ZorphyLens<ConfigureTracingIntent, String?> get destination =>
+      const ZorphyLens<ConfigureTracingIntent, String?>(
+        path: ConfigureTracingIntent.destinationPointer,
+        get: _getDestination,
+        set: _setDestination,
+      );
+
+  static String? _getDestination(ConfigureTracingIntent root) =>
+      root.destination;
+
+  static ConfigureTracingIntent _setDestination(
+    ConfigureTracingIntent root,
+    String? value,
+  ) => root.copyWith(destination: value);
+}
+
+final class ConfigureTracingIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
@@ -52,6 +106,13 @@ class ConfigureTracingIntent
 
   static const ZorphyIntentDescriptor<ConfigureTracingIntent> descriptor =
       _ConfigureTracingIntentDescriptor._();
+
+  static const ConfigureTracingIntentLenses lenses =
+      ConfigureTracingIntentLenses();
+
+  static const String categoriesPointer = '/categories';
+
+  static const String destinationPointer = '/destination';
 
   static ZorphyBoundaryResult<ConfigureTracingIntent> fromWire(
     Map<String, Object?> raw, {
@@ -95,6 +156,16 @@ class ConfigureTracingIntent
             code: 'max_depth_exceeded',
           ),
         ],
+      );
+    }
+    final Object? tag = rawMap['kind'];
+    if (tag != 'configure_tracing_intent') {
+      violations.add(
+        FieldViolation(
+          path: '/kind',
+          expected: 'configure_tracing_intent',
+          actual: _boundaryDescribe(tag),
+        ),
       );
     }
     if (mode == ZorphyWireMode.strict) {
@@ -183,6 +254,72 @@ class ConfigureTracingIntent
       return _destination == null ? null : _destination;
     })(),
   });
+
+  ConfigureTracingIntentCopyWith get copyWith =>
+      _ConfigureTracingIntentCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (_zorphyIntentIdentical(this, other)) return true;
+    return other is ConfigureTracingIntent &&
+        ZorphyCollections.equals(this.categories, other.categories) &&
+        this.destination == other.destination;
+  }
+
+  @override
+  int get hashCode =>
+      Object.hashAll([ZorphyCollections.hash(categories), destination]);
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [ConfigureTracingIntent].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<ConfigureTracingIntent, Object?>? resolvePath(
+    String pointer,
+  ) {
+    return switch (pointer) {
+      categoriesPointer => ZorphyLens<ConfigureTracingIntent, Object?>(
+        path: categoriesPointer,
+        get: (root) => root.categories,
+        set: (root, value) => root.copyWith(categories: value as List<String>),
+      ),
+      destinationPointer => ZorphyLens<ConfigureTracingIntent, Object?>(
+        path: destinationPointer,
+        get: (root) => root.destination,
+        set: (root, value) => root.copyWith(destination: value as String?),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class ConfigureTracingIntentCopyWith {
+  ConfigureTracingIntent call({List<String>? categories, String? destination});
+}
+
+final class _ConfigureTracingIntentCopyWith
+    implements ConfigureTracingIntentCopyWith {
+  const _ConfigureTracingIntentCopyWith(this._value);
+
+  final ConfigureTracingIntent _value;
+
+  @override
+  ConfigureTracingIntent call({
+    Object? categories,
+    Object? destination = _sentinel,
+  }) {
+    _value;
+    return ConfigureTracingIntent(
+      categories: categories == null
+          ? _value.categories
+          : categories as List<String>,
+      destination: _zorphyCopyWithIdentical(destination, _sentinel)
+          ? _value.destination
+          : destination as String?,
+    );
+  }
 }
 
 class _ConfigureTracingIntentDescriptor
@@ -207,6 +344,10 @@ class _ConfigureTracingIntentDescriptor
   ) {
     return ConfigureTracingIntent.fromWire(raw);
   }
+}
+
+bool _zorphyIntentIdentical(Object? a, Object? b) {
+  return identical(a, b);
 }
 
 class ConfigureTracingIntentMockData {
