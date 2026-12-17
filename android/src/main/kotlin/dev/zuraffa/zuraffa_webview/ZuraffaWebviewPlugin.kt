@@ -848,6 +848,8 @@ private class WebViewHost {
                 withView(payload, result) { webView, id ->
                     webView.clearMatches()
                     findQueries.remove(id)
+                    findCounts.remove(id)
+                    findActive.remove(id)
                     settleFind(id, pendingFinds.remove(id))
                     result.success(ok(mapOf(
                         "query" to "", "matchCount" to 0, "activeIndex" to -1)))
@@ -856,10 +858,7 @@ private class WebViewHost {
                 withView(payload, result) { webView, id ->
                     // The channel surface rides the bridge shim; the JS
                     // interface is installed even when the bridge is off.
-                    if (bridgeInterfaces.add(id)) {
-                        webView.addJavascriptInterface(
-                            BridgeEndpoint(id), BRIDGE_INTERFACE_NAME)
-                    }
+                    ensureBridgeInterface(webView, id)
                     injectBridge(webView, id)
                     val channelId = "channel-${nextChannelId++}"
                     messageChannels.getOrPut(id) { mutableSetOf() }.add(channelId)
@@ -943,6 +942,18 @@ private class WebViewHost {
         val width = webView.width.takeIf { it > 0 }
             ?: webView.resources.displayMetrics.widthPixels
         val density = webView.resources.displayMetrics.density.toDouble()
+        val originalWidth = webView.width
+        val originalHeight = webView.height
+        val originalScrollX = webView.scrollX
+        val originalScrollY = webView.scrollY
+        // A headless view measures its document at zero width, which inflates
+        // the wrapped document height: give it the target width first.
+        if (originalWidth == 0) {
+            webView.measure(
+                View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+            webView.layout(0, 0, width, maxOf(webView.measuredHeight, 1))
+        }
         webView.evaluateJavascript(
             "(function () { var d = document.documentElement;" +
                 " return Math.max(d.scrollHeight, d.offsetHeight," +
@@ -989,6 +1000,12 @@ private class WebViewHost {
                     error.message ?: "The PDF creation failed")
             } finally {
                 document.close()
+                // The export forced a layout at document height and scrolled
+                // the view: put the live view back the way it was.
+                if (originalWidth > 0 && originalHeight > 0) {
+                    webView.layout(0, 0, originalWidth, originalHeight)
+                }
+                webView.scrollTo(originalScrollX, originalScrollY)
             }
         }
     }
@@ -1022,7 +1039,7 @@ private class WebViewHost {
         pending.result.success(ok(mapOf(
             "query" to (pending.query ?: findQueries[id] ?: ""),
             "matchCount" to count,
-            "activeIndex" to if (count == 0) -1 else maxOf(0, active - 1))))
+            "activeIndex" to if (count == 0) -1 else minOf(active, count - 1))))
     }
 
     private fun createView(payload: Map<String, Any?>, result: MethodChannel.Result) {
@@ -1047,7 +1064,13 @@ private class WebViewHost {
                     override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                         progressById[id] = 0.0
                         injectUserScripts(view, id, "documentStart")
-                        if (bridgeEnabled.contains(id)) injectBridge(view, id, rotateNonce = true)
+                        // A channel-only view (bridge off) keeps its channels
+                        // open across navigation, so its shim is re-injected
+                        // too: messageChannels is the channel-enabled state.
+                        if (needsBridgeShim(id)) {
+                            view?.let { ensureBridgeInterface(it, id) }
+                            injectBridge(view, id, rotateNonce = true)
+                        }
                         emit(id, "loadStarted", mapOf("url" to url))
                     }
 
@@ -1056,7 +1079,7 @@ private class WebViewHost {
                         injectUserScripts(view, id, "documentEnd")
                         // Safety net: a documentStart injection can race the new
                         // document; the shim is idempotent, the nonce is kept.
-                        if (bridgeEnabled.contains(id)) injectBridge(view, id)
+                        if (needsBridgeShim(id)) injectBridge(view, id)
                         if (pullToRefresh.contains(id)) {
                             view?.evaluateJavascript(
                                 "$pullToRefreshShim\n" +
@@ -1266,11 +1289,20 @@ private class WebViewHost {
 
     private fun enableBridge(webView: WebView, id: String) {
         bridgeEnabled.add(id)
+        ensureBridgeInterface(webView, id)
+        injectBridge(webView, id, rotateNonce = true)
+    }
+
+    /** Installs the page-facing JS interface once per view. */
+    private fun ensureBridgeInterface(webView: WebView, id: String) {
         if (bridgeInterfaces.add(id)) {
             webView.addJavascriptInterface(BridgeEndpoint(id), BRIDGE_INTERFACE_NAME)
         }
-        injectBridge(webView, id, rotateNonce = true)
     }
+
+    /** The view's document needs the shim: the bridge or a channel is live. */
+    private fun needsBridgeShim(id: String): Boolean =
+        bridgeEnabled.contains(id) || messageChannels[id]?.isNotEmpty() == true
 
     private fun disableBridge(webView: WebView, id: String) {
         bridgeEnabled.remove(id)

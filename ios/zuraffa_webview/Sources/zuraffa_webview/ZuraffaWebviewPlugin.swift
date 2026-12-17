@@ -205,7 +205,9 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
       userScripts[viewId]?.removeValue(forKey: scriptId)
       let controller = webView.configuration.userContentController
       controller.removeAllUserScripts()
-      if bridgeEnabledViews.contains(viewId) {
+      // messageHandlerViews is the per-view "shim installed" flag: a
+      // channel-only view (bridge off) must keep its shim too.
+      if messageHandlerViews.contains(viewId) {
         controller.addUserScript(
           WKUserScript(
             source: Self.bridgeShim, injectionTime: .atDocumentStart,
@@ -634,10 +636,14 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
       messageChannels[viewId, default: []].insert(channelId)
       result(Self.ok(channelId))
     case "postWebMessage":
-      guard let webView = view(payload, result), let viewId = self.id(of: webView),
-        let channelId = payload["channelId"] as? String,
-        let dataJson = payload["dataJson"] as? String
+      guard let webView = view(payload, result), let viewId = self.id(of: webView)
       else { return }
+      guard let channelId = payload["channelId"] as? String,
+        let dataJson = payload["dataJson"] as? String
+      else {
+        result(Self.invalid("Missing channel or data"))
+        return
+      }
       guard messageChannels[viewId]?.contains(channelId) == true else {
         result([
           "ok": false, "code": "channelClosed",
@@ -647,8 +653,8 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
       }
       let script = """
         window.dispatchEvent(new CustomEvent('zuraffaWebview.channelMessage', \
-        {detail: {channelId: '\(Self.escape(channelId))', \
-        dataJson: '\(Self.escape(dataJson))'}}));
+        {detail: {channelId: \(Self.literal(channelId)), \
+        dataJson: \(Self.literal(dataJson))}}));
         """
       webView.evaluateJavaScript(script) { _, error in
         if let error = error {
@@ -661,13 +667,16 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
         }
       }
     case "closeMessageChannel":
-      guard let webView = view(payload, result), let viewId = self.id(of: webView),
-        let channelId = payload["channelId"] as? String
+      guard let webView = view(payload, result), let viewId = self.id(of: webView)
       else { return }
+      guard let channelId = payload["channelId"] as? String else {
+        result(Self.invalid("Missing channel"))
+        return
+      }
       messageChannels[viewId]?.remove(channelId)
       let script = """
         window.dispatchEvent(new CustomEvent('zuraffaWebview.channelClosed', \
-        {detail: {channelId: '\(Self.escape(channelId))'}}));
+        {detail: {channelId: \(Self.literal(channelId))}}));
         """
       webView.evaluateJavaScript(script) { _, _ in
         result(Self.ok(NSNull()))
@@ -1798,7 +1807,7 @@ extension WebViewHost {
     controller.addUserScript(
       WKUserScript(
         source: Self.bridgeShim, injectionTime: .atDocumentStart,
-        forMainFrameOnly: false))
+        forMainFrameOnly: true))
     messageHandlerViews.insert(viewId)
   }
 
