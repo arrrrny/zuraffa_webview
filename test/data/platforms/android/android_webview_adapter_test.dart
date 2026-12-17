@@ -300,4 +300,29 @@ void main() {
       ]),
     );
   });
+
+  test('the descriptor declares the platform services surface', () {
+    final capabilities =
+        createAndroidWebViewAdapter().capabilities.supportedOperations;
+
+    expect(
+      capabilities,
+      containsAll(<String>[
+        'setProxy',
+        'readProxy',
+        'clearProxy',
+        'storeCredentials',
+        'readCredentials',
+        'deleteCredentials',
+        'startLocalhostServer',
+        'stopLocalhostServer',
+        'configureTracing',
+        'startTracing',
+        'stopTracing',
+        'saveWebArchive',
+        'openWebArchive',
+        'stopMediaCapture',
+      ]),
+    );
+  });
 }
