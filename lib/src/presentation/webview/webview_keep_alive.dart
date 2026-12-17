@@ -14,14 +14,15 @@ import 'webview_controller.dart';
 final class KeepAliveViewRegistry {
   KeepAliveViewRegistry({
     KeepAliveConfig config = const KeepAliveConfig.fromTrusted(limit: 3),
-  }) : _config = config;
+  })
+    : _keepAliveConfig = config;
 
-  final KeepAliveConfig _config;
+  final KeepAliveConfig _keepAliveConfig;
   final LinkedHashMap<String, WebViewController> _views =
       LinkedHashMap<String, WebViewController>();
 
   /// The documented maximum number of retained views.
-  int get limit => _config.limit;
+  int get limit => _keepAliveConfig.limit;
 
   /// How many views are retained right now.
   int get length => _views.length;
@@ -48,7 +49,7 @@ final class KeepAliveViewRegistry {
         ),
       );
     }
-    if (_config.limit < 1) {
+    if (_keepAliveConfig.limit < 1) {
       return Result.err(
         AppFailure.unexpected(
           message: 'The keep-alive limit must be at least 1',
@@ -66,7 +67,7 @@ final class KeepAliveViewRegistry {
     }
     _views[key] = controller;
     String? evicted;
-    while (_views.length > _config.limit) {
+    while (_views.length > _keepAliveConfig.limit) {
       evicted = _views.keys.first;
       final victim = _views.remove(evicted);
       await victim?.dispose();

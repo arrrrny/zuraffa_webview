@@ -25,7 +25,7 @@ final class PullToRefreshController extends ChangeNotifier {
     this.maxDistance = 96,
   }) : assert(triggerDistance > 0),
        assert(maxDistance >= triggerDistance),
-       _enabled = enabled;
+       _gestureEnabled = enabled;
 
   /// Called when a release past the trigger starts a refresh.
   final Future<void> Function() onRefresh;
@@ -36,7 +36,7 @@ final class PullToRefreshController extends ChangeNotifier {
   /// The pull distance is clamped here for the indicator.
   final double maxDistance;
 
-  bool _enabled;
+  bool _gestureEnabled;
   bool _atScrollTop = true;
   double _dragOffset = 0;
   PullToRefreshPhase _phase = PullToRefreshPhase.idle;
@@ -59,10 +59,10 @@ final class PullToRefreshController extends ChangeNotifier {
   }
 
   /// Whether the gesture is enabled at all.
-  bool get enabled => _enabled;
+  bool get enabled => _gestureEnabled;
   set enabled(bool value) {
-    if (_enabled == value) return;
-    _enabled = value;
+    if (_gestureEnabled == value) return;
+    _gestureEnabled = value;
     if (!value) {
       _dragOffset = 0;
       if (_phase != PullToRefreshPhase.refreshing) {
@@ -95,7 +95,7 @@ final class PullToRefreshController extends ChangeNotifier {
   /// A downward pull is positive. While the page is not at its top, or the
   /// gesture is disabled or refreshing, the drag is ignored.
   void drag(double delta) {
-    if (!_enabled || _phase == PullToRefreshPhase.refreshing) return;
+    if (!_gestureEnabled || _phase == PullToRefreshPhase.refreshing) return;
     if (!_atScrollTop && delta > 0) return;
     final next = (_dragOffset + delta).clamp(0.0, maxDistance);
     if (next == _dragOffset) return;

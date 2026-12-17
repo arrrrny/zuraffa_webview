@@ -12,11 +12,11 @@ import 'package:hooksman/hooksman.dart';
 /// exits 0. Running the command from a top-level task's `run` keeps it alive.
 class AlwaysShellTask extends HookTask {
   AlwaysShellTask({required this.taskName, required String Function() command})
-    : _command = command,
+    : _commandBuilder = command,
       super.always();
 
   final String taskName;
-  final String Function() _command;
+  final String Function() _commandBuilder;
 
   @override
   String get name => taskName;
@@ -30,7 +30,7 @@ class AlwaysShellTask extends HookTask {
     required String? workingDirectory,
   }) async {
     startTask(this);
-    final command = _command();
+    final command = _commandBuilder();
     final result = await Process.run('bash', [
       '-c',
       [if (workingDirectory case final dir?) 'cd $dir && ', command].join(),

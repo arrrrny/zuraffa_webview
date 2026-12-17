@@ -153,7 +153,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
        _credentialChallenges =
            credentialChallenges ?? CredentialChallengeRegistry(),
        _clock = clock ?? DateTime.now,
-       _defaultResponseTimeout = defaultResponseTimeout,
+       _responseTimeout = defaultResponseTimeout,
        _timerFactory = timerFactory ?? Timer.new;
 
   /// Ceiling for one script result, in UTF-8 bytes of its JSON form (FR-017).
@@ -208,7 +208,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   final Map<String, Set<String>> _deliveredClicks = <String, Set<String>>{};
   final Map<String, Map<String, _PendingEvent>> _pendingEvents =
       <String, Map<String, _PendingEvent>>{};
-  final Duration _defaultResponseTimeout;
+  final Duration _responseTimeout;
   final Timer Function(Duration, void Function()) _timerFactory;
 
   /// Challenges waiting for the app's answer, on a [ZfaStore]: auth kinds for
@@ -383,7 +383,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   /// Remembers [requestId] as answerable and arms its default-answer timer.
   ///
   /// A request the app never answers is answered with the documented default
-  /// when [_defaultResponseTimeout] elapses, so the page never hangs (FR-002,
+  /// when [_responseTimeout] elapses, so the page never hangs (FR-002,
   /// SC-002).
   void _rememberEvent(String webViewId, String requestId, String kind) {
     final pending = _pendingEvents[webViewId] ??= <String, _PendingEvent>{};
@@ -391,7 +391,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     // otherwise leave armed for the full timeout.
     pending[requestId]?.timer?.cancel();
     final entry = _PendingEvent(kind);
-    entry.timer = _timerFactory(_defaultResponseTimeout, () {
+    entry.timer = _timerFactory(_responseTimeout, () {
       if (pending[requestId] != entry) return;
       unawaited(_answerDefault(webViewId, requestId, kind));
     });
@@ -951,6 +951,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
         code: 'webview.platformFailure',
       );
 
+  @override
   Future<Result<void, AppFailure>> respondToPasskey(
     String webViewId,
     String requestId,
@@ -2885,8 +2886,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
 
   AppFailure? _credentialsProblem(String host, String realm, String? username) {
     if (host.isEmpty) return _invalidRequest('A credentials host is required');
-    if (realm.isEmpty)
+    if (realm.isEmpty) {
       return _invalidRequest('A credentials realm is required');
+    }
     if (username != null && username.isEmpty) {
       return _invalidRequest('A credentials username is required');
     }
