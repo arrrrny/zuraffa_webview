@@ -36,6 +36,7 @@ void main() {
 
       expect(upsert.isOk, isTrue);
       expect(delete.isOk, isTrue);
+      expect(delete.valueOrNull, isTrue);
 
       final records = sink.records;
 
@@ -58,7 +59,7 @@ void main() {
       );
     });
 
-    test('records is an ordered, unmodifiable view', () async {
+    test('records is an unmodifiable view', () async {
       await adapter.upsert(WebViewHandle.fromTrusted(id: 'w1'));
 
       expect(sink.records, hasLength(1));
