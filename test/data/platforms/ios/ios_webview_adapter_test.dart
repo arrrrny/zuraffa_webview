@@ -68,6 +68,16 @@ void main() {
         'readOriginStorage',
         'deleteOriginStorage',
         'deleteAllStorage',
+        'startWebAuthSession',
+        'printPage',
+        'createPdf',
+        'findInPage',
+        'findNext',
+        'findPrevious',
+        'clearFind',
+        'createWebMessageChannel',
+        'postWebMessage',
+        'closeWebMessageChannel',
       ]),
     );
   });

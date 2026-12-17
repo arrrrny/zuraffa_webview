@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
@@ -48,6 +50,26 @@ final class ChannelPortHarness implements PortHarness {
           'canGoForward': false,
         },
       },
+      'startWebAuthSession' => {
+        'ok': true,
+        'value': {'cancelled': false, 'callbackUrl': 'app://callback?code=abc'},
+      },
+      'printPage' => {
+        'ok': true,
+        'value': {'id': 'print-1', 'name': 'job', 'state': 'completed'},
+      },
+      'createPdf' => {
+        'ok': true,
+        'value': {
+          'bytes': base64Encode(utf8.encode('%PDF-1.4 zuraffa')),
+          'pageCount': 2,
+        },
+      },
+      'findInPage' || 'findNext' || 'findPrevious' || 'clearFind' => {
+        'ok': true,
+        'value': {'query': 'needle', 'matchCount': 3, 'activeIndex': 1},
+      },
+      'createMessageChannel' => {'ok': true, 'value': 'channel-1'},
       _ => {'ok': true, 'value': null},
     };
   }

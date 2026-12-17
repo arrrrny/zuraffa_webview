@@ -65,6 +65,16 @@ PlatformCapabilities iosWebViewCapabilities() =>
         'addContentBlockerRules',
         'removeContentBlockerRules',
         'captureScreenshot',
+        'startWebAuthSession',
+        'printPage',
+        'createPdf',
+        'findInPage',
+        'findNext',
+        'findPrevious',
+        'clearFind',
+        'createWebMessageChannel',
+        'postWebMessage',
+        'closeWebMessageChannel',
       ],
       supportsEmbedded: true,
       supportsHeadless: true,
@@ -74,10 +84,12 @@ PlatformCapabilities iosWebViewCapabilities() =>
       supportsInterception: true,
       supportsFileAccess: true,
       notes:
-          'The iOS host serves navigation, page info, storage enumeration and '
-          'the interactive delegates. Proxy, credentials, localhost service, '
-          'service workers, tracing, web-auth, printing, find, media capture, '
-          'web messages and dropped files remain unserved.',
+          'The iOS host serves navigation, page info, storage enumeration, '
+          'the interactive delegates, web-auth, printing, find and web '
+          'messages. Proxy, credentials, localhost service, service workers, '
+          'tracing, print-job listing, media capture, dropped files, archives '
+          'and the passkey/notification/context-menu delegates remain '
+          'unserved.',
     );
 
 /// Builds the iOS adapter over its method channel.

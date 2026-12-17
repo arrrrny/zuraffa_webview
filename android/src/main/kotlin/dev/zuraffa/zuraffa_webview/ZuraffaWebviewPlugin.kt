@@ -1,11 +1,15 @@
 package dev.zuraffa.zuraffa_webview
 
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.pdf.PdfDocument
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.print.PrintAttributes
+import android.print.PrintManager
 import android.util.Base64
 import android.webkit.CookieManager
 import android.webkit.HttpAuthHandler
@@ -135,6 +139,23 @@ private class WebViewHost {
     /** The cache mode to restore after an origin reload, per view. */
     private val reloadCacheModes =
         mutableMapOf<String, Int>()
+    /** Live web-message channels by view. */
+    private val messageChannels = mutableMapOf<String, MutableSet<String>>()
+    private var nextChannelId = 0
+    /** The find query of each view, and the last counts the listener reported. */
+    private val findQueries = mutableMapOf<String, String>()
+    private val findCounts = mutableMapOf<String, Int>()
+    private val findActive = mutableMapOf<String, Int>()
+    /** The find call waiting for the WebView find listener, by view. */
+    private val pendingFinds = mutableMapOf<String, PendingFind>()
+    private var findToken = 0
+
+    /** One find call held until `onFindResultReceived` reports the final count. */
+    private data class PendingFind(
+        val token: Int,
+        val query: String?,
+        val result: MethodChannel.Result,
+    )
 
     /** Registers a pending request and the view that has to answer it. */
     private fun <T> putPending(
@@ -723,8 +744,302 @@ private class WebViewHost {
                         }
                     }
                 }
+            "startWebAuthSession" -> {
+                val url = payload["url"] as? String
+                val callbackScheme = payload["callbackScheme"] as? String
+                val uri = url?.let { Uri.parse(it) }
+                val ctx = context
+                if (uri == null || callbackScheme.isNullOrEmpty() ||
+                    (uri.scheme != "http" && uri.scheme != "https")
+                ) {
+                    reject(result, "invalidRequest",
+                        "The session needs an http(s) URL and callback scheme")
+                } else if (ctx == null) {
+                    reject(result, "unsupported", "No Android context")
+                } else {
+                    // The browser owns the login UI. The redirect returns to
+                    // the app as a deep link; this plugin has no inbound
+                    // intent surface, so the call reports the launch and the
+                    // app captures the callback itself.
+                    try {
+                        ctx.startActivity(
+                            Intent(Intent.ACTION_VIEW, uri)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        result.success(ok(mapOf(
+                            "cancelled" to false, "callbackUrl" to null)))
+                    } catch (error: Throwable) {
+                        result.success(ok(mapOf(
+                            "cancelled" to false,
+                            "errorMessage" to
+                                (error.message ?: "No browser to open the session"))))
+                    }
+                }
+            }
+            "printPage" ->
+                withView(payload, result) { webView, id ->
+                    val jobName = payload["jobName"] as? String
+                    if (jobName.isNullOrEmpty()) {
+                        reject(result, "invalidRequest", "Missing job name")
+                    } else {
+                        layoutForPrint(webView)
+                        val printManager = webView.context
+                            .getSystemService(Context.PRINT_SERVICE) as? PrintManager
+                        if (printManager == null) {
+                            reject(result, "unsupported", "No print service")
+                        } else {
+                            try {
+                                val jobId = "print-${java.util.UUID.randomUUID()}"
+                                printManager.print(
+                                    jobName,
+                                    webView.createPrintDocumentAdapter(jobName),
+                                    PrintAttributes.Builder().build())
+                                emit(id, "printJobStateChanged",
+                                    mapOf("jobId" to jobId, "state" to "queued"))
+                                result.success(ok(mapOf(
+                                    "id" to jobId,
+                                    "name" to jobName,
+                                    "state" to "queued")))
+                            } catch (error: Throwable) {
+                                reject(result, "unknown",
+                                    error.message ?: "The print job failed")
+                            }
+                        }
+                    }
+                }
+            "createPdf" ->
+                withView(payload, result) { webView, _ ->
+                    val options = (payload["optionsJson"] as? String)?.let {
+                        try { JSONObject(it).toMap() } catch (error: JSONException) { null }
+                    }
+                    renderPdf(webView, options, result)
+                }
+            "findInPage" ->
+                withView(payload, result) { webView, id ->
+                    val query = payload["query"] as? String ?: ""
+                    if (query.isEmpty()) {
+                        webView.clearMatches()
+                        findQueries.remove(id)
+                        result.success(ok(mapOf(
+                            "query" to "", "matchCount" to 0, "activeIndex" to -1)))
+                    } else {
+                        findQueries[id] = query
+                        awaitFind(id, query, result) { webView.findAllAsync(query) }
+                    }
+                }
+            "findNext" ->
+                withView(payload, result) { webView, id ->
+                    if (findQueries[id] == null) {
+                        result.success(ok(mapOf(
+                            "query" to "", "matchCount" to 0, "activeIndex" to -1)))
+                    } else {
+                        awaitFind(id, null, result) { webView.findNext(true) }
+                    }
+                }
+            "findPrevious" ->
+                withView(payload, result) { webView, id ->
+                    if (findQueries[id] == null) {
+                        result.success(ok(mapOf(
+                            "query" to "", "matchCount" to 0, "activeIndex" to -1)))
+                    } else {
+                        awaitFind(id, null, result) { webView.findNext(false) }
+                    }
+                }
+            "clearFind" ->
+                withView(payload, result) { webView, id ->
+                    webView.clearMatches()
+                    findQueries.remove(id)
+                    findCounts.remove(id)
+                    findActive.remove(id)
+                    settleFind(id, pendingFinds.remove(id))
+                    result.success(ok(mapOf(
+                        "query" to "", "matchCount" to 0, "activeIndex" to -1)))
+                }
+            "createMessageChannel" ->
+                withView(payload, result) { webView, id ->
+                    // The channel surface rides the bridge shim; the JS
+                    // interface is installed even when the bridge is off.
+                    ensureBridgeInterface(webView, id)
+                    injectBridge(webView, id)
+                    val channelId = "channel-${nextChannelId++}"
+                    messageChannels.getOrPut(id) { mutableSetOf() }.add(channelId)
+                    result.success(ok(channelId))
+                }
+            "postWebMessage" ->
+                withView(payload, result) { webView, id ->
+                    val channelId = payload["channelId"] as? String
+                    val dataJson = payload["dataJson"] as? String
+                    if (channelId == null || dataJson == null) {
+                        reject(result, "invalidRequest", "Missing channel or data")
+                    } else if (messageChannels[id]?.contains(channelId) != true) {
+                        result.success(mapOf(
+                            "ok" to false, "code" to "channelClosed",
+                            "message" to "The message channel is closed"))
+                    } else {
+                        val script =
+                            "window.dispatchEvent(new CustomEvent(" +
+                                "'zuraffaWebview.channelMessage', {detail: {" +
+                                "channelId: ${JSONObject.quote(channelId)}, " +
+                                "dataJson: ${JSONObject.quote(dataJson)}}}));"
+                        webView.evaluateJavascript(script) {
+                            result.success(ok(null))
+                        }
+                    }
+                }
+            "closeMessageChannel" ->
+                withView(payload, result) { webView, id ->
+                    val channelId = payload["channelId"] as? String
+                    if (channelId == null) {
+                        reject(result, "invalidRequest", "Missing channel")
+                    } else {
+                        messageChannels[id]?.remove(channelId)
+                        val script =
+                            "window.dispatchEvent(new CustomEvent(" +
+                                "'zuraffaWebview.channelClosed', {detail: {" +
+                                "channelId: ${JSONObject.quote(channelId)}}}));"
+                        webView.evaluateJavascript(script) {
+                            result.success(ok(null))
+                        }
+                    }
+                }
             else -> reject(result, "unsupported", "The Android host does not support $op")
         }
+    }
+
+    /** Gives a headless WebView the size the print adapter renders at. */
+    private fun layoutForPrint(webView: WebView) {
+        if (webView.width > 0 && webView.height > 0) return
+        val width = webView.width.takeIf { it > 0 }
+            ?: webView.resources.displayMetrics.widthPixels
+        webView.measure(
+            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+        webView.layout(0, 0, width, maxOf(webView.measuredHeight, 1))
+    }
+
+    /**
+     * Renders the whole page of [webView] into a PDF.
+     *
+     * The document height comes from the page itself, the view is laid out at
+     * that height and each PDF page draws its slice of it. The content width is
+     * scaled into the page's printable width, so the page size only decides
+     * how much of the document one sheet carries.
+     */
+    private fun renderPdf(
+        webView: WebView,
+        options: Map<String, Any?>?,
+        result: MethodChannel.Result,
+    ) {
+        val pageSize = options?.get("pageSize") as? Map<*, *>
+        val margins = options?.get("margins") as? Map<*, *>
+        fun points(source: Map<*, *>?, key: String, fallback: Double): Double =
+            (source?.get(key) as? Number)?.toDouble() ?: fallback
+        val pageWidth = maxOf(1.0, points(pageSize, "width", 612.0))
+        val pageHeight = maxOf(1.0, points(pageSize, "height", 792.0))
+        val marginTop = maxOf(0.0, points(margins, "top", 0.0))
+        val marginRight = maxOf(0.0, points(margins, "right", 0.0))
+        val marginBottom = maxOf(0.0, points(margins, "bottom", 0.0))
+        val marginLeft = maxOf(0.0, points(margins, "left", 0.0))
+        val width = webView.width.takeIf { it > 0 }
+            ?: webView.resources.displayMetrics.widthPixels
+        val density = webView.resources.displayMetrics.density.toDouble()
+        val originalWidth = webView.width
+        val originalHeight = webView.height
+        val originalScrollX = webView.scrollX
+        val originalScrollY = webView.scrollY
+        // A headless view measures its document at zero width, which inflates
+        // the wrapped document height: give it the target width first.
+        if (originalWidth == 0) {
+            webView.measure(
+                View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+            webView.layout(0, 0, width, maxOf(webView.measuredHeight, 1))
+        }
+        webView.evaluateJavascript(
+            "(function () { var d = document.documentElement;" +
+                " return Math.max(d.scrollHeight, d.offsetHeight," +
+                " document.body ? document.body.scrollHeight : 0); })();"
+        ) { raw ->
+            val contentHeight = maxOf(
+                ((raw?.trim('"')?.toDoubleOrNull() ?: 0.0) * density).toInt(),
+                webView.height,
+                1)
+            webView.measure(
+                View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(
+                    contentHeight, View.MeasureSpec.EXACTLY))
+            webView.layout(0, 0, width, contentHeight)
+            val scale = maxOf(
+                0.0001,
+                (pageWidth - marginLeft - marginRight) / width)
+            val contentPerPage = maxOf(
+                1.0, (pageHeight - marginTop - marginBottom) / scale)
+            val pages = maxOf(
+                1, kotlin.math.ceil(contentHeight / contentPerPage).toInt())
+            val document = PdfDocument()
+            try {
+                webView.scrollTo(0, 0)
+                for (index in 0 until pages) {
+                    val info = PdfDocument.PageInfo.Builder(
+                        pageWidth.toInt(), pageHeight.toInt(), index + 1).create()
+                    val page = document.startPage(info)
+                    val canvas = page.canvas
+                    canvas.translate(marginLeft.toFloat(), marginTop.toFloat())
+                    canvas.scale(scale.toFloat(), scale.toFloat())
+                    canvas.translate(0f, (-index * contentPerPage).toFloat())
+                    webView.draw(canvas)
+                    document.finishPage(page)
+                }
+                val out = ByteArrayOutputStream()
+                document.writeTo(out)
+                result.success(ok(mapOf(
+                    "bytes" to Base64.encodeToString(
+                        out.toByteArray(), Base64.NO_WRAP),
+                    "pageCount" to pages)))
+            } catch (error: Throwable) {
+                reject(result, "unknown",
+                    error.message ?: "The PDF creation failed")
+            } finally {
+                document.close()
+                // The export forced a layout at document height and scrolled
+                // the view: put the live view back the way it was.
+                if (originalWidth > 0 && originalHeight > 0) {
+                    webView.layout(0, 0, originalWidth, originalHeight)
+                }
+                webView.scrollTo(originalScrollX, originalScrollY)
+            }
+        }
+    }
+
+    /** Runs one find step and answers when the WebView reports its final count. */
+    private fun awaitFind(
+        id: String,
+        query: String?,
+        result: MethodChannel.Result,
+        trigger: () -> Unit,
+    ) {
+        findToken += 1
+        val token = findToken
+        settleFind(id, pendingFinds.put(id, PendingFind(token, query, result)))
+        // A destroyed or blank page may never report: answer from the last
+        // known counts instead of leaving the call pending forever.
+        main.postDelayed({
+            val pending = pendingFinds[id]
+            if (pending != null && pending.token == token) {
+                pendingFinds.remove(id)
+                settleFind(id, pending)
+            }
+        }, 3000)
+        trigger()
+    }
+
+    private fun settleFind(id: String, pending: PendingFind?) {
+        if (pending == null) return
+        val count = findCounts[id] ?: 0
+        val active = findActive[id] ?: 0
+        pending.result.success(ok(mapOf(
+            "query" to (pending.query ?: findQueries[id] ?: ""),
+            "matchCount" to count,
+            "activeIndex" to if (count == 0) -1 else minOf(active, count - 1))))
     }
 
     private fun createView(payload: Map<String, Any?>, result: MethodChannel.Result) {
@@ -749,7 +1064,13 @@ private class WebViewHost {
                     override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                         progressById[id] = 0.0
                         injectUserScripts(view, id, "documentStart")
-                        if (bridgeEnabled.contains(id)) injectBridge(view, id, rotateNonce = true)
+                        // A channel-only view (bridge off) keeps its channels
+                        // open across navigation, so its shim is re-injected
+                        // too: messageChannels is the channel-enabled state.
+                        if (needsBridgeShim(id)) {
+                            view?.let { ensureBridgeInterface(it, id) }
+                            injectBridge(view, id, rotateNonce = true)
+                        }
                         emit(id, "loadStarted", mapOf("url" to url))
                     }
 
@@ -758,7 +1079,7 @@ private class WebViewHost {
                         injectUserScripts(view, id, "documentEnd")
                         // Safety net: a documentStart injection can race the new
                         // document; the shim is idempotent, the nonce is kept.
-                        if (bridgeEnabled.contains(id)) injectBridge(view, id)
+                        if (needsBridgeShim(id)) injectBridge(view, id)
                         if (pullToRefresh.contains(id)) {
                             view?.evaluateJavascript(
                                 "$pullToRefreshShim\n" +
@@ -907,6 +1228,13 @@ private class WebViewHost {
                         "disposition" to "attachment",
                     ))
                 }
+                setFindListener {
+                        activeMatchOrdinal, numberOfMatches, isDoneCounting ->
+                    if (!isDoneCounting) return@setFindListener
+                    findCounts[id] = numberOfMatches
+                    findActive[id] = activeMatchOrdinal
+                    settleFind(id, pendingFinds.remove(id))
+                }
             }
             views[id] = webView
             if (settingsMap["bridgeEnabled"] == true) enableBridge(webView, id)
@@ -931,6 +1259,13 @@ private class WebViewHost {
                 clearPendingRequests(id)
                 reloadGenerations.remove(id)
                 reloadCacheModes.remove(id)
+                messageChannels.remove(id)
+                findQueries.remove(id)
+                findCounts.remove(id)
+                findActive.remove(id)
+                pendingFinds.remove(id)?.result?.success(mapOf(
+                    "ok" to false, "code" to "disposed",
+                    "message" to "Unknown WebView"))
             }
             webView?.stopLoading()
             webView?.destroy()
@@ -954,11 +1289,20 @@ private class WebViewHost {
 
     private fun enableBridge(webView: WebView, id: String) {
         bridgeEnabled.add(id)
+        ensureBridgeInterface(webView, id)
+        injectBridge(webView, id, rotateNonce = true)
+    }
+
+    /** Installs the page-facing JS interface once per view. */
+    private fun ensureBridgeInterface(webView: WebView, id: String) {
         if (bridgeInterfaces.add(id)) {
             webView.addJavascriptInterface(BridgeEndpoint(id), BRIDGE_INTERFACE_NAME)
         }
-        injectBridge(webView, id, rotateNonce = true)
     }
+
+    /** The view's document needs the shim: the bridge or a channel is live. */
+    private fun needsBridgeShim(id: String): Boolean =
+        bridgeEnabled.contains(id) || messageChannels[id]?.isNotEmpty() == true
 
     private fun disableBridge(webView: WebView, id: String) {
         bridgeEnabled.remove(id)
@@ -1007,6 +1351,19 @@ private class WebViewHost {
             return
         }
         if (body.optString("nonce") != bridgeNonces[id]) return
+        if (body.optString("kind") == "channel") {
+            val channelId = body.optString("channelId")
+            if (channelId.isEmpty() ||
+                messageChannels[id]?.contains(channelId) != true
+            ) return
+            emit(id, "webMessage", mapOf(
+                "channelId" to channelId,
+                "dataJson" to body.optString("dataJson", "null"),
+                "sourceOrigin" to originOf(webView),
+                "sourceFrameId" to "main",
+            ))
+            return
+        }
         val messageId = body.optString("id")
         val handler = body.optString("handler")
         val payloadJson = body.optString("payloadJson", "{}")
@@ -1485,6 +1842,11 @@ private class WebViewHost {
             bridgeEnabled.clear()
             bridgeInterfaces.clear()
             bridgeNonces.clear()
+            messageChannels.clear()
+            findQueries.clear()
+            findCounts.clear()
+            findActive.clear()
+            pendingFinds.clear()
         }
     }
 
@@ -1527,6 +1889,7 @@ private class WebViewHost {
   if (window.zuraffaWebview) return;
   var nonce = "__NONCE__";
   var pending = {};
+  var listeners = {};
   function send(message) {
     message.nonce = window.__zuraffaBridgeNonce || nonce;
     window.zuraffaWebviewNative.postMessage(JSON.stringify(message));
@@ -1546,6 +1909,16 @@ private class WebViewHost {
           payloadJson: JSON.stringify(payload === undefined ? null : payload)
         });
       });
+    },
+    onMessage: function (channelId, listener) {
+      (listeners[channelId] || (listeners[channelId] = [])).push(listener);
+    },
+    postMessage: function (channelId, data) {
+      send({
+        kind: 'channel',
+        channelId: channelId,
+        dataJson: JSON.stringify(data === undefined ? null : data)
+      });
     }
   };
   window.addEventListener('zuraffaWebview.reply', function (event) {
@@ -1559,6 +1932,16 @@ private class WebViewHost {
       return;
     }
     entry.resolve(parse(reply.payloadJson, reply.payloadJson));
+  });
+  window.addEventListener('zuraffaWebview.channelMessage', function (event) {
+    var detail = event.detail || {};
+    var data = parse(detail.dataJson, detail.dataJson);
+    (listeners[detail.channelId] || []).forEach(function (listener) {
+      try { listener(data); } catch (_) {}
+    });
+  });
+  window.addEventListener('zuraffaWebview.channelClosed', function (event) {
+    delete listeners[(event.detail || {}).channelId];
   });
 })();
 """
