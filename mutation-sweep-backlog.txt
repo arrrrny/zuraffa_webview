@@ -13,7 +13,6 @@ lib/src/data/datasources/bridge_protocol.dart	widening backlog: 62 measured muta
 lib/src/data/datasources/bridge_runtime.dart	widening backlog: 16 measured mutants, not yet surveyed
 lib/src/data/datasources/capture_buffer.dart	widening backlog: 44 measured mutants, not yet surveyed
 lib/src/data/datasources/capture_feed.dart	widening backlog: 31 measured mutants, not yet surveyed
-lib/src/data/datasources/capture_instrumentation_script.dart	widening backlog: 84 measured mutants, not yet surveyed
 lib/src/data/datasources/capture_recorder.dart	widening backlog: 10 measured mutants, not yet surveyed
 lib/src/data/datasources/capture_session.dart	widening backlog: 6 measured mutants, not yet surveyed
 lib/src/data/datasources/credential_challenge_registry.dart	widening backlog: 15 measured mutants, not yet surveyed

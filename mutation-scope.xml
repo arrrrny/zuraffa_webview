@@ -26,6 +26,7 @@
 -->
 <mutations version="1.2">
   <files>
+    <file>lib/src/data/datasources/capture_instrumentation_script.dart</file>
     <file>lib/src/data/datasources/cookie_jar.dart</file>
     <file>lib/src/data/datasources/print_job_manager.dart</file>
     <file>lib/src/data/datasources/secret_redactor.dart</file>
