@@ -115,6 +115,9 @@ private class WebViewHost {
     private val notificationPermissions = mutableMapOf<String, String>()
     /** Displayed notifications by identifier, for the click payload. */
     private val notificationPayloads = mutableMapOf<String, Map<String, String>>()
+    /** The stable, unique PendingIntent request code of each notification. */
+    private val notificationRequestCodes = mutableMapOf<String, Int>()
+    private var nextNotificationRequestCode = 1
     /** Files dropped on each view, drained by `takeDroppedFiles`. */
     private val droppedFiles = mutableMapOf<String, MutableList<Pair<String, String>>>()
     /** Receives notification clicks while the engine is attached. */
@@ -638,8 +641,10 @@ private class WebViewHost {
                 } else {
                     val status = encoded["status"] as? String ?: "failed"
                     val script = if (status == "credential") {
+                        val credentialJson =
+                            encoded["credentialJson"] as? String ?: "{}"
                         "window.__zuraffaPasskeyResolve(${JSONObject.quote(requestId)}, " +
-                            "${encoded["credentialJson"] as? String ?: "{}"});"
+                            "${JSONObject.quote(credentialJson)});"
                     } else {
                         val code = if (status == "cancelled") "cancelled"
                             else encoded["code"] as? String ?: "failed"
@@ -649,9 +654,20 @@ private class WebViewHost {
                         "window.__zuraffaPasskeyReject(${JSONObject.quote(requestId)}, " +
                             "${JSONObject.quote(code)}, ${JSONObject.quote(message)});"
                     }
-                    webView.evaluateJavascript(script) { _ ->
-                        pendingPasskeys.remove(requestId)
-                        main.post { result.success(ok(null)) }
+                    webView.evaluateJavascript(script) { value ->
+                        if (value == null) {
+                            // The script threw: the page is still waiting, so
+                            // the request stays answerable.
+                            main.post {
+                                reject(
+                                    result, "unknown",
+                                    "The page script failed",
+                                )
+                            }
+                        } else {
+                            pendingPasskeys.remove(requestId)
+                            main.post { result.success(ok(null)) }
+                        }
                     }
                 }
             }
@@ -671,10 +687,21 @@ private class WebViewHost {
                         "window.__zuraffaNotificationPermission(" +
                             "${JSONObject.quote(requestId)}, " +
                             "${JSONObject.quote(permission)});",
-                    ) { _ ->
-                        pendingNotificationPermissions.remove(requestId)
-                        notificationPermissions[webViewId] = permission
-                        main.post { result.success(ok(null)) }
+                    ) { value ->
+                        if (value == null) {
+                            // The script threw: the request stays answerable
+                            // and the decision is not recorded.
+                            main.post {
+                                reject(
+                                    result, "unknown",
+                                    "The page script failed",
+                                )
+                            }
+                        } else {
+                            pendingNotificationPermissions.remove(requestId)
+                            notificationPermissions[webViewId] = permission
+                            main.post { result.success(ok(null)) }
+                        }
                     }
                 }
             }
@@ -1419,7 +1446,9 @@ private class WebViewHost {
                 notificationPayloads.entries.removeAll { it.value["webViewId"] == id }
                 pendingPasskeys.entries.removeAll { it.value == id }
                 pendingNotificationPermissions.entries.removeAll { it.value == id }
-                droppedFiles.remove(id)
+                droppedFiles.remove(id)?.forEach { (path, _) ->
+                    deleteDropCopy(path)
+                }
                 pendingFinds.remove(id)?.result?.success(mapOf(
                     "ok" to false, "code" to "disposed",
                     "message" to "Unknown WebView"))
@@ -2010,6 +2039,10 @@ private class WebViewHost {
             pendingNotificationPermissions.clear()
             notificationPermissions.clear()
             notificationPayloads.clear()
+            notificationRequestCodes.clear()
+            droppedFiles.values.flatten().forEach { (path, _) ->
+                deleteDropCopy(path)
+            }
             droppedFiles.clear()
             notificationReceiver?.let { receiver ->
                 try {
@@ -2184,8 +2217,21 @@ private class WebViewHost {
         val click = Intent(NOTIFICATION_CLICK_ACTION)
             .setPackage(ctx.packageName)
             .putExtra("notificationId", identifier)
+            .putExtra("webViewId", viewId)
+            .putExtra("title", title)
+            .putExtra("body", body)
+            .putExtra("dataJson", dataJson)
+        // `hashCode()` can collide, and FLAG_UPDATE_CURRENT would then let two
+        // notifications rewrite each other's PendingIntent: give every
+        // identifier its own stable code instead. The click is delivered
+        // in-process only — the receiver is registered while the engine is
+        // attached, so a tap after process death starts the app with no
+        // payload; the extras are what a manifest-declared receiver would read.
+        val requestCode = notificationRequestCodes.getOrPut(identifier) {
+            nextNotificationRequestCode++
+        }
         val pending = PendingIntent.getBroadcast(
-            ctx, identifier.hashCode(), click,
+            ctx, requestCode, click,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         @Suppress("DEPRECATION")
@@ -2201,7 +2247,7 @@ private class WebViewHost {
             .setContentIntent(pending)
             .setAutoCancel(true)
         try {
-            manager.notify(identifier.hashCode(), builder.build())
+            manager.notify(requestCode, builder.build())
             notificationPayloads[identifier] = mapOf(
                 "webViewId" to viewId,
                 "title" to title,
@@ -2220,9 +2266,24 @@ private class WebViewHost {
         val ctx = context ?: return
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(receiverContext: Context?, intent: Intent?) {
+                val data = intent ?: return
                 val identifier =
-                    intent?.getStringExtra("notificationId") ?: return
-                val payload = notificationPayloads.remove(identifier) ?: return
+                    data.getStringExtra("notificationId") ?: return
+                notificationRequestCodes.remove(identifier)
+                // The extras outlive this plugin instance; the payload map is
+                // the fast path while the same instance still holds it.
+                val payload = notificationPayloads.remove(identifier)
+                    ?: run {
+                        val viewId =
+                            data.getStringExtra("webViewId") ?: return
+                        mapOf(
+                            "webViewId" to viewId,
+                            "title" to (data.getStringExtra("title") ?: ""),
+                            "body" to (data.getStringExtra("body") ?: ""),
+                            "dataJson" to
+                                (data.getStringExtra("dataJson") ?: "null"),
+                        )
+                    }
                 val viewId = payload["webViewId"] ?: return
                 emit(viewId, "notificationClicked", mapOf(
                     "notificationId" to identifier,
@@ -2249,7 +2310,16 @@ private class WebViewHost {
 
     /** Buffers files dropped on a view for `takeDroppedFiles`. */
     private fun handleDrop(id: String, event: DragEvent): Boolean {
-        if (event.action != DragEvent.ACTION_DROP) return false
+        when (event.action) {
+            // The framework only keeps delivering a drag gesture to a view
+            // that consumed its start: a declined start means no ACTION_DROP
+            // ever arrives.
+            DragEvent.ACTION_DRAG_STARTED,
+            DragEvent.ACTION_DRAG_ENTERED ->
+                return event.clipData?.let { it.itemCount > 0 } == true
+            DragEvent.ACTION_DROP -> Unit
+            else -> return false
+        }
         val clip = event.clipData ?: return false
         val ctx = context ?: return false
         var accepted = false
@@ -2286,6 +2356,13 @@ private class WebViewHost {
             }
         }
         return accepted
+    }
+
+    /** Deletes a private dropped-file copy; an original path is never touched. */
+    private fun deleteDropCopy(path: String) {
+        val root = context?.let { File(it.cacheDir, "zuraffa_drops") } ?: return
+        val file = File(path)
+        if (file.parentFile?.absolutePath == root.absolutePath) file.delete()
     }
 
     private fun ok(value: Any?): Map<String, Any?> = mapOf("ok" to true, "value" to value)
@@ -2510,11 +2587,13 @@ private class WebViewHost {
       var entry = shownNotifications[requestId];
       if (!entry) return;
       delete shownNotifications[requestId];
+      delete notificationObjects[requestId];
       entry.reject(new TypeError(message || 'Permission denied'));
     };
 
     window.__zuraffaNotificationClick = function (notificationId) {
       var target = notificationObjects[notificationId];
+      delete notificationObjects[notificationId];
       if (target) target.dispatchEvent('click');
     };
 
@@ -2548,6 +2627,7 @@ private class WebViewHost {
       }
       ZuraffaNotification.prototype.close = function () {
         delete notificationObjects[this.__id];
+        delete shownNotifications[this.__id];
       };
       ZuraffaNotification.prototype.addEventListener = function (type, listener) {
         (this.__listeners[type] || (this.__listeners[type] = [])).push(listener);

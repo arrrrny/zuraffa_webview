@@ -116,6 +116,9 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
   private var notificationPermissions: [String: String] = [:]
   /// Displayed notifications by identifier, for the click payload.
   private var notificationPayloads: [String: [String: String]] = [:]
+  /// The app's notification-center delegate, chained instead of replaced.
+  private weak var previousNotificationDelegate:
+    UNUserNotificationCenterDelegate?
   /// Files dropped on each view, drained by `takeDroppedFiles`.
   private var droppedFiles: [String: [URL]] = [:]
 
@@ -167,7 +170,18 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
   init(channel: FlutterMethodChannel) {
     self.channel = channel
     super.init()
-    UNUserNotificationCenter.current().delegate = self
+    // The center's delegate is a process-wide slot the host app may already
+    // own: chain it instead of replacing it, and restore it on deinit.
+    let center = UNUserNotificationCenter.current()
+    previousNotificationDelegate = center.delegate
+    center.delegate = self
+  }
+
+  deinit {
+    let center = UNUserNotificationCenter.current()
+    if let current = center.delegate, current === self {
+      center.delegate = previousNotificationDelegate
+    }
   }
 
   func handle(
@@ -992,7 +1006,9 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
       .filter({ $0.value == id }).map({ $0.key }) {
       pendingPermissions.removeValue(forKey: requestId)
     }
-    droppedFiles.removeValue(forKey: id)
+    droppedFiles.removeValue(forKey: id)?.forEach {
+      try? FileManager.default.removeItem(at: $0)
+    }
     webView.stopLoading()
     webView.configuration.userContentController.removeScriptMessageHandler(
       forName: "zuraffaWebview")
@@ -2462,10 +2478,14 @@ extension WebViewHost {
     payload: [String: Any], result: @escaping FlutterResult
   ) {
     guard let webView = view(payload, result),
-      let viewId = id(of: webView),
-      let requestId = payload["requestId"] as? String,
-      let encoded = payload["result"] as? [String: Any]
+      let viewId = id(of: webView)
     else { return }
+    guard let requestId = payload["requestId"] as? String,
+      let encoded = payload["result"] as? [String: Any]
+    else {
+      result(Self.invalid("Missing passkey answer"))
+      return
+    }
     guard pendingPasskeys[requestId] == viewId else {
       result(Self.invalid("Unknown passkey request"))
       return
@@ -2475,7 +2495,7 @@ extension WebViewHost {
     if status == "credential" {
       let credentialJson = encoded["credentialJson"] as? String ?? "{}"
       script =
-        "window.__zuraffaPasskeyResolve(\(Self.literal(requestId)), \(credentialJson));"
+        "window.__zuraffaPasskeyResolve(\(Self.literal(requestId)), \(Self.literal(credentialJson)));"
     } else {
       let code =
         status == "cancelled"
@@ -2506,10 +2526,14 @@ extension WebViewHost {
     payload: [String: Any], result: @escaping FlutterResult
   ) {
     guard let webView = view(payload, result),
-      let viewId = id(of: webView),
-      let requestId = payload["requestId"] as? String,
-      let permission = payload["permission"] as? String
+      let viewId = id(of: webView)
     else { return }
+    guard let requestId = payload["requestId"] as? String,
+      let permission = payload["permission"] as? String
+    else {
+      result(Self.invalid("Missing notification answer"))
+      return
+    }
     guard pendingPermissions[requestId] == viewId else {
       result(Self.invalid("Unknown notification request"))
       return
@@ -2537,10 +2561,14 @@ extension WebViewHost {
     payload: [String: Any], result: @escaping FlutterResult
   ) {
     guard let webView = view(payload, result),
-      let viewId = id(of: webView),
-      let notification = payload["notification"] as? [String: Any],
-      let notificationId = notification["id"] as? String
+      let viewId = id(of: webView)
     else { return }
+    guard let notification = payload["notification"] as? [String: Any],
+      let notificationId = notification["id"] as? String
+    else {
+      result(Self.invalid("Missing notification"))
+      return
+    }
     guard notificationPermissions[viewId] == "granted" else {
       result([
         "ok": false, "code": "notificationDenied",
@@ -2571,7 +2599,15 @@ extension WebViewHost {
     withCompletionHandler completionHandler:
       @escaping (UNNotificationPresentationOptions) -> Void
   ) {
-    completionHandler([.banner, .sound])
+    if notificationPayloads[notification.request.identifier] != nil {
+      completionHandler([.banner, .sound])
+    } else if let previous = previousNotificationDelegate {
+      previous.userNotificationCenter?(
+        center, willPresent: notification,
+        withCompletionHandler: completionHandler)
+    } else {
+      completionHandler([])
+    }
   }
 
   func userNotificationCenter(
@@ -2582,22 +2618,31 @@ extension WebViewHost {
     let identifier = response.notification.request.identifier
     DispatchQueue.main.async {
       if let payload = self.notificationPayloads.removeValue(
-        forKey: identifier),
-        let viewId = payload["webViewId"]
+        forKey: identifier)
       {
-        self.emit(
-          id: viewId, type: "notificationClicked",
-          payload: [
-            "notificationId": identifier,
-            "title": payload["title"] ?? "",
-            "body": payload["body"] ?? "",
-            "dataJson": payload["dataJson"] ?? "{}",
-          ])
-        self.webViews[viewId]?.evaluateJavaScript(
-          "window.__zuraffaNotificationClick && window.__zuraffaNotificationClick(\(Self.literal(identifier)));",
-          completionHandler: nil)
+        if let viewId = payload["webViewId"] {
+          self.emit(
+            id: viewId, type: "notificationClicked",
+            payload: [
+              "notificationId": identifier,
+              "title": payload["title"] ?? "",
+              "body": payload["body"] ?? "",
+              "dataJson": payload["dataJson"] ?? "{}",
+            ])
+          self.webViews[viewId]?.evaluateJavaScript(
+            "window.__zuraffaNotificationClick && window.__zuraffaNotificationClick(\(Self.literal(identifier)));",
+            completionHandler: nil)
+        }
+        completionHandler()
+      } else if let previous = self.previousNotificationDelegate {
+        // A notification the plugin did not create: the app's own delegate
+        // keeps its say.
+        previous.userNotificationCenter?(
+          center, didReceive: response,
+          withCompletionHandler: completionHandler)
+      } else {
+        completionHandler()
       }
-      completionHandler()
     }
   }
 
@@ -2849,11 +2894,13 @@ extension WebViewHost {
       var entry = shownNotifications[requestId];
       if (!entry) return;
       delete shownNotifications[requestId];
+      delete notificationObjects[requestId];
       entry.reject(new TypeError(message || 'Permission denied'));
     };
 
     window.__zuraffaNotificationClick = function (notificationId) {
       var target = notificationObjects[notificationId];
+      delete notificationObjects[notificationId];
       if (target) target.dispatchEvent('click');
     };
 
@@ -2887,6 +2934,7 @@ extension WebViewHost {
       }
       ZuraffaNotification.prototype.close = function () {
         delete notificationObjects[this.__id];
+        delete shownNotifications[this.__id];
       };
       ZuraffaNotification.prototype.addEventListener = function (type, listener) {
         (this.__listeners[type] || (this.__listeners[type] = [])).push(listener);
