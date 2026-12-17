@@ -151,13 +151,13 @@ final class WebViewModule extends ZfaModule {
              maxAttempts: 2,
              retryBackoff: const Duration(milliseconds: 50),
            ),
-       _onDisposed = onDisposed;
+       _onDisposedCallback = onDisposed;
 
   bool _started = false;
 
   /// Runs after a disposed view's handle is produced, so a host can tear down
   /// the view's capture session, pending dialogs and auth challenges.
-  final void Function(String webViewId)? _onDisposed;
+  final void Function(String webViewId)? _onDisposedCallback;
 
   /// The classifier this module registers on the bootstrap.
   final WebViewFailureMapper failureMapper;
@@ -203,7 +203,7 @@ final class WebViewModule extends ZfaModule {
   /// matches no further reaction.
   void _registerCleanupCascade(ZfaReactionBus bus) {
     bus.onSuccess<DisposeWebViewIntent, WebViewHandle>((intent, handle) {
-      _onDisposed?.call(handle.id);
+      _onDisposedCallback?.call(handle.id);
       return StopCaptureIntent(webViewId: handle.id);
     }, reactionId: 'webview.dispose.cleanup');
   }
