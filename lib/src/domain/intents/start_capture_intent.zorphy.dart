@@ -1,17 +1,29 @@
 // dart format width=80
 part of 'start_capture_intent.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
+final class _ZorphyCopyWithSentinel {
+  const _ZorphyCopyWithSentinel();
+}
+
+const Object _sentinel = _ZorphyCopyWithSentinel();
+bool _zorphyCopyWithIdentical(Object? a, Object? b) {
+  return identical(a, b);
+}
+
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -22,7 +34,55 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class StartCaptureIntent
+/// Typed lenses over [StartCaptureIntent] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `StartCaptureIntent.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class StartCaptureIntentLenses {
+  const StartCaptureIntentLenses();
+
+  ZorphyLens<StartCaptureIntent, String> get webViewId =>
+      const ZorphyLens<StartCaptureIntent, String>(
+        path: StartCaptureIntent.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static String _getWebViewId(StartCaptureIntent root) => root.webViewId;
+
+  static StartCaptureIntent _setWebViewId(
+    StartCaptureIntent root,
+    String value,
+  ) => root.copyWith(webViewId: value);
+
+  ZorphyLens<StartCaptureIntent, int?> get capacity =>
+      const ZorphyLens<StartCaptureIntent, int?>(
+        path: StartCaptureIntent.capacityPointer,
+        get: _getCapacity,
+        set: _setCapacity,
+      );
+
+  static int? _getCapacity(StartCaptureIntent root) => root.capacity;
+
+  static StartCaptureIntent _setCapacity(StartCaptureIntent root, int? value) =>
+      root.copyWith(capacity: value);
+
+  ZorphyLens<StartCaptureIntent, int?> get bodyByteLimit =>
+      const ZorphyLens<StartCaptureIntent, int?>(
+        path: StartCaptureIntent.bodyByteLimitPointer,
+        get: _getBodyByteLimit,
+        set: _setBodyByteLimit,
+      );
+
+  static int? _getBodyByteLimit(StartCaptureIntent root) => root.bodyByteLimit;
+
+  static StartCaptureIntent _setBodyByteLimit(
+    StartCaptureIntent root,
+    int? value,
+  ) => root.copyWith(bodyByteLimit: value);
+}
+
+final class StartCaptureIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
@@ -41,6 +101,14 @@ class StartCaptureIntent
 
   static const ZorphyIntentDescriptor<StartCaptureIntent> descriptor =
       _StartCaptureIntentDescriptor._();
+
+  static const StartCaptureIntentLenses lenses = StartCaptureIntentLenses();
+
+  static const String webViewIdPointer = '/webViewId';
+
+  static const String capacityPointer = '/capacity';
+
+  static const String bodyByteLimitPointer = '/bodyByteLimit';
 
   static ZorphyBoundaryResult<StartCaptureIntent> fromWire(
     Map<String, Object?> raw, {
@@ -84,6 +152,16 @@ class StartCaptureIntent
             code: 'max_depth_exceeded',
           ),
         ],
+      );
+    }
+    final Object? tag = rawMap['kind'];
+    if (tag != 'start_capture_intent') {
+      violations.add(
+        FieldViolation(
+          path: '/kind',
+          expected: 'start_capture_intent',
+          actual: _boundaryDescribe(tag),
+        ),
       );
     }
     if (mode == ZorphyWireMode.strict) {
@@ -175,6 +253,79 @@ class StartCaptureIntent
       return _bodyByteLimit == null ? null : _bodyByteLimit;
     })(),
   });
+
+  StartCaptureIntentCopyWith get copyWith => _StartCaptureIntentCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (_zorphyIntentIdentical(this, other)) return true;
+    return other is StartCaptureIntent &&
+        this.webViewId == other.webViewId &&
+        this.capacity == other.capacity &&
+        this.bodyByteLimit == other.bodyByteLimit;
+  }
+
+  @override
+  int get hashCode => Object.hashAll([webViewId, capacity, bodyByteLimit]);
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [StartCaptureIntent].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<StartCaptureIntent, Object?>? resolvePath(String pointer) {
+    return switch (pointer) {
+      webViewIdPointer => ZorphyLens<StartCaptureIntent, Object?>(
+        path: webViewIdPointer,
+        get: (root) => root.webViewId,
+        set: (root, value) => root.copyWith(webViewId: value as String),
+      ),
+      capacityPointer => ZorphyLens<StartCaptureIntent, Object?>(
+        path: capacityPointer,
+        get: (root) => root.capacity,
+        set: (root, value) => root.copyWith(capacity: value as int?),
+      ),
+      bodyByteLimitPointer => ZorphyLens<StartCaptureIntent, Object?>(
+        path: bodyByteLimitPointer,
+        get: (root) => root.bodyByteLimit,
+        set: (root, value) => root.copyWith(bodyByteLimit: value as int?),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class StartCaptureIntentCopyWith {
+  StartCaptureIntent call({
+    String? webViewId,
+    int? capacity,
+    int? bodyByteLimit,
+  });
+}
+
+final class _StartCaptureIntentCopyWith implements StartCaptureIntentCopyWith {
+  const _StartCaptureIntentCopyWith(this._value);
+
+  final StartCaptureIntent _value;
+
+  @override
+  StartCaptureIntent call({
+    Object? webViewId,
+    Object? capacity = _sentinel,
+    Object? bodyByteLimit = _sentinel,
+  }) {
+    _value;
+    return StartCaptureIntent(
+      webViewId: webViewId == null ? _value.webViewId : webViewId as String,
+      capacity: _zorphyCopyWithIdentical(capacity, _sentinel)
+          ? _value.capacity
+          : capacity as int?,
+      bodyByteLimit: _zorphyCopyWithIdentical(bodyByteLimit, _sentinel)
+          ? _value.bodyByteLimit
+          : bodyByteLimit as int?,
+    );
+  }
 }
 
 class _StartCaptureIntentDescriptor
@@ -197,6 +348,10 @@ class _StartCaptureIntentDescriptor
   ) {
     return StartCaptureIntent.fromWire(raw);
   }
+}
+
+bool _zorphyIntentIdentical(Object? a, Object? b) {
+  return identical(a, b);
 }
 
 class StartCaptureIntentMockData {

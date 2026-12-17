@@ -1,7 +1,6 @@
 // dart format width=80
 part of 'service_worker_list.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
 final class ServiceWorkerList
     implements ZorphyValueBase, ZorphyBoundedWireEncodable {
@@ -192,7 +191,16 @@ class ServiceWorkerListMockData {
   ServiceWorkerListMockData._();
 
   static ServiceWorkerList single({int seed = 0, int depth = 0}) {
-    return ServiceWorkerList.fromTrusted(workers: []);
+    if (depth > 8) {
+      throw UnsupportedError(
+        'ServiceWorkerListMockData cannot seed a cyclic contract graph: the nested chain is deeper than 8 levels',
+      );
+    }
+    return ServiceWorkerList.fromTrusted(
+      workers: [
+        ?ServiceWorkerInfoMockData.maybeSingle(seed: seed, depth: depth + 1),
+      ],
+    );
   }
 
   static ServiceWorkerList? maybeSingle({int seed = 0, int depth = 0}) {
@@ -212,7 +220,9 @@ class ServiceWorkerListMockData {
 }
 
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
@@ -239,7 +249,9 @@ Map<String, Object?>? _boundaryObject(
   String path,
   List<FieldViolation> violations,
 ) {
-  if (value is Map<String, Object?>) return value;
+  if (value is Map<String, Object?>) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -255,8 +267,12 @@ List<Object?>? _boundaryList(
   String path,
   List<FieldViolation> violations,
 ) {
-  if (value is List<Object?>) return value;
-  if (value is List) return List<Object?>.of(value);
+  if (value is List<Object?>) {
+    return value;
+  }
+  if (value is List) {
+    return List<Object?>.of(value);
+  }
   violations.add(
     FieldViolation(
       path: path,

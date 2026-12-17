@@ -1,7 +1,6 @@
 // dart format width=80
 part of 'context_menu_entry.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
 final class ContextMenuEntry
     implements ZorphyValueBase, ZorphyBoundedWireEncodable {
@@ -179,7 +178,7 @@ class ContextMenuEntryMockData {
 
   static ContextMenuEntry single({int seed = 0, int depth = 0}) {
     return ContextMenuEntry.fromTrusted(
-      id: 'id-${seed}',
+      id: '1f77ddc5-49df-4456-81f4-49df45651f77',
       label: 'label-${seed}',
     );
   }
@@ -201,14 +200,18 @@ class ContextMenuEntryMockData {
 }
 
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,

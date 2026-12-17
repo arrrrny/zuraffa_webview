@@ -1,17 +1,20 @@
 // dart format width=80
 part of 'go_to_history_entry_intent.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -22,7 +25,43 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class GoToHistoryEntryIntent
+/// Typed lenses over [GoToHistoryEntryIntent] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `GoToHistoryEntryIntent.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class GoToHistoryEntryIntentLenses {
+  const GoToHistoryEntryIntentLenses();
+
+  ZorphyLens<GoToHistoryEntryIntent, String> get webViewId =>
+      const ZorphyLens<GoToHistoryEntryIntent, String>(
+        path: GoToHistoryEntryIntent.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static String _getWebViewId(GoToHistoryEntryIntent root) => root.webViewId;
+
+  static GoToHistoryEntryIntent _setWebViewId(
+    GoToHistoryEntryIntent root,
+    String value,
+  ) => root.copyWith(webViewId: value);
+
+  ZorphyLens<GoToHistoryEntryIntent, int> get index =>
+      const ZorphyLens<GoToHistoryEntryIntent, int>(
+        path: GoToHistoryEntryIntent.indexPointer,
+        get: _getIndex,
+        set: _setIndex,
+      );
+
+  static int _getIndex(GoToHistoryEntryIntent root) => root.index;
+
+  static GoToHistoryEntryIntent _setIndex(
+    GoToHistoryEntryIntent root,
+    int value,
+  ) => root.copyWith(index: value);
+}
+
+final class GoToHistoryEntryIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
@@ -35,6 +74,13 @@ class GoToHistoryEntryIntent
 
   static const ZorphyIntentDescriptor<GoToHistoryEntryIntent> descriptor =
       _GoToHistoryEntryIntentDescriptor._();
+
+  static const GoToHistoryEntryIntentLenses lenses =
+      GoToHistoryEntryIntentLenses();
+
+  static const String webViewIdPointer = '/webViewId';
+
+  static const String indexPointer = '/index';
 
   static ZorphyBoundaryResult<GoToHistoryEntryIntent> fromWire(
     Map<String, Object?> raw, {
@@ -78,6 +124,16 @@ class GoToHistoryEntryIntent
             code: 'max_depth_exceeded',
           ),
         ],
+      );
+    }
+    final Object? tag = rawMap['kind'];
+    if (tag != 'go_to_history_entry_intent') {
+      violations.add(
+        FieldViolation(
+          path: '/kind',
+          expected: 'go_to_history_entry_intent',
+          actual: _boundaryDescribe(tag),
+        ),
       );
     }
     if (mode == ZorphyWireMode.strict) {
@@ -134,6 +190,64 @@ class GoToHistoryEntryIntent
     'webViewId': this.webViewId,
     'index': this.index,
   });
+
+  GoToHistoryEntryIntentCopyWith get copyWith =>
+      _GoToHistoryEntryIntentCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (_zorphyIntentIdentical(this, other)) return true;
+    return other is GoToHistoryEntryIntent &&
+        this.webViewId == other.webViewId &&
+        this.index == other.index;
+  }
+
+  @override
+  int get hashCode => Object.hashAll([webViewId, index]);
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [GoToHistoryEntryIntent].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<GoToHistoryEntryIntent, Object?>? resolvePath(
+    String pointer,
+  ) {
+    return switch (pointer) {
+      webViewIdPointer => ZorphyLens<GoToHistoryEntryIntent, Object?>(
+        path: webViewIdPointer,
+        get: (root) => root.webViewId,
+        set: (root, value) => root.copyWith(webViewId: value as String),
+      ),
+      indexPointer => ZorphyLens<GoToHistoryEntryIntent, Object?>(
+        path: indexPointer,
+        get: (root) => root.index,
+        set: (root, value) => root.copyWith(index: value as int),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class GoToHistoryEntryIntentCopyWith {
+  GoToHistoryEntryIntent call({String? webViewId, int? index});
+}
+
+final class _GoToHistoryEntryIntentCopyWith
+    implements GoToHistoryEntryIntentCopyWith {
+  const _GoToHistoryEntryIntentCopyWith(this._value);
+
+  final GoToHistoryEntryIntent _value;
+
+  @override
+  GoToHistoryEntryIntent call({Object? webViewId, Object? index}) {
+    _value;
+    return GoToHistoryEntryIntent(
+      webViewId: webViewId == null ? _value.webViewId : webViewId as String,
+      index: index == null ? _value.index : index as int,
+    );
+  }
 }
 
 class _GoToHistoryEntryIntentDescriptor
@@ -158,6 +272,10 @@ class _GoToHistoryEntryIntentDescriptor
   ) {
     return GoToHistoryEntryIntent.fromWire(raw);
   }
+}
+
+bool _zorphyIntentIdentical(Object? a, Object? b) {
+  return identical(a, b);
 }
 
 class GoToHistoryEntryIntentMockData {

@@ -1,17 +1,29 @@
 // dart format width=80
 part of 'set_cookie_intent.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
+final class _ZorphyCopyWithSentinel {
+  const _ZorphyCopyWithSentinel();
+}
+
+const Object _sentinel = _ZorphyCopyWithSentinel();
+bool _zorphyCopyWithIdentical(Object? a, Object? b) {
+  return identical(a, b);
+}
+
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -22,7 +34,123 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class SetCookieIntent
+/// Typed lenses over [SetCookieIntent] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `SetCookieIntent.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class SetCookieIntentLenses {
+  const SetCookieIntentLenses();
+
+  ZorphyLens<SetCookieIntent, String> get webViewId =>
+      const ZorphyLens<SetCookieIntent, String>(
+        path: SetCookieIntent.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static String _getWebViewId(SetCookieIntent root) => root.webViewId;
+
+  static SetCookieIntent _setWebViewId(SetCookieIntent root, String value) =>
+      root.copyWith(webViewId: value);
+
+  ZorphyLens<SetCookieIntent, String> get name =>
+      const ZorphyLens<SetCookieIntent, String>(
+        path: SetCookieIntent.namePointer,
+        get: _getName,
+        set: _setName,
+      );
+
+  static String _getName(SetCookieIntent root) => root.name;
+
+  static SetCookieIntent _setName(SetCookieIntent root, String value) =>
+      root.copyWith(name: value);
+
+  ZorphyLens<SetCookieIntent, String> get value =>
+      const ZorphyLens<SetCookieIntent, String>(
+        path: SetCookieIntent.valuePointer,
+        get: _getValue,
+        set: _setValue,
+      );
+
+  static String _getValue(SetCookieIntent root) => root.value;
+
+  static SetCookieIntent _setValue(SetCookieIntent root, String value) =>
+      root.copyWith(value: value);
+
+  ZorphyLens<SetCookieIntent, String> get domain =>
+      const ZorphyLens<SetCookieIntent, String>(
+        path: SetCookieIntent.domainPointer,
+        get: _getDomain,
+        set: _setDomain,
+      );
+
+  static String _getDomain(SetCookieIntent root) => root.domain;
+
+  static SetCookieIntent _setDomain(SetCookieIntent root, String value) =>
+      root.copyWith(domain: value);
+
+  ZorphyLens<SetCookieIntent, String> get path =>
+      const ZorphyLens<SetCookieIntent, String>(
+        path: SetCookieIntent.pathPointer,
+        get: _getPath,
+        set: _setPath,
+      );
+
+  static String _getPath(SetCookieIntent root) => root.path;
+
+  static SetCookieIntent _setPath(SetCookieIntent root, String value) =>
+      root.copyWith(path: value);
+
+  ZorphyLens<SetCookieIntent, String?> get expiresAt =>
+      const ZorphyLens<SetCookieIntent, String?>(
+        path: SetCookieIntent.expiresAtPointer,
+        get: _getExpiresAt,
+        set: _setExpiresAt,
+      );
+
+  static String? _getExpiresAt(SetCookieIntent root) => root.expiresAt;
+
+  static SetCookieIntent _setExpiresAt(SetCookieIntent root, String? value) =>
+      root.copyWith(expiresAt: value);
+
+  ZorphyLens<SetCookieIntent, bool> get secure =>
+      const ZorphyLens<SetCookieIntent, bool>(
+        path: SetCookieIntent.securePointer,
+        get: _getSecure,
+        set: _setSecure,
+      );
+
+  static bool _getSecure(SetCookieIntent root) => root.secure;
+
+  static SetCookieIntent _setSecure(SetCookieIntent root, bool value) =>
+      root.copyWith(secure: value);
+
+  ZorphyLens<SetCookieIntent, bool> get httpOnly =>
+      const ZorphyLens<SetCookieIntent, bool>(
+        path: SetCookieIntent.httpOnlyPointer,
+        get: _getHttpOnly,
+        set: _setHttpOnly,
+      );
+
+  static bool _getHttpOnly(SetCookieIntent root) => root.httpOnly;
+
+  static SetCookieIntent _setHttpOnly(SetCookieIntent root, bool value) =>
+      root.copyWith(httpOnly: value);
+
+  ZorphyLens<SetCookieIntent, String> get sameSite =>
+      const ZorphyLens<SetCookieIntent, String>(
+        path: SetCookieIntent.sameSitePointer,
+        get: _getSameSite,
+        set: _setSameSite,
+      );
+
+  static String _getSameSite(SetCookieIntent root) => root.sameSite;
+
+  static SetCookieIntent _setSameSite(SetCookieIntent root, String value) =>
+      root.copyWith(sameSite: value);
+}
+
+final class SetCookieIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
@@ -59,6 +187,26 @@ class SetCookieIntent
 
   static const ZorphyIntentDescriptor<SetCookieIntent> descriptor =
       _SetCookieIntentDescriptor._();
+
+  static const SetCookieIntentLenses lenses = SetCookieIntentLenses();
+
+  static const String webViewIdPointer = '/webViewId';
+
+  static const String namePointer = '/name';
+
+  static const String valuePointer = '/value';
+
+  static const String domainPointer = '/domain';
+
+  static const String pathPointer = '/path';
+
+  static const String expiresAtPointer = '/expiresAt';
+
+  static const String securePointer = '/secure';
+
+  static const String httpOnlyPointer = '/httpOnly';
+
+  static const String sameSitePointer = '/sameSite';
 
   static ZorphyBoundaryResult<SetCookieIntent> fromWire(
     Map<String, Object?> raw, {
@@ -102,6 +250,16 @@ class SetCookieIntent
             code: 'max_depth_exceeded',
           ),
         ],
+      );
+    }
+    final Object? tag = rawMap['kind'];
+    if (tag != 'set_cookie_intent') {
+      violations.add(
+        FieldViolation(
+          path: '/kind',
+          expected: 'set_cookie_intent',
+          actual: _boundaryDescribe(tag),
+        ),
       );
     }
     if (mode == ZorphyWireMode.strict) {
@@ -228,6 +386,141 @@ class SetCookieIntent
     'httpOnly': this.httpOnly,
     'sameSite': this.sameSite,
   });
+
+  SetCookieIntentCopyWith get copyWith => _SetCookieIntentCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (_zorphyIntentIdentical(this, other)) return true;
+    return other is SetCookieIntent &&
+        this.webViewId == other.webViewId &&
+        this.name == other.name &&
+        this.value == other.value &&
+        this.domain == other.domain &&
+        this.path == other.path &&
+        this.expiresAt == other.expiresAt &&
+        this.secure == other.secure &&
+        this.httpOnly == other.httpOnly &&
+        this.sameSite == other.sameSite;
+  }
+
+  @override
+  int get hashCode => Object.hashAll([
+    webViewId,
+    name,
+    value,
+    domain,
+    path,
+    expiresAt,
+    secure,
+    httpOnly,
+    sameSite,
+  ]);
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [SetCookieIntent].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<SetCookieIntent, Object?>? resolvePath(String pointer) {
+    return switch (pointer) {
+      webViewIdPointer => ZorphyLens<SetCookieIntent, Object?>(
+        path: webViewIdPointer,
+        get: (root) => root.webViewId,
+        set: (root, value) => root.copyWith(webViewId: value as String),
+      ),
+      namePointer => ZorphyLens<SetCookieIntent, Object?>(
+        path: namePointer,
+        get: (root) => root.name,
+        set: (root, value) => root.copyWith(name: value as String),
+      ),
+      valuePointer => ZorphyLens<SetCookieIntent, Object?>(
+        path: valuePointer,
+        get: (root) => root.value,
+        set: (root, value) => root.copyWith(value: value as String),
+      ),
+      domainPointer => ZorphyLens<SetCookieIntent, Object?>(
+        path: domainPointer,
+        get: (root) => root.domain,
+        set: (root, value) => root.copyWith(domain: value as String),
+      ),
+      pathPointer => ZorphyLens<SetCookieIntent, Object?>(
+        path: pathPointer,
+        get: (root) => root.path,
+        set: (root, value) => root.copyWith(path: value as String),
+      ),
+      expiresAtPointer => ZorphyLens<SetCookieIntent, Object?>(
+        path: expiresAtPointer,
+        get: (root) => root.expiresAt,
+        set: (root, value) => root.copyWith(expiresAt: value as String?),
+      ),
+      securePointer => ZorphyLens<SetCookieIntent, Object?>(
+        path: securePointer,
+        get: (root) => root.secure,
+        set: (root, value) => root.copyWith(secure: value as bool),
+      ),
+      httpOnlyPointer => ZorphyLens<SetCookieIntent, Object?>(
+        path: httpOnlyPointer,
+        get: (root) => root.httpOnly,
+        set: (root, value) => root.copyWith(httpOnly: value as bool),
+      ),
+      sameSitePointer => ZorphyLens<SetCookieIntent, Object?>(
+        path: sameSitePointer,
+        get: (root) => root.sameSite,
+        set: (root, value) => root.copyWith(sameSite: value as String),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class SetCookieIntentCopyWith {
+  SetCookieIntent call({
+    String? webViewId,
+    String? name,
+    String? value,
+    String? domain,
+    String? path,
+    String? expiresAt,
+    bool? secure,
+    bool? httpOnly,
+    String? sameSite,
+  });
+}
+
+final class _SetCookieIntentCopyWith implements SetCookieIntentCopyWith {
+  const _SetCookieIntentCopyWith(this._value);
+
+  final SetCookieIntent _value;
+
+  @override
+  SetCookieIntent call({
+    Object? webViewId,
+    Object? name,
+    Object? value,
+    Object? domain,
+    Object? path,
+    Object? expiresAt = _sentinel,
+    Object? secure,
+    Object? httpOnly,
+    Object? sameSite,
+  }) {
+    _value;
+    return SetCookieIntent(
+      webViewId: webViewId == null ? _value.webViewId : webViewId as String,
+      name: name == null ? _value.name : name as String,
+      value: value == null ? _value.value : value as String,
+      domain: domain == null ? _value.domain : domain as String,
+      path: path == null ? _value.path : path as String,
+      expiresAt: _zorphyCopyWithIdentical(expiresAt, _sentinel)
+          ? _value.expiresAt
+          : expiresAt as String?,
+      secure: secure == null ? _value.secure : secure as bool,
+      httpOnly: httpOnly == null ? _value.httpOnly : httpOnly as bool,
+      sameSite: sameSite == null ? _value.sameSite : sameSite as String,
+    );
+  }
 }
 
 class _SetCookieIntentDescriptor
@@ -250,6 +543,10 @@ class _SetCookieIntentDescriptor
   ) {
     return SetCookieIntent.fromWire(raw);
   }
+}
+
+bool _zorphyIntentIdentical(Object? a, Object? b) {
+  return identical(a, b);
 }
 
 class SetCookieIntentMockData {

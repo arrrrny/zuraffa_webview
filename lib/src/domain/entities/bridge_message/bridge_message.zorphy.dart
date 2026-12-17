@@ -1,7 +1,6 @@
 // dart format width=80
 part of 'bridge_message.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
 final class _ZorphyCopyWithSentinel {
   const _ZorphyCopyWithSentinel();
@@ -277,8 +276,7 @@ final class BridgeMessage
         return ZorphyLens<BridgeMessage, BridgeDirection>(
           path: directionPointer,
           get: (root) => root.direction,
-          set: (root, value) =>
-              root.copyWith(direction: value as BridgeDirection),
+          set: (root, value) => root.copyWith(direction: value),
         ).then(nested);
       }
     }
@@ -376,8 +374,19 @@ class BridgeMessageMockData {
   BridgeMessageMockData._();
 
   static BridgeMessage single({int seed = 0, int depth = 0}) {
-    throw UnsupportedError(
-      'BridgeMessageMockData has no seedable value: direction is BridgeDirection, which this emitter cannot seed',
+    if (depth > 8) {
+      throw UnsupportedError(
+        'BridgeMessageMockData cannot seed a cyclic contract graph: the nested chain is deeper than 8 levels',
+      );
+    }
+    return BridgeMessage.fromTrusted(
+      id: '1f77ddc5-49df-4456-81f4-49df45651f77',
+      handler: 'handler-${seed}',
+      origin: 'origin-${seed}',
+      payloadJson: 'payloadjson-${seed}',
+      direction: BridgeDirectionMockData.single(seed: seed, depth: depth + 1),
+      replyTo: 'replyto-${seed}',
+      errorCode: 'errorcode-${seed}',
     );
   }
 
@@ -395,7 +404,9 @@ class BridgeMessageMockData {
 }
 
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
@@ -418,7 +429,9 @@ List<FieldViolation> _boundaryPrefix(
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -434,7 +447,9 @@ Map<String, Object?>? _boundaryObject(
   String path,
   List<FieldViolation> violations,
 ) {
-  if (value is Map<String, Object?>) return value;
+  if (value is Map<String, Object?>) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,

@@ -1,7 +1,6 @@
 // dart format width=80
 part of 'web_view_configuration.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
 final class _ZorphyCopyWithSentinel {
   const _ZorphyCopyWithSentinel();
@@ -232,8 +231,7 @@ final class WebViewConfiguration
         return ZorphyLens<WebViewConfiguration, WebViewSettings>(
           path: settingsPointer,
           get: (root) => root.settings,
-          set: (root, value) =>
-              root.copyWith(settings: value as WebViewSettings),
+          set: (root, value) => root.copyWith(settings: value),
         ).then(nested);
       }
     }
@@ -296,8 +294,18 @@ class WebViewConfigurationMockData {
   WebViewConfigurationMockData._();
 
   static WebViewConfiguration single({int seed = 0, int depth = 0}) {
-    throw UnsupportedError(
-      'WebViewConfigurationMockData has no seedable value: settings is WebViewSettings, which this emitter cannot seed',
+    if (depth > 8) {
+      throw UnsupportedError(
+        'WebViewConfigurationMockData cannot seed a cyclic contract graph: the nested chain is deeper than 8 levels',
+      );
+    }
+    return WebViewConfiguration.fromTrusted(
+      settings: WebViewSettingsMockData.single(seed: seed, depth: depth + 1),
+      initialRequest: WebViewRequestMockData.maybeSingle(
+        seed: seed,
+        depth: depth + 1,
+      ),
+      profileId: 'profileid-${seed}',
     );
   }
 
@@ -318,7 +326,9 @@ class WebViewConfigurationMockData {
 }
 
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
@@ -341,7 +351,9 @@ List<FieldViolation> _boundaryPrefix(
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -357,7 +369,9 @@ Map<String, Object?>? _boundaryObject(
   String path,
   List<FieldViolation> violations,
 ) {
-  if (value is Map<String, Object?>) return value;
+  if (value is Map<String, Object?>) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,

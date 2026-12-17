@@ -5,10 +5,10 @@ The lockstep train this repository resolves is:
 
 | Package | Constraint |
 | --- | --- |
-| `zuraffa_core` | `^8.0.0-dev.44` |
-| `zuraffa` / `zuraffa_flutter` | `^8.0.0-dev.44` |
-| `zorphy` / `zorphy_annotation` | `^3.9.4` |
-| `zuraffa_codegen` | `^8.0.0-dev.44` |
+| `zuraffa_core` | `^8.0.0-dev.45` |
+| `zuraffa` / `zuraffa_flutter` | `^8.0.0-dev.45` |
+| `zorphy` / `zorphy_annotation` | `^3.9.5` |
+| `zuraffa_codegen` | `^8.0.0-dev.45` |
 
 Per the project mandate, each defect below was reported upstream before its
 workaround was applied. Workarounds whose trackers have closed were retired

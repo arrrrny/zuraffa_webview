@@ -1,17 +1,20 @@
 // dart format width=80
 part of 'save_web_archive_intent.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -22,7 +25,29 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class SaveWebArchiveIntent
+/// Typed lenses over [SaveWebArchiveIntent] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `SaveWebArchiveIntent.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class SaveWebArchiveIntentLenses {
+  const SaveWebArchiveIntentLenses();
+
+  ZorphyLens<SaveWebArchiveIntent, String> get webViewId =>
+      const ZorphyLens<SaveWebArchiveIntent, String>(
+        path: SaveWebArchiveIntent.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static String _getWebViewId(SaveWebArchiveIntent root) => root.webViewId;
+
+  static SaveWebArchiveIntent _setWebViewId(
+    SaveWebArchiveIntent root,
+    String value,
+  ) => root.copyWith(webViewId: value);
+}
+
+final class SaveWebArchiveIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
@@ -33,6 +58,10 @@ class SaveWebArchiveIntent
 
   static const ZorphyIntentDescriptor<SaveWebArchiveIntent> descriptor =
       _SaveWebArchiveIntentDescriptor._();
+
+  static const SaveWebArchiveIntentLenses lenses = SaveWebArchiveIntentLenses();
+
+  static const String webViewIdPointer = '/webViewId';
 
   static ZorphyBoundaryResult<SaveWebArchiveIntent> fromWire(
     Map<String, Object?> raw, {
@@ -76,6 +105,16 @@ class SaveWebArchiveIntent
             code: 'max_depth_exceeded',
           ),
         ],
+      );
+    }
+    final Object? tag = rawMap['kind'];
+    if (tag != 'save_web_archive_intent') {
+      violations.add(
+        FieldViolation(
+          path: '/kind',
+          expected: 'save_web_archive_intent',
+          actual: _boundaryDescribe(tag),
+        ),
       );
     }
     if (mode == ZorphyWireMode.strict) {
@@ -127,6 +166,56 @@ class SaveWebArchiveIntent
 
   String intentDigest() =>
       ZorphyIntentDigest.compute(intentName, {'webViewId': this.webViewId});
+
+  SaveWebArchiveIntentCopyWith get copyWith =>
+      _SaveWebArchiveIntentCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (_zorphyIntentIdentical(this, other)) return true;
+    return other is SaveWebArchiveIntent && this.webViewId == other.webViewId;
+  }
+
+  @override
+  int get hashCode => Object.hashAll([webViewId]);
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [SaveWebArchiveIntent].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<SaveWebArchiveIntent, Object?>? resolvePath(
+    String pointer,
+  ) {
+    return switch (pointer) {
+      webViewIdPointer => ZorphyLens<SaveWebArchiveIntent, Object?>(
+        path: webViewIdPointer,
+        get: (root) => root.webViewId,
+        set: (root, value) => root.copyWith(webViewId: value as String),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class SaveWebArchiveIntentCopyWith {
+  SaveWebArchiveIntent call({String? webViewId});
+}
+
+final class _SaveWebArchiveIntentCopyWith
+    implements SaveWebArchiveIntentCopyWith {
+  const _SaveWebArchiveIntentCopyWith(this._value);
+
+  final SaveWebArchiveIntent _value;
+
+  @override
+  SaveWebArchiveIntent call({Object? webViewId}) {
+    _value;
+    return SaveWebArchiveIntent(
+      webViewId: webViewId == null ? _value.webViewId : webViewId as String,
+    );
+  }
 }
 
 class _SaveWebArchiveIntentDescriptor
@@ -151,6 +240,10 @@ class _SaveWebArchiveIntentDescriptor
   ) {
     return SaveWebArchiveIntent.fromWire(raw);
   }
+}
+
+bool _zorphyIntentIdentical(Object? a, Object? b) {
+  return identical(a, b);
 }
 
 class SaveWebArchiveIntentMockData {

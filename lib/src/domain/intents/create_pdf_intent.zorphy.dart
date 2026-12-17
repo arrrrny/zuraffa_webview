@@ -1,17 +1,20 @@
 // dart format width=80
 part of 'create_pdf_intent.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -27,8 +30,12 @@ double? _boundaryDouble(
   String path,
   List<FieldViolation> violations,
 ) {
-  if (value is double) return value;
-  if (value is num) return value.toDouble();
+  if (value is double) {
+    return value;
+  }
+  if (value is num) {
+    return value.toDouble();
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -39,7 +46,111 @@ double? _boundaryDouble(
   return null;
 }
 
-class CreatePdfIntent
+/// Typed lenses over [CreatePdfIntent] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `CreatePdfIntent.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class CreatePdfIntentLenses {
+  const CreatePdfIntentLenses();
+
+  ZorphyLens<CreatePdfIntent, String> get webViewId =>
+      const ZorphyLens<CreatePdfIntent, String>(
+        path: CreatePdfIntent.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static String _getWebViewId(CreatePdfIntent root) => root.webViewId;
+
+  static CreatePdfIntent _setWebViewId(CreatePdfIntent root, String value) =>
+      root.copyWith(webViewId: value);
+
+  ZorphyLens<CreatePdfIntent, double> get pageWidth =>
+      const ZorphyLens<CreatePdfIntent, double>(
+        path: CreatePdfIntent.pageWidthPointer,
+        get: _getPageWidth,
+        set: _setPageWidth,
+      );
+
+  static double _getPageWidth(CreatePdfIntent root) => root.pageWidth;
+
+  static CreatePdfIntent _setPageWidth(CreatePdfIntent root, double value) =>
+      root.copyWith(pageWidth: value);
+
+  ZorphyLens<CreatePdfIntent, double> get pageHeight =>
+      const ZorphyLens<CreatePdfIntent, double>(
+        path: CreatePdfIntent.pageHeightPointer,
+        get: _getPageHeight,
+        set: _setPageHeight,
+      );
+
+  static double _getPageHeight(CreatePdfIntent root) => root.pageHeight;
+
+  static CreatePdfIntent _setPageHeight(CreatePdfIntent root, double value) =>
+      root.copyWith(pageHeight: value);
+
+  ZorphyLens<CreatePdfIntent, double> get marginTop =>
+      const ZorphyLens<CreatePdfIntent, double>(
+        path: CreatePdfIntent.marginTopPointer,
+        get: _getMarginTop,
+        set: _setMarginTop,
+      );
+
+  static double _getMarginTop(CreatePdfIntent root) => root.marginTop;
+
+  static CreatePdfIntent _setMarginTop(CreatePdfIntent root, double value) =>
+      root.copyWith(marginTop: value);
+
+  ZorphyLens<CreatePdfIntent, double> get marginRight =>
+      const ZorphyLens<CreatePdfIntent, double>(
+        path: CreatePdfIntent.marginRightPointer,
+        get: _getMarginRight,
+        set: _setMarginRight,
+      );
+
+  static double _getMarginRight(CreatePdfIntent root) => root.marginRight;
+
+  static CreatePdfIntent _setMarginRight(CreatePdfIntent root, double value) =>
+      root.copyWith(marginRight: value);
+
+  ZorphyLens<CreatePdfIntent, double> get marginBottom =>
+      const ZorphyLens<CreatePdfIntent, double>(
+        path: CreatePdfIntent.marginBottomPointer,
+        get: _getMarginBottom,
+        set: _setMarginBottom,
+      );
+
+  static double _getMarginBottom(CreatePdfIntent root) => root.marginBottom;
+
+  static CreatePdfIntent _setMarginBottom(CreatePdfIntent root, double value) =>
+      root.copyWith(marginBottom: value);
+
+  ZorphyLens<CreatePdfIntent, double> get marginLeft =>
+      const ZorphyLens<CreatePdfIntent, double>(
+        path: CreatePdfIntent.marginLeftPointer,
+        get: _getMarginLeft,
+        set: _setMarginLeft,
+      );
+
+  static double _getMarginLeft(CreatePdfIntent root) => root.marginLeft;
+
+  static CreatePdfIntent _setMarginLeft(CreatePdfIntent root, double value) =>
+      root.copyWith(marginLeft: value);
+
+  ZorphyLens<CreatePdfIntent, bool> get background =>
+      const ZorphyLens<CreatePdfIntent, bool>(
+        path: CreatePdfIntent.backgroundPointer,
+        get: _getBackground,
+        set: _setBackground,
+      );
+
+  static bool _getBackground(CreatePdfIntent root) => root.background;
+
+  static CreatePdfIntent _setBackground(CreatePdfIntent root, bool value) =>
+      root.copyWith(background: value);
+}
+
+final class CreatePdfIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
@@ -73,6 +184,24 @@ class CreatePdfIntent
 
   static const ZorphyIntentDescriptor<CreatePdfIntent> descriptor =
       _CreatePdfIntentDescriptor._();
+
+  static const CreatePdfIntentLenses lenses = CreatePdfIntentLenses();
+
+  static const String webViewIdPointer = '/webViewId';
+
+  static const String pageWidthPointer = '/pageWidth';
+
+  static const String pageHeightPointer = '/pageHeight';
+
+  static const String marginTopPointer = '/marginTop';
+
+  static const String marginRightPointer = '/marginRight';
+
+  static const String marginBottomPointer = '/marginBottom';
+
+  static const String marginLeftPointer = '/marginLeft';
+
+  static const String backgroundPointer = '/background';
 
   static ZorphyBoundaryResult<CreatePdfIntent> fromWire(
     Map<String, Object?> raw, {
@@ -116,6 +245,16 @@ class CreatePdfIntent
             code: 'max_depth_exceeded',
           ),
         ],
+      );
+    }
+    final Object? tag = rawMap['kind'];
+    if (tag != 'create_pdf_intent') {
+      violations.add(
+        FieldViolation(
+          path: '/kind',
+          expected: 'create_pdf_intent',
+          actual: _boundaryDescribe(tag),
+        ),
       );
     }
     if (mode == ZorphyWireMode.strict) {
@@ -243,6 +382,133 @@ class CreatePdfIntent
     'marginLeft': this.marginLeft,
     'background': this.background,
   });
+
+  CreatePdfIntentCopyWith get copyWith => _CreatePdfIntentCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (_zorphyIntentIdentical(this, other)) return true;
+    return other is CreatePdfIntent &&
+        this.webViewId == other.webViewId &&
+        this.pageWidth == other.pageWidth &&
+        this.pageHeight == other.pageHeight &&
+        this.marginTop == other.marginTop &&
+        this.marginRight == other.marginRight &&
+        this.marginBottom == other.marginBottom &&
+        this.marginLeft == other.marginLeft &&
+        this.background == other.background;
+  }
+
+  @override
+  int get hashCode => Object.hashAll([
+    webViewId,
+    pageWidth,
+    pageHeight,
+    marginTop,
+    marginRight,
+    marginBottom,
+    marginLeft,
+    background,
+  ]);
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [CreatePdfIntent].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<CreatePdfIntent, Object?>? resolvePath(String pointer) {
+    return switch (pointer) {
+      webViewIdPointer => ZorphyLens<CreatePdfIntent, Object?>(
+        path: webViewIdPointer,
+        get: (root) => root.webViewId,
+        set: (root, value) => root.copyWith(webViewId: value as String),
+      ),
+      pageWidthPointer => ZorphyLens<CreatePdfIntent, Object?>(
+        path: pageWidthPointer,
+        get: (root) => root.pageWidth,
+        set: (root, value) => root.copyWith(pageWidth: value as double),
+      ),
+      pageHeightPointer => ZorphyLens<CreatePdfIntent, Object?>(
+        path: pageHeightPointer,
+        get: (root) => root.pageHeight,
+        set: (root, value) => root.copyWith(pageHeight: value as double),
+      ),
+      marginTopPointer => ZorphyLens<CreatePdfIntent, Object?>(
+        path: marginTopPointer,
+        get: (root) => root.marginTop,
+        set: (root, value) => root.copyWith(marginTop: value as double),
+      ),
+      marginRightPointer => ZorphyLens<CreatePdfIntent, Object?>(
+        path: marginRightPointer,
+        get: (root) => root.marginRight,
+        set: (root, value) => root.copyWith(marginRight: value as double),
+      ),
+      marginBottomPointer => ZorphyLens<CreatePdfIntent, Object?>(
+        path: marginBottomPointer,
+        get: (root) => root.marginBottom,
+        set: (root, value) => root.copyWith(marginBottom: value as double),
+      ),
+      marginLeftPointer => ZorphyLens<CreatePdfIntent, Object?>(
+        path: marginLeftPointer,
+        get: (root) => root.marginLeft,
+        set: (root, value) => root.copyWith(marginLeft: value as double),
+      ),
+      backgroundPointer => ZorphyLens<CreatePdfIntent, Object?>(
+        path: backgroundPointer,
+        get: (root) => root.background,
+        set: (root, value) => root.copyWith(background: value as bool),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class CreatePdfIntentCopyWith {
+  CreatePdfIntent call({
+    String? webViewId,
+    double? pageWidth,
+    double? pageHeight,
+    double? marginTop,
+    double? marginRight,
+    double? marginBottom,
+    double? marginLeft,
+    bool? background,
+  });
+}
+
+final class _CreatePdfIntentCopyWith implements CreatePdfIntentCopyWith {
+  const _CreatePdfIntentCopyWith(this._value);
+
+  final CreatePdfIntent _value;
+
+  @override
+  CreatePdfIntent call({
+    Object? webViewId,
+    Object? pageWidth,
+    Object? pageHeight,
+    Object? marginTop,
+    Object? marginRight,
+    Object? marginBottom,
+    Object? marginLeft,
+    Object? background,
+  }) {
+    _value;
+    return CreatePdfIntent(
+      webViewId: webViewId == null ? _value.webViewId : webViewId as String,
+      pageWidth: pageWidth == null ? _value.pageWidth : pageWidth as double,
+      pageHeight: pageHeight == null ? _value.pageHeight : pageHeight as double,
+      marginTop: marginTop == null ? _value.marginTop : marginTop as double,
+      marginRight: marginRight == null
+          ? _value.marginRight
+          : marginRight as double,
+      marginBottom: marginBottom == null
+          ? _value.marginBottom
+          : marginBottom as double,
+      marginLeft: marginLeft == null ? _value.marginLeft : marginLeft as double,
+      background: background == null ? _value.background : background as bool,
+    );
+  }
 }
 
 class _CreatePdfIntentDescriptor
@@ -265,6 +531,10 @@ class _CreatePdfIntentDescriptor
   ) {
     return CreatePdfIntent.fromWire(raw);
   }
+}
+
+bool _zorphyIntentIdentical(Object? a, Object? b) {
+  return identical(a, b);
 }
 
 class CreatePdfIntentMockData {

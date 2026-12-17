@@ -1,17 +1,29 @@
 // dart format width=80
 part of 'read_storage_intent.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
+final class _ZorphyCopyWithSentinel {
+  const _ZorphyCopyWithSentinel();
+}
+
+const Object _sentinel = _ZorphyCopyWithSentinel();
+bool _zorphyCopyWithIdentical(Object? a, Object? b) {
+  return identical(a, b);
+}
+
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -22,7 +34,53 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class ReadStorageIntent
+/// Typed lenses over [ReadStorageIntent] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `ReadStorageIntent.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class ReadStorageIntentLenses {
+  const ReadStorageIntentLenses();
+
+  ZorphyLens<ReadStorageIntent, String> get webViewId =>
+      const ZorphyLens<ReadStorageIntent, String>(
+        path: ReadStorageIntent.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static String _getWebViewId(ReadStorageIntent root) => root.webViewId;
+
+  static ReadStorageIntent _setWebViewId(
+    ReadStorageIntent root,
+    String value,
+  ) => root.copyWith(webViewId: value);
+
+  ZorphyLens<ReadStorageIntent, String> get area =>
+      const ZorphyLens<ReadStorageIntent, String>(
+        path: ReadStorageIntent.areaPointer,
+        get: _getArea,
+        set: _setArea,
+      );
+
+  static String _getArea(ReadStorageIntent root) => root.area;
+
+  static ReadStorageIntent _setArea(ReadStorageIntent root, String value) =>
+      root.copyWith(area: value);
+
+  ZorphyLens<ReadStorageIntent, String?> get origin =>
+      const ZorphyLens<ReadStorageIntent, String?>(
+        path: ReadStorageIntent.originPointer,
+        get: _getOrigin,
+        set: _setOrigin,
+      );
+
+  static String? _getOrigin(ReadStorageIntent root) => root.origin;
+
+  static ReadStorageIntent _setOrigin(ReadStorageIntent root, String? value) =>
+      root.copyWith(origin: value);
+}
+
+final class ReadStorageIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
@@ -37,6 +95,14 @@ class ReadStorageIntent
 
   static const ZorphyIntentDescriptor<ReadStorageIntent> descriptor =
       _ReadStorageIntentDescriptor._();
+
+  static const ReadStorageIntentLenses lenses = ReadStorageIntentLenses();
+
+  static const String webViewIdPointer = '/webViewId';
+
+  static const String areaPointer = '/area';
+
+  static const String originPointer = '/origin';
 
   static ZorphyBoundaryResult<ReadStorageIntent> fromWire(
     Map<String, Object?> raw, {
@@ -80,6 +146,16 @@ class ReadStorageIntent
             code: 'max_depth_exceeded',
           ),
         ],
+      );
+    }
+    final Object? tag = rawMap['kind'];
+    if (tag != 'read_storage_intent') {
+      violations.add(
+        FieldViolation(
+          path: '/kind',
+          expected: 'read_storage_intent',
+          actual: _boundaryDescribe(tag),
+        ),
       );
     }
     if (mode == ZorphyWireMode.strict) {
@@ -149,6 +225,73 @@ class ReadStorageIntent
       return _origin == null ? null : _origin;
     })(),
   });
+
+  ReadStorageIntentCopyWith get copyWith => _ReadStorageIntentCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (_zorphyIntentIdentical(this, other)) return true;
+    return other is ReadStorageIntent &&
+        this.webViewId == other.webViewId &&
+        this.area == other.area &&
+        this.origin == other.origin;
+  }
+
+  @override
+  int get hashCode => Object.hashAll([webViewId, area, origin]);
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [ReadStorageIntent].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<ReadStorageIntent, Object?>? resolvePath(String pointer) {
+    return switch (pointer) {
+      webViewIdPointer => ZorphyLens<ReadStorageIntent, Object?>(
+        path: webViewIdPointer,
+        get: (root) => root.webViewId,
+        set: (root, value) => root.copyWith(webViewId: value as String),
+      ),
+      areaPointer => ZorphyLens<ReadStorageIntent, Object?>(
+        path: areaPointer,
+        get: (root) => root.area,
+        set: (root, value) => root.copyWith(area: value as String),
+      ),
+      originPointer => ZorphyLens<ReadStorageIntent, Object?>(
+        path: originPointer,
+        get: (root) => root.origin,
+        set: (root, value) => root.copyWith(origin: value as String?),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class ReadStorageIntentCopyWith {
+  ReadStorageIntent call({String? webViewId, String? area, String? origin});
+}
+
+final class _ReadStorageIntentCopyWith implements ReadStorageIntentCopyWith {
+  const _ReadStorageIntentCopyWith(this._value);
+
+  final ReadStorageIntent _value;
+
+  @override
+  ReadStorageIntent call({
+    Object? webViewId,
+    Object? area,
+    Object? origin = _sentinel,
+  }) {
+    _value;
+    return ReadStorageIntent(
+      webViewId: webViewId == null ? _value.webViewId : webViewId as String,
+      area: area == null ? _value.area : area as String,
+      origin: _zorphyCopyWithIdentical(origin, _sentinel)
+          ? _value.origin
+          : origin as String?,
+    );
+  }
 }
 
 class _ReadStorageIntentDescriptor
@@ -171,6 +314,10 @@ class _ReadStorageIntentDescriptor
   ) {
     return ReadStorageIntent.fromWire(raw);
   }
+}
+
+bool _zorphyIntentIdentical(Object? a, Object? b) {
+  return identical(a, b);
 }
 
 class ReadStorageIntentMockData {

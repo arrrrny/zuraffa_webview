@@ -1,17 +1,20 @@
 // dart format width=80
 part of 'apply_settings_intent.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -22,7 +25,43 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class ApplySettingsIntent
+/// Typed lenses over [ApplySettingsIntent] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `ApplySettingsIntent.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class ApplySettingsIntentLenses {
+  const ApplySettingsIntentLenses();
+
+  ZorphyLens<ApplySettingsIntent, String> get webViewId =>
+      const ZorphyLens<ApplySettingsIntent, String>(
+        path: ApplySettingsIntent.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static String _getWebViewId(ApplySettingsIntent root) => root.webViewId;
+
+  static ApplySettingsIntent _setWebViewId(
+    ApplySettingsIntent root,
+    String value,
+  ) => root.copyWith(webViewId: value);
+
+  ZorphyLens<ApplySettingsIntent, String> get settingsJson =>
+      const ZorphyLens<ApplySettingsIntent, String>(
+        path: ApplySettingsIntent.settingsJsonPointer,
+        get: _getSettingsJson,
+        set: _setSettingsJson,
+      );
+
+  static String _getSettingsJson(ApplySettingsIntent root) => root.settingsJson;
+
+  static ApplySettingsIntent _setSettingsJson(
+    ApplySettingsIntent root,
+    String value,
+  ) => root.copyWith(settingsJson: value);
+}
+
+final class ApplySettingsIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
@@ -35,6 +74,12 @@ class ApplySettingsIntent
 
   static const ZorphyIntentDescriptor<ApplySettingsIntent> descriptor =
       _ApplySettingsIntentDescriptor._();
+
+  static const ApplySettingsIntentLenses lenses = ApplySettingsIntentLenses();
+
+  static const String webViewIdPointer = '/webViewId';
+
+  static const String settingsJsonPointer = '/settingsJson';
 
   static ZorphyBoundaryResult<ApplySettingsIntent> fromWire(
     Map<String, Object?> raw, {
@@ -78,6 +123,16 @@ class ApplySettingsIntent
             code: 'max_depth_exceeded',
           ),
         ],
+      );
+    }
+    final Object? tag = rawMap['kind'];
+    if (tag != 'apply_settings_intent') {
+      violations.add(
+        FieldViolation(
+          path: '/kind',
+          expected: 'apply_settings_intent',
+          actual: _boundaryDescribe(tag),
+        ),
       );
     }
     if (mode == ZorphyWireMode.strict) {
@@ -138,6 +193,64 @@ class ApplySettingsIntent
     'webViewId': this.webViewId,
     'settingsJson': this.settingsJson,
   });
+
+  ApplySettingsIntentCopyWith get copyWith =>
+      _ApplySettingsIntentCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (_zorphyIntentIdentical(this, other)) return true;
+    return other is ApplySettingsIntent &&
+        this.webViewId == other.webViewId &&
+        this.settingsJson == other.settingsJson;
+  }
+
+  @override
+  int get hashCode => Object.hashAll([webViewId, settingsJson]);
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [ApplySettingsIntent].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<ApplySettingsIntent, Object?>? resolvePath(String pointer) {
+    return switch (pointer) {
+      webViewIdPointer => ZorphyLens<ApplySettingsIntent, Object?>(
+        path: webViewIdPointer,
+        get: (root) => root.webViewId,
+        set: (root, value) => root.copyWith(webViewId: value as String),
+      ),
+      settingsJsonPointer => ZorphyLens<ApplySettingsIntent, Object?>(
+        path: settingsJsonPointer,
+        get: (root) => root.settingsJson,
+        set: (root, value) => root.copyWith(settingsJson: value as String),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class ApplySettingsIntentCopyWith {
+  ApplySettingsIntent call({String? webViewId, String? settingsJson});
+}
+
+final class _ApplySettingsIntentCopyWith
+    implements ApplySettingsIntentCopyWith {
+  const _ApplySettingsIntentCopyWith(this._value);
+
+  final ApplySettingsIntent _value;
+
+  @override
+  ApplySettingsIntent call({Object? webViewId, Object? settingsJson}) {
+    _value;
+    return ApplySettingsIntent(
+      webViewId: webViewId == null ? _value.webViewId : webViewId as String,
+      settingsJson: settingsJson == null
+          ? _value.settingsJson
+          : settingsJson as String,
+    );
+  }
 }
 
 class _ApplySettingsIntentDescriptor
@@ -160,6 +273,10 @@ class _ApplySettingsIntentDescriptor
   ) {
     return ApplySettingsIntent.fromWire(raw);
   }
+}
+
+bool _zorphyIntentIdentical(Object? a, Object? b) {
+  return identical(a, b);
 }
 
 class ApplySettingsIntentMockData {

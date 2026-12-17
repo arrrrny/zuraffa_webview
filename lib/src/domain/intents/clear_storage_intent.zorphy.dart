@@ -1,17 +1,29 @@
 // dart format width=80
 part of 'clear_storage_intent.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
+final class _ZorphyCopyWithSentinel {
+  const _ZorphyCopyWithSentinel();
+}
+
+const Object _sentinel = _ZorphyCopyWithSentinel();
+bool _zorphyCopyWithIdentical(Object? a, Object? b) {
+  return identical(a, b);
+}
+
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -22,7 +34,55 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class ClearStorageIntent
+/// Typed lenses over [ClearStorageIntent] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `ClearStorageIntent.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class ClearStorageIntentLenses {
+  const ClearStorageIntentLenses();
+
+  ZorphyLens<ClearStorageIntent, String> get webViewId =>
+      const ZorphyLens<ClearStorageIntent, String>(
+        path: ClearStorageIntent.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static String _getWebViewId(ClearStorageIntent root) => root.webViewId;
+
+  static ClearStorageIntent _setWebViewId(
+    ClearStorageIntent root,
+    String value,
+  ) => root.copyWith(webViewId: value);
+
+  ZorphyLens<ClearStorageIntent, String> get area =>
+      const ZorphyLens<ClearStorageIntent, String>(
+        path: ClearStorageIntent.areaPointer,
+        get: _getArea,
+        set: _setArea,
+      );
+
+  static String _getArea(ClearStorageIntent root) => root.area;
+
+  static ClearStorageIntent _setArea(ClearStorageIntent root, String value) =>
+      root.copyWith(area: value);
+
+  ZorphyLens<ClearStorageIntent, String?> get origin =>
+      const ZorphyLens<ClearStorageIntent, String?>(
+        path: ClearStorageIntent.originPointer,
+        get: _getOrigin,
+        set: _setOrigin,
+      );
+
+  static String? _getOrigin(ClearStorageIntent root) => root.origin;
+
+  static ClearStorageIntent _setOrigin(
+    ClearStorageIntent root,
+    String? value,
+  ) => root.copyWith(origin: value);
+}
+
+final class ClearStorageIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
@@ -41,6 +101,14 @@ class ClearStorageIntent
 
   static const ZorphyIntentDescriptor<ClearStorageIntent> descriptor =
       _ClearStorageIntentDescriptor._();
+
+  static const ClearStorageIntentLenses lenses = ClearStorageIntentLenses();
+
+  static const String webViewIdPointer = '/webViewId';
+
+  static const String areaPointer = '/area';
+
+  static const String originPointer = '/origin';
 
   static ZorphyBoundaryResult<ClearStorageIntent> fromWire(
     Map<String, Object?> raw, {
@@ -84,6 +152,16 @@ class ClearStorageIntent
             code: 'max_depth_exceeded',
           ),
         ],
+      );
+    }
+    final Object? tag = rawMap['kind'];
+    if (tag != 'clear_storage_intent') {
+      violations.add(
+        FieldViolation(
+          path: '/kind',
+          expected: 'clear_storage_intent',
+          actual: _boundaryDescribe(tag),
+        ),
       );
     }
     if (mode == ZorphyWireMode.strict) {
@@ -153,6 +231,73 @@ class ClearStorageIntent
       return _origin == null ? null : _origin;
     })(),
   });
+
+  ClearStorageIntentCopyWith get copyWith => _ClearStorageIntentCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (_zorphyIntentIdentical(this, other)) return true;
+    return other is ClearStorageIntent &&
+        this.webViewId == other.webViewId &&
+        this.area == other.area &&
+        this.origin == other.origin;
+  }
+
+  @override
+  int get hashCode => Object.hashAll([webViewId, area, origin]);
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [ClearStorageIntent].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<ClearStorageIntent, Object?>? resolvePath(String pointer) {
+    return switch (pointer) {
+      webViewIdPointer => ZorphyLens<ClearStorageIntent, Object?>(
+        path: webViewIdPointer,
+        get: (root) => root.webViewId,
+        set: (root, value) => root.copyWith(webViewId: value as String),
+      ),
+      areaPointer => ZorphyLens<ClearStorageIntent, Object?>(
+        path: areaPointer,
+        get: (root) => root.area,
+        set: (root, value) => root.copyWith(area: value as String),
+      ),
+      originPointer => ZorphyLens<ClearStorageIntent, Object?>(
+        path: originPointer,
+        get: (root) => root.origin,
+        set: (root, value) => root.copyWith(origin: value as String?),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class ClearStorageIntentCopyWith {
+  ClearStorageIntent call({String? webViewId, String? area, String? origin});
+}
+
+final class _ClearStorageIntentCopyWith implements ClearStorageIntentCopyWith {
+  const _ClearStorageIntentCopyWith(this._value);
+
+  final ClearStorageIntent _value;
+
+  @override
+  ClearStorageIntent call({
+    Object? webViewId,
+    Object? area,
+    Object? origin = _sentinel,
+  }) {
+    _value;
+    return ClearStorageIntent(
+      webViewId: webViewId == null ? _value.webViewId : webViewId as String,
+      area: area == null ? _value.area : area as String,
+      origin: _zorphyCopyWithIdentical(origin, _sentinel)
+          ? _value.origin
+          : origin as String?,
+    );
+  }
 }
 
 class _ClearStorageIntentDescriptor
@@ -175,6 +320,10 @@ class _ClearStorageIntentDescriptor
   ) {
     return ClearStorageIntent.fromWire(raw);
   }
+}
+
+bool _zorphyIntentIdentical(Object? a, Object? b) {
+  return identical(a, b);
 }
 
 class ClearStorageIntentMockData {
