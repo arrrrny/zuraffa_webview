@@ -144,6 +144,7 @@ final class WebViewModule extends ZfaModule {
     this.failureMapper = const WebViewFailureMapper(),
     ZfaTaskRetryPolicy? retryPolicy,
     this.onTelemetry,
+    this.telemetrySink,
     void Function(String webViewId)? onDisposed,
   }) : retryPolicy =
            retryPolicy ??
@@ -168,6 +169,14 @@ final class WebViewModule extends ZfaModule {
   /// Receives the pipeline's `start` / `ok` / `error` events, or `null` for
   /// no telemetry.
   final void Function(String event, ZfaContext context)? onTelemetry;
+
+  /// Receives the pipeline's structured span records, or `null` for none.
+  ///
+  /// The structured half of the telemetry tap: one OTel-shaped
+  /// [TelemetryRecord] per pass, carrying the context's trace identity, the
+  /// measured duration and the outcome. A `TelemetrySinkService` (such as the
+  /// testing `RecordingTelemetrySink`) implements this narrow seam directly.
+  final TelemetryInstrumentation? telemetrySink;
 
   /// Whether [start] has completed and [stop] has not run since.
   bool get isStarted => _started;
@@ -584,7 +593,10 @@ final class WebViewModule extends ZfaModule {
   }) {
     final pipeline = ZfaPipeline<I, O>(
       middlewares: <ZfaMiddleware<I, O>>[
-        TelemetryMiddleware<I, O>(onEvent: onTelemetry),
+        TelemetryMiddleware<I, O>(
+          onEvent: onTelemetry,
+          instrumentation: telemetrySink,
+        ),
         DedupeMiddleware<I, O>(),
         if (idempotent)
           RetryMiddleware<I, O>(
