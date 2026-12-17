@@ -26,7 +26,6 @@ lib/src/data/datasources/web_view_channel_envelope.dart	widening backlog: 14 mea
 lib/src/data/datasources/web_view_configuration_policy.dart	widening backlog: 37 measured mutants, not yet surveyed
 lib/src/data/datasources/web_view_session_service.dart	widening backlog: 37 measured mutants, not yet surveyed
 lib/src/data/datasources/web_view_settings_catalog.dart	widening backlog: 64 measured mutants, not yet surveyed
-lib/src/data/datasources/web_view_settings_policy.dart	widening backlog: 104 measured mutants, not yet surveyed
 lib/src/data/datasources/webview_event_stream.dart	widening backlog: 12 measured mutants, not yet surveyed
 lib/src/data/datasources/webview_lifecycle_owner.dart	widening backlog: 11 measured mutants, not yet surveyed
 lib/src/domain/entities/auth_challenge_response/auth_challenge_response.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence

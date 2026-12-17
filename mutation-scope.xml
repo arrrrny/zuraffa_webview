@@ -105,6 +105,23 @@
       (stateOf answers null right after the abandon).
     -->
     <regex pattern=";\s*_holds\.remove\(id\);"/>
+    <!--
+      Equivalent mutants (web_view_settings_policy): `_changedLegacyNames`
+      hands each field pair to `check`, and `check` compares with `_sameValue`,
+      which is symmetric - `==` on scalars and an element-wise walk on lists.
+      Swapping a call's two arguments therefore cannot change the diff. The
+      alternation names every check call; the trailing `\s*` makes the span
+      cover the mutant's end position (arg3/arg4 anchor on the closing `);`).
+    -->
+    <regex pattern="check\(\s*'(userAgent|mixedContentMode|supportZoom|backgroundColor|debuggingEnabled|bridgeEnabled|captureEnabled|javaScriptEnabled|domStorageEnabled|mediaPlaybackRequiresUserGesture|bridgeAllowedOrigins)'[\s\S]*?\);\s*" dotAll="true"/>
+    <!--
+      Equivalent mutant (web_view_settings_policy): the assert in
+      `_mixedContentMode` is unreachable through the public API - a null value
+      is coalesced to the documented default by `_legacySettings`, and any
+      other off-map value is refused by `descriptor.validate` first - so
+      removing it changes no observable answer.
+    -->
+    <regex pattern="assert\(mode != null[\s\S]*?\);\s*" dotAll="true"/>
   </exclude>
   <commands>
     <command group="test" expected-return="0" working-directory="." timeout="900">flutter test --concurrency=2 test/domain test/data/datasources</command>

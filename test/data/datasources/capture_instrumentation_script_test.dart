@@ -7,7 +7,9 @@ import 'package:zuraffa_webview/src/data/datasources/capture_instrumentation_scr
 void main() {
   group('captureInstrumentationScript (FR-039)', () {
     test('the installation guard, poster and body clipping are pinned', () {
-      expect(captureInstrumentationScript, contains(r'''
+      expect(
+        captureInstrumentationScript,
+        contains(r'''
 (function () {
   if (window.__zuraffaCaptureInstalled) return;
   window.__zuraffaCaptureInstalled = true;
@@ -32,11 +34,14 @@ void main() {
     if (typeof text !== 'string') return null;
     return text.length > bodyLimit ? text.slice(0, bodyLimit) : text;
   }
-'''));
+'''),
+      );
     });
 
     test('the fetch wrapper is pinned', () {
-      expect(captureInstrumentationScript, contains(r'''  var originalFetch = window.fetch;
+      expect(
+        captureInstrumentationScript,
+        contains(r'''  var originalFetch = window.fetch;
   if (typeof originalFetch === 'function') {
     window.fetch = function (input, init) {
       var startedAt = new Date().toISOString();
@@ -67,11 +72,14 @@ void main() {
       return call;
     };
   }
-'''));
+'''),
+      );
     });
 
     test('the XHR wrapper is pinned', () {
-      expect(captureInstrumentationScript, contains(r'''  var OriginalXHR = window.XMLHttpRequest;
+      expect(
+        captureInstrumentationScript,
+        contains(r'''  var OriginalXHR = window.XMLHttpRequest;
   if (typeof OriginalXHR === 'function') {
     var open = OriginalXHR.prototype.open;
     var send = OriginalXHR.prototype.send;
@@ -107,7 +115,8 @@ void main() {
     };
   }
 })();
-'''));
+'''),
+      );
     });
   });
 }

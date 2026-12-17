@@ -161,6 +161,34 @@ void main() {
       expect(plan.appliedSettings['builtInZoomControls'], isTrue);
     });
 
+    test('another platform receives a setting the macOS matrix cannot honor', () {
+      final name = WebViewSettingsCatalog.names.firstWhere(
+        (name) => !WebViewSettingsCatalog.macosAppliedSettings.contains(name),
+      );
+      final payload = jsonEncode(<String, Object?>{
+        name: WebViewSettingsCatalog.byName[name]!.defaultValue,
+      });
+
+      final plan = policy.plan(payload, platform: 'android').valueOrNull!;
+
+      expect(plan.unsupported, isEmpty);
+      expect(plan.applied, contains(name));
+    });
+
+    test('another platform receives the matrix-unsupported defaults too', () {
+      final name = WebViewSettingsCatalog.names.firstWhere(
+        (name) =>
+            !WebViewSettingsCatalog.macosAppliedSettings.contains(name) &&
+            WebViewSettingsCatalog.byName[name]!.defaultValue != null,
+      );
+      final field = WebViewSettingsCatalog.byName[name]!;
+
+      final plan = policy.plan('{}', platform: 'android').valueOrNull!;
+
+      expect(plan.appliedSettings.containsKey(name), isTrue, reason: name);
+      expect(plan.appliedSettings[name], field.defaultValue, reason: name);
+    });
+
     test('another platform receives runtime changes the macOS host cannot', () {
       final created = policy.plan('{}', platform: 'android').valueOrNull!;
       final updated = policy
@@ -320,8 +348,25 @@ void main() {
           reason: entry.key,
         );
         expect(plan.appliedSettings.containsKey(loser), isFalse);
+        expect(plan.applied, isNot(contains(loser)), reason: entry.key);
       }
     });
+
+    test('a conflict loser without a default leaves the effective profile', () {
+      final plan = policy
+          .plan(
+            '{"incognito":true,"persistentStoreIdentifier":"store"}',
+            platform: platform,
+          )
+          .valueOrNull!;
+
+      expect(
+        plan.conflicts,
+        contains('persistentStoreIdentifier overridden by incognito'),
+      );
+      expect(plan.effective.containsKey('persistentStoreIdentifier'), isFalse);
+    });
+
 
     test('a conflict loser is never classified twice', () {
       final windows = policy
