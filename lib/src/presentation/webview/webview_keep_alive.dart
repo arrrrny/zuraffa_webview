@@ -14,8 +14,7 @@ import 'webview_controller.dart';
 final class KeepAliveViewRegistry {
   KeepAliveViewRegistry({
     KeepAliveConfig config = const KeepAliveConfig.fromTrusted(limit: 3),
-  })
-    : _keepAliveConfig = config;
+  }) : _keepAliveConfig = config;
 
   final KeepAliveConfig _keepAliveConfig;
   final LinkedHashMap<String, WebViewController> _views =
