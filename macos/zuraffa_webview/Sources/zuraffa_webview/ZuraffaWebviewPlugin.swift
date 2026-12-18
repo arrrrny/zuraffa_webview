@@ -1587,6 +1587,7 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     configure(configuration, settings, applied: &creationApplied)
     if settings["bridgeEnabled"] as? Bool == true {
       bridgeEnabledViews.insert(id)
+      creationApplied.append("bridgeEnabled")
       ensureMessageHandler(
         on: configuration.userContentController, viewId: id)
     }
