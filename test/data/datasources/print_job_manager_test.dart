@@ -106,6 +106,17 @@ void main() {
       );
     });
 
+    test('a retention limit below one names the field and the reason', () {
+      try {
+        PrintJobManager(maxRetainedJobs: 0);
+        fail('expected an ArgumentError');
+      } on ArgumentError catch (error) {
+        expect(error.name, 'maxRetainedJobs');
+        expect(error.message, 'must keep at least one job');
+        expect(error.invalidValue, 0);
+      }
+    });
+
     test('a job never moves backwards', () {
       final manager = PrintJobManager();
       manager.register(job('j1'));

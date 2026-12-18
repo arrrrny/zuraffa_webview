@@ -116,6 +116,48 @@ void main() {
       expect(redactor.redactText(clean), clean);
     });
 
+    test('every token shape accepts its whole character class', () {
+      const redactor = SecretRedactor();
+      // One value per class member a mutation could drop: the JWT separator in
+      // every segment, each alternation branch, and upper/lower/digit/symbol
+      // runs of each token body.
+      for (final value in <String>[
+        'eyJ_a.eyJ_b.c_d',
+        'eyJ-a.eyJ-b.c-d',
+        'eyJ-_1.eyJ-_2.c-_3',
+        'ghp_ABCDEFGHIJKLMNOPQRST',
+        'ghp_abcdefghijklmnopqrst',
+        'ghp_01234567890123456789',
+        'gho_ABCDEFGHIJKLMNOPQRST',
+        'ghs_ABCDEFGHIJKLMNOPQRST',
+        'sk-ABCDEFGHIJKLMNOPQR',
+        'sk-abcdefghijklmnop',
+        'sk-0123456789012345',
+        'pk-ABCDEFGHIJKLMNOPQR',
+        'Bearer abcdefgh',
+        'Basic ABCDEFGH',
+        'Basic abcdefgh',
+        'Basic 12345678',
+        'Basic abc/defg=',
+        'Basic abc+defg=',
+      ]) {
+        expect(
+          redactor.redactHeaders({'x': value})['x'],
+          SecretRedactor.marker,
+          reason: value,
+        );
+      }
+    });
+
+    test('a Basic credential with a dash is not a token shape', () {
+      const redactor = SecretRedactor();
+
+      expect(
+        redactor.redactHeaders({'x': 'Basic abc-defg='})['x'],
+        'Basic abc-defg=',
+      );
+    });
+
     test('the marker never contains the original value', () {
       expect(SecretRedactor.marker.contains('abc123'), isFalse);
       expect(SecretRedactor.marker, '[REDACTED]');

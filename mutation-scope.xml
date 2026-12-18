@@ -26,12 +26,147 @@
 -->
 <mutations version="1.2">
   <files>
+    <file>lib/src/data/datasources/bridge_protocol.dart</file>
+    <file>lib/src/data/datasources/bridge_runtime.dart</file>
+    <file>lib/src/data/datasources/capture_buffer.dart</file>
+    <file>lib/src/data/datasources/capture_feed.dart</file>
+    <file>lib/src/data/datasources/capture_instrumentation_script.dart</file>
+    <file>lib/src/data/datasources/capture_recorder.dart</file>
+    <file>lib/src/data/datasources/capture_session.dart</file>
+    <file>lib/src/data/datasources/cookie_jar.dart</file>
+    <file>lib/src/data/datasources/credential_challenge_registry.dart</file>
+    <file>lib/src/data/datasources/headless_view_pool.dart</file>
+    <file>lib/src/data/datasources/injection_content_resolver.dart</file>
+    <file>lib/src/data/datasources/interception_evaluator.dart</file>
+    <file>lib/src/data/datasources/javascript_evaluation.dart</file>
+    <file>lib/src/data/datasources/javascript_result_mapper.dart</file>
+    <file>lib/src/data/datasources/navigation_scheme_policy.dart</file>
+    <file>lib/src/data/datasources/print_job_manager.dart</file>
+    <file>lib/src/data/datasources/profile_store_registry.dart</file>
+    <file>lib/src/data/datasources/secret_redactor.dart</file>
+    <file>lib/src/data/datasources/web_view_channel_envelope.dart</file>
+    <file>lib/src/data/datasources/web_view_configuration_policy.dart</file>
+    <file>lib/src/data/datasources/web_view_session_data_source.dart</file>
+    <file>lib/src/data/datasources/web_view_settings_catalog.dart</file>
+    <file>lib/src/data/datasources/web_view_settings_policy.dart</file>
+    <file>lib/src/data/datasources/webview_command_queue.dart</file>
+    <file>lib/src/data/datasources/webview_event_stream.dart</file>
+    <file>lib/src/data/datasources/webview_failure_mapper.dart</file>
+    <file>lib/src/data/datasources/webview_lifecycle_owner.dart</file>
     <file>lib/src/domain/usecases/apply_settings.dart</file>
     <file>lib/src/domain/usecases/clear_storage.dart</file>
     <file>lib/src/domain/usecases/close_browser.dart</file>
     <file>lib/src/domain/usecases/configure_tracing.dart</file>
     <file>lib/src/domain/usecases/create_headless_web_view.dart</file>
   </files>
+  <exclude>
+    <!--
+      Equivalent mutant (profile_store_registry): clearing the seed list of the
+      private ZfaTypeRegistry changes nothing observable. ZfaStore never
+      consults its registry on the upsert/read path this class uses - both take
+      the descriptor the caller passes - and the registry is not exposed, so no
+      test can tell an empty seed from the ProfileStoreEntry seed. The narrowed
+      pattern covers exactly the list.clear match (`>[...]`), not the arg3
+      mutants of the surrounding call.
+    -->
+    <regex pattern="&gt;\[\s*ProfileStoreEntry\.descriptor,\s*\]"/>
+    <!--
+      Equivalent mutant (profile_store_registry): removing the private
+      `_store.upsert` changes nothing observable. The incognito key is
+      `incognito:$profileId:$_processNonce` with a per-instance nonce, so a
+      second call recomputes the identical string whether or not the row was
+      cached; the store is private and its revision is never read by this
+      class. removeVoidCall2 anchors on the `;` of the previous statement and
+      the end of the removed call; matching the `;` that ends the storeKey
+      assignment plus the call's opener covers that start endpoint, so the
+      call's arguments (including `ProfileStoreEntry.fromTrusted`) stay graded.
+    -->
+    <regex pattern="_processNonce';\s*_store\.upsert\("/>
+    <!--
+      Equivalent mutant (print_job_manager): clearing the seed list of the
+      private ZfaTypeRegistry changes nothing observable. The store only
+      consults its registry when minting a profile handle (`forProfile`), which
+      this class never calls - upsert/readAll/query/delete all take the
+      descriptor the caller passes - and the store is private, so no test can
+      read the registry back.
+    -->
+    <regex pattern="&gt;\[\s*PrintJob\.descriptor,\s*\]"/>
+    <!--
+      Equivalent mutant (secret_redactor): the Basic token shape compiles with
+      `caseSensitive: false`, so a class that keeps a full letter range on
+      either side matches every letter anyway. `[A+Za-z0-9+/=]` still carries
+      a-z (all letters, either case) and `[A-Za+z0-9+/=]` still carries A-Z -
+      both accept exactly the original `[A-Za-z0-9+/=]` set. Only the two
+      letter-range dashes are covered; the digit, `+`, `/` and `=` members stay
+      swept and are killed by the class-member test.
+    -->
+    <regex pattern="-Za-z(?=0-9\+/=\]\{8,\})"/>
+    <!--
+      Equivalent mutant (capture_buffer): `limit <= 0` vs `limit < 0` differs
+      only at zero, where both answer an empty list (`take(0)` is empty). The
+      two leq mutants share one operator span, so this proof covers both; the
+      negative-limit test still pins the `== 0` variant's difference (a
+      negative limit must be empty, not an ArgumentError) if the proof is ever
+      removed. Anchored to the guard so the exclusion cannot silently cover
+      the same comparison in a future scoped file.
+    -->
+    <regex pattern="if \(limit &lt;= 0\) return const &lt;CapturedExchange&gt;\[\];"/>
+    <!--
+      Equivalent mutant (capture_buffer): `length >= capacity` vs
+      `length == capacity`. add() removes one entry whenever the queue is full
+      and is the only growth path, so length never exceeds capacity and the two
+      guards are the same predicate over every reachable state. Anchored to
+      the guard (not the following removeFirst call) so the exclusion cannot
+      silently cover the same comparison in a future scoped file.
+    -->
+    <regex pattern="if \(_entries\.length &gt;= capacity\)"/>
+    <!--
+      Equivalent mutant (headless_view_pool): dropping `_holds.remove(id)` in
+      the abandoned-wait path only leaks a completer nobody awaits - the
+      callback returns before awaiting the hold, and a later acquire of the
+      same id overwrites the entry. The pattern covers only the START endpoint
+      of the removeVoidCall2 mutant that drops the following
+      `_holds.remove(id);`; it deliberately stops at that `;` so the removal of
+      `_queued.remove(id);` itself stays graded - the abandonment test pins it
+      (stateOf answers null right after the abandon), and a regression of that
+      test must surface in the gate.
+    -->
+    <regex pattern="\s_queued\.remove\(id\);"/>
+    <!--
+      Equivalent mutants (web_view_settings_policy): `_changedLegacyNames`
+      hands each field pair to `check`, and `check` compares with `_sameValue`,
+      which is symmetric - `==` on scalars and an element-wise walk on lists.
+      Swapping a call's two arguments therefore cannot change the diff. The
+      alternation names every check call; arg3/arg4 anchor on the whitespace
+      before `check(` and the closing `);`, so matching just the opener covers
+      that start endpoint while the removeVoidCall2 mutants of the check calls
+      (and of `changed.add(name)` inside `check`) stay graded.
+    -->
+    <regex pattern="\scheck\(\s*'(userAgent|mixedContentMode|supportZoom|backgroundColor|debuggingEnabled|bridgeEnabled|captureEnabled|javaScriptEnabled|domStorageEnabled|mediaPlaybackRequiresUserGesture|bridgeAllowedOrigins)',"/>
+    <!--
+      Equivalent mutant (web_view_settings_policy): the assert in
+      `_mixedContentMode` is unreachable through the public API - a null value
+      is coalesced to the documented default by `_legacySettings`, and any
+      other off-map value is refused by `descriptor.validate` first - so
+      removing it changes no observable answer.
+    -->
+    <regex pattern="assert\(mode != null[\s\S]*?\);\s*" dotAll="true"/>
+    <!--
+      Equivalent mutant (web_view_session_data_source): the default context's
+      trace id is diagnostic metadata - it is never read back by this class,
+      the port calls carry their own request ids, and the fake host records
+      none of it - so `webview-session` vs `webview+session` is unobservable.
+    -->
+    <regex pattern="traceId: 'webview-session'"/>
+    <!--
+      Equivalent mutants (web_view_session_data_source): request ids are
+      opaque correlation tokens handed to the port. The host double records the
+      webViewId, never the id, so changing a separator or a prefix word in one
+      changes nothing any caller can observe - uniqueness is unaffected.
+    -->
+    <regex pattern="'(harvest-cookies|harvest-\$area|restore-cookie-\$\{cookie\.name\}|restore-\$area)'"/>
+    <regex pattern="'\$prefix-\$\{_requestCounter\+\+\}'"/>
+  </exclude>
   <commands>
     <command group="test" expected-return="0" working-directory="." timeout="900">flutter test --concurrency=2 test/domain test/data/datasources</command>
   </commands>

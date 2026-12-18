@@ -128,6 +128,18 @@ void main() {
       expect(resolved.errorOrNull?.code, 'webview.injectionParseFailed');
     });
 
+    test('a parse failure names UTF-8 in its message', () async {
+      final resolver = InjectionContentResolver(
+        fetch: (url) async => throw const FormatException('bad bytes'),
+      );
+
+      final resolved = await resolver.resolve(
+        UrlInjection.fromTrusted(url: 'https://a.test/a.js'),
+      );
+
+      expect(resolved.errorOrNull?.message, contains('UTF-8'));
+    });
+
     test('any other fetch error is a typed fetch failure', () async {
       final resolver = InjectionContentResolver(
         fetch: (url) async => throw StateError('offline'),

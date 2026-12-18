@@ -57,8 +57,20 @@ void main() {
 
       expect(pool.stateOf('b'), HeadlessViewState.live);
       expect(pool.stateOf('c'), HeadlessViewState.queued);
+      expect(pool.queuedIds, ['c']);
+      expect(pool.queuedCount, 1);
       expect(resumed, ['b']);
       await subscription.cancel();
+    });
+
+    test('a cap below one names the field and the reason', () {
+      try {
+        HeadlessViewPool(maxLiveInstances: 0);
+        fail('expected an ArgumentError');
+      } on ArgumentError catch (error) {
+        expect(error.name, 'maxLiveInstances');
+        expect(error.message, 'must be at least 1');
+      }
     });
 
     test('releasing a queued view never promotes it', () async {

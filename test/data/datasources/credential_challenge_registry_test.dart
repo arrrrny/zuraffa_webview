@@ -108,6 +108,15 @@ void main() {
       expect(registry.kindOf('view-1', 'auth', 'a'), 'httpAuth');
     });
 
+    test('the private store is seeded with the pending-credential type', () {
+      final registry = CredentialChallengeRegistry();
+
+      expect(
+        registry.store.registry.typeNames,
+        contains(PendingCredential.descriptor.typeName),
+      );
+    });
+
     test('an adopted store shares its rows with the registry', () {
       final registry = CredentialChallengeRegistry();
       final adopted = CredentialChallengeRegistry(store: registry.store);
