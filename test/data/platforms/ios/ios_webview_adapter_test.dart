@@ -68,6 +68,49 @@ void main() {
         'readOriginStorage',
         'deleteOriginStorage',
         'deleteAllStorage',
+        'startWebAuthSession',
+        'printPage',
+        'createPdf',
+        'findInPage',
+        'findNext',
+        'findPrevious',
+        'clearFind',
+        'createWebMessageChannel',
+        'postWebMessage',
+        'closeWebMessageChannel',
+        'respondToPasskey',
+        'respondToNotificationPermission',
+        'showNotification',
+        'reportViewSize',
+        'insertText',
+        'takeDroppedFiles',
+      ]),
+    );
+  });
+
+  test('the descriptor declares the platform services surface', () {
+    final capabilities =
+        createIosWebViewAdapter().capabilities.supportedOperations;
+
+    expect(
+      capabilities,
+      containsAll(<String>[
+        'setProxy',
+        'readProxy',
+        'clearProxy',
+        'storeCredentials',
+        'readCredentials',
+        'deleteCredentials',
+        'startLocalhostServer',
+        'stopLocalhostServer',
+        'listServiceWorkers',
+        'unregisterServiceWorker',
+        'configureTracing',
+        'startTracing',
+        'stopTracing',
+        'saveWebArchive',
+        'openWebArchive',
+        'stopMediaCapture',
       ]),
     );
   });

@@ -1,17 +1,20 @@
 // dart format width=80
 part of 'start_web_auth_session_intent.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -22,7 +25,44 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class StartWebAuthSessionIntent
+/// Typed lenses over [StartWebAuthSessionIntent] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `StartWebAuthSessionIntent.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class StartWebAuthSessionIntentLenses {
+  const StartWebAuthSessionIntentLenses();
+
+  ZorphyLens<StartWebAuthSessionIntent, String> get url =>
+      const ZorphyLens<StartWebAuthSessionIntent, String>(
+        path: StartWebAuthSessionIntent.urlPointer,
+        get: _getUrl,
+        set: _setUrl,
+      );
+
+  static String _getUrl(StartWebAuthSessionIntent root) => root.url;
+
+  static StartWebAuthSessionIntent _setUrl(
+    StartWebAuthSessionIntent root,
+    String value,
+  ) => root.copyWith(url: value);
+
+  ZorphyLens<StartWebAuthSessionIntent, String> get callbackScheme =>
+      const ZorphyLens<StartWebAuthSessionIntent, String>(
+        path: StartWebAuthSessionIntent.callbackSchemePointer,
+        get: _getCallbackScheme,
+        set: _setCallbackScheme,
+      );
+
+  static String _getCallbackScheme(StartWebAuthSessionIntent root) =>
+      root.callbackScheme;
+
+  static StartWebAuthSessionIntent _setCallbackScheme(
+    StartWebAuthSessionIntent root,
+    String value,
+  ) => root.copyWith(callbackScheme: value);
+}
+
+final class StartWebAuthSessionIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
@@ -35,6 +75,13 @@ class StartWebAuthSessionIntent
 
   static const ZorphyIntentDescriptor<StartWebAuthSessionIntent> descriptor =
       _StartWebAuthSessionIntentDescriptor._();
+
+  static const StartWebAuthSessionIntentLenses lenses =
+      StartWebAuthSessionIntentLenses();
+
+  static const String urlPointer = '/url';
+
+  static const String callbackSchemePointer = '/callbackScheme';
 
   static ZorphyBoundaryResult<StartWebAuthSessionIntent> fromWire(
     Map<String, Object?> raw, {
@@ -78,6 +125,16 @@ class StartWebAuthSessionIntent
             code: 'max_depth_exceeded',
           ),
         ],
+      );
+    }
+    final Object? tag = rawMap['kind'];
+    if (tag != 'start_web_auth_session_intent') {
+      violations.add(
+        FieldViolation(
+          path: '/kind',
+          expected: 'start_web_auth_session_intent',
+          actual: _boundaryDescribe(tag),
+        ),
       );
     }
     if (mode == ZorphyWireMode.strict) {
@@ -134,6 +191,66 @@ class StartWebAuthSessionIntent
     'url': this.url,
     'callbackScheme': this.callbackScheme,
   });
+
+  StartWebAuthSessionIntentCopyWith get copyWith =>
+      _StartWebAuthSessionIntentCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (_zorphyIntentIdentical(this, other)) return true;
+    return other is StartWebAuthSessionIntent &&
+        this.url == other.url &&
+        this.callbackScheme == other.callbackScheme;
+  }
+
+  @override
+  int get hashCode => Object.hashAll([url, callbackScheme]);
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [StartWebAuthSessionIntent].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<StartWebAuthSessionIntent, Object?>? resolvePath(
+    String pointer,
+  ) {
+    return switch (pointer) {
+      urlPointer => ZorphyLens<StartWebAuthSessionIntent, Object?>(
+        path: urlPointer,
+        get: (root) => root.url,
+        set: (root, value) => root.copyWith(url: value as String),
+      ),
+      callbackSchemePointer => ZorphyLens<StartWebAuthSessionIntent, Object?>(
+        path: callbackSchemePointer,
+        get: (root) => root.callbackScheme,
+        set: (root, value) => root.copyWith(callbackScheme: value as String),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class StartWebAuthSessionIntentCopyWith {
+  StartWebAuthSessionIntent call({String? url, String? callbackScheme});
+}
+
+final class _StartWebAuthSessionIntentCopyWith
+    implements StartWebAuthSessionIntentCopyWith {
+  const _StartWebAuthSessionIntentCopyWith(this._value);
+
+  final StartWebAuthSessionIntent _value;
+
+  @override
+  StartWebAuthSessionIntent call({Object? url, Object? callbackScheme}) {
+    _value;
+    return StartWebAuthSessionIntent(
+      url: url == null ? _value.url : url as String,
+      callbackScheme: callbackScheme == null
+          ? _value.callbackScheme
+          : callbackScheme as String,
+    );
+  }
 }
 
 class _StartWebAuthSessionIntentDescriptor
@@ -158,6 +275,10 @@ class _StartWebAuthSessionIntentDescriptor
   ) {
     return StartWebAuthSessionIntent.fromWire(raw);
   }
+}
+
+bool _zorphyIntentIdentical(Object? a, Object? b) {
+  return identical(a, b);
 }
 
 class StartWebAuthSessionIntentMockData {

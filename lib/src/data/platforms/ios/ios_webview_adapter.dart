@@ -55,8 +55,26 @@ PlatformCapabilities iosWebViewCapabilities() =>
         'readWebHistory',
         'reloadFromOrigin',
         'readPageInfo',
+        'setProxy',
+        'readProxy',
+        'clearProxy',
+        'storeCredentials',
+        'readCredentials',
+        'deleteCredentials',
+        'startLocalhostServer',
+        'stopLocalhostServer',
+        'listServiceWorkers',
+        'unregisterServiceWorker',
+        'configureTracing',
+        'startTracing',
+        'stopTracing',
         'setPullToRefresh',
+        'takeDroppedFiles',
+        'reportViewSize',
+        'insertText',
+        'respondToPasskey',
         'respondToAuthChallenge',
+        'respondToNotificationPermission',
         'respondToJavaScriptDialog',
         'respondToPermission',
         'respondToWindow',
@@ -64,7 +82,21 @@ PlatformCapabilities iosWebViewCapabilities() =>
         'respondToDownload',
         'addContentBlockerRules',
         'removeContentBlockerRules',
+        'showNotification',
         'captureScreenshot',
+        'startWebAuthSession',
+        'printPage',
+        'createPdf',
+        'saveWebArchive',
+        'openWebArchive',
+        'findInPage',
+        'findNext',
+        'findPrevious',
+        'clearFind',
+        'stopMediaCapture',
+        'createWebMessageChannel',
+        'postWebMessage',
+        'closeWebMessageChannel',
       ],
       supportsEmbedded: true,
       supportsHeadless: true,
@@ -74,10 +106,17 @@ PlatformCapabilities iosWebViewCapabilities() =>
       supportsInterception: true,
       supportsFileAccess: true,
       notes:
-          'The iOS host serves navigation, page info, storage enumeration and '
-          'the interactive delegates. Proxy, credentials, localhost service, '
-          'service workers, tracing, web-auth, printing, find, media capture, '
-          'web messages and dropped files remain unserved.',
+          'The iOS host serves navigation, page info, storage enumeration, '
+          'the interactive delegates, web-auth, printing, find, web messages, '
+          'proxy (the system WebKit proxy, iOS 17+), credentials, the '
+          'localhost server, service workers, tracing, web archives, media '
+          'capture, passkeys, web notifications and the embedding input '
+          'surface. Service-worker unregistration removes every worker '
+          'registered for the scope\'s origin: WebKit files registrations '
+          'per origin, not per scope. Print-job listing and cancellation are '
+          'a platform rule: '
+          'iOS exposes no API to enumerate or cancel the OS print queue. '
+          'The context-menu delegate remains unserved.',
     );
 
 /// Builds the iOS adapter over its method channel.

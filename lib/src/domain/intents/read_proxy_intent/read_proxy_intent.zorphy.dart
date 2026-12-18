@@ -1,16 +1,17 @@
 // dart format width=80
 part of 'read_proxy_intent.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
-class ReadProxyIntent
+final class ReadProxyIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
@@ -64,6 +65,16 @@ class ReadProxyIntent
         ],
       );
     }
+    final Object? tag = rawMap['kind'];
+    if (tag != 'read_proxy_intent') {
+      violations.add(
+        FieldViolation(
+          path: '/kind',
+          expected: 'read_proxy_intent',
+          actual: _boundaryDescribe(tag),
+        ),
+      );
+    }
     if (mode == ZorphyWireMode.strict) {
       for (final key in rawMap.keys) {
         if (!<String>{'kind'}.contains(key)) {
@@ -101,6 +112,45 @@ class ReadProxyIntent
   }
 
   String intentDigest() => ZorphyIntentDigest.compute(intentName, {});
+
+  ReadProxyIntentCopyWith get copyWith => _ReadProxyIntentCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (_zorphyIntentIdentical(this, other)) return true;
+    return other is ReadProxyIntent;
+  }
+
+  @override
+  int get hashCode => runtimeType.hashCode;
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [ReadProxyIntent].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<ReadProxyIntent, Object?>? resolvePath(String pointer) {
+    return switch (pointer) {
+      _ => null,
+    };
+  }
+}
+
+abstract interface class ReadProxyIntentCopyWith {
+  ReadProxyIntent call();
+}
+
+final class _ReadProxyIntentCopyWith implements ReadProxyIntentCopyWith {
+  const _ReadProxyIntentCopyWith(this._value);
+
+  final ReadProxyIntent _value;
+
+  @override
+  ReadProxyIntent call() {
+    _value;
+    return ReadProxyIntent();
+  }
 }
 
 class _ReadProxyIntentDescriptor
@@ -123,6 +173,10 @@ class _ReadProxyIntentDescriptor
   ) {
     return ReadProxyIntent.fromWire(raw);
   }
+}
+
+bool _zorphyIntentIdentical(Object? a, Object? b) {
+  return identical(a, b);
 }
 
 class ReadProxyIntentMockData {
@@ -156,7 +210,6 @@ class ReadProxyIntentWireFixtures {
   }
 
   static List<Map<String, Object?>> corruptMaps() {
-    final base = validMap();
     final maps = <Map<String, Object?>>[];
     return maps;
   }

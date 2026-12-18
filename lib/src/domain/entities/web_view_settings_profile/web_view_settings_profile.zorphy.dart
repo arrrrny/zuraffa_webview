@@ -1,7 +1,6 @@
 // dart format width=80
 part of 'web_view_settings_profile.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
 final class _ZorphyCopyWithSentinel {
   const _ZorphyCopyWithSentinel();
@@ -182,41 +181,41 @@ final class WebViewSettingsProfile
     this.captureEnabled,
   }) : resourceCustomSchemes = resourceCustomSchemes == null
            ? null
-           : List<String>.of(resourceCustomSchemes),
+           : List<String>.unmodifiable(resourceCustomSchemes),
        contentBlockers = contentBlockers == null
            ? null
-           : List<String>.of(contentBlockers),
+           : List<String>.unmodifiable(contentBlockers),
        requestedWithHeaderOriginAllowList =
            requestedWithHeaderOriginAllowList == null
            ? null
-           : List<String>.of(requestedWithHeaderOriginAllowList),
+           : List<String>.unmodifiable(requestedWithHeaderOriginAllowList),
        dataDetectorTypes = dataDetectorTypes == null
            ? null
-           : List<String>.of(dataDetectorTypes),
+           : List<String>.unmodifiable(dataDetectorTypes),
        minimumViewportInset = minimumViewportInset == null
            ? null
-           : List<double>.of(minimumViewportInset),
+           : List<double>.unmodifiable(minimumViewportInset),
        maximumViewportInset = maximumViewportInset == null
            ? null
-           : List<double>.of(maximumViewportInset),
+           : List<double>.unmodifiable(maximumViewportInset),
        iframeSandbox = iframeSandbox == null
            ? null
-           : List<String>.of(iframeSandbox),
+           : List<String>.unmodifiable(iframeSandbox),
        insetsForWebContentToIgnore = insetsForWebContentToIgnore == null
            ? null
-           : List<String>.of(insetsForWebContentToIgnore),
+           : List<String>.unmodifiable(insetsForWebContentToIgnore),
        networkCaptureUrlPatterns = networkCaptureUrlPatterns == null
            ? null
-           : List<String>.of(networkCaptureUrlPatterns),
+           : List<String>.unmodifiable(networkCaptureUrlPatterns),
        networkCaptureResourceTypes = networkCaptureResourceTypes == null
            ? null
-           : List<String>.of(networkCaptureResourceTypes),
+           : List<String>.unmodifiable(networkCaptureResourceTypes),
        networkCaptureMimeTypes = networkCaptureMimeTypes == null
            ? null
-           : List<String>.of(networkCaptureMimeTypes),
+           : List<String>.unmodifiable(networkCaptureMimeTypes),
        bridgeAllowedOrigins = bridgeAllowedOrigins == null
            ? null
-           : List<String>.of(bridgeAllowedOrigins);
+           : List<String>.unmodifiable(bridgeAllowedOrigins);
 
   final bool? useShouldOverrideUrlLoading;
 
@@ -42063,14 +42062,18 @@ class WebViewSettingsProfileWireFixtures {
 }
 
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -42086,8 +42089,12 @@ List<Object?>? _boundaryList(
   String path,
   List<FieldViolation> violations,
 ) {
-  if (value is List<Object?>) return value;
-  if (value is List) return List<Object?>.of(value);
+  if (value is List<Object?>) {
+    return value;
+  }
+  if (value is List) {
+    return List<Object?>.of(value);
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -42103,8 +42110,12 @@ double? _boundaryDouble(
   String path,
   List<FieldViolation> violations,
 ) {
-  if (value is double) return value;
-  if (value is num) return value.toDouble();
+  if (value is double) {
+    return value;
+  }
+  if (value is num) {
+    return value.toDouble();
+  }
   violations.add(
     FieldViolation(
       path: path,

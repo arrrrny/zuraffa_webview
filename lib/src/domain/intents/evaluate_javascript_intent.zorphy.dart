@@ -1,17 +1,20 @@
 // dart format width=80
 part of 'evaluate_javascript_intent.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -22,7 +25,43 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class EvaluateJavaScriptIntent
+/// Typed lenses over [EvaluateJavaScriptIntent] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `EvaluateJavaScriptIntent.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class EvaluateJavaScriptIntentLenses {
+  const EvaluateJavaScriptIntentLenses();
+
+  ZorphyLens<EvaluateJavaScriptIntent, String> get webViewId =>
+      const ZorphyLens<EvaluateJavaScriptIntent, String>(
+        path: EvaluateJavaScriptIntent.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static String _getWebViewId(EvaluateJavaScriptIntent root) => root.webViewId;
+
+  static EvaluateJavaScriptIntent _setWebViewId(
+    EvaluateJavaScriptIntent root,
+    String value,
+  ) => root.copyWith(webViewId: value);
+
+  ZorphyLens<EvaluateJavaScriptIntent, String> get script =>
+      const ZorphyLens<EvaluateJavaScriptIntent, String>(
+        path: EvaluateJavaScriptIntent.scriptPointer,
+        get: _getScript,
+        set: _setScript,
+      );
+
+  static String _getScript(EvaluateJavaScriptIntent root) => root.script;
+
+  static EvaluateJavaScriptIntent _setScript(
+    EvaluateJavaScriptIntent root,
+    String value,
+  ) => root.copyWith(script: value);
+}
+
+final class EvaluateJavaScriptIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
@@ -35,6 +74,13 @@ class EvaluateJavaScriptIntent
 
   static const ZorphyIntentDescriptor<EvaluateJavaScriptIntent> descriptor =
       _EvaluateJavaScriptIntentDescriptor._();
+
+  static const EvaluateJavaScriptIntentLenses lenses =
+      EvaluateJavaScriptIntentLenses();
+
+  static const String webViewIdPointer = '/webViewId';
+
+  static const String scriptPointer = '/script';
 
   static ZorphyBoundaryResult<EvaluateJavaScriptIntent> fromWire(
     Map<String, Object?> raw, {
@@ -78,6 +124,16 @@ class EvaluateJavaScriptIntent
             code: 'max_depth_exceeded',
           ),
         ],
+      );
+    }
+    final Object? tag = rawMap['kind'];
+    if (tag != 'evaluate_java_script_intent') {
+      violations.add(
+        FieldViolation(
+          path: '/kind',
+          expected: 'evaluate_java_script_intent',
+          actual: _boundaryDescribe(tag),
+        ),
       );
     }
     if (mode == ZorphyWireMode.strict) {
@@ -138,6 +194,64 @@ class EvaluateJavaScriptIntent
     'webViewId': this.webViewId,
     'script': this.script,
   });
+
+  EvaluateJavaScriptIntentCopyWith get copyWith =>
+      _EvaluateJavaScriptIntentCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (_zorphyIntentIdentical(this, other)) return true;
+    return other is EvaluateJavaScriptIntent &&
+        this.webViewId == other.webViewId &&
+        this.script == other.script;
+  }
+
+  @override
+  int get hashCode => Object.hashAll([webViewId, script]);
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [EvaluateJavaScriptIntent].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<EvaluateJavaScriptIntent, Object?>? resolvePath(
+    String pointer,
+  ) {
+    return switch (pointer) {
+      webViewIdPointer => ZorphyLens<EvaluateJavaScriptIntent, Object?>(
+        path: webViewIdPointer,
+        get: (root) => root.webViewId,
+        set: (root, value) => root.copyWith(webViewId: value as String),
+      ),
+      scriptPointer => ZorphyLens<EvaluateJavaScriptIntent, Object?>(
+        path: scriptPointer,
+        get: (root) => root.script,
+        set: (root, value) => root.copyWith(script: value as String),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class EvaluateJavaScriptIntentCopyWith {
+  EvaluateJavaScriptIntent call({String? webViewId, String? script});
+}
+
+final class _EvaluateJavaScriptIntentCopyWith
+    implements EvaluateJavaScriptIntentCopyWith {
+  const _EvaluateJavaScriptIntentCopyWith(this._value);
+
+  final EvaluateJavaScriptIntent _value;
+
+  @override
+  EvaluateJavaScriptIntent call({Object? webViewId, Object? script}) {
+    _value;
+    return EvaluateJavaScriptIntent(
+      webViewId: webViewId == null ? _value.webViewId : webViewId as String,
+      script: script == null ? _value.script : script as String,
+    );
+  }
 }
 
 class _EvaluateJavaScriptIntentDescriptor
@@ -162,6 +276,10 @@ class _EvaluateJavaScriptIntentDescriptor
   ) {
     return EvaluateJavaScriptIntent.fromWire(raw);
   }
+}
+
+bool _zorphyIntentIdentical(Object? a, Object? b) {
+  return identical(a, b);
 }
 
 class EvaluateJavaScriptIntentMockData {

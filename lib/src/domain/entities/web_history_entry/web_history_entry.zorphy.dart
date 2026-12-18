@@ -1,7 +1,6 @@
 // dart format width=80
 part of 'web_history_entry.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
 final class _ZorphyCopyWithSentinel {
   const _ZorphyCopyWithSentinel();
@@ -121,7 +120,7 @@ final class WebHistoryEntry
     final Object? raw_url = rawMap['url'];
     Uri? _url;
     if (raw_url != null) {
-      _url = _boundaryAs<Uri>(raw_url, urlPointer, violations);
+      _url = _boundaryUri(raw_url, urlPointer, violations);
     }
     final Object? raw_title = rawMap['title'];
     String? _title;
@@ -160,7 +159,7 @@ final class WebHistoryEntry
     map['index'] = this.index;
     final _url = this.url;
     if (_url != null) {
-      map['url'] = _url;
+      map['url'] = _url.toString();
     }
     final _title = this.title;
     if (_title != null) {
@@ -247,6 +246,7 @@ class WebHistoryEntryMockData {
   static WebHistoryEntry single({int seed = 0, int depth = 0}) {
     return WebHistoryEntry.fromTrusted(
       index: seed % 97 + 66,
+      url: Uri.parse('https://example.com/${seed}'),
       title: 'title-${seed}',
       isCurrent: (seed + 519) % 2 == 0,
     );
@@ -269,18 +269,42 @@ class WebHistoryEntryMockData {
 }
 
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
       expected: '$T',
+      actual: _boundaryDescribe(value),
+    ),
+  );
+  return null;
+}
+
+Uri? _boundaryUri(Object? value, String path, List<FieldViolation> violations) {
+  if (value is Uri) {
+    return value;
+  }
+  if (value is String) {
+    final parsed = Uri.tryParse(value);
+    if (parsed != null) {
+      return parsed;
+    }
+  }
+  violations.add(
+    FieldViolation(
+      path: path,
+      expected: 'Uri (String)',
       actual: _boundaryDescribe(value),
     ),
   );

@@ -250,6 +250,7 @@ void main() {
     final decode = WebViewModule.codec(CreateWebViewIntent.fromWire);
 
     final intent = decode({
+      'kind': 'create_web_view_intent',
       'profileId': 'default',
       'initialUrl': null,
       'settingsJson': '{}',

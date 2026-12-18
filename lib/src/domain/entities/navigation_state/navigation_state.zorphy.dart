@@ -1,7 +1,6 @@
 // dart format width=80
 part of 'navigation_state.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
 final class _ZorphyCopyWithSentinel {
   const _ZorphyCopyWithSentinel();
@@ -145,7 +144,7 @@ final class NavigationState
     final Object? raw_url = rawMap['url'];
     Uri? _url;
     if (raw_url != null) {
-      _url = _boundaryAs<Uri>(raw_url, urlPointer, violations);
+      _url = _boundaryUri(raw_url, urlPointer, violations);
     }
     final Object? raw_title = rawMap['title'];
     String? _title;
@@ -203,7 +202,7 @@ final class NavigationState
     final map = <String, Object?>{};
     final _url = this.url;
     if (_url != null) {
-      map['url'] = _url;
+      map['url'] = _url.toString();
     }
     final _title = this.title;
     if (_title != null) {
@@ -315,6 +314,7 @@ class NavigationStateMockData {
 
   static NavigationState single({int seed = 0, int depth = 0}) {
     return NavigationState.fromTrusted(
+      url: Uri.parse('https://example.com/${seed}'),
       title: 'title-${seed}',
       isLoading: seed.isEven,
       progress: (seed % 97 + 405).toDouble() + 0.5,
@@ -340,14 +340,18 @@ class NavigationStateMockData {
 }
 
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -363,12 +367,36 @@ double? _boundaryDouble(
   String path,
   List<FieldViolation> violations,
 ) {
-  if (value is double) return value;
-  if (value is num) return value.toDouble();
+  if (value is double) {
+    return value;
+  }
+  if (value is num) {
+    return value.toDouble();
+  }
   violations.add(
     FieldViolation(
       path: path,
       expected: 'double',
+      actual: _boundaryDescribe(value),
+    ),
+  );
+  return null;
+}
+
+Uri? _boundaryUri(Object? value, String path, List<FieldViolation> violations) {
+  if (value is Uri) {
+    return value;
+  }
+  if (value is String) {
+    final parsed = Uri.tryParse(value);
+    if (parsed != null) {
+      return parsed;
+    }
+  }
+  violations.add(
+    FieldViolation(
+      path: path,
+      expected: 'Uri (String)',
       actual: _boundaryDescribe(value),
     ),
   );

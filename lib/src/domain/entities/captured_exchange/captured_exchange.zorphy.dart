@@ -1,7 +1,6 @@
 // dart format width=80
 part of 'captured_exchange.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
 final class _ZorphyCopyWithSentinel {
   const _ZorphyCopyWithSentinel();
@@ -209,7 +208,7 @@ final class CapturedExchange
       violations,
     );
     final Object? raw_requestUri = rawMap['requestUri'];
-    final Uri? _requestUri = _boundaryAs<Uri>(
+    final Uri? _requestUri = _boundaryUri(
       raw_requestUri,
       requestUriPointer,
       violations,
@@ -367,7 +366,7 @@ final class CapturedExchange
     final map = <String, Object?>{};
     map['id'] = this.id;
     map['webViewId'] = this.webViewId;
-    map['requestUri'] = this.requestUri;
+    map['requestUri'] = this.requestUri.toString();
     map['method'] = this.method;
     map['requestHeaders'] = this.requestHeaders;
     final _statusCode = this.statusCode;
@@ -555,8 +554,20 @@ class CapturedExchangeMockData {
   CapturedExchangeMockData._();
 
   static CapturedExchange single({int seed = 0, int depth = 0}) {
-    throw UnsupportedError(
-      'CapturedExchangeMockData has no seedable value: requestUri is Uri, which this emitter cannot seed',
+    return CapturedExchange.fromTrusted(
+      id: '1f77ddc5-49df-4456-81f4-49df45651f77',
+      webViewId: 'webviewid-${seed}',
+      requestUri: Uri.parse('https://example.com/${seed}'),
+      method: 'method-${seed}',
+      requestHeaders: {'requestheaders-${seed}': 'requestheaders-${seed}'},
+      statusCode: seed % 97 + 535,
+      responseHeaders: {'responseheaders-${seed}': 'responseheaders-${seed}'},
+      contentType: 'contenttype-${seed}',
+      sizeBytes: seed % 97 + 522,
+      startedAt: DateTime.utc(2026, 1, 1).add(Duration(hours: seed + 420)),
+      durationMs: seed % 97 + 642,
+      body: 'body-${seed}',
+      redactedFields: ['redactedfields-${seed}'],
     );
   }
 
@@ -577,14 +588,18 @@ class CapturedExchangeMockData {
 }
 
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -600,7 +615,9 @@ Map<String, Object?>? _boundaryObject(
   String path,
   List<FieldViolation> violations,
 ) {
-  if (value is Map<String, Object?>) return value;
+  if (value is Map<String, Object?>) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -616,8 +633,12 @@ List<Object?>? _boundaryList(
   String path,
   List<FieldViolation> violations,
 ) {
-  if (value is List<Object?>) return value;
-  if (value is List) return List<Object?>.of(value);
+  if (value is List<Object?>) {
+    return value;
+  }
+  if (value is List) {
+    return List<Object?>.of(value);
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -633,15 +654,39 @@ DateTime? _boundaryDateTime(
   String path,
   List<FieldViolation> violations,
 ) {
-  if (value is DateTime) return value;
+  if (value is DateTime) {
+    return value;
+  }
   if (value is String) {
     final parsed = DateTime.tryParse(value);
-    if (parsed != null) return parsed;
+    if (parsed != null) {
+      return parsed;
+    }
   }
   violations.add(
     FieldViolation(
       path: path,
       expected: 'DateTime (ISO-8601 String)',
+      actual: _boundaryDescribe(value),
+    ),
+  );
+  return null;
+}
+
+Uri? _boundaryUri(Object? value, String path, List<FieldViolation> violations) {
+  if (value is Uri) {
+    return value;
+  }
+  if (value is String) {
+    final parsed = Uri.tryParse(value);
+    if (parsed != null) {
+      return parsed;
+    }
+  }
+  violations.add(
+    FieldViolation(
+      path: path,
+      expected: 'Uri (String)',
       actual: _boundaryDescribe(value),
     ),
   );

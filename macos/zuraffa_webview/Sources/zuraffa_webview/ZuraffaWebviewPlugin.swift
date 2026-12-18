@@ -2966,11 +2966,13 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
       var entry = shownNotifications[requestId];
       if (!entry) return;
       delete shownNotifications[requestId];
+      delete notificationObjects[requestId];
       entry.reject(new TypeError(message || 'Permission denied'));
     };
 
     window.__zuraffaNotificationClick = function (notificationId) {
       var target = notificationObjects[notificationId];
+      delete notificationObjects[notificationId];
       if (target) target.dispatchEvent('click');
     };
 
@@ -3004,6 +3006,7 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
       }
       ZuraffaNotification.prototype.close = function () {
         delete notificationObjects[this.__id];
+        delete shownNotifications[this.__id];
       };
       ZuraffaNotification.prototype.addEventListener = function (type, listener) {
         (this.__listeners[type] || (this.__listeners[type] = [])).push(listener);

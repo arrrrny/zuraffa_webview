@@ -1,17 +1,20 @@
 // dart format width=80
 part of 'find_in_page_intent.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -22,7 +25,39 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class FindInPageIntent
+/// Typed lenses over [FindInPageIntent] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `FindInPageIntent.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class FindInPageIntentLenses {
+  const FindInPageIntentLenses();
+
+  ZorphyLens<FindInPageIntent, String> get webViewId =>
+      const ZorphyLens<FindInPageIntent, String>(
+        path: FindInPageIntent.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static String _getWebViewId(FindInPageIntent root) => root.webViewId;
+
+  static FindInPageIntent _setWebViewId(FindInPageIntent root, String value) =>
+      root.copyWith(webViewId: value);
+
+  ZorphyLens<FindInPageIntent, String> get query =>
+      const ZorphyLens<FindInPageIntent, String>(
+        path: FindInPageIntent.queryPointer,
+        get: _getQuery,
+        set: _setQuery,
+      );
+
+  static String _getQuery(FindInPageIntent root) => root.query;
+
+  static FindInPageIntent _setQuery(FindInPageIntent root, String value) =>
+      root.copyWith(query: value);
+}
+
+final class FindInPageIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
@@ -35,6 +70,12 @@ class FindInPageIntent
 
   static const ZorphyIntentDescriptor<FindInPageIntent> descriptor =
       _FindInPageIntentDescriptor._();
+
+  static const FindInPageIntentLenses lenses = FindInPageIntentLenses();
+
+  static const String webViewIdPointer = '/webViewId';
+
+  static const String queryPointer = '/query';
 
   static ZorphyBoundaryResult<FindInPageIntent> fromWire(
     Map<String, Object?> raw, {
@@ -78,6 +119,16 @@ class FindInPageIntent
             code: 'max_depth_exceeded',
           ),
         ],
+      );
+    }
+    final Object? tag = rawMap['kind'];
+    if (tag != 'find_in_page_intent') {
+      violations.add(
+        FieldViolation(
+          path: '/kind',
+          expected: 'find_in_page_intent',
+          actual: _boundaryDescribe(tag),
+        ),
       );
     }
     if (mode == ZorphyWireMode.strict) {
@@ -134,6 +185,60 @@ class FindInPageIntent
     'webViewId': this.webViewId,
     'query': this.query,
   });
+
+  FindInPageIntentCopyWith get copyWith => _FindInPageIntentCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (_zorphyIntentIdentical(this, other)) return true;
+    return other is FindInPageIntent &&
+        this.webViewId == other.webViewId &&
+        this.query == other.query;
+  }
+
+  @override
+  int get hashCode => Object.hashAll([webViewId, query]);
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [FindInPageIntent].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<FindInPageIntent, Object?>? resolvePath(String pointer) {
+    return switch (pointer) {
+      webViewIdPointer => ZorphyLens<FindInPageIntent, Object?>(
+        path: webViewIdPointer,
+        get: (root) => root.webViewId,
+        set: (root, value) => root.copyWith(webViewId: value as String),
+      ),
+      queryPointer => ZorphyLens<FindInPageIntent, Object?>(
+        path: queryPointer,
+        get: (root) => root.query,
+        set: (root, value) => root.copyWith(query: value as String),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class FindInPageIntentCopyWith {
+  FindInPageIntent call({String? webViewId, String? query});
+}
+
+final class _FindInPageIntentCopyWith implements FindInPageIntentCopyWith {
+  const _FindInPageIntentCopyWith(this._value);
+
+  final FindInPageIntent _value;
+
+  @override
+  FindInPageIntent call({Object? webViewId, Object? query}) {
+    _value;
+    return FindInPageIntent(
+      webViewId: webViewId == null ? _value.webViewId : webViewId as String,
+      query: query == null ? _value.query : query as String,
+    );
+  }
 }
 
 class _FindInPageIntentDescriptor
@@ -156,6 +261,10 @@ class _FindInPageIntentDescriptor
   ) {
     return FindInPageIntent.fromWire(raw);
   }
+}
+
+bool _zorphyIntentIdentical(Object? a, Object? b) {
+  return identical(a, b);
 }
 
 class FindInPageIntentMockData {

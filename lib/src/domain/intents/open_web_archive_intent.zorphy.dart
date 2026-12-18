@@ -1,17 +1,20 @@
 // dart format width=80
 part of 'open_web_archive_intent.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -27,8 +30,12 @@ List<Object?>? _boundaryList(
   String path,
   List<FieldViolation> violations,
 ) {
-  if (value is List<Object?>) return value;
-  if (value is List) return List<Object?>.of(value);
+  if (value is List<Object?>) {
+    return value;
+  }
+  if (value is List) {
+    return List<Object?>.of(value);
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -39,7 +46,57 @@ List<Object?>? _boundaryList(
   return null;
 }
 
-class OpenWebArchiveIntent
+/// Typed lenses over [OpenWebArchiveIntent] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `OpenWebArchiveIntent.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class OpenWebArchiveIntentLenses {
+  const OpenWebArchiveIntentLenses();
+
+  ZorphyLens<OpenWebArchiveIntent, String> get webViewId =>
+      const ZorphyLens<OpenWebArchiveIntent, String>(
+        path: OpenWebArchiveIntent.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static String _getWebViewId(OpenWebArchiveIntent root) => root.webViewId;
+
+  static OpenWebArchiveIntent _setWebViewId(
+    OpenWebArchiveIntent root,
+    String value,
+  ) => root.copyWith(webViewId: value);
+
+  ZorphyLens<OpenWebArchiveIntent, List<int>> get data =>
+      const ZorphyLens<OpenWebArchiveIntent, List<int>>(
+        path: OpenWebArchiveIntent.dataPointer,
+        get: _getData,
+        set: _setData,
+      );
+
+  static List<int> _getData(OpenWebArchiveIntent root) => root.data;
+
+  static OpenWebArchiveIntent _setData(
+    OpenWebArchiveIntent root,
+    List<int> value,
+  ) => root.copyWith(data: value);
+
+  ZorphyLens<OpenWebArchiveIntent, String> get mimeType =>
+      const ZorphyLens<OpenWebArchiveIntent, String>(
+        path: OpenWebArchiveIntent.mimeTypePointer,
+        get: _getMimeType,
+        set: _setMimeType,
+      );
+
+  static String _getMimeType(OpenWebArchiveIntent root) => root.mimeType;
+
+  static OpenWebArchiveIntent _setMimeType(
+    OpenWebArchiveIntent root,
+    String value,
+  ) => root.copyWith(mimeType: value);
+}
+
+final class OpenWebArchiveIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
@@ -58,6 +115,14 @@ class OpenWebArchiveIntent
 
   static const ZorphyIntentDescriptor<OpenWebArchiveIntent> descriptor =
       _OpenWebArchiveIntentDescriptor._();
+
+  static const OpenWebArchiveIntentLenses lenses = OpenWebArchiveIntentLenses();
+
+  static const String webViewIdPointer = '/webViewId';
+
+  static const String dataPointer = '/data';
+
+  static const String mimeTypePointer = '/mimeType';
 
   static ZorphyBoundaryResult<OpenWebArchiveIntent> fromWire(
     Map<String, Object?> raw, {
@@ -101,6 +166,16 @@ class OpenWebArchiveIntent
             code: 'max_depth_exceeded',
           ),
         ],
+      );
+    }
+    final Object? tag = rawMap['kind'];
+    if (tag != 'open_web_archive_intent') {
+      violations.add(
+        FieldViolation(
+          path: '/kind',
+          expected: 'open_web_archive_intent',
+          actual: _boundaryDescribe(tag),
+        ),
       );
     }
     if (mode == ZorphyWireMode.strict) {
@@ -185,6 +260,80 @@ class OpenWebArchiveIntent
     'data': this.data,
     'mimeType': this.mimeType,
   });
+
+  OpenWebArchiveIntentCopyWith get copyWith =>
+      _OpenWebArchiveIntentCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (_zorphyIntentIdentical(this, other)) return true;
+    return other is OpenWebArchiveIntent &&
+        this.webViewId == other.webViewId &&
+        ZorphyCollections.equals(this.data, other.data) &&
+        this.mimeType == other.mimeType;
+  }
+
+  @override
+  int get hashCode =>
+      Object.hashAll([webViewId, ZorphyCollections.hash(data), mimeType]);
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [OpenWebArchiveIntent].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<OpenWebArchiveIntent, Object?>? resolvePath(
+    String pointer,
+  ) {
+    return switch (pointer) {
+      webViewIdPointer => ZorphyLens<OpenWebArchiveIntent, Object?>(
+        path: webViewIdPointer,
+        get: (root) => root.webViewId,
+        set: (root, value) => root.copyWith(webViewId: value as String),
+      ),
+      dataPointer => ZorphyLens<OpenWebArchiveIntent, Object?>(
+        path: dataPointer,
+        get: (root) => root.data,
+        set: (root, value) => root.copyWith(data: value as List<int>),
+      ),
+      mimeTypePointer => ZorphyLens<OpenWebArchiveIntent, Object?>(
+        path: mimeTypePointer,
+        get: (root) => root.mimeType,
+        set: (root, value) => root.copyWith(mimeType: value as String),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class OpenWebArchiveIntentCopyWith {
+  OpenWebArchiveIntent call({
+    String? webViewId,
+    List<int>? data,
+    String? mimeType,
+  });
+}
+
+final class _OpenWebArchiveIntentCopyWith
+    implements OpenWebArchiveIntentCopyWith {
+  const _OpenWebArchiveIntentCopyWith(this._value);
+
+  final OpenWebArchiveIntent _value;
+
+  @override
+  OpenWebArchiveIntent call({
+    Object? webViewId,
+    Object? data,
+    Object? mimeType,
+  }) {
+    _value;
+    return OpenWebArchiveIntent(
+      webViewId: webViewId == null ? _value.webViewId : webViewId as String,
+      data: data == null ? _value.data : data as List<int>,
+      mimeType: mimeType == null ? _value.mimeType : mimeType as String,
+    );
+  }
 }
 
 class _OpenWebArchiveIntentDescriptor
@@ -209,6 +358,10 @@ class _OpenWebArchiveIntentDescriptor
   ) {
     return OpenWebArchiveIntent.fromWire(raw);
   }
+}
+
+bool _zorphyIntentIdentical(Object? a, Object? b) {
+  return identical(a, b);
 }
 
 class OpenWebArchiveIntentMockData {

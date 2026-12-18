@@ -1,17 +1,20 @@
 // dart format width=80
 part of 'store_credentials_intent.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -22,7 +25,71 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class StoreCredentialsIntent
+/// Typed lenses over [StoreCredentialsIntent] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `StoreCredentialsIntent.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class StoreCredentialsIntentLenses {
+  const StoreCredentialsIntentLenses();
+
+  ZorphyLens<StoreCredentialsIntent, String> get host =>
+      const ZorphyLens<StoreCredentialsIntent, String>(
+        path: StoreCredentialsIntent.hostPointer,
+        get: _getHost,
+        set: _setHost,
+      );
+
+  static String _getHost(StoreCredentialsIntent root) => root.host;
+
+  static StoreCredentialsIntent _setHost(
+    StoreCredentialsIntent root,
+    String value,
+  ) => root.copyWith(host: value);
+
+  ZorphyLens<StoreCredentialsIntent, String> get realm =>
+      const ZorphyLens<StoreCredentialsIntent, String>(
+        path: StoreCredentialsIntent.realmPointer,
+        get: _getRealm,
+        set: _setRealm,
+      );
+
+  static String _getRealm(StoreCredentialsIntent root) => root.realm;
+
+  static StoreCredentialsIntent _setRealm(
+    StoreCredentialsIntent root,
+    String value,
+  ) => root.copyWith(realm: value);
+
+  ZorphyLens<StoreCredentialsIntent, String> get username =>
+      const ZorphyLens<StoreCredentialsIntent, String>(
+        path: StoreCredentialsIntent.usernamePointer,
+        get: _getUsername,
+        set: _setUsername,
+      );
+
+  static String _getUsername(StoreCredentialsIntent root) => root.username;
+
+  static StoreCredentialsIntent _setUsername(
+    StoreCredentialsIntent root,
+    String value,
+  ) => root.copyWith(username: value);
+
+  ZorphyLens<StoreCredentialsIntent, String> get password =>
+      const ZorphyLens<StoreCredentialsIntent, String>(
+        path: StoreCredentialsIntent.passwordPointer,
+        get: _getPassword,
+        set: _setPassword,
+      );
+
+  static String _getPassword(StoreCredentialsIntent root) => root.password;
+
+  static StoreCredentialsIntent _setPassword(
+    StoreCredentialsIntent root,
+    String value,
+  ) => root.copyWith(password: value);
+}
+
+final class StoreCredentialsIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
@@ -44,6 +111,17 @@ class StoreCredentialsIntent
 
   static const ZorphyIntentDescriptor<StoreCredentialsIntent> descriptor =
       _StoreCredentialsIntentDescriptor._();
+
+  static const StoreCredentialsIntentLenses lenses =
+      StoreCredentialsIntentLenses();
+
+  static const String hostPointer = '/host';
+
+  static const String realmPointer = '/realm';
+
+  static const String usernamePointer = '/username';
+
+  static const String passwordPointer = '/password';
 
   static ZorphyBoundaryResult<StoreCredentialsIntent> fromWire(
     Map<String, Object?> raw, {
@@ -87,6 +165,16 @@ class StoreCredentialsIntent
             code: 'max_depth_exceeded',
           ),
         ],
+      );
+    }
+    final Object? tag = rawMap['kind'];
+    if (tag != 'store_credentials_intent') {
+      violations.add(
+        FieldViolation(
+          path: '/kind',
+          expected: 'store_credentials_intent',
+          actual: _boundaryDescribe(tag),
+        ),
       );
     }
     if (mode == ZorphyWireMode.strict) {
@@ -166,6 +254,88 @@ class StoreCredentialsIntent
     'username': this.username,
     'password': this.password,
   });
+
+  StoreCredentialsIntentCopyWith get copyWith =>
+      _StoreCredentialsIntentCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (_zorphyIntentIdentical(this, other)) return true;
+    return other is StoreCredentialsIntent &&
+        this.host == other.host &&
+        this.realm == other.realm &&
+        this.username == other.username &&
+        this.password == other.password;
+  }
+
+  @override
+  int get hashCode => Object.hashAll([host, realm, username, password]);
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [StoreCredentialsIntent].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<StoreCredentialsIntent, Object?>? resolvePath(
+    String pointer,
+  ) {
+    return switch (pointer) {
+      hostPointer => ZorphyLens<StoreCredentialsIntent, Object?>(
+        path: hostPointer,
+        get: (root) => root.host,
+        set: (root, value) => root.copyWith(host: value as String),
+      ),
+      realmPointer => ZorphyLens<StoreCredentialsIntent, Object?>(
+        path: realmPointer,
+        get: (root) => root.realm,
+        set: (root, value) => root.copyWith(realm: value as String),
+      ),
+      usernamePointer => ZorphyLens<StoreCredentialsIntent, Object?>(
+        path: usernamePointer,
+        get: (root) => root.username,
+        set: (root, value) => root.copyWith(username: value as String),
+      ),
+      passwordPointer => ZorphyLens<StoreCredentialsIntent, Object?>(
+        path: passwordPointer,
+        get: (root) => root.password,
+        set: (root, value) => root.copyWith(password: value as String),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class StoreCredentialsIntentCopyWith {
+  StoreCredentialsIntent call({
+    String? host,
+    String? realm,
+    String? username,
+    String? password,
+  });
+}
+
+final class _StoreCredentialsIntentCopyWith
+    implements StoreCredentialsIntentCopyWith {
+  const _StoreCredentialsIntentCopyWith(this._value);
+
+  final StoreCredentialsIntent _value;
+
+  @override
+  StoreCredentialsIntent call({
+    Object? host,
+    Object? realm,
+    Object? username,
+    Object? password,
+  }) {
+    _value;
+    return StoreCredentialsIntent(
+      host: host == null ? _value.host : host as String,
+      realm: realm == null ? _value.realm : realm as String,
+      username: username == null ? _value.username : username as String,
+      password: password == null ? _value.password : password as String,
+    );
+  }
 }
 
 class _StoreCredentialsIntentDescriptor
@@ -190,6 +360,10 @@ class _StoreCredentialsIntentDescriptor
   ) {
     return StoreCredentialsIntent.fromWire(raw);
   }
+}
+
+bool _zorphyIntentIdentical(Object? a, Object? b) {
+  return identical(a, b);
 }
 
 class StoreCredentialsIntentMockData {

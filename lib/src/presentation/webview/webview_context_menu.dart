@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A standard browser entry of the context menu (FR-008).
 enum WebViewContextMenuStandard { cut, copy, paste, selectAll }

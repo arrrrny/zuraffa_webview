@@ -1,17 +1,29 @@
 // dart format width=80
 part of 'print_page_intent.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
+final class _ZorphyCopyWithSentinel {
+  const _ZorphyCopyWithSentinel();
+}
+
+const Object _sentinel = _ZorphyCopyWithSentinel();
+bool _zorphyCopyWithIdentical(Object? a, Object? b) {
+  return identical(a, b);
+}
+
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -27,8 +39,12 @@ double? _boundaryDouble(
   String path,
   List<FieldViolation> violations,
 ) {
-  if (value is double) return value;
-  if (value is num) return value.toDouble();
+  if (value is double) {
+    return value;
+  }
+  if (value is num) {
+    return value.toDouble();
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -39,7 +55,147 @@ double? _boundaryDouble(
   return null;
 }
 
-class PrintPageIntent
+/// Typed lenses over [PrintPageIntent] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `PrintPageIntent.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class PrintPageIntentLenses {
+  const PrintPageIntentLenses();
+
+  ZorphyLens<PrintPageIntent, String> get webViewId =>
+      const ZorphyLens<PrintPageIntent, String>(
+        path: PrintPageIntent.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static String _getWebViewId(PrintPageIntent root) => root.webViewId;
+
+  static PrintPageIntent _setWebViewId(PrintPageIntent root, String value) =>
+      root.copyWith(webViewId: value);
+
+  ZorphyLens<PrintPageIntent, String> get jobName =>
+      const ZorphyLens<PrintPageIntent, String>(
+        path: PrintPageIntent.jobNamePointer,
+        get: _getJobName,
+        set: _setJobName,
+      );
+
+  static String _getJobName(PrintPageIntent root) => root.jobName;
+
+  static PrintPageIntent _setJobName(PrintPageIntent root, String value) =>
+      root.copyWith(jobName: value);
+
+  ZorphyLens<PrintPageIntent, String?> get frameName =>
+      const ZorphyLens<PrintPageIntent, String?>(
+        path: PrintPageIntent.frameNamePointer,
+        get: _getFrameName,
+        set: _setFrameName,
+      );
+
+  static String? _getFrameName(PrintPageIntent root) => root.frameName;
+
+  static PrintPageIntent _setFrameName(PrintPageIntent root, String? value) =>
+      root.copyWith(frameName: value);
+
+  ZorphyLens<PrintPageIntent, double> get pageWidth =>
+      const ZorphyLens<PrintPageIntent, double>(
+        path: PrintPageIntent.pageWidthPointer,
+        get: _getPageWidth,
+        set: _setPageWidth,
+      );
+
+  static double _getPageWidth(PrintPageIntent root) => root.pageWidth;
+
+  static PrintPageIntent _setPageWidth(PrintPageIntent root, double value) =>
+      root.copyWith(pageWidth: value);
+
+  ZorphyLens<PrintPageIntent, double> get pageHeight =>
+      const ZorphyLens<PrintPageIntent, double>(
+        path: PrintPageIntent.pageHeightPointer,
+        get: _getPageHeight,
+        set: _setPageHeight,
+      );
+
+  static double _getPageHeight(PrintPageIntent root) => root.pageHeight;
+
+  static PrintPageIntent _setPageHeight(PrintPageIntent root, double value) =>
+      root.copyWith(pageHeight: value);
+
+  ZorphyLens<PrintPageIntent, double> get marginTop =>
+      const ZorphyLens<PrintPageIntent, double>(
+        path: PrintPageIntent.marginTopPointer,
+        get: _getMarginTop,
+        set: _setMarginTop,
+      );
+
+  static double _getMarginTop(PrintPageIntent root) => root.marginTop;
+
+  static PrintPageIntent _setMarginTop(PrintPageIntent root, double value) =>
+      root.copyWith(marginTop: value);
+
+  ZorphyLens<PrintPageIntent, double> get marginRight =>
+      const ZorphyLens<PrintPageIntent, double>(
+        path: PrintPageIntent.marginRightPointer,
+        get: _getMarginRight,
+        set: _setMarginRight,
+      );
+
+  static double _getMarginRight(PrintPageIntent root) => root.marginRight;
+
+  static PrintPageIntent _setMarginRight(PrintPageIntent root, double value) =>
+      root.copyWith(marginRight: value);
+
+  ZorphyLens<PrintPageIntent, double> get marginBottom =>
+      const ZorphyLens<PrintPageIntent, double>(
+        path: PrintPageIntent.marginBottomPointer,
+        get: _getMarginBottom,
+        set: _setMarginBottom,
+      );
+
+  static double _getMarginBottom(PrintPageIntent root) => root.marginBottom;
+
+  static PrintPageIntent _setMarginBottom(PrintPageIntent root, double value) =>
+      root.copyWith(marginBottom: value);
+
+  ZorphyLens<PrintPageIntent, double> get marginLeft =>
+      const ZorphyLens<PrintPageIntent, double>(
+        path: PrintPageIntent.marginLeftPointer,
+        get: _getMarginLeft,
+        set: _setMarginLeft,
+      );
+
+  static double _getMarginLeft(PrintPageIntent root) => root.marginLeft;
+
+  static PrintPageIntent _setMarginLeft(PrintPageIntent root, double value) =>
+      root.copyWith(marginLeft: value);
+
+  ZorphyLens<PrintPageIntent, bool> get background =>
+      const ZorphyLens<PrintPageIntent, bool>(
+        path: PrintPageIntent.backgroundPointer,
+        get: _getBackground,
+        set: _setBackground,
+      );
+
+  static bool _getBackground(PrintPageIntent root) => root.background;
+
+  static PrintPageIntent _setBackground(PrintPageIntent root, bool value) =>
+      root.copyWith(background: value);
+
+  ZorphyLens<PrintPageIntent, int> get copies =>
+      const ZorphyLens<PrintPageIntent, int>(
+        path: PrintPageIntent.copiesPointer,
+        get: _getCopies,
+        set: _setCopies,
+      );
+
+  static int _getCopies(PrintPageIntent root) => root.copies;
+
+  static PrintPageIntent _setCopies(PrintPageIntent root, int value) =>
+      root.copyWith(copies: value);
+}
+
+final class PrintPageIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
@@ -83,6 +239,30 @@ class PrintPageIntent
   static const ZorphyIntentDescriptor<PrintPageIntent> descriptor =
       _PrintPageIntentDescriptor._();
 
+  static const PrintPageIntentLenses lenses = PrintPageIntentLenses();
+
+  static const String webViewIdPointer = '/webViewId';
+
+  static const String jobNamePointer = '/jobName';
+
+  static const String frameNamePointer = '/frameName';
+
+  static const String pageWidthPointer = '/pageWidth';
+
+  static const String pageHeightPointer = '/pageHeight';
+
+  static const String marginTopPointer = '/marginTop';
+
+  static const String marginRightPointer = '/marginRight';
+
+  static const String marginBottomPointer = '/marginBottom';
+
+  static const String marginLeftPointer = '/marginLeft';
+
+  static const String backgroundPointer = '/background';
+
+  static const String copiesPointer = '/copies';
+
   static ZorphyBoundaryResult<PrintPageIntent> fromWire(
     Map<String, Object?> raw, {
     ZorphyWireMode mode = ZorphyWireMode.tolerant,
@@ -125,6 +305,16 @@ class PrintPageIntent
             code: 'max_depth_exceeded',
           ),
         ],
+      );
+    }
+    final Object? tag = rawMap['kind'];
+    if (tag != 'print_page_intent') {
+      violations.add(
+        FieldViolation(
+          path: '/kind',
+          expected: 'print_page_intent',
+          actual: _boundaryDescribe(tag),
+        ),
       );
     }
     if (mode == ZorphyWireMode.strict) {
@@ -283,6 +473,165 @@ class PrintPageIntent
     'background': this.background,
     'copies': this.copies,
   });
+
+  PrintPageIntentCopyWith get copyWith => _PrintPageIntentCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (_zorphyIntentIdentical(this, other)) return true;
+    return other is PrintPageIntent &&
+        this.webViewId == other.webViewId &&
+        this.jobName == other.jobName &&
+        this.frameName == other.frameName &&
+        this.pageWidth == other.pageWidth &&
+        this.pageHeight == other.pageHeight &&
+        this.marginTop == other.marginTop &&
+        this.marginRight == other.marginRight &&
+        this.marginBottom == other.marginBottom &&
+        this.marginLeft == other.marginLeft &&
+        this.background == other.background &&
+        this.copies == other.copies;
+  }
+
+  @override
+  int get hashCode => Object.hashAll([
+    webViewId,
+    jobName,
+    frameName,
+    pageWidth,
+    pageHeight,
+    marginTop,
+    marginRight,
+    marginBottom,
+    marginLeft,
+    background,
+    copies,
+  ]);
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [PrintPageIntent].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<PrintPageIntent, Object?>? resolvePath(String pointer) {
+    return switch (pointer) {
+      webViewIdPointer => ZorphyLens<PrintPageIntent, Object?>(
+        path: webViewIdPointer,
+        get: (root) => root.webViewId,
+        set: (root, value) => root.copyWith(webViewId: value as String),
+      ),
+      jobNamePointer => ZorphyLens<PrintPageIntent, Object?>(
+        path: jobNamePointer,
+        get: (root) => root.jobName,
+        set: (root, value) => root.copyWith(jobName: value as String),
+      ),
+      frameNamePointer => ZorphyLens<PrintPageIntent, Object?>(
+        path: frameNamePointer,
+        get: (root) => root.frameName,
+        set: (root, value) => root.copyWith(frameName: value as String?),
+      ),
+      pageWidthPointer => ZorphyLens<PrintPageIntent, Object?>(
+        path: pageWidthPointer,
+        get: (root) => root.pageWidth,
+        set: (root, value) => root.copyWith(pageWidth: value as double),
+      ),
+      pageHeightPointer => ZorphyLens<PrintPageIntent, Object?>(
+        path: pageHeightPointer,
+        get: (root) => root.pageHeight,
+        set: (root, value) => root.copyWith(pageHeight: value as double),
+      ),
+      marginTopPointer => ZorphyLens<PrintPageIntent, Object?>(
+        path: marginTopPointer,
+        get: (root) => root.marginTop,
+        set: (root, value) => root.copyWith(marginTop: value as double),
+      ),
+      marginRightPointer => ZorphyLens<PrintPageIntent, Object?>(
+        path: marginRightPointer,
+        get: (root) => root.marginRight,
+        set: (root, value) => root.copyWith(marginRight: value as double),
+      ),
+      marginBottomPointer => ZorphyLens<PrintPageIntent, Object?>(
+        path: marginBottomPointer,
+        get: (root) => root.marginBottom,
+        set: (root, value) => root.copyWith(marginBottom: value as double),
+      ),
+      marginLeftPointer => ZorphyLens<PrintPageIntent, Object?>(
+        path: marginLeftPointer,
+        get: (root) => root.marginLeft,
+        set: (root, value) => root.copyWith(marginLeft: value as double),
+      ),
+      backgroundPointer => ZorphyLens<PrintPageIntent, Object?>(
+        path: backgroundPointer,
+        get: (root) => root.background,
+        set: (root, value) => root.copyWith(background: value as bool),
+      ),
+      copiesPointer => ZorphyLens<PrintPageIntent, Object?>(
+        path: copiesPointer,
+        get: (root) => root.copies,
+        set: (root, value) => root.copyWith(copies: value as int),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class PrintPageIntentCopyWith {
+  PrintPageIntent call({
+    String? webViewId,
+    String? jobName,
+    String? frameName,
+    double? pageWidth,
+    double? pageHeight,
+    double? marginTop,
+    double? marginRight,
+    double? marginBottom,
+    double? marginLeft,
+    bool? background,
+    int? copies,
+  });
+}
+
+final class _PrintPageIntentCopyWith implements PrintPageIntentCopyWith {
+  const _PrintPageIntentCopyWith(this._value);
+
+  final PrintPageIntent _value;
+
+  @override
+  PrintPageIntent call({
+    Object? webViewId,
+    Object? jobName,
+    Object? frameName = _sentinel,
+    Object? pageWidth,
+    Object? pageHeight,
+    Object? marginTop,
+    Object? marginRight,
+    Object? marginBottom,
+    Object? marginLeft,
+    Object? background,
+    Object? copies,
+  }) {
+    _value;
+    return PrintPageIntent(
+      webViewId: webViewId == null ? _value.webViewId : webViewId as String,
+      jobName: jobName == null ? _value.jobName : jobName as String,
+      frameName: _zorphyCopyWithIdentical(frameName, _sentinel)
+          ? _value.frameName
+          : frameName as String?,
+      pageWidth: pageWidth == null ? _value.pageWidth : pageWidth as double,
+      pageHeight: pageHeight == null ? _value.pageHeight : pageHeight as double,
+      marginTop: marginTop == null ? _value.marginTop : marginTop as double,
+      marginRight: marginRight == null
+          ? _value.marginRight
+          : marginRight as double,
+      marginBottom: marginBottom == null
+          ? _value.marginBottom
+          : marginBottom as double,
+      marginLeft: marginLeft == null ? _value.marginLeft : marginLeft as double,
+      background: background == null ? _value.background : background as bool,
+      copies: copies == null ? _value.copies : copies as int,
+    );
+  }
 }
 
 class _PrintPageIntentDescriptor
@@ -305,6 +654,10 @@ class _PrintPageIntentDescriptor
   ) {
     return PrintPageIntent.fromWire(raw);
   }
+}
+
+bool _zorphyIntentIdentical(Object? a, Object? b) {
+  return identical(a, b);
 }
 
 class PrintPageIntentMockData {

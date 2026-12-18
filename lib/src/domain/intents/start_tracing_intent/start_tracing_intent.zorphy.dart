@@ -1,16 +1,17 @@
 // dart format width=80
 part of 'start_tracing_intent.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
-class StartTracingIntent
+final class StartTracingIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
@@ -64,6 +65,16 @@ class StartTracingIntent
         ],
       );
     }
+    final Object? tag = rawMap['kind'];
+    if (tag != 'start_tracing_intent') {
+      violations.add(
+        FieldViolation(
+          path: '/kind',
+          expected: 'start_tracing_intent',
+          actual: _boundaryDescribe(tag),
+        ),
+      );
+    }
     if (mode == ZorphyWireMode.strict) {
       for (final key in rawMap.keys) {
         if (!<String>{'kind'}.contains(key)) {
@@ -101,6 +112,45 @@ class StartTracingIntent
   }
 
   String intentDigest() => ZorphyIntentDigest.compute(intentName, {});
+
+  StartTracingIntentCopyWith get copyWith => _StartTracingIntentCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (_zorphyIntentIdentical(this, other)) return true;
+    return other is StartTracingIntent;
+  }
+
+  @override
+  int get hashCode => runtimeType.hashCode;
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [StartTracingIntent].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<StartTracingIntent, Object?>? resolvePath(String pointer) {
+    return switch (pointer) {
+      _ => null,
+    };
+  }
+}
+
+abstract interface class StartTracingIntentCopyWith {
+  StartTracingIntent call();
+}
+
+final class _StartTracingIntentCopyWith implements StartTracingIntentCopyWith {
+  const _StartTracingIntentCopyWith(this._value);
+
+  final StartTracingIntent _value;
+
+  @override
+  StartTracingIntent call() {
+    _value;
+    return StartTracingIntent();
+  }
 }
 
 class _StartTracingIntentDescriptor
@@ -123,6 +173,10 @@ class _StartTracingIntentDescriptor
   ) {
     return StartTracingIntent.fromWire(raw);
   }
+}
+
+bool _zorphyIntentIdentical(Object? a, Object? b) {
+  return identical(a, b);
 }
 
 class StartTracingIntentMockData {
@@ -156,7 +210,6 @@ class StartTracingIntentWireFixtures {
   }
 
   static List<Map<String, Object?>> corruptMaps() {
-    final base = validMap();
     final maps = <Map<String, Object?>>[];
     return maps;
   }
