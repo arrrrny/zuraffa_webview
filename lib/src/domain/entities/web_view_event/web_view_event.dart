@@ -229,6 +229,12 @@ abstract class $ContextMenuRequested implements $WebViewEvent {
 }
 
 @ZorphyUnion()
+abstract class $ContextMenuEntrySelected implements $WebViewEvent {
+  String get webViewId;
+  String get entryId;
+}
+
+@ZorphyUnion()
 abstract class $HttpAuthRequested implements $WebViewEvent {
   String get webViewId;
   String get challengeId;

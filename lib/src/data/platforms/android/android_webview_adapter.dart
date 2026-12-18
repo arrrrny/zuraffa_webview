@@ -95,6 +95,8 @@ PlatformCapabilities androidWebViewCapabilities() =>
         'createWebMessageChannel',
         'postWebMessage',
         'closeWebMessageChannel',
+        'setContextMenuEntries',
+        'readEffectiveSettings',
       ],
       supportsEmbedded: true,
       supportsHeadless: true,
@@ -114,8 +116,9 @@ PlatformCapabilities androidWebViewCapabilities() =>
           'hosts return. Service-worker registration is a platform rule: '
           'Android\'s public WebView API cannot enumerate or unregister them. '
           'Print-job listing and cancellation are a platform rule too: no '
-          'public API exposes the OS print queue. The context-menu delegate '
-          'remains unserved.',
+          'public API exposes the OS print queue. The context-menu request '
+          'delegate (respondToContextMenu) remains unserved; app-defined '
+          'context-menu entries are served.',
     );
 
 /// Builds the Android adapter over its method channel.

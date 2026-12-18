@@ -241,6 +241,14 @@ void main() {
           .having((e) => e.selectionText, 'selection', 'picked')
           .having((e) => e.isEditable, 'isEditable', true)
           .having((e) => e.pageUrl, 'pageUrl', 'https://a.test/page'),
+      {
+        'type': 'contextMenuEntrySelected',
+        'payload': {'entryId': 'copy-link'},
+      }: (event) => isA<ContextMenuEntrySelected>().having(
+        (e) => e.entryId,
+        'entryId',
+        'copy-link',
+      ),
     };
 
     for (final entry in cases.entries) {
@@ -262,6 +270,7 @@ void main() {
       'fileChooserRequested',
       'downloadRequested',
       'contextMenuRequested',
+      'contextMenuEntrySelected',
     ]) {
       final events = await decode({
         'webViewId': 'w1',

@@ -1437,6 +1437,7 @@ final class WebViewController {
           DownloadRequested() ||
           DownloadProgressChanged() ||
           ContextMenuRequested() ||
+          ContextMenuEntrySelected() ||
           HttpAuthRequested() ||
           ClientCertRequested() ||
           ServerTrustRequested() ||

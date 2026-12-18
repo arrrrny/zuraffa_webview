@@ -1112,6 +1112,13 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
           isEditable: payload['isEditable'] == true,
           pageUrl: stringOf(payload['pageUrl']) ?? '',
         );
+      case 'contextMenuEntrySelected':
+        final entryId = payload['entryId'];
+        if (entryId is! String) return null;
+        return ContextMenuEntrySelected.fromTrusted(
+          webViewId: webViewId,
+          entryId: entryId,
+        );
       case 'httpAuthRequested':
         final challengeId = payload['challengeId'];
         if (challengeId is! String) return null;

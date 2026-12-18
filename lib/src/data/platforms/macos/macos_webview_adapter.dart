@@ -101,6 +101,8 @@ PlatformCapabilities macosWebViewCapabilities() =>
         'findPrevious',
         'clearFind',
         'stopMediaCapture',
+        'setContextMenuEntries',
+        'readEffectiveSettings',
       ],
       supportsEmbedded: true,
       supportsHeadless: true,
@@ -109,9 +111,6 @@ PlatformCapabilities macosWebViewCapabilities() =>
       supportsCapture: true,
       supportsInterception: true,
       supportsFileAccess: true,
-      notes:
-          'Context menu entries are not served by the macOS host; every '
-          'other port operation is.',
     );
 
 /// Builds the macOS adapter over its method channel.

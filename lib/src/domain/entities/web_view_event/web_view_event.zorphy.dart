@@ -103,6 +103,8 @@ sealed class WebViewEvent
 
   static const String pageUrlPointer = '/pageUrl';
 
+  static const String entryIdPointer = '/entryId';
+
   static const String challengeIdPointer = '/challengeId';
 
   static const String hostPointer = '/host';
@@ -536,6 +538,19 @@ sealed class WebViewEvent
               violations: error.violations,
             ),
           );
+        case 'context_menu_entry_selected':
+          return ContextMenuEntrySelected.fromWire(
+            raw,
+            mode: mode,
+            depth: depth,
+            maxDepth: maxDepth,
+          ).fold<ZorphyBoundaryResult<WebViewEvent>>(
+            (value) => BoundaryOk<WebViewEvent>(value),
+            (error) => BoundaryErr<WebViewEvent>(
+              targetType: error.targetType,
+              violations: error.violations,
+            ),
+          );
         case 'http_auth_requested':
           return HttpAuthRequested.fromWire(
             raw,
@@ -608,7 +623,7 @@ sealed class WebViewEvent
       violations: <FieldViolation>[
         FieldViolation(
           path: '/kind',
-          expected: 'String (one of: created, load_started, progress_changed, load_stopped, load_failed, navigation_state_changed, bridge_message_received, capture_recorded, disposed, page_title_changed, page_url_changed, history_changed, web_message_received, print_job_state_changed, media_capture_state_changed, passkey_requested, notification_permission_requested, notification_clicked, java_script_dialog_requested, console_message_logged, http_error_received, network_error_received, process_terminated, process_unresponsive, permission_requested, window_requested, file_chooser_requested, fullscreen_changed, download_requested, download_progress_changed, context_menu_requested, http_auth_requested, client_cert_requested, server_trust_requested, ssl_error_occurred, safe_browsing_hit_occurred)',
+          expected: 'String (one of: created, load_started, progress_changed, load_stopped, load_failed, navigation_state_changed, bridge_message_received, capture_recorded, disposed, page_title_changed, page_url_changed, history_changed, web_message_received, print_job_state_changed, media_capture_state_changed, passkey_requested, notification_permission_requested, notification_clicked, java_script_dialog_requested, console_message_logged, http_error_received, network_error_received, process_terminated, process_unresponsive, permission_requested, window_requested, file_chooser_requested, fullscreen_changed, download_requested, download_progress_changed, context_menu_requested, context_menu_entry_selected, http_auth_requested, client_cert_requested, server_trust_requested, ssl_error_occurred, safe_browsing_hit_occurred)',
           actual: _boundaryDescribe(tag),
         ),
       ],
@@ -668,6 +683,7 @@ sealed class WebViewEvent
           DownloadRequested _node => _node.webViewId,
           DownloadProgressChanged _node => _node.webViewId,
           ContextMenuRequested _node => _node.webViewId,
+          ContextMenuEntrySelected _node => _node.webViewId,
           HttpAuthRequested _node => _node.webViewId,
           ClientCertRequested _node => _node.webViewId,
           ServerTrustRequested _node => _node.webViewId,
@@ -734,6 +750,9 @@ sealed class WebViewEvent
             webViewId: value as String,
           ),
           ContextMenuRequested _node => _node.copyWith(
+            webViewId: value as String,
+          ),
+          ContextMenuEntrySelected _node => _node.copyWith(
             webViewId: value as String,
           ),
           HttpAuthRequested _node => _node.copyWith(webViewId: value as String),
@@ -1324,6 +1343,19 @@ sealed class WebViewEvent
         set: (root, value) => switch (root) {
           ContextMenuRequested _node => _node.copyWith(
             pageUrl: value as String,
+          ),
+          _ => root,
+        },
+      ),
+      entryIdPointer => ZorphyLens<WebViewEvent, Object?>(
+        path: entryIdPointer,
+        get: (root) => switch (root) {
+          ContextMenuEntrySelected _node => _node.entryId,
+          _ => null,
+        },
+        set: (root, value) => switch (root) {
+          ContextMenuEntrySelected _node => _node.copyWith(
+            entryId: value as String,
           ),
           _ => root,
         },
@@ -8161,6 +8193,193 @@ final class _ContextMenuRequestedCopyWith
   }
 }
 
+final class ContextMenuEntrySelected extends WebViewEvent
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
+  const ContextMenuEntrySelected.fromTrusted({
+    required this.webViewId,
+    required this.entryId,
+  });
+
+  final String webViewId;
+
+  final String entryId;
+
+  static const ContextMenuEntrySelectedLenses lenses =
+      ContextMenuEntrySelectedLenses();
+
+  static const String webViewIdPointer = '/webViewId';
+
+  static const String entryIdPointer = '/entryId';
+
+  ContextMenuEntrySelectedCopyWith get copyWith =>
+      _ContextMenuEntrySelectedCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is ContextMenuEntrySelected &&
+        this.webViewId == other.webViewId &&
+        this.entryId == other.entryId;
+  }
+
+  @override
+  int get hashCode => Object.hashAll([webViewId, entryId]);
+
+  @override
+  String toString() =>
+      'ContextMenuEntrySelected(webViewId: ${webViewId}, entryId: ${entryId})';
+
+  static ZorphyBoundaryResult<ContextMenuEntrySelected> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+    int depth = 0,
+    int maxDepth = 64,
+  }) {
+    final violations = <FieldViolation>[];
+    var rawMap = raw;
+    final persistedVersion = rawMap['schemaVersion'] ?? 1;
+    if (persistedVersion is! int) {
+      violations.add(
+        FieldViolation(
+          path: '/schemaVersion',
+          expected: 'int',
+          actual: _boundaryDescribe(persistedVersion),
+        ),
+      );
+    } else if (persistedVersion > 1) {
+      violations.add(
+        FieldViolation(
+          path: '/schemaVersion',
+          expected: 'int <= 1',
+          actual: _boundaryDescribe(persistedVersion),
+        ),
+      );
+    } else if (persistedVersion < 1) {
+      rawMap = rawMap;
+    }
+    if (rawMap.containsKey('schemaVersion')) {
+      rawMap = Map<String, Object?>.of(rawMap)..remove('schemaVersion');
+    }
+    if (depth > maxDepth) {
+      return BoundaryErr<ContextMenuEntrySelected>(
+        targetType: 'ContextMenuEntrySelected',
+        violations: <FieldViolation>[
+          FieldViolation(
+            path: '',
+            expected: 'depth <= $maxDepth',
+            actual: 'depth $depth',
+            code: 'max_depth_exceeded',
+          ),
+        ],
+      );
+    }
+    if (mode == ZorphyWireMode.strict) {
+      for (final key in rawMap.keys) {
+        if (!<String>{'webViewId', 'entryId', 'kind'}.contains(key)) {
+          violations.add(
+            FieldViolation(
+              path: '/${ZorphyPatchWire.pointerToken(key)}',
+              expected: 'a declared field',
+              actual: 'unknown key',
+              code: 'unknown_field',
+            ),
+          );
+        }
+      }
+    }
+    final Object? raw_webViewId = rawMap['webViewId'];
+    final String? _webViewId = _boundaryAs<String>(
+      raw_webViewId,
+      webViewIdPointer,
+      violations,
+    );
+    final Object? raw_entryId = rawMap['entryId'];
+    final String? _entryId = _boundaryAs<String>(
+      raw_entryId,
+      entryIdPointer,
+      violations,
+    );
+    if (violations.isNotEmpty) {
+      return BoundaryErr<ContextMenuEntrySelected>(
+        targetType: 'ContextMenuEntrySelected',
+        violations: violations,
+      );
+    }
+    return BoundaryOk<ContextMenuEntrySelected>(
+      ContextMenuEntrySelected.fromTrusted(
+        webViewId: _webViewId!,
+        entryId: _entryId!,
+      ),
+    );
+  }
+
+  Map<String, Object?> toWire({int depth = 0, int maxDepth = 64}) {
+    if (depth > maxDepth) {
+      throw StateError(
+        'max_depth_exceeded: depth $depth > maxDepth $maxDepth while encoding ContextMenuEntrySelected',
+      );
+    }
+    final map = <String, Object?>{'kind': 'context_menu_entry_selected'};
+    map['webViewId'] = this.webViewId;
+    map['entryId'] = this.entryId;
+    return map;
+  }
+
+  static ZorphyBoundaryResult<ContextMenuEntrySelected> fromJson(
+    Map<String, dynamic> json,
+  ) {
+    return ContextMenuEntrySelected.fromWire(json);
+  }
+
+  Map<String, dynamic> toJson() {
+    return toWire();
+  }
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [ContextMenuEntrySelected].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<ContextMenuEntrySelected, Object?>? resolvePath(
+    String pointer,
+  ) {
+    return switch (pointer) {
+      webViewIdPointer => ZorphyLens<ContextMenuEntrySelected, Object?>(
+        path: webViewIdPointer,
+        get: (root) => root.webViewId,
+        set: (root, value) => root.copyWith(webViewId: value as String),
+      ),
+      entryIdPointer => ZorphyLens<ContextMenuEntrySelected, Object?>(
+        path: entryIdPointer,
+        get: (root) => root.entryId,
+        set: (root, value) => root.copyWith(entryId: value as String),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class ContextMenuEntrySelectedCopyWith {
+  ContextMenuEntrySelected call({String? webViewId, String? entryId});
+}
+
+final class _ContextMenuEntrySelectedCopyWith
+    implements ContextMenuEntrySelectedCopyWith {
+  const _ContextMenuEntrySelectedCopyWith(this._value);
+
+  final ContextMenuEntrySelected _value;
+
+  @override
+  ContextMenuEntrySelected call({Object? webViewId, Object? entryId}) {
+    _value;
+    return ContextMenuEntrySelected.fromTrusted(
+      webViewId: webViewId == null ? _value.webViewId : webViewId as String,
+      entryId: entryId == null ? _value.entryId : entryId as String,
+    );
+  }
+}
+
 final class HttpAuthRequested extends WebViewEvent
     implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const HttpAuthRequested.fromTrusted({
@@ -9451,7 +9670,7 @@ class WebViewEventMockData {
   WebViewEventMockData._();
 
   static WebViewEvent single({int seed = 0, int depth = 0}) {
-    return switch (seed % 36) {
+    return switch (seed % 37) {
       0 => CreatedMockData.single(seed: seed, depth: depth),
       1 => LoadStartedMockData.single(seed: seed, depth: depth),
       2 => ProgressChangedMockData.single(seed: seed, depth: depth),
@@ -9486,11 +9705,12 @@ class WebViewEventMockData {
       28 => DownloadRequestedMockData.single(seed: seed, depth: depth),
       29 => DownloadProgressChangedMockData.single(seed: seed, depth: depth),
       30 => ContextMenuRequestedMockData.single(seed: seed, depth: depth),
-      31 => HttpAuthRequestedMockData.single(seed: seed, depth: depth),
-      32 => ClientCertRequestedMockData.single(seed: seed, depth: depth),
-      33 => ServerTrustRequestedMockData.single(seed: seed, depth: depth),
-      34 => SslErrorOccurredMockData.single(seed: seed, depth: depth),
-      35 => SafeBrowsingHitOccurredMockData.single(seed: seed, depth: depth),
+      31 => ContextMenuEntrySelectedMockData.single(seed: seed, depth: depth),
+      32 => HttpAuthRequestedMockData.single(seed: seed, depth: depth),
+      33 => ClientCertRequestedMockData.single(seed: seed, depth: depth),
+      34 => ServerTrustRequestedMockData.single(seed: seed, depth: depth),
+      35 => SslErrorOccurredMockData.single(seed: seed, depth: depth),
+      36 => SafeBrowsingHitOccurredMockData.single(seed: seed, depth: depth),
       _ => throw StateError('seed outside the rotation'),
     };
   }
@@ -10348,6 +10568,32 @@ class ContextMenuRequestedMockData {
 
   static List<ContextMenuRequested> list({int count = 10}) {
     return List<ContextMenuRequested>.generate(
+      count,
+      (index) => single(seed: index),
+    );
+  }
+}
+
+class ContextMenuEntrySelectedMockData {
+  ContextMenuEntrySelectedMockData._();
+
+  static ContextMenuEntrySelected single({int seed = 0, int depth = 0}) {
+    return ContextMenuEntrySelected.fromTrusted(
+      webViewId: 'webviewid-${seed}',
+      entryId: 'entryid-${seed}',
+    );
+  }
+
+  static ContextMenuEntrySelected? maybeSingle({int seed = 0, int depth = 0}) {
+    try {
+      return single(seed: seed, depth: depth);
+    } on UnsupportedError {
+      return null;
+    }
+  }
+
+  static List<ContextMenuEntrySelected> list({int count = 10}) {
+    return List<ContextMenuEntrySelected>.generate(
       count,
       (index) => single(seed: index),
     );
@@ -12085,6 +12331,42 @@ final class ContextMenuRequestedLenses {
     ContextMenuRequested root,
     String value,
   ) => root.copyWith(pageUrl: value);
+}
+
+/// Typed lenses over [ContextMenuEntrySelected] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `ContextMenuEntrySelected.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class ContextMenuEntrySelectedLenses {
+  const ContextMenuEntrySelectedLenses();
+
+  ZorphyLens<ContextMenuEntrySelected, String> get webViewId =>
+      const ZorphyLens<ContextMenuEntrySelected, String>(
+        path: ContextMenuEntrySelected.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static String _getWebViewId(ContextMenuEntrySelected root) => root.webViewId;
+
+  static ContextMenuEntrySelected _setWebViewId(
+    ContextMenuEntrySelected root,
+    String value,
+  ) => root.copyWith(webViewId: value);
+
+  ZorphyLens<ContextMenuEntrySelected, String> get entryId =>
+      const ZorphyLens<ContextMenuEntrySelected, String>(
+        path: ContextMenuEntrySelected.entryIdPointer,
+        get: _getEntryId,
+        set: _setEntryId,
+      );
+
+  static String _getEntryId(ContextMenuEntrySelected root) => root.entryId;
+
+  static ContextMenuEntrySelected _setEntryId(
+    ContextMenuEntrySelected root,
+    String value,
+  ) => root.copyWith(entryId: value);
 }
 
 /// Typed lenses over [HttpAuthRequested] — one per writable field.
@@ -14315,6 +14597,50 @@ abstract final class ContextMenuRequestedFields {
   ) => root.copyWith(pageUrl: value);
 }
 
+/// Typed field descriptors over [ContextMenuEntrySelected] — one
+/// `ZorphyField` per payload field, inherited fields
+/// included (issue #247).
+///
+/// Query with the predicate methods, sort with `asc` /
+/// `desc`, resolve wire pointers through
+/// `ContextMenuEntrySelectedFields.all`.
+abstract final class ContextMenuEntrySelectedFields {
+  static const ZorphyField<ContextMenuEntrySelected, String> webViewId =
+      ZorphyField<ContextMenuEntrySelected, String>(
+        name: 'webViewId',
+        jsonKey: 'webViewId',
+        pointer: ContextMenuEntrySelected.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static const ZorphyField<ContextMenuEntrySelected, String> entryId =
+      ZorphyField<ContextMenuEntrySelected, String>(
+        name: 'entryId',
+        jsonKey: 'entryId',
+        pointer: ContextMenuEntrySelected.entryIdPointer,
+        get: _getEntryId,
+        set: _setEntryId,
+      );
+
+  static final List<ZorphyField<ContextMenuEntrySelected, Object?>> all =
+      List.unmodifiable([webViewId.asObject, entryId.asObject]);
+
+  static String _getWebViewId(ContextMenuEntrySelected root) => root.webViewId;
+
+  static ContextMenuEntrySelected _setWebViewId(
+    ContextMenuEntrySelected root,
+    String value,
+  ) => root.copyWith(webViewId: value);
+
+  static String _getEntryId(ContextMenuEntrySelected root) => root.entryId;
+
+  static ContextMenuEntrySelected _setEntryId(
+    ContextMenuEntrySelected root,
+    String value,
+  ) => root.copyWith(entryId: value);
+}
+
 /// Typed field descriptors over [HttpAuthRequested] — one
 /// `ZorphyField` per payload field, inherited fields
 /// included (issue #247).
@@ -14786,6 +15112,7 @@ extension WebViewEventWhenE on WebViewEvent {
     required T Function(DownloadRequested) downloadRequested,
     required T Function(DownloadProgressChanged) downloadProgressChanged,
     required T Function(ContextMenuRequested) contextMenuRequested,
+    required T Function(ContextMenuEntrySelected) contextMenuEntrySelected,
     required T Function(HttpAuthRequested) httpAuthRequested,
     required T Function(ClientCertRequested) clientCertRequested,
     required T Function(ServerTrustRequested) serverTrustRequested,
@@ -14826,6 +15153,7 @@ extension WebViewEventWhenE on WebViewEvent {
       DownloadRequested value => downloadRequested(value),
       DownloadProgressChanged value => downloadProgressChanged(value),
       ContextMenuRequested value => contextMenuRequested(value),
+      ContextMenuEntrySelected value => contextMenuEntrySelected(value),
       HttpAuthRequested value => httpAuthRequested(value),
       ClientCertRequested value => clientCertRequested(value),
       ServerTrustRequested value => serverTrustRequested(value),
@@ -14867,6 +15195,7 @@ extension WebViewEventWhenE on WebViewEvent {
     T Function(DownloadRequested)? downloadRequested,
     T Function(DownloadProgressChanged)? downloadProgressChanged,
     T Function(ContextMenuRequested)? contextMenuRequested,
+    T Function(ContextMenuEntrySelected)? contextMenuEntrySelected,
     T Function(HttpAuthRequested)? httpAuthRequested,
     T Function(ClientCertRequested)? clientCertRequested,
     T Function(ServerTrustRequested)? serverTrustRequested,
@@ -14997,6 +15326,10 @@ extension WebViewEventWhenE on WebViewEvent {
     }
     if (self is ContextMenuRequested) {
       final callback = contextMenuRequested;
+      return callback == null ? orElse() : callback(self);
+    }
+    if (self is ContextMenuEntrySelected) {
+      final callback = contextMenuEntrySelected;
       return callback == null ? orElse() : callback(self);
     }
     if (self is HttpAuthRequested) {
@@ -15313,6 +15646,15 @@ extension CreatedMorphing on Created {
       selectionText: selectionText,
       isEditable: isEditable,
       pageUrl: pageUrl,
+    );
+  }
+
+  ContextMenuEntrySelected changeToContextMenuEntrySelected({
+    required String entryId,
+  }) {
+    return ContextMenuEntrySelected.fromTrusted(
+      webViewId: webViewId,
+      entryId: entryId,
     );
   }
 
@@ -15676,6 +16018,15 @@ extension LoadStartedMorphing on LoadStarted {
     );
   }
 
+  ContextMenuEntrySelected changeToContextMenuEntrySelected({
+    required String entryId,
+  }) {
+    return ContextMenuEntrySelected.fromTrusted(
+      webViewId: webViewId,
+      entryId: entryId,
+    );
+  }
+
   HttpAuthRequested changeToHttpAuthRequested({
     required String challengeId,
     required String host,
@@ -16033,6 +16384,15 @@ extension ProgressChangedMorphing on ProgressChanged {
       selectionText: selectionText,
       isEditable: isEditable,
       pageUrl: pageUrl,
+    );
+  }
+
+  ContextMenuEntrySelected changeToContextMenuEntrySelected({
+    required String entryId,
+  }) {
+    return ContextMenuEntrySelected.fromTrusted(
+      webViewId: webViewId,
+      entryId: entryId,
     );
   }
 
@@ -16395,6 +16755,15 @@ extension LoadStoppedMorphing on LoadStopped {
     );
   }
 
+  ContextMenuEntrySelected changeToContextMenuEntrySelected({
+    required String entryId,
+  }) {
+    return ContextMenuEntrySelected.fromTrusted(
+      webViewId: webViewId,
+      entryId: entryId,
+    );
+  }
+
   HttpAuthRequested changeToHttpAuthRequested({
     required String challengeId,
     required String host,
@@ -16744,6 +17113,15 @@ extension LoadFailedMorphing on LoadFailed {
       selectionText: selectionText,
       isEditable: isEditable,
       pageUrl: pageUrl,
+    );
+  }
+
+  ContextMenuEntrySelected changeToContextMenuEntrySelected({
+    required String entryId,
+  }) {
+    return ContextMenuEntrySelected.fromTrusted(
+      webViewId: webViewId,
+      entryId: entryId,
     );
   }
 
@@ -17105,6 +17483,15 @@ extension NavigationStateChangedMorphing on NavigationStateChanged {
     );
   }
 
+  ContextMenuEntrySelected changeToContextMenuEntrySelected({
+    required String entryId,
+  }) {
+    return ContextMenuEntrySelected.fromTrusted(
+      webViewId: webViewId,
+      entryId: entryId,
+    );
+  }
+
   HttpAuthRequested changeToHttpAuthRequested({
     required String challengeId,
     required String host,
@@ -17453,6 +17840,15 @@ extension BridgeMessageReceivedMorphing on BridgeMessageReceived {
       selectionText: selectionText,
       isEditable: isEditable,
       pageUrl: pageUrl,
+    );
+  }
+
+  ContextMenuEntrySelected changeToContextMenuEntrySelected({
+    required String entryId,
+  }) {
+    return ContextMenuEntrySelected.fromTrusted(
+      webViewId: webViewId,
+      entryId: entryId,
     );
   }
 
@@ -17813,6 +18209,15 @@ extension CaptureRecordedMorphing on CaptureRecorded {
       selectionText: selectionText,
       isEditable: isEditable,
       pageUrl: pageUrl,
+    );
+  }
+
+  ContextMenuEntrySelected changeToContextMenuEntrySelected({
+    required String entryId,
+  }) {
+    return ContextMenuEntrySelected.fromTrusted(
+      webViewId: webViewId,
+      entryId: entryId,
     );
   }
 
@@ -18179,6 +18584,15 @@ extension DisposedMorphing on Disposed {
     );
   }
 
+  ContextMenuEntrySelected changeToContextMenuEntrySelected({
+    required String entryId,
+  }) {
+    return ContextMenuEntrySelected.fromTrusted(
+      webViewId: webViewId,
+      entryId: entryId,
+    );
+  }
+
   HttpAuthRequested changeToHttpAuthRequested({
     required String challengeId,
     required String host,
@@ -18542,6 +18956,15 @@ extension PageTitleChangedMorphing on PageTitleChanged {
     );
   }
 
+  ContextMenuEntrySelected changeToContextMenuEntrySelected({
+    required String entryId,
+  }) {
+    return ContextMenuEntrySelected.fromTrusted(
+      webViewId: webViewId,
+      entryId: entryId,
+    );
+  }
+
   HttpAuthRequested changeToHttpAuthRequested({
     required String challengeId,
     required String host,
@@ -18902,6 +19325,15 @@ extension PageUrlChangedMorphing on PageUrlChanged {
     );
   }
 
+  ContextMenuEntrySelected changeToContextMenuEntrySelected({
+    required String entryId,
+  }) {
+    return ContextMenuEntrySelected.fromTrusted(
+      webViewId: webViewId,
+      entryId: entryId,
+    );
+  }
+
   HttpAuthRequested changeToHttpAuthRequested({
     required String challengeId,
     required String host,
@@ -19255,6 +19687,15 @@ extension HistoryChangedMorphing on HistoryChanged {
       selectionText: selectionText,
       isEditable: isEditable,
       pageUrl: pageUrl,
+    );
+  }
+
+  ContextMenuEntrySelected changeToContextMenuEntrySelected({
+    required String entryId,
+  }) {
+    return ContextMenuEntrySelected.fromTrusted(
+      webViewId: webViewId,
+      entryId: entryId,
     );
   }
 
@@ -19618,6 +20059,15 @@ extension WebMessageReceivedMorphing on WebMessageReceived {
     );
   }
 
+  ContextMenuEntrySelected changeToContextMenuEntrySelected({
+    required String entryId,
+  }) {
+    return ContextMenuEntrySelected.fromTrusted(
+      webViewId: webViewId,
+      entryId: entryId,
+    );
+  }
+
   HttpAuthRequested changeToHttpAuthRequested({
     required String challengeId,
     required String host,
@@ -19971,6 +20421,15 @@ extension PrintJobStateChangedMorphing on PrintJobStateChanged {
       selectionText: selectionText,
       isEditable: isEditable,
       pageUrl: pageUrl,
+    );
+  }
+
+  ContextMenuEntrySelected changeToContextMenuEntrySelected({
+    required String entryId,
+  }) {
+    return ContextMenuEntrySelected.fromTrusted(
+      webViewId: webViewId,
+      entryId: entryId,
     );
   }
 
@@ -20329,6 +20788,15 @@ extension MediaCaptureStateChangedMorphing on MediaCaptureStateChanged {
       selectionText: selectionText,
       isEditable: isEditable,
       pageUrl: pageUrl,
+    );
+  }
+
+  ContextMenuEntrySelected changeToContextMenuEntrySelected({
+    required String entryId,
+  }) {
+    return ContextMenuEntrySelected.fromTrusted(
+      webViewId: webViewId,
+      entryId: entryId,
     );
   }
 
@@ -20695,6 +21163,15 @@ extension PasskeyRequestedMorphing on PasskeyRequested {
     );
   }
 
+  ContextMenuEntrySelected changeToContextMenuEntrySelected({
+    required String entryId,
+  }) {
+    return ContextMenuEntrySelected.fromTrusted(
+      webViewId: webViewId,
+      entryId: entryId,
+    );
+  }
+
   HttpAuthRequested changeToHttpAuthRequested({
     required String challengeId,
     required String host,
@@ -21045,6 +21522,15 @@ extension NotificationPermissionRequestedMorphing
       selectionText: selectionText,
       isEditable: isEditable,
       pageUrl: pageUrl,
+    );
+  }
+
+  ContextMenuEntrySelected changeToContextMenuEntrySelected({
+    required String entryId,
+  }) {
+    return ContextMenuEntrySelected.fromTrusted(
+      webViewId: webViewId,
+      entryId: entryId,
     );
   }
 
@@ -21406,6 +21892,15 @@ extension NotificationClickedMorphing on NotificationClicked {
     );
   }
 
+  ContextMenuEntrySelected changeToContextMenuEntrySelected({
+    required String entryId,
+  }) {
+    return ContextMenuEntrySelected.fromTrusted(
+      webViewId: webViewId,
+      entryId: entryId,
+    );
+  }
+
   HttpAuthRequested changeToHttpAuthRequested({
     required String challengeId,
     required String host,
@@ -21744,6 +22239,15 @@ extension JavaScriptDialogRequestedMorphing on JavaScriptDialogRequested {
       selectionText: selectionText,
       isEditable: isEditable,
       pageUrl: pageUrl,
+    );
+  }
+
+  ContextMenuEntrySelected changeToContextMenuEntrySelected({
+    required String entryId,
+  }) {
+    return ContextMenuEntrySelected.fromTrusted(
+      webViewId: webViewId,
+      entryId: entryId,
     );
   }
 
@@ -22098,6 +22602,15 @@ extension ConsoleMessageLoggedMorphing on ConsoleMessageLogged {
       selectionText: selectionText,
       isEditable: isEditable,
       pageUrl: pageUrl,
+    );
+  }
+
+  ContextMenuEntrySelected changeToContextMenuEntrySelected({
+    required String entryId,
+  }) {
+    return ContextMenuEntrySelected.fromTrusted(
+      webViewId: webViewId,
+      entryId: entryId,
     );
   }
 
@@ -22457,6 +22970,15 @@ extension HttpErrorReceivedMorphing on HttpErrorReceived {
     );
   }
 
+  ContextMenuEntrySelected changeToContextMenuEntrySelected({
+    required String entryId,
+  }) {
+    return ContextMenuEntrySelected.fromTrusted(
+      webViewId: webViewId,
+      entryId: entryId,
+    );
+  }
+
   HttpAuthRequested changeToHttpAuthRequested({
     required String challengeId,
     required String host,
@@ -22804,6 +23326,15 @@ extension NetworkErrorReceivedMorphing on NetworkErrorReceived {
       selectionText: selectionText,
       isEditable: isEditable,
       pageUrl: pageUrl,
+    );
+  }
+
+  ContextMenuEntrySelected changeToContextMenuEntrySelected({
+    required String entryId,
+  }) {
+    return ContextMenuEntrySelected.fromTrusted(
+      webViewId: webViewId,
+      entryId: entryId,
     );
   }
 
@@ -23170,6 +23701,15 @@ extension ProcessTerminatedMorphing on ProcessTerminated {
     );
   }
 
+  ContextMenuEntrySelected changeToContextMenuEntrySelected({
+    required String entryId,
+  }) {
+    return ContextMenuEntrySelected.fromTrusted(
+      webViewId: webViewId,
+      entryId: entryId,
+    );
+  }
+
   HttpAuthRequested changeToHttpAuthRequested({
     required String challengeId,
     required String host,
@@ -23533,6 +24073,15 @@ extension ProcessUnresponsiveMorphing on ProcessUnresponsive {
     );
   }
 
+  ContextMenuEntrySelected changeToContextMenuEntrySelected({
+    required String entryId,
+  }) {
+    return ContextMenuEntrySelected.fromTrusted(
+      webViewId: webViewId,
+      entryId: entryId,
+    );
+  }
+
   HttpAuthRequested changeToHttpAuthRequested({
     required String challengeId,
     required String host,
@@ -23876,6 +24425,15 @@ extension PermissionRequestedMorphing on PermissionRequested {
       selectionText: selectionText,
       isEditable: isEditable,
       pageUrl: pageUrl,
+    );
+  }
+
+  ContextMenuEntrySelected changeToContextMenuEntrySelected({
+    required String entryId,
+  }) {
+    return ContextMenuEntrySelected.fromTrusted(
+      webViewId: webViewId,
+      entryId: entryId,
     );
   }
 
@@ -24226,6 +24784,15 @@ extension WindowRequestedMorphing on WindowRequested {
     );
   }
 
+  ContextMenuEntrySelected changeToContextMenuEntrySelected({
+    required String entryId,
+  }) {
+    return ContextMenuEntrySelected.fromTrusted(
+      webViewId: webViewId,
+      entryId: entryId,
+    );
+  }
+
   HttpAuthRequested changeToHttpAuthRequested({
     required String challengeId,
     required String host,
@@ -24570,6 +25137,15 @@ extension FileChooserRequestedMorphing on FileChooserRequested {
       selectionText: selectionText,
       isEditable: isEditable,
       pageUrl: pageUrl,
+    );
+  }
+
+  ContextMenuEntrySelected changeToContextMenuEntrySelected({
+    required String entryId,
+  }) {
+    return ContextMenuEntrySelected.fromTrusted(
+      webViewId: webViewId,
+      entryId: entryId,
     );
   }
 
@@ -24933,6 +25509,15 @@ extension FullscreenChangedMorphing on FullscreenChanged {
     );
   }
 
+  ContextMenuEntrySelected changeToContextMenuEntrySelected({
+    required String entryId,
+  }) {
+    return ContextMenuEntrySelected.fromTrusted(
+      webViewId: webViewId,
+      entryId: entryId,
+    );
+  }
+
   HttpAuthRequested changeToHttpAuthRequested({
     required String challengeId,
     required String host,
@@ -25273,6 +25858,15 @@ extension DownloadRequestedMorphing on DownloadRequested {
       selectionText: selectionText,
       isEditable: isEditable,
       pageUrl: pageUrl,
+    );
+  }
+
+  ContextMenuEntrySelected changeToContextMenuEntrySelected({
+    required String entryId,
+  }) {
+    return ContextMenuEntrySelected.fromTrusted(
+      webViewId: webViewId,
+      entryId: entryId,
     );
   }
 
@@ -25627,6 +26221,15 @@ extension DownloadProgressChangedMorphing on DownloadProgressChanged {
     );
   }
 
+  ContextMenuEntrySelected changeToContextMenuEntrySelected({
+    required String entryId,
+  }) {
+    return ContextMenuEntrySelected.fromTrusted(
+      webViewId: webViewId,
+      entryId: entryId,
+    );
+  }
+
   HttpAuthRequested changeToHttpAuthRequested({
     required String challengeId,
     required String host,
@@ -25965,6 +26568,382 @@ extension ContextMenuRequestedMorphing on ContextMenuRequested {
       receivedBytes: receivedBytes,
       totalBytes: totalBytes,
       done: done,
+    );
+  }
+
+  ContextMenuEntrySelected changeToContextMenuEntrySelected({
+    required String entryId,
+  }) {
+    return ContextMenuEntrySelected.fromTrusted(
+      webViewId: webViewId,
+      entryId: entryId,
+    );
+  }
+
+  HttpAuthRequested changeToHttpAuthRequested({
+    required String challengeId,
+    required String host,
+    required String realm,
+    required String scheme,
+    required bool previousFailure,
+  }) {
+    return HttpAuthRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      host: host,
+      realm: realm,
+      scheme: scheme,
+      previousFailure: previousFailure,
+    );
+  }
+
+  ClientCertRequested changeToClientCertRequested({
+    required String challengeId,
+    required String protectedSpace,
+    required String certificateAuthoritiesJson,
+  }) {
+    return ClientCertRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      protectedSpace: protectedSpace,
+      certificateAuthoritiesJson: certificateAuthoritiesJson,
+    );
+  }
+
+  ServerTrustRequested changeToServerTrustRequested({
+    required String challengeId,
+    required String protectedSpace,
+    required String certificateJson,
+  }) {
+    return ServerTrustRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      protectedSpace: protectedSpace,
+      certificateJson: certificateJson,
+    );
+  }
+
+  SslErrorOccurred changeToSslErrorOccurred({
+    required String challengeId,
+    required String url,
+    required String certificateJson,
+  }) {
+    return SslErrorOccurred.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      url: url,
+      certificateJson: certificateJson,
+    );
+  }
+
+  SafeBrowsingHitOccurred changeToSafeBrowsingHitOccurred({
+    required String challengeId,
+    required String threatenedUrl,
+    required String threatType,
+  }) {
+    return SafeBrowsingHitOccurred.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      threatenedUrl: threatenedUrl,
+      threatType: threatType,
+    );
+  }
+}
+
+extension ContextMenuEntrySelectedMorphing on ContextMenuEntrySelected {
+  Created changeToCreated() {
+    return Created.fromTrusted(webViewId: webViewId);
+  }
+
+  LoadStarted changeToLoadStarted({required Uri url}) {
+    return LoadStarted.fromTrusted(webViewId: webViewId, url: url);
+  }
+
+  ProgressChanged changeToProgressChanged({required double progress}) {
+    return ProgressChanged.fromTrusted(
+      webViewId: webViewId,
+      progress: progress,
+    );
+  }
+
+  LoadStopped changeToLoadStopped({Uri? url, String? title}) {
+    return LoadStopped.fromTrusted(
+      webViewId: webViewId,
+      url: url,
+      title: title,
+    );
+  }
+
+  LoadFailed changeToLoadFailed({
+    required String code,
+    required String message,
+    int? statusCode,
+  }) {
+    return LoadFailed.fromTrusted(
+      webViewId: webViewId,
+      code: code,
+      message: message,
+      statusCode: statusCode,
+    );
+  }
+
+  NavigationStateChanged changeToNavigationStateChanged({
+    required NavigationState state,
+  }) {
+    return NavigationStateChanged.fromTrusted(
+      webViewId: webViewId,
+      state: state,
+    );
+  }
+
+  BridgeMessageReceived changeToBridgeMessageReceived({
+    required String messageId,
+    required String handler,
+    required String payloadJson,
+    required String origin,
+  }) {
+    return BridgeMessageReceived.fromTrusted(
+      webViewId: webViewId,
+      messageId: messageId,
+      handler: handler,
+      payloadJson: payloadJson,
+      origin: origin,
+    );
+  }
+
+  CaptureRecorded changeToCaptureRecorded({required String exchangeId}) {
+    return CaptureRecorded.fromTrusted(
+      webViewId: webViewId,
+      exchangeId: exchangeId,
+    );
+  }
+
+  Disposed changeToDisposed() {
+    return Disposed.fromTrusted(webViewId: webViewId);
+  }
+
+  PageTitleChanged changeToPageTitleChanged({required String title}) {
+    return PageTitleChanged.fromTrusted(webViewId: webViewId, title: title);
+  }
+
+  PageUrlChanged changeToPageUrlChanged({required Uri url}) {
+    return PageUrlChanged.fromTrusted(webViewId: webViewId, url: url);
+  }
+
+  HistoryChanged changeToHistoryChanged({
+    required bool canGoBack,
+    required bool canGoForward,
+  }) {
+    return HistoryChanged.fromTrusted(
+      webViewId: webViewId,
+      canGoBack: canGoBack,
+      canGoForward: canGoForward,
+    );
+  }
+
+  WebMessageReceived changeToWebMessageReceived({required WebMessage message}) {
+    return WebMessageReceived.fromTrusted(
+      webViewId: webViewId,
+      message: message,
+    );
+  }
+
+  PrintJobStateChanged changeToPrintJobStateChanged({
+    required String jobId,
+    required PrintJobState state,
+  }) {
+    return PrintJobStateChanged.fromTrusted(
+      webViewId: webViewId,
+      jobId: jobId,
+      state: state,
+    );
+  }
+
+  MediaCaptureStateChanged changeToMediaCaptureStateChanged({
+    required MediaCaptureState state,
+  }) {
+    return MediaCaptureStateChanged.fromTrusted(
+      webViewId: webViewId,
+      state: state,
+    );
+  }
+
+  PasskeyRequested changeToPasskeyRequested({required PasskeyRequest request}) {
+    return PasskeyRequested.fromTrusted(webViewId: webViewId, request: request);
+  }
+
+  NotificationPermissionRequested changeToNotificationPermissionRequested({
+    required String requestId,
+  }) {
+    return NotificationPermissionRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+    );
+  }
+
+  NotificationClicked changeToNotificationClicked({
+    required WebNotification notification,
+  }) {
+    return NotificationClicked.fromTrusted(
+      webViewId: webViewId,
+      notification: notification,
+    );
+  }
+
+  JavaScriptDialogRequested changeToJavaScriptDialogRequested({
+    required String requestId,
+    required String dialogKind,
+    required String message,
+    required String defaultText,
+  }) {
+    return JavaScriptDialogRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      dialogKind: dialogKind,
+      message: message,
+      defaultText: defaultText,
+    );
+  }
+
+  ConsoleMessageLogged changeToConsoleMessageLogged({
+    required String level,
+    required String text,
+    required String source,
+  }) {
+    return ConsoleMessageLogged.fromTrusted(
+      webViewId: webViewId,
+      level: level,
+      text: text,
+      source: source,
+    );
+  }
+
+  HttpErrorReceived changeToHttpErrorReceived({
+    required Uri url,
+    required int statusCode,
+  }) {
+    return HttpErrorReceived.fromTrusted(
+      webViewId: webViewId,
+      url: url,
+      statusCode: statusCode,
+    );
+  }
+
+  NetworkErrorReceived changeToNetworkErrorReceived({
+    Uri? url,
+    required String code,
+    required String description,
+  }) {
+    return NetworkErrorReceived.fromTrusted(
+      webViewId: webViewId,
+      url: url,
+      code: code,
+      description: description,
+    );
+  }
+
+  ProcessTerminated changeToProcessTerminated({required String reason}) {
+    return ProcessTerminated.fromTrusted(webViewId: webViewId, reason: reason);
+  }
+
+  ProcessUnresponsive changeToProcessUnresponsive() {
+    return ProcessUnresponsive.fromTrusted(webViewId: webViewId);
+  }
+
+  PermissionRequested changeToPermissionRequested({
+    required String requestId,
+    required String resource,
+    required String origin,
+  }) {
+    return PermissionRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      resource: resource,
+      origin: origin,
+    );
+  }
+
+  WindowRequested changeToWindowRequested({
+    required String requestId,
+    required String targetUrl,
+    required String windowFeaturesJson,
+  }) {
+    return WindowRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      targetUrl: targetUrl,
+      windowFeaturesJson: windowFeaturesJson,
+    );
+  }
+
+  FileChooserRequested changeToFileChooserRequested({
+    required String requestId,
+    required String acceptTypesJson,
+    required bool allowsMultiple,
+  }) {
+    return FileChooserRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      acceptTypesJson: acceptTypesJson,
+      allowsMultiple: allowsMultiple,
+    );
+  }
+
+  FullscreenChanged changeToFullscreenChanged({required bool isFullscreen}) {
+    return FullscreenChanged.fromTrusted(
+      webViewId: webViewId,
+      isFullscreen: isFullscreen,
+    );
+  }
+
+  DownloadRequested changeToDownloadRequested({
+    required String requestId,
+    required String url,
+    required String mimeType,
+    required String filename,
+    required String disposition,
+  }) {
+    return DownloadRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      url: url,
+      mimeType: mimeType,
+      filename: filename,
+      disposition: disposition,
+    );
+  }
+
+  DownloadProgressChanged changeToDownloadProgressChanged({
+    required String downloadId,
+    required int receivedBytes,
+    required int totalBytes,
+    required bool done,
+  }) {
+    return DownloadProgressChanged.fromTrusted(
+      webViewId: webViewId,
+      downloadId: downloadId,
+      receivedBytes: receivedBytes,
+      totalBytes: totalBytes,
+      done: done,
+    );
+  }
+
+  ContextMenuRequested changeToContextMenuRequested({
+    required String requestId,
+    required String linkUrl,
+    required String imageUrl,
+    required String selectionText,
+    required bool isEditable,
+    required String pageUrl,
+  }) {
+    return ContextMenuRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      linkUrl: linkUrl,
+      imageUrl: imageUrl,
+      selectionText: selectionText,
+      isEditable: isEditable,
+      pageUrl: pageUrl,
     );
   }
 
@@ -26335,6 +27314,15 @@ extension HttpAuthRequestedMorphing on HttpAuthRequested {
     );
   }
 
+  ContextMenuEntrySelected changeToContextMenuEntrySelected({
+    required String entryId,
+  }) {
+    return ContextMenuEntrySelected.fromTrusted(
+      webViewId: webViewId,
+      entryId: entryId,
+    );
+  }
+
   ClientCertRequested changeToClientCertRequested({
     required String protectedSpace,
     required String certificateAuthoritiesJson,
@@ -26678,6 +27666,15 @@ extension ClientCertRequestedMorphing on ClientCertRequested {
       selectionText: selectionText,
       isEditable: isEditable,
       pageUrl: pageUrl,
+    );
+  }
+
+  ContextMenuEntrySelected changeToContextMenuEntrySelected({
+    required String entryId,
+  }) {
+    return ContextMenuEntrySelected.fromTrusted(
+      webViewId: webViewId,
+      entryId: entryId,
     );
   }
 
@@ -27030,6 +28027,15 @@ extension ServerTrustRequestedMorphing on ServerTrustRequested {
     );
   }
 
+  ContextMenuEntrySelected changeToContextMenuEntrySelected({
+    required String entryId,
+  }) {
+    return ContextMenuEntrySelected.fromTrusted(
+      webViewId: webViewId,
+      entryId: entryId,
+    );
+  }
+
   HttpAuthRequested changeToHttpAuthRequested({
     required String host,
     required String realm,
@@ -27372,6 +28378,15 @@ extension SslErrorOccurredMorphing on SslErrorOccurred {
       selectionText: selectionText,
       isEditable: isEditable,
       pageUrl: pageUrl,
+    );
+  }
+
+  ContextMenuEntrySelected changeToContextMenuEntrySelected({
+    required String entryId,
+  }) {
+    return ContextMenuEntrySelected.fromTrusted(
+      webViewId: webViewId,
+      entryId: entryId,
     );
   }
 
@@ -27721,6 +28736,15 @@ extension SafeBrowsingHitOccurredMorphing on SafeBrowsingHitOccurred {
       selectionText: selectionText,
       isEditable: isEditable,
       pageUrl: pageUrl,
+    );
+  }
+
+  ContextMenuEntrySelected changeToContextMenuEntrySelected({
+    required String entryId,
+  }) {
+    return ContextMenuEntrySelected.fromTrusted(
+      webViewId: webViewId,
+      entryId: entryId,
     );
   }
 

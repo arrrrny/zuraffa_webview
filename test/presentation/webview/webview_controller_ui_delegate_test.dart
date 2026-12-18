@@ -155,6 +155,12 @@ void main() {
             pageUrl: 'https://example.com',
           ),
         );
+        port.emit(
+          ContextMenuEntrySelected.fromTrusted(
+            webViewId: 'w1',
+            entryId: 'copy-link',
+          ),
+        );
 
         await Future<void>.delayed(Duration.zero);
 

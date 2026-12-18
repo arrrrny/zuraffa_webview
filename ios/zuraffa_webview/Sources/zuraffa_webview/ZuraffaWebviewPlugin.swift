@@ -61,6 +61,11 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
 {
   private let channel: FlutterMethodChannel
   private var webViews: [String: WKWebView] = [:]
+  /// What each view has in effect and the report of its last apply.
+  private var effectiveSettings: [String: [String: Any]] = [:]
+  private var settingsReports: [String: [String: Any]] = [:]
+  /// The app-defined context-menu entries of each view.
+  private var contextMenuEntries: [String: [(id: String, label: String)]] = [:]
   private var progressObservers: [String: NSKeyValueObservation] = [:]
   private var nextId = 0
   private var userScripts: [String: [String: WKUserScript]] = [:]
@@ -470,6 +475,29 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     case "readPageInfo":
       guard let webView = view(payload, result) else { return }
       result(Self.ok(Self.pageInfo(webView)))
+    case "readEffectiveSettings":
+      guard let id = payload["webViewId"] as? String, webViews[id] != nil else {
+        result([
+          "ok": false, "code": "disposed", "message": "Unknown WebView",
+        ])
+        return
+      }
+      result(Self.ok([
+        "settings": effectiveSettings[id] ?? [:],
+        "report": settingsReports[id] ?? Self.emptySettingsReport("ios"),
+      ]))
+    case "setContextMenuEntries":
+      guard view(payload, result) != nil,
+        let id = payload["webViewId"] as? String
+      else { return }
+      contextMenuEntries[id] = (payload["entries"] as? [[String: Any]] ?? [])
+        .compactMap { entry -> (id: String, label: String)? in
+          guard let entryId = entry["id"] as? String,
+            let label = entry["label"] as? String
+          else { return nil }
+          return (id: entryId, label: label)
+        }
+      result(Self.ok(NSNull()))
     case "listStorageOrigins":
       guard let webView = view(payload, result) else { return }
       listStorageOrigins(
@@ -1151,7 +1179,9 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     let settingsData = Data((payload["settingsJson"] as? String ?? "{}").utf8)
     let settings =
       (try? JSONSerialization.jsonObject(with: settingsData)) as? [String: Any] ?? [:]
+    var applied: [String] = []
     if settings["bridgeEnabled"] as? Bool == true {
+      applied.append("bridgeEnabled")
       bridgeEnabledViews.insert(id)
       configuration.userContentController.add(self, name: "zuraffaWebview")
       messageHandlerViews.insert(id)
@@ -1183,6 +1213,11 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     {
       webView.load(URLRequest(url: url))
     }
+    let effective = settings.filter { applied.contains($0.key) }
+    effectiveSettings[id] = effective
+    settingsReports[id] = Self.settingsReport(
+      platform: "ios", requested: settings, applied: applied,
+      ignored: [], effective: effective)
     emit(id: id, type: "created", payload: [:])
     result(Self.ok(id))
   }
@@ -1198,6 +1233,9 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     progressObservers.removeValue(forKey: id)?.invalidate()
     userScripts.removeValue(forKey: id)
     bridgeEnabledViews.remove(id)
+    effectiveSettings.removeValue(forKey: id)
+    settingsReports.removeValue(forKey: id)
+    contextMenuEntries.removeValue(forKey: id)
     messageChannels.removeValue(forKey: id)
     messageHandlerViews.remove(id)
     // Every pending request holds a completion owned by this view: clear
@@ -1284,6 +1322,36 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
 
   private static func ok(_ value: Any) -> [String: Any] {
     ["ok": true, "value": value]
+  }
+
+  private static func emptySettingsReport(_ platform: String) -> [String: Any] {
+    [
+      "platform": platform, "applied": [String](),
+      "unsupported": [String](), "ignored": [String](),
+      "conflicts": [String](), "effectiveJson": "{}",
+    ]
+  }
+
+  /// The report of one apply: what was honored, what the platform cannot
+  /// honor, and what is creation-only.
+  private static func settingsReport(
+    platform: String, requested: [String: Any], applied: [String],
+    ignored: [String], effective: [String: Any]
+  ) -> [String: Any] {
+    let data =
+      (try? JSONSerialization.data(
+        withJSONObject: effective, options: [.sortedKeys]))
+      ?? Data("{}".utf8)
+    return [
+      "platform": platform,
+      "applied": Array(Set(applied)).sorted(),
+      "unsupported": requested.keys.sorted().filter {
+        !applied.contains($0) && !ignored.contains($0)
+      },
+      "ignored": ignored.sorted(),
+      "conflicts": [String](),
+      "effectiveJson": String(data: data, encoding: .utf8) ?? "{}",
+    ]
   }
 
   private static func escape(_ value: String) -> String {
@@ -2253,6 +2321,38 @@ extension WebViewHost {
     enqueueDialog(
       webView, kind: "prompt", message: prompt, defaultText: defaultText ?? ""
     ) { accepted, text in completionHandler(accepted ? text : nil) }
+  }
+
+  // MARK: Context menu
+
+  /// Offers the app-defined entries. WebKit has no additive hook on iOS: a
+  /// returned configuration replaces the system menu, so it is returned only
+  /// when the app installed entries.
+  @available(iOS 13.0, *)
+  func webView(
+    _ webView: WKWebView,
+    contextMenuConfigurationForElement elementInfo: WKContextMenuElementInfo,
+    completionHandler: @escaping (UIContextMenuConfiguration?) -> Void
+  ) {
+    guard let id = id(of: webView),
+      let entries = contextMenuEntries[id], !entries.isEmpty
+    else {
+      completionHandler(nil)
+      return
+    }
+    completionHandler(
+      UIContextMenuConfiguration(identifier: nil, previewProvider: nil) {
+        _ -> UIMenu? in
+        UIMenu(
+          title: "",
+          children: entries.map { entry in
+            UIAction(title: entry.label) { [weak self] _ in
+              self?.emit(
+                id: id, type: "contextMenuEntrySelected",
+                payload: ["entryId": entry.id])
+            }
+          })
+      })
   }
 
   /// Registers one dialog and tells the app. The documented default (dismiss)

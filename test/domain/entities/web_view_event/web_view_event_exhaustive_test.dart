@@ -36,6 +36,7 @@ String describe(WebViewEvent event) => switch (event) {
   DownloadRequested() => 'downloadRequested',
   DownloadProgressChanged() => 'downloadProgressChanged',
   ContextMenuRequested() => 'contextMenuRequested',
+  ContextMenuEntrySelected() => 'contextMenuEntrySelected',
   HttpAuthRequested() => 'httpAuthRequested',
   ClientCertRequested() => 'clientCertRequested',
   ServerTrustRequested() => 'serverTrustRequested',

@@ -300,6 +300,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
         if (requestId.isEmpty) return null;
         _rememberEvent(webViewId, requestId, _pendingContextMenu);
         return event;
+      case ContextMenuEntrySelected(:final entryId):
+        if (entryId.isEmpty) return null;
+        return event;
       case HttpAuthRequested(:final challengeId, :final host, :final scheme):
         if (host.isEmpty || scheme.isEmpty) return null;
         if (!_trackChallenge(
@@ -520,6 +523,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     DownloadRequested(:final webViewId) => webViewId,
     DownloadProgressChanged(:final webViewId) => webViewId,
     ContextMenuRequested(:final webViewId) => webViewId,
+    ContextMenuEntrySelected(:final webViewId) => webViewId,
     HttpAuthRequested(:final webViewId) => webViewId,
     ClientCertRequested(:final webViewId) => webViewId,
     ServerTrustRequested(:final webViewId) => webViewId,
