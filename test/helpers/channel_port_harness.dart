@@ -6,6 +6,7 @@ import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_even
 import 'package:zuraffa_webview/src/domain/ports/webview_platform_port.dart';
 
 import 'platform_port_contract.dart';
+import 'settings_wire_fixtures.dart';
 
 /// A [PortHarness] for an adapter that talks over one [MethodChannel].
 ///
@@ -141,6 +142,13 @@ final class ChannelPortHarness implements PortHarness {
         },
       },
       'openWebArchive' => {'ok': true, 'value': null},
+      'readEffectiveSettings' => {
+        'ok': true,
+        'value': {
+          'settings': requiredSettingsWire(),
+          'report': settingsReportWire(applied: ['javaScriptEnabled']),
+        },
+      },
       'stopMediaCapture' => {
         'ok': true,
         'value': {'camera': true, 'microphone': false},

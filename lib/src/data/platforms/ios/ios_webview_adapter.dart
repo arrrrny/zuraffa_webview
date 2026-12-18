@@ -97,6 +97,8 @@ PlatformCapabilities iosWebViewCapabilities() =>
         'createWebMessageChannel',
         'postWebMessage',
         'closeWebMessageChannel',
+        'setContextMenuEntries',
+        'readEffectiveSettings',
       ],
       supportsEmbedded: true,
       supportsHeadless: true,
@@ -116,7 +118,8 @@ PlatformCapabilities iosWebViewCapabilities() =>
           'per origin, not per scope. Print-job listing and cancellation are '
           'a platform rule: '
           'iOS exposes no API to enumerate or cancel the OS print queue. '
-          'The context-menu delegate remains unserved.',
+          'The context-menu request delegate (respondToContextMenu) remains '
+          'unserved; app-defined context-menu entries are served.',
     );
 
 /// Builds the iOS adapter over its method channel.

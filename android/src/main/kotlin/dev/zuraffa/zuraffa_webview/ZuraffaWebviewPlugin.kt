@@ -21,7 +21,10 @@ import android.print.PrintManager
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import android.view.ActionMode
 import android.view.DragEvent
+import android.view.Menu
+import android.view.MenuItem
 import android.webkit.CookieManager
 import android.webkit.HttpAuthHandler
 import android.webkit.JavascriptInterface
@@ -112,6 +115,11 @@ private class WebViewHost {
 
     private val main = Handler(Looper.getMainLooper())
     private val views = mutableMapOf<String, WebView>()
+    /** What each view has in effect and the report of its last apply. */
+    private val effectiveSettings = mutableMapOf<String, Map<String, Any?>>()
+    private val settingsReports = mutableMapOf<String, Map<String, Any?>>()
+    /** The app-defined context-menu entries of each view. */
+    private val contextMenuEntries = mutableMapOf<String, List<Pair<String, String>>>()
     private val progressById = mutableMapOf<String, Double>()
     private val userScripts = mutableMapOf<String, MutableMap<String, Pair<String, String>>>()
     private val bridgeEnabled = mutableSetOf<String>()
@@ -436,12 +444,26 @@ private class WebViewHost {
                         reject(result, "invalidRequest", "settingsJson is not a JSON object")
                     } else {
                         val web = webView.settings
-                        (settings["javaScriptEnabled"] as? Boolean)?.let { web.javaScriptEnabled = it }
-                        (settings["domStorageEnabled"] as? Boolean)?.let { web.domStorageEnabled = it }
-                        (settings["userAgent"] as? String)?.let { web.userAgentString = it }
-                        (settings["supportZoom"] as? Boolean)?.let { web.setSupportZoom(it) }
+                        val applied = mutableListOf<String>()
+                        (settings["javaScriptEnabled"] as? Boolean)?.let {
+                            web.javaScriptEnabled = it
+                            applied.add("javaScriptEnabled")
+                        }
+                        (settings["domStorageEnabled"] as? Boolean)?.let {
+                            web.domStorageEnabled = it
+                            applied.add("domStorageEnabled")
+                        }
+                        (settings["userAgent"] as? String)?.let {
+                            web.userAgentString = it
+                            applied.add("userAgent")
+                        }
+                        (settings["supportZoom"] as? Boolean)?.let {
+                            web.setSupportZoom(it)
+                            applied.add("supportZoom")
+                        }
                         (settings["debuggingEnabled"] as? Boolean)?.let {
                             WebView.setWebContentsDebuggingEnabled(it)
+                            applied.add("debuggingEnabled")
                         }
                         (settings["bridgeEnabled"] as? Boolean)?.let { enabled ->
                             if (enabled) {
@@ -449,7 +471,32 @@ private class WebViewHost {
                             } else {
                                 disableBridge(webView, id)
                             }
+                            applied.add("bridgeEnabled")
                         }
+                        recordSettings(id, settings, applied, merge = true)
+                        result.success(ok(null))
+                    }
+                }
+            "readEffectiveSettings" ->
+                withView(payload, result) { _, id ->
+                    result.success(ok(mapOf(
+                        "settings" to (effectiveSettings[id] ?: emptyMap<String, Any?>()),
+                        "report" to (settingsReports[id] ?: emptySettingsReport("android")))))
+                }
+            "setContextMenuEntries" ->
+                withView(payload, result) { webView, id ->
+                    val entries = (payload["entries"] as? List<*>)?.mapNotNull { raw ->
+                        val entry = raw as? Map<*, *> ?: return@mapNotNull null
+                        val entryId = entry["id"] as? String ?: return@mapNotNull null
+                        val label = entry["label"] as? String ?: return@mapNotNull null
+                        entryId to label
+                    } ?: emptyList()
+                    val target = webView as? ZuraffaWebView
+                    if (target == null) {
+                        reject(result, "unsupported", "This view does not carry a context menu")
+                    } else {
+                        contextMenuEntries[id] = entries
+                        target.contextMenuEntries = entries
                         result.success(ok(null))
                     }
                 }
@@ -1470,7 +1517,7 @@ private class WebViewHost {
                     null
                 }
             } ?: emptyMap()
-            val webView = WebView(ctx).apply {
+            val webView = ZuraffaWebView(ctx).apply {
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
                 webViewClient = object : WebViewClient() {
@@ -1659,6 +1706,15 @@ private class WebViewHost {
                 }
             }
             views[id] = webView
+            webView.onContextMenuEntrySelected = { entryId ->
+                emit(id, "contextMenuEntrySelected", mapOf("entryId" to entryId))
+            }
+            val creationApplied = buildList {
+                if (settingsMap["javaScriptEnabled"] == true) add("javaScriptEnabled")
+                if (settingsMap["domStorageEnabled"] == true) add("domStorageEnabled")
+                if (settingsMap["bridgeEnabled"] == true) add("bridgeEnabled")
+            }
+            recordSettings(id, settingsMap, creationApplied, merge = false)
             if (settingsMap["bridgeEnabled"] == true) enableBridge(webView, id)
             installPasskeyShim(webView, id)
             webView.setOnDragListener { _, event -> handleDrop(id, event) }
@@ -1675,6 +1731,9 @@ private class WebViewHost {
             progressById.remove(id)
             userScripts.remove(id)
             if (id != null) {
+                effectiveSettings.remove(id)
+                settingsReports.remove(id)
+                contextMenuEntries.remove(id)
                 bridgeEnabled.remove(id)
                 bridgeInterfaces.remove(id)
                 bridgeNonces.remove(id)
@@ -2728,6 +2787,46 @@ private class WebViewHost {
 
     private fun ok(value: Any?): Map<String, Any?> = mapOf("ok" to true, "value" to value)
 
+    private fun emptySettingsReport(platform: String): Map<String, Any?> = mapOf(
+        "platform" to platform,
+        "applied" to emptyList<String>(),
+        "unsupported" to emptyList<String>(),
+        "ignored" to emptyList<String>(),
+        "conflicts" to emptyList<String>(),
+        "effectiveJson" to "{}",
+    )
+
+    /**
+     * Records the settings a view has in effect and the report of this apply.
+     *
+     * [applied] is what the host actually honored: a requested field the
+     * platform cannot honor is reported instead of silently pretending.
+     */
+    private fun recordSettings(
+        id: String,
+        requested: Map<String, Any?>,
+        applied: List<String>,
+        ignored: List<String> = emptyList(),
+        merge: Boolean,
+    ) {
+        val effective = if (merge) {
+            effectiveSettings[id].orEmpty().toMutableMap()
+        } else {
+            mutableMapOf()
+        }
+        applied.forEach { key -> requested[key]?.let { effective[key] = it } }
+        effectiveSettings[id] = effective
+        settingsReports[id] = mapOf(
+            "platform" to "android",
+            "applied" to applied.toSortedSet().toList(),
+            "unsupported" to requested.keys.sorted()
+                .filter { it !in applied && it !in ignored },
+            "ignored" to ignored.sorted(),
+            "conflicts" to emptyList<String>(),
+            "effectiveJson" to JSONObject(effective).toString(),
+        )
+    }
+
     private fun reject(result: MethodChannel.Result, code: String, message: String) {
         result.success(mapOf("ok" to false, "code" to code, "message" to message))
     }
@@ -3263,4 +3362,53 @@ private class WebViewPlatformView(
 ) : PlatformView {
     override fun getView(): View = webView ?: View(context)
     override fun dispose() {}
+}
+
+/**
+ * A [WebView] whose context menu carries the app-defined entries: they are
+ * appended to the system action mode and their selection is reported back.
+ */
+private class ZuraffaWebView(context: Context) : WebView(context) {
+    var contextMenuEntries: List<Pair<String, String>> = emptyList()
+    var onContextMenuEntrySelected: ((String) -> Unit)? = null
+
+    private val customEntryIds = mutableMapOf<Int, String>()
+
+    override fun startActionMode(
+        callback: ActionMode.Callback?,
+        type: Int,
+    ): ActionMode? {
+        if (callback == null) return super.startActionMode(null, type)
+        val wrapped = object : ActionMode.Callback {
+            override fun onCreateActionMode(mode: ActionMode, menu: Menu): Boolean {
+                val created = callback.onCreateActionMode(mode, menu)
+                customEntryIds.clear()
+                contextMenuEntries.forEachIndexed { index, entry ->
+                    val itemId = 100_000 + index
+                    customEntryIds[itemId] = entry.first
+                    menu.add(Menu.NONE, itemId, Menu.CATEGORY_SECONDARY, entry.second)
+                }
+                return created
+            }
+
+            override fun onPrepareActionMode(mode: ActionMode, menu: Menu): Boolean =
+                callback.onPrepareActionMode(mode, menu)
+
+            override fun onActionItemClicked(mode: ActionMode, item: MenuItem): Boolean {
+                val entryId = customEntryIds[item.itemId]
+                if (entryId != null) {
+                    onContextMenuEntrySelected?.invoke(entryId)
+                    mode.finish()
+                    return true
+                }
+                return callback.onActionItemClicked(mode, item)
+            }
+
+            override fun onDestroyActionMode(mode: ActionMode) {
+                customEntryIds.clear()
+                callback.onDestroyActionMode(mode)
+            }
+        }
+        return super.startActionMode(wrapped, type)
+    }
 }

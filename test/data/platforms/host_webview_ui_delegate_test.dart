@@ -200,6 +200,10 @@ void main() {
           totalBytes: 100,
           done: false,
         ),
+        ContextMenuEntrySelected.fromTrusted(
+          webViewId: 'w1',
+          entryId: 'copy-link',
+        ),
       ];
       for (final event in emitted) {
         host.emit(event);
@@ -228,6 +232,9 @@ void main() {
       host.emit(fileChooser(requestId: ''));
       host.emit(download(requestId: ''));
       host.emit(contextMenu(requestId: ''));
+      host.emit(
+        ContextMenuEntrySelected.fromTrusted(webViewId: 'w1', entryId: ''),
+      );
       await settle();
 
       expect(events, isEmpty);

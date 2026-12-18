@@ -73,6 +73,12 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
   private var messageChannels: [String: Set<String>] = [:]
   private var nextChannelId = 0
   private var dataStores: [String: WKWebsiteDataStore] = [:]
+  /// What each view has in effect and the report of its last apply.
+  private var effectiveSettings: [String: [String: Any]] = [:]
+  private var settingsReports: [String: [String: Any]] = [:]
+  /// The keys applied at creation: a runtime request for one of them is
+  /// reported `ignored`, not `unsupported`.
+  private var creationSettings: [String: Set<String>] = [:]
   /// The process-wide proxy configuration, mirrored to every data store.
   private var proxySettings: [String: Any] = [:]
   /// The persistent HTTP-auth credentials database, keyed `realm@host`.
@@ -659,6 +665,39 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     case "readPageInfo":
       guard let webView = view(payload, result) else { return }
       result(Self.ok(pageInfo(webView)))
+    case "readEffectiveSettings":
+      guard let id = payload["webViewId"] as? String, webViews[id] != nil else {
+        result([
+          "ok": false, "code": "disposed", "message": "Unknown WebView",
+        ])
+        return
+      }
+      result(Self.ok([
+        "settings": effectiveSettings[id] ?? [:],
+        "report": settingsReports[id] ?? [
+          "platform": "macos", "applied": [String](),
+          "unsupported": [String](), "ignored": [String](),
+          "conflicts": [String](), "effectiveJson": "{}",
+        ],
+      ]))
+    case "setContextMenuEntries":
+      guard let webView = view(payload, result) else { return }
+      guard let dropView = webView as? DropWebView else {
+        result([
+          "ok": false, "code": "unsupported",
+          "message": "This view does not carry a context menu",
+        ])
+        return
+      }
+      let entries = (payload["entries"] as? [[String: Any]] ?? []).compactMap {
+        entry -> (id: String, label: String)? in
+        guard let id = entry["id"] as? String,
+          let label = entry["label"] as? String
+        else { return nil }
+        return (id: id, label: label)
+      }
+      dropView.contextMenuEntries = entries
+      result(Self.ok(NSNull()))
     case "printPage":
       guard let webView = view(payload, result) else { return }
       guard let jobName = payload["jobName"] as? String, !jobName.isEmpty else {
@@ -1544,7 +1583,8 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     // A view created after setProxy must still receive the proxy.
     applyProxy(to: configuration.websiteDataStore)
     let settings = settingsMap(payload)
-    configure(configuration, settings)
+    var creationApplied: [String] = []
+    configure(configuration, settings, applied: &creationApplied)
     if settings["bridgeEnabled"] as? Bool == true {
       bridgeEnabledViews.insert(id)
       ensureMessageHandler(
@@ -1572,7 +1612,17 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     webView.onFilesDropped = { [weak self] urls in
       self?.droppedFiles[id, default: []].append(contentsOf: urls)
     }
-    applyLive(webView, settings)
+    var liveApplied: [String] = []
+    applyLive(webView, settings, applied: &liveApplied)
+    creationSettings[id] = Set(creationApplied + liveApplied)
+    recordSettings(
+      id: id, requested: settings, applied: creationApplied + liveApplied,
+      ignored: [], merge: false)
+    webView.onContextMenuEntrySelected = { [weak self] entryId in
+      self?.emit(
+        id: id, type: "contextMenuEntrySelected",
+        payload: ["entryId": entryId])
+    }
     webViews[id] = webView
     progressObservers[id] = webView.observe(\.estimatedProgress, options: [.new]) {
       [weak self] view, _ in
@@ -1617,6 +1667,9 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     progressObservers.removeValue(forKey: id)?.invalidate()
     pageObservers.removeValue(forKey: id)?.forEach { $0.invalidate() }
     userScripts.removeValue(forKey: id)
+    effectiveSettings.removeValue(forKey: id)
+    settingsReports.removeValue(forKey: id)
+    creationSettings.removeValue(forKey: id)
     bridgeEnabledViews.remove(id)
     messageHandlerViews.remove(id)
     messageChannels.removeValue(forKey: id)
@@ -1692,93 +1745,151 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
   /// Applies the settings `WKWebViewConfiguration` accepts before the view
   /// exists. The Dart settings plan decides what is honored or reported.
   private func configure(
-    _ configuration: WKWebViewConfiguration, _ s: [String: Any]
+    _ configuration: WKWebViewConfiguration, _ s: [String: Any],
+    applied: inout [String]
   ) {
     if let v = s["javaScriptEnabled"] as? Bool {
       configuration.defaultWebpagePreferences.allowsContentJavaScript = v
+      applied.append("javaScriptEnabled")
     }
     if let v = s["javaScriptCanOpenWindowsAutomatically"] as? Bool {
       configuration.preferences.javaScriptCanOpenWindowsAutomatically = v
+      applied.append("javaScriptCanOpenWindowsAutomatically")
     }
     if let v = s["mediaPlaybackRequiresUserGesture"] as? Bool {
       configuration.mediaTypesRequiringUserActionForPlayback = v ? .all : []
+      applied.append("mediaPlaybackRequiresUserGesture")
     }
     if let v = s["allowsAirPlayForMediaPlayback"] as? Bool {
       configuration.allowsAirPlayForMediaPlayback = v
+      applied.append("allowsAirPlayForMediaPlayback")
     }
     if let v = s["suppressesIncrementalRendering"] as? Bool {
       configuration.suppressesIncrementalRendering = v
+      applied.append("suppressesIncrementalRendering")
     }
     if let v = s["minimumFontSize"] as? Int {
       configuration.preferences.minimumFontSize = CGFloat(v)
+      applied.append("minimumFontSize")
     }
     if let v = s["applicationNameForUserAgent"] as? String, !v.isEmpty {
       configuration.applicationNameForUserAgent = v
+      applied.append("applicationNameForUserAgent")
     }
-    if let v = s["allowUniversalAccessFromFileURLs"] as? Bool {
+    if let v = s["allowUniversalAccessFromFileURLs"] as? Bool,
       Self.setIfAvailable(
         configuration, v, forKey: "allowUniversalAccessFromFileURLs")
+    {
+      applied.append("allowUniversalAccessFromFileURLs")
     }
-    if let v = s["allowFileAccessFromFileURLs"] as? Bool {
+    if let v = s["allowFileAccessFromFileURLs"] as? Bool,
       Self.setIfAvailable(
         configuration.preferences, v, forKey: "allowFileAccessFromFileURLs")
+    {
+      applied.append("allowFileAccessFromFileURLs")
     }
     if let v = s["incognito"] as? Bool, v {
       configuration.websiteDataStore = .nonPersistent()
+      applied.append("incognito")
     }
     if #available(macOS 11.0, *) {
       if let v = s["limitsNavigationsToAppBoundDomains"] as? Bool {
         configuration.limitsNavigationsToAppBoundDomains = v
+        applied.append("limitsNavigationsToAppBoundDomains")
       }
     }
     if #available(macOS 13.3, *) {
       if let v = s["isTextInteractionEnabled"] as? Bool {
         configuration.preferences.isTextInteractionEnabled = v
+        applied.append("isTextInteractionEnabled")
       }
       if let v = s["upgradeKnownHostsToHTTPS"] as? Bool {
         configuration.upgradeKnownHostsToHTTPS = v
+        applied.append("upgradeKnownHostsToHTTPS")
       }
     }
     if #available(macOS 14.0, *) {
       if let v = s["shouldPrintBackgrounds"] as? Bool {
         configuration.preferences.shouldPrintBackgrounds = v
+        applied.append("shouldPrintBackgrounds")
       }
     }
   }
 
   /// Applies the settings a live `WKWebView` accepts.
-  private func applyLive(_ webView: WKWebView, _ s: [String: Any]) {
+  private func applyLive(
+    _ webView: WKWebView, _ s: [String: Any], applied: inout [String]
+  ) {
     if let v = s["userAgent"] as? String, !v.isEmpty {
       webView.customUserAgent = v
+      applied.append("userAgent")
     }
     if let v = s["allowsBackForwardNavigationGestures"] as? Bool {
       webView.allowsBackForwardNavigationGestures = v
+      applied.append("allowsBackForwardNavigationGestures")
     }
     if let v = s["allowsLinkPreview"] as? Bool {
       webView.allowsLinkPreview = v
+      applied.append("allowsLinkPreview")
     }
     if let v = s["transparentBackground"] as? Bool {
       Self.setIfAvailable(webView, !v, forKey: "drawsBackground")
       webView.layer?.backgroundColor = v ? NSColor.clear.cgColor : nil
+      applied.append("transparentBackground")
     }
     if let v = s["underPageBackgroundColor"] as? Int {
       if #available(macOS 13.3, *) {
         webView.underPageBackgroundColor = Self.color(argb: v)
+        applied.append("underPageBackgroundColor")
       }
     }
     if #available(macOS 11.0, *) {
       if let v = s["pageZoom"] as? Double {
         webView.pageZoom = CGFloat(v)
+        applied.append("pageZoom")
       }
       if let v = s["mediaType"] as? String {
         webView.mediaType = v
+        applied.append("mediaType")
       }
     }
     if #available(macOS 14.0, *) {
       if let v = s["isInspectable"] as? Bool {
         webView.isInspectable = v
+        applied.append("isInspectable")
       }
     }
+  }
+
+  /// Records the settings a view has in effect and the report of this apply.
+  ///
+  /// [applied] is what the host actually honored, so a requested field the
+  /// platform cannot honor is reported instead of silently pretending.
+  private func recordSettings(
+    id: String, requested: [String: Any], applied: [String],
+    ignored: [String], merge: Bool
+  ) {
+    var effective = merge ? (effectiveSettings[id] ?? [:]) : [:]
+    for key in applied {
+      if let value = requested[key] { effective[key] = value }
+    }
+    effectiveSettings[id] = effective
+    let wanted = requested.keys.sorted()
+    let unsupported = wanted.filter {
+      !applied.contains($0) && !ignored.contains($0)
+    }
+    let data =
+      (try? JSONSerialization.data(
+        withJSONObject: effective, options: [.sortedKeys]))
+      ?? Data("{}".utf8)
+    settingsReports[id] = [
+      "platform": "macos",
+      "applied": Array(Set(applied)).sorted(),
+      "unsupported": unsupported,
+      "ignored": ignored.sorted(),
+      "conflicts": [String](),
+      "effectiveJson": String(data: data, encoding: .utf8) ?? "{}",
+    ]
   }
 
   /// Sets a KVC value only when the receiver can store it.
@@ -1791,14 +1902,16 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
   /// setter disappears in an OS update, and `setValue(_:forKey:)` raises an
   /// `NSUnknownKeyException` that Swift cannot catch. Check both the setter
   /// and the backing ivar before writing.
+  @discardableResult
   private static func setIfAvailable(
     _ object: NSObject, _ value: Any, forKey key: String
-  ) {
+  ) -> Bool {
     let setter = NSSelectorFromString(
       "set\(key.prefix(1).uppercased())\(key.dropFirst()):")
     let ivar = class_getInstanceVariable(type(of: object), "_\(key)")
-    guard object.responds(to: setter) || ivar != nil else { return }
+    guard object.responds(to: setter) || ivar != nil else { return false }
     object.setValue(value, forKey: key)
+    return true
   }
 
   /// An sRGB color from a 32-bit ARGB value.
@@ -1814,8 +1927,19 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
   private func applySettings(
     payload: [String: Any], result: @escaping FlutterResult
   ) {
-    guard let webView = view(payload, result) else { return }
-    applyLive(webView, settingsMap(payload))
+    guard let webView = view(payload, result),
+      let id = payload["webViewId"] as? String
+    else { return }
+    let settings = settingsMap(payload)
+    var applied: [String] = []
+    applyLive(webView, settings, applied: &applied)
+    let creationOnly = creationSettings[id] ?? []
+    let ignored = settings.keys.sorted().filter {
+      !applied.contains($0) && creationOnly.contains($0)
+    }
+    recordSettings(
+      id: id, requested: settings, applied: applied, ignored: ignored,
+      merge: true)
     result(Self.ok(NSNull()))
   }
 
@@ -3526,6 +3650,28 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
 /// A [WKWebView] that accepts file drops and reports them to its owner.
 final class DropWebView: WKWebView {
   var onFilesDropped: (([URL]) -> Void)?
+  /// The app-defined context-menu entries, additive to the system entries.
+  var contextMenuEntries: [(id: String, label: String)] = []
+  var onContextMenuEntrySelected: ((String) -> Void)?
+
+  /// Appends the app-defined entries to the menu the page opened.
+  override func willOpenMenu(_ menu: NSMenu, with event: NSEvent) {
+    super.willOpenMenu(menu, with: event)
+    menu.items.removeAll { $0.target === self }
+    for entry in contextMenuEntries {
+      let item = NSMenuItem(
+        title: entry.label, action: #selector(pickContextMenuEntry(_:)),
+        keyEquivalent: "")
+      item.target = self
+      item.representedObject = entry.id
+      menu.addItem(item)
+    }
+  }
+
+  @objc private func pickContextMenuEntry(_ sender: NSMenuItem) {
+    guard let id = sender.representedObject as? String else { return }
+    onContextMenuEntrySelected?(id)
+  }
 
   override init(frame: CGRect, configuration: WKWebViewConfiguration) {
     super.init(frame: frame, configuration: configuration)
