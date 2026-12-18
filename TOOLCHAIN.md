@@ -41,10 +41,9 @@ CLI stay documented.
 
 - **Symptom**: `zfa entity create` (the documented canonical first step) is absent
   (`zfa entity --help` lists only `migrate`), and `zfa build` is not a command.
-- **Status**: still true when last measured on `zuraffa_codegen 8.0.0-dev.43`
-  (2026-12-16; not re-measured since the train moved to dev.44). The tracker
-  https://github.com/arrrrny/zuraffa_codegen/issues/491 is closed, but the
-  subcommands are still missing from the pinned CLI.
+- **Status**: still true on `zuraffa_codegen 8.0.0-dev.44` (measured 2026-12-16).
+  The tracker https://github.com/arrrrny/zuraffa_codegen/issues/491 is closed,
+  but the subcommands are still missing from the pinned CLI.
 - **Workaround**: the same capability is reachable through the plugin system:
 
   ```bash
