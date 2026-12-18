@@ -1,10 +1,11 @@
-import 'dart:io';
+// Prefixed: the public barrel re-exports the `WebViewLoadType` leaf `File`,
+// which shadows `dart:io`'s `File` in an unprefixed import.
+import 'dart:io' as io;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:zuraffa_webview/src/domain/entities/java_script_result/java_script_result.dart';
 import 'package:zuraffa_webview/zuraffa_webview.dart';
 
 /// End-to-end acceptance on a real engine (iOS simulator or macOS).
@@ -18,10 +19,10 @@ void main() {
   testWidgets(
     'headless WKWebView loads a local page, reports state, disposes',
     (tester) async {
-      final directory = await Directory.systemTemp.createTemp(
+      final directory = await io.Directory.systemTemp.createTemp(
         'zuraffa_webview',
       );
-      final page = File('${directory.path}/probe.html')
+      final page = io.File('${directory.path}/probe.html')
         ..writeAsStringSync(
           '<!doctype html><html><head><title>Probe</title></head>'
           '<body><h1>hello</h1></body></html>',

@@ -34,6 +34,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     new (constructor: $AlwaysAllow Function())
   $AppToPage (class extends Object implements $BridgeDirection, abstract):
     new (constructor: $AppToPage Function())
+  $Asset (class extends Object implements $WebViewLoadType, abstract):
+    new (constructor: $Asset Function())
   $AssetInjection (class extends Object implements $InjectionContent, abstract):
     new (constructor: $AssetInjection Function())
     assetPath (getter: String)
@@ -284,6 +286,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     new (constructor: $EvaluateJavaScriptIntent Function())
     script (getter: String)
     webViewId (getter: String)
+  $File (class extends Object implements $WebViewLoadType, abstract):
+    new (constructor: $File Function())
   $FileChooserRequest (class extends Object, abstract):
     new (constructor: $FileChooserRequest Function())
     acceptTypesJson (getter: String)
@@ -313,6 +317,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     new (constructor: $FullscreenChanged Function())
     isFullscreen (getter: bool)
     webViewId (getter: String)
+  $Get (class extends Object implements $WebViewHttpMethod, abstract):
+    new (constructor: $Get Function())
   $GoBackIntent (class extends Object, abstract):
     new (constructor: $GoBackIntent Function())
     webViewId (getter: String)
@@ -328,6 +334,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     canGoBack (getter: bool)
     canGoForward (getter: bool)
     webViewId (getter: String)
+  $HtmlString (class extends Object implements $WebViewLoadType, abstract):
+    new (constructor: $HtmlString Function())
   $HttpAuthCancelled (class extends Object implements $AuthChallengeResponse, abstract):
     new (constructor: $HttpAuthCancelled Function())
   $HttpAuthProvided (class extends Object implements $AuthChallengeResponse, abstract):
@@ -361,6 +369,9 @@ package:zuraffa_webview/zuraffa_webview.dart:
     id (getter: String)
     position (getter: int)
     urlPattern (getter: String)
+  $JavaScriptBoolean (class extends Object implements $JavaScriptResult, abstract):
+    new (constructor: $JavaScriptBoolean Function())
+    value (getter: bool)
   $JavaScriptDialog (class extends Object, abstract):
     new (constructor: $JavaScriptDialog Function())
     defaultText (getter: String)
@@ -377,6 +388,31 @@ package:zuraffa_webview/zuraffa_webview.dart:
     new (constructor: $JavaScriptDialogResponse Function())
     accepted (getter: bool)
     text (getter: String?)
+  $JavaScriptDisposed (class extends Object implements $JavaScriptResult, abstract):
+    new (constructor: $JavaScriptDisposed Function())
+  $JavaScriptException (class extends Object implements $JavaScriptResult, abstract):
+    new (constructor: $JavaScriptException Function())
+    message (getter: String)
+    stack (getter: String?)
+  $JavaScriptList (class extends Object implements $JavaScriptResult, abstract):
+    new (constructor: $JavaScriptList Function())
+    valuesJson (getter: String)
+  $JavaScriptMap (class extends Object implements $JavaScriptResult, abstract):
+    new (constructor: $JavaScriptMap Function())
+    valueJson (getter: String)
+  $JavaScriptNull (class extends Object implements $JavaScriptResult, abstract):
+    new (constructor: $JavaScriptNull Function())
+  $JavaScriptNumber (class extends Object implements $JavaScriptResult, abstract):
+    new (constructor: $JavaScriptNumber Function())
+    value (getter: double)
+  $JavaScriptResult (class extends Object, abstract):
+    new (constructor: $JavaScriptResult Function())
+  $JavaScriptResultTooLarge (class extends Object implements $JavaScriptResult, abstract):
+    new (constructor: $JavaScriptResultTooLarge Function())
+    limitBytes (getter: int)
+  $JavaScriptString (class extends Object implements $JavaScriptResult, abstract):
+    new (constructor: $JavaScriptString Function())
+    value (getter: String)
   $KeepAliveConfig (class extends Object, abstract):
     new (constructor: $KeepAliveConfig Function())
     limit (getter: int)
@@ -577,6 +613,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     new (constructor: $PlatformUnsupportedError Function())
     capability (getter: String)
     message (getter: String)
+  $Post (class extends Object implements $WebViewHttpMethod, abstract):
+    new (constructor: $Post Function())
   $PrintJob (class extends Object, abstract):
     new (constructor: $PrintJob Function())
     id (getter: String)
@@ -683,6 +721,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
   $ReloadIntent (class extends Object, abstract):
     new (constructor: $ReloadIntent Function())
     webViewId (getter: String)
+  $Remote (class extends Object implements $WebViewLoadType, abstract):
+    new (constructor: $Remote Function())
   $ResultTooLargeError (class extends Object implements $WebResourceError, abstract):
     new (constructor: $ResultTooLargeError Function())
     limitBytes (getter: int)
@@ -905,6 +945,10 @@ package:zuraffa_webview/zuraffa_webview.dart:
     new (constructor: $WebViewHandle Function())
     id (getter: String)
     settingsReport (getter: SettingsReport?)
+  $WebViewHttpMethod (class extends Object, abstract):
+    new (constructor: $WebViewHttpMethod Function())
+  $WebViewLoadType (class extends Object, abstract):
+    new (constructor: $WebViewLoadType Function())
   $WebViewRequest (class extends Object, abstract):
     new (constructor: $WebViewRequest Function())
     baseUri (getter: Uri?)
@@ -1144,6 +1188,20 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<AppToPage> Function({int count = 10}))
     maybeSingle (static method: AppToPage? Function({int depth = 0, int seed = 0}))
     single (static method: AppToPage Function({int depth = 0, int seed = 0}))
+  Asset (class extends WebViewLoadType implements ZorphyUnionBase, ZorphyBoundedWireEncodable, final):
+    fromJson (static method: ZorphyBoundaryResult<Asset> Function(Map<String, dynamic>))
+    fromWire (static method: ZorphyBoundaryResult<Asset> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<Asset, Object?>? Function(String))
+    new (const constructor: Asset Function())
+    fromTrusted (const constructor: Asset Function())
+    copyWith (getter: AssetCopyWith)
+    hashCode (getter: int)
+    == (method: bool Function(Object))
+    toJson (method: Map<String, dynamic> Function())
+    toString (method: String Function())
+    toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  AssetCopyWith (class extends Object, abstract, interface):
+    call (method: Asset Function())
   AssetInjection (class extends InjectionContent implements ZorphyUnionBase, ZorphyBoundedWireEncodable, final):
     assetPathPointer (static const getter: String = '/assetPath')
     lenses (static const getter: AssetInjectionLenses = AssetInjectionLenses())
@@ -1170,6 +1228,10 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<AssetInjection> Function({int count = 10}))
     maybeSingle (static method: AssetInjection? Function({int depth = 0, int seed = 0}))
     single (static method: AssetInjection Function({int depth = 0, int seed = 0}))
+  AssetMockData (class extends Object):
+    list (static method: List<Asset> Function({int count = 10}))
+    maybeSingle (static method: Asset? Function({int depth = 0, int seed = 0}))
+    single (static method: Asset Function({int depth = 0, int seed = 0}))
   AuthChallengeResponse (class extends Object implements ZorphyUnionBase, ZorphyBoundedWireEncodable, sealed (immediate subtypes: ClientCertCancelled, ClientCertProvided, HttpAuthCancelled, HttpAuthProvided, SafeBrowsingAllowed, SafeBrowsingBlocked, ServerTrustAccepted, ServerTrustRejected, SslErrorCancelled, SslErrorProceeded)):
     certificateChainJsonPointer (static const getter: String = '/certificateChainJson')
     keyJsonPointer (static const getter: String = '/keyJson')
@@ -3050,6 +3112,18 @@ package:zuraffa_webview/zuraffa_webview.dart:
   EvaluateJavaScriptUseCase (class extends ZfaUseCase<EvaluateJavaScriptIntent, JavaScriptResult>, final):
     new (constructor: EvaluateJavaScriptUseCase Function(WebViewPlatformPort))
     execute (method: Future<JavaScriptResult> Function(EvaluateJavaScriptIntent, ZfaContext))
+  File (class extends WebViewLoadType implements ZorphyUnionBase, ZorphyBoundedWireEncodable, final):
+    fromJson (static method: ZorphyBoundaryResult<File> Function(Map<String, dynamic>))
+    fromWire (static method: ZorphyBoundaryResult<File> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<File, Object?>? Function(String))
+    new (const constructor: File Function())
+    fromTrusted (const constructor: File Function())
+    copyWith (getter: FileCopyWith)
+    hashCode (getter: int)
+    == (method: bool Function(Object))
+    toJson (method: Map<String, dynamic> Function())
+    toString (method: String Function())
+    toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
   FileChooserRequest (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
     acceptTypesJsonPointer (static const getter: String = '/acceptTypesJson')
     allowsMultiplePointer (static const getter: String = '/allowsMultiple')
@@ -3118,6 +3192,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<FileChooserRequested> Function({int count = 10}))
     maybeSingle (static method: FileChooserRequested? Function({int depth = 0, int seed = 0}))
     single (static method: FileChooserRequested Function({int depth = 0, int seed = 0}))
+  FileCopyWith (class extends Object, abstract, interface):
+    call (method: File Function())
   FileDropController (class extends Object, final):
     new (constructor: FileDropController Function({required void Function(DroppedFile) onDropped, required void Function(DroppedFile) onRejected, Set<String>? supportedMimeTypes}))
     onDropped (getter: void Function(DroppedFile))
@@ -3125,6 +3201,10 @@ package:zuraffa_webview/zuraffa_webview.dart:
     supportedMimeTypes (getter: Set<String>?)
     accepts (method: bool Function(DroppedFile))
     deliver (method: void Function(DroppedFile))
+  FileMockData (class extends Object):
+    list (static method: List<File> Function({int count = 10}))
+    maybeSingle (static method: File? Function({int depth = 0, int seed = 0}))
+    single (static method: File Function({int depth = 0, int seed = 0}))
   FindInPageIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<FindInPageIntent>)
     lenses (static const getter: FindInPageIntentLenses = FindInPageIntentLenses())
@@ -3282,6 +3362,24 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<FullscreenChanged> Function({int count = 10}))
     maybeSingle (static method: FullscreenChanged? Function({int depth = 0, int seed = 0}))
     single (static method: FullscreenChanged Function({int depth = 0, int seed = 0}))
+  Get (class extends WebViewHttpMethod implements ZorphyUnionBase, ZorphyBoundedWireEncodable, final):
+    fromJson (static method: ZorphyBoundaryResult<Get> Function(Map<String, dynamic>))
+    fromWire (static method: ZorphyBoundaryResult<Get> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<Get, Object?>? Function(String))
+    new (const constructor: Get Function())
+    fromTrusted (const constructor: Get Function())
+    copyWith (getter: GetCopyWith)
+    hashCode (getter: int)
+    == (method: bool Function(Object))
+    toJson (method: Map<String, dynamic> Function())
+    toString (method: String Function())
+    toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  GetCopyWith (class extends Object, abstract, interface):
+    call (method: Get Function())
+  GetMockData (class extends Object):
+    list (static method: List<Get> Function({int count = 10}))
+    maybeSingle (static method: Get? Function({int depth = 0, int seed = 0}))
+    single (static method: Get Function({int depth = 0, int seed = 0}))
   GoBackIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<GoBackIntent>)
     lenses (static const getter: GoBackIntentLenses = GoBackIntentLenses())
@@ -3538,6 +3636,24 @@ package:zuraffa_webview/zuraffa_webview.dart:
     userScripts (method: Future<Result<List<UserScript>, AppFailure>> Function(String))
     webMessagesOf (method: Stream<WebMessage> Function(String))
     writeStorage (method: Future<Result<StorageSnapshot, AppFailure>> Function(WriteStorageIntent, {required ZfaContext context, required String requestId}))
+  HtmlString (class extends WebViewLoadType implements ZorphyUnionBase, ZorphyBoundedWireEncodable, final):
+    fromJson (static method: ZorphyBoundaryResult<HtmlString> Function(Map<String, dynamic>))
+    fromWire (static method: ZorphyBoundaryResult<HtmlString> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<HtmlString, Object?>? Function(String))
+    new (const constructor: HtmlString Function())
+    fromTrusted (const constructor: HtmlString Function())
+    copyWith (getter: HtmlStringCopyWith)
+    hashCode (getter: int)
+    == (method: bool Function(Object))
+    toJson (method: Map<String, dynamic> Function())
+    toString (method: String Function())
+    toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  HtmlStringCopyWith (class extends Object, abstract, interface):
+    call (method: HtmlString Function())
+  HtmlStringMockData (class extends Object):
+    list (static method: List<HtmlString> Function({int count = 10}))
+    maybeSingle (static method: HtmlString? Function({int depth = 0, int seed = 0}))
+    single (static method: HtmlString Function({int depth = 0, int seed = 0}))
   HttpAuthCancelled (class extends AuthChallengeResponse implements ZorphyUnionBase, ZorphyBoundedWireEncodable, final):
     fromJson (static method: ZorphyBoundaryResult<HttpAuthCancelled> Function(Map<String, dynamic>))
     fromWire (static method: ZorphyBoundaryResult<HttpAuthCancelled> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
@@ -3780,6 +3896,32 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<InterceptionRule> Function({int count = 10}))
     maybeSingle (static method: InterceptionRule? Function({int depth = 0, int seed = 0}))
     single (static method: InterceptionRule Function({int depth = 0, int seed = 0}))
+  JavaScriptBoolean (class extends JavaScriptResult implements ZorphyUnionBase, ZorphyBoundedWireEncodable, final):
+    lenses (static const getter: JavaScriptBooleanLenses = JavaScriptBooleanLenses())
+    valuePointer (static const getter: String = '/value')
+    fromJson (static method: ZorphyBoundaryResult<JavaScriptBoolean> Function(Map<String, dynamic>))
+    fromWire (static method: ZorphyBoundaryResult<JavaScriptBoolean> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<JavaScriptBoolean, Object?>? Function(String))
+    fromTrusted (const constructor: JavaScriptBoolean Function({required bool value}))
+    copyWith (getter: JavaScriptBooleanCopyWith)
+    hashCode (getter: int)
+    value (getter: bool)
+    == (method: bool Function(Object))
+    toJson (method: Map<String, dynamic> Function())
+    toString (method: String Function())
+    toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  JavaScriptBooleanCopyWith (class extends Object, abstract, interface):
+    call (method: JavaScriptBoolean Function({bool? value}))
+  JavaScriptBooleanFields (class extends Object, abstract, final):
+    all (static getter: List<ZorphyField<JavaScriptBoolean, Object?>>)
+    value (static const getter: ZorphyField<JavaScriptBoolean, bool>)
+  JavaScriptBooleanLenses (class extends Object, final):
+    new (const constructor: JavaScriptBooleanLenses Function())
+    value (getter: ZorphyLens<JavaScriptBoolean, bool>)
+  JavaScriptBooleanMockData (class extends Object):
+    list (static method: List<JavaScriptBoolean> Function({int count = 10}))
+    maybeSingle (static method: JavaScriptBoolean? Function({int depth = 0, int seed = 0}))
+    single (static method: JavaScriptBoolean Function({int depth = 0, int seed = 0}))
   JavaScriptDialog (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
     defaultTextPointer (static const getter: String = '/defaultText')
     kindPointer (static const getter: String = '/kind')
@@ -3886,6 +4028,218 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<JavaScriptDialogResponse> Function({int count = 10}))
     maybeSingle (static method: JavaScriptDialogResponse? Function({int depth = 0, int seed = 0}))
     single (static method: JavaScriptDialogResponse Function({int depth = 0, int seed = 0}))
+  JavaScriptDisposed (class extends JavaScriptResult implements ZorphyUnionBase, ZorphyBoundedWireEncodable, final):
+    fromJson (static method: ZorphyBoundaryResult<JavaScriptDisposed> Function(Map<String, dynamic>))
+    fromWire (static method: ZorphyBoundaryResult<JavaScriptDisposed> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<JavaScriptDisposed, Object?>? Function(String))
+    new (const constructor: JavaScriptDisposed Function())
+    fromTrusted (const constructor: JavaScriptDisposed Function())
+    copyWith (getter: JavaScriptDisposedCopyWith)
+    hashCode (getter: int)
+    == (method: bool Function(Object))
+    toJson (method: Map<String, dynamic> Function())
+    toString (method: String Function())
+    toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  JavaScriptDisposedCopyWith (class extends Object, abstract, interface):
+    call (method: JavaScriptDisposed Function())
+  JavaScriptDisposedMockData (class extends Object):
+    list (static method: List<JavaScriptDisposed> Function({int count = 10}))
+    maybeSingle (static method: JavaScriptDisposed? Function({int depth = 0, int seed = 0}))
+    single (static method: JavaScriptDisposed Function({int depth = 0, int seed = 0}))
+  JavaScriptException (class extends JavaScriptResult implements ZorphyUnionBase, ZorphyBoundedWireEncodable, final):
+    lenses (static const getter: JavaScriptExceptionLenses = JavaScriptExceptionLenses())
+    messagePointer (static const getter: String = '/message')
+    stackPointer (static const getter: String = '/stack')
+    fromJson (static method: ZorphyBoundaryResult<JavaScriptException> Function(Map<String, dynamic>))
+    fromWire (static method: ZorphyBoundaryResult<JavaScriptException> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<JavaScriptException, Object?>? Function(String))
+    fromTrusted (const constructor: JavaScriptException Function({required String message, String? stack}))
+    copyWith (getter: JavaScriptExceptionCopyWith)
+    hashCode (getter: int)
+    message (getter: String)
+    stack (getter: String?)
+    == (method: bool Function(Object))
+    toJson (method: Map<String, dynamic> Function())
+    toString (method: String Function())
+    toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  JavaScriptExceptionCopyWith (class extends Object, abstract, interface):
+    call (method: JavaScriptException Function({String? message, String? stack}))
+  JavaScriptExceptionFields (class extends Object, abstract, final):
+    all (static getter: List<ZorphyField<JavaScriptException, Object?>>)
+    message (static const getter: ZorphyField<JavaScriptException, String>)
+    stack (static const getter: ZorphyField<JavaScriptException, String?>)
+  JavaScriptExceptionLenses (class extends Object, final):
+    new (const constructor: JavaScriptExceptionLenses Function())
+    message (getter: ZorphyLens<JavaScriptException, String>)
+    stack (getter: ZorphyLens<JavaScriptException, String?>)
+  JavaScriptExceptionMockData (class extends Object):
+    list (static method: List<JavaScriptException> Function({int count = 10}))
+    maybeSingle (static method: JavaScriptException? Function({int depth = 0, int seed = 0}))
+    single (static method: JavaScriptException Function({int depth = 0, int seed = 0}))
+  JavaScriptList (class extends JavaScriptResult implements ZorphyUnionBase, ZorphyBoundedWireEncodable, final):
+    lenses (static const getter: JavaScriptListLenses = JavaScriptListLenses())
+    valuesJsonPointer (static const getter: String = '/valuesJson')
+    fromJson (static method: ZorphyBoundaryResult<JavaScriptList> Function(Map<String, dynamic>))
+    fromWire (static method: ZorphyBoundaryResult<JavaScriptList> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<JavaScriptList, Object?>? Function(String))
+    fromTrusted (const constructor: JavaScriptList Function({required String valuesJson}))
+    copyWith (getter: JavaScriptListCopyWith)
+    hashCode (getter: int)
+    valuesJson (getter: String)
+    == (method: bool Function(Object))
+    toJson (method: Map<String, dynamic> Function())
+    toString (method: String Function())
+    toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  JavaScriptListCopyWith (class extends Object, abstract, interface):
+    call (method: JavaScriptList Function({String? valuesJson}))
+  JavaScriptListFields (class extends Object, abstract, final):
+    all (static getter: List<ZorphyField<JavaScriptList, Object?>>)
+    valuesJson (static const getter: ZorphyField<JavaScriptList, String>)
+  JavaScriptListLenses (class extends Object, final):
+    new (const constructor: JavaScriptListLenses Function())
+    valuesJson (getter: ZorphyLens<JavaScriptList, String>)
+  JavaScriptListMockData (class extends Object):
+    list (static method: List<JavaScriptList> Function({int count = 10}))
+    maybeSingle (static method: JavaScriptList? Function({int depth = 0, int seed = 0}))
+    single (static method: JavaScriptList Function({int depth = 0, int seed = 0}))
+  JavaScriptMap (class extends JavaScriptResult implements ZorphyUnionBase, ZorphyBoundedWireEncodable, final):
+    lenses (static const getter: JavaScriptMapLenses = JavaScriptMapLenses())
+    valueJsonPointer (static const getter: String = '/valueJson')
+    fromJson (static method: ZorphyBoundaryResult<JavaScriptMap> Function(Map<String, dynamic>))
+    fromWire (static method: ZorphyBoundaryResult<JavaScriptMap> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<JavaScriptMap, Object?>? Function(String))
+    fromTrusted (const constructor: JavaScriptMap Function({required String valueJson}))
+    copyWith (getter: JavaScriptMapCopyWith)
+    hashCode (getter: int)
+    valueJson (getter: String)
+    == (method: bool Function(Object))
+    toJson (method: Map<String, dynamic> Function())
+    toString (method: String Function())
+    toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  JavaScriptMapCopyWith (class extends Object, abstract, interface):
+    call (method: JavaScriptMap Function({String? valueJson}))
+  JavaScriptMapFields (class extends Object, abstract, final):
+    all (static getter: List<ZorphyField<JavaScriptMap, Object?>>)
+    valueJson (static const getter: ZorphyField<JavaScriptMap, String>)
+  JavaScriptMapLenses (class extends Object, final):
+    new (const constructor: JavaScriptMapLenses Function())
+    valueJson (getter: ZorphyLens<JavaScriptMap, String>)
+  JavaScriptMapMockData (class extends Object):
+    list (static method: List<JavaScriptMap> Function({int count = 10}))
+    maybeSingle (static method: JavaScriptMap? Function({int depth = 0, int seed = 0}))
+    single (static method: JavaScriptMap Function({int depth = 0, int seed = 0}))
+  JavaScriptNull (class extends JavaScriptResult implements ZorphyUnionBase, ZorphyBoundedWireEncodable, final):
+    fromJson (static method: ZorphyBoundaryResult<JavaScriptNull> Function(Map<String, dynamic>))
+    fromWire (static method: ZorphyBoundaryResult<JavaScriptNull> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<JavaScriptNull, Object?>? Function(String))
+    new (const constructor: JavaScriptNull Function())
+    fromTrusted (const constructor: JavaScriptNull Function())
+    copyWith (getter: JavaScriptNullCopyWith)
+    hashCode (getter: int)
+    == (method: bool Function(Object))
+    toJson (method: Map<String, dynamic> Function())
+    toString (method: String Function())
+    toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  JavaScriptNullCopyWith (class extends Object, abstract, interface):
+    call (method: JavaScriptNull Function())
+  JavaScriptNullMockData (class extends Object):
+    list (static method: List<JavaScriptNull> Function({int count = 10}))
+    maybeSingle (static method: JavaScriptNull? Function({int depth = 0, int seed = 0}))
+    single (static method: JavaScriptNull Function({int depth = 0, int seed = 0}))
+  JavaScriptNumber (class extends JavaScriptResult implements ZorphyUnionBase, ZorphyBoundedWireEncodable, final):
+    lenses (static const getter: JavaScriptNumberLenses = JavaScriptNumberLenses())
+    valuePointer (static const getter: String = '/value')
+    fromJson (static method: ZorphyBoundaryResult<JavaScriptNumber> Function(Map<String, dynamic>))
+    fromWire (static method: ZorphyBoundaryResult<JavaScriptNumber> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<JavaScriptNumber, Object?>? Function(String))
+    fromTrusted (const constructor: JavaScriptNumber Function({required double value}))
+    copyWith (getter: JavaScriptNumberCopyWith)
+    hashCode (getter: int)
+    value (getter: double)
+    == (method: bool Function(Object))
+    toJson (method: Map<String, dynamic> Function())
+    toString (method: String Function())
+    toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  JavaScriptNumberCopyWith (class extends Object, abstract, interface):
+    call (method: JavaScriptNumber Function({double? value}))
+  JavaScriptNumberFields (class extends Object, abstract, final):
+    all (static getter: List<ZorphyField<JavaScriptNumber, Object?>>)
+    value (static const getter: ZorphyField<JavaScriptNumber, double>)
+  JavaScriptNumberLenses (class extends Object, final):
+    new (const constructor: JavaScriptNumberLenses Function())
+    value (getter: ZorphyLens<JavaScriptNumber, double>)
+  JavaScriptNumberMockData (class extends Object):
+    list (static method: List<JavaScriptNumber> Function({int count = 10}))
+    maybeSingle (static method: JavaScriptNumber? Function({int depth = 0, int seed = 0}))
+    single (static method: JavaScriptNumber Function({int depth = 0, int seed = 0}))
+  JavaScriptResult (class extends Object implements ZorphyUnionBase, ZorphyBoundedWireEncodable, sealed (immediate subtypes: JavaScriptBoolean, JavaScriptDisposed, JavaScriptException, JavaScriptList, JavaScriptMap, JavaScriptNull, JavaScriptNumber, JavaScriptResultTooLarge, JavaScriptString)):
+    limitBytesPointer (static const getter: String = '/limitBytes')
+    messagePointer (static const getter: String = '/message')
+    stackPointer (static const getter: String = '/stack')
+    valueJsonPointer (static const getter: String = '/valueJson')
+    valuePointer (static const getter: String = '/value')
+    valuesJsonPointer (static const getter: String = '/valuesJson')
+    fromJson (static method: ZorphyBoundaryResult<JavaScriptResult> Function(Map<String, dynamic>))
+    fromWire (static method: ZorphyBoundaryResult<JavaScriptResult> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<JavaScriptResult, Object?>? Function(String))
+    toJson (method: Map<String, dynamic> Function())
+    toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  JavaScriptResultMockData (class extends Object):
+    list (static method: List<JavaScriptResult> Function({int count = 10}))
+    maybeSingle (static method: JavaScriptResult? Function({int depth = 0, int seed = 0}))
+    single (static method: JavaScriptResult Function({int depth = 0, int seed = 0}))
+  JavaScriptResultTooLarge (class extends JavaScriptResult implements ZorphyUnionBase, ZorphyBoundedWireEncodable, final):
+    lenses (static const getter: JavaScriptResultTooLargeLenses = JavaScriptResultTooLargeLenses())
+    limitBytesPointer (static const getter: String = '/limitBytes')
+    fromJson (static method: ZorphyBoundaryResult<JavaScriptResultTooLarge> Function(Map<String, dynamic>))
+    fromWire (static method: ZorphyBoundaryResult<JavaScriptResultTooLarge> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<JavaScriptResultTooLarge, Object?>? Function(String))
+    fromTrusted (const constructor: JavaScriptResultTooLarge Function({required int limitBytes}))
+    copyWith (getter: JavaScriptResultTooLargeCopyWith)
+    hashCode (getter: int)
+    limitBytes (getter: int)
+    == (method: bool Function(Object))
+    toJson (method: Map<String, dynamic> Function())
+    toString (method: String Function())
+    toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  JavaScriptResultTooLargeCopyWith (class extends Object, abstract, interface):
+    call (method: JavaScriptResultTooLarge Function({int? limitBytes}))
+  JavaScriptResultTooLargeFields (class extends Object, abstract, final):
+    all (static getter: List<ZorphyField<JavaScriptResultTooLarge, Object?>>)
+    limitBytes (static const getter: ZorphyField<JavaScriptResultTooLarge, int>)
+  JavaScriptResultTooLargeLenses (class extends Object, final):
+    new (const constructor: JavaScriptResultTooLargeLenses Function())
+    limitBytes (getter: ZorphyLens<JavaScriptResultTooLarge, int>)
+  JavaScriptResultTooLargeMockData (class extends Object):
+    list (static method: List<JavaScriptResultTooLarge> Function({int count = 10}))
+    maybeSingle (static method: JavaScriptResultTooLarge? Function({int depth = 0, int seed = 0}))
+    single (static method: JavaScriptResultTooLarge Function({int depth = 0, int seed = 0}))
+  JavaScriptString (class extends JavaScriptResult implements ZorphyUnionBase, ZorphyBoundedWireEncodable, final):
+    lenses (static const getter: JavaScriptStringLenses = JavaScriptStringLenses())
+    valuePointer (static const getter: String = '/value')
+    fromJson (static method: ZorphyBoundaryResult<JavaScriptString> Function(Map<String, dynamic>))
+    fromWire (static method: ZorphyBoundaryResult<JavaScriptString> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<JavaScriptString, Object?>? Function(String))
+    fromTrusted (const constructor: JavaScriptString Function({required String value}))
+    copyWith (getter: JavaScriptStringCopyWith)
+    hashCode (getter: int)
+    value (getter: String)
+    == (method: bool Function(Object))
+    toJson (method: Map<String, dynamic> Function())
+    toString (method: String Function())
+    toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  JavaScriptStringCopyWith (class extends Object, abstract, interface):
+    call (method: JavaScriptString Function({String? value}))
+  JavaScriptStringFields (class extends Object, abstract, final):
+    all (static getter: List<ZorphyField<JavaScriptString, Object?>>)
+    value (static const getter: ZorphyField<JavaScriptString, String>)
+  JavaScriptStringLenses (class extends Object, final):
+    new (const constructor: JavaScriptStringLenses Function())
+    value (getter: ZorphyLens<JavaScriptString, String>)
+  JavaScriptStringMockData (class extends Object):
+    list (static method: List<JavaScriptString> Function({int count = 10}))
+    maybeSingle (static method: JavaScriptString? Function({int depth = 0, int seed = 0}))
+    single (static method: JavaScriptString Function({int depth = 0, int seed = 0}))
   KeepAliveConfig (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
     lenses (static const getter: KeepAliveConfigLenses = KeepAliveConfigLenses())
     limitPointer (static const getter: String = '/limit')
@@ -5310,6 +5664,24 @@ package:zuraffa_webview/zuraffa_webview.dart:
     readStorage (method: Map<String, String>? Function(String))
     writeCookies (method: void Function(Iterable<Cookie>))
     writeStorage (method: void Function(String, Map<String, String>))
+  Post (class extends WebViewHttpMethod implements ZorphyUnionBase, ZorphyBoundedWireEncodable, final):
+    fromJson (static method: ZorphyBoundaryResult<Post> Function(Map<String, dynamic>))
+    fromWire (static method: ZorphyBoundaryResult<Post> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<Post, Object?>? Function(String))
+    new (const constructor: Post Function())
+    fromTrusted (const constructor: Post Function())
+    copyWith (getter: PostCopyWith)
+    hashCode (getter: int)
+    == (method: bool Function(Object))
+    toJson (method: Map<String, dynamic> Function())
+    toString (method: String Function())
+    toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  PostCopyWith (class extends Object, abstract, interface):
+    call (method: Post Function())
+  PostMockData (class extends Object):
+    list (static method: List<Post> Function({int count = 10}))
+    maybeSingle (static method: Post? Function({int depth = 0, int seed = 0}))
+    single (static method: Post Function({int depth = 0, int seed = 0}))
   PrintJob (class extends Object implements ZorphyEntityBase<({String id, String webViewId})>, ZorphyBoundedWireEncodable, final):
     descriptor (static const getter: ZorphyCompositeKeyDescriptor<PrintJob, ({String id, String webViewId})>)
     idPointer (static const getter: String = '/id')
@@ -6188,6 +6560,24 @@ package:zuraffa_webview/zuraffa_webview.dart:
   ReloadUseCase (class extends ZfaUseCase<ReloadIntent, NavigationState>, final):
     new (constructor: ReloadUseCase Function(WebViewPlatformPort))
     execute (method: Future<NavigationState> Function(ReloadIntent, ZfaContext))
+  Remote (class extends WebViewLoadType implements ZorphyUnionBase, ZorphyBoundedWireEncodable, final):
+    fromJson (static method: ZorphyBoundaryResult<Remote> Function(Map<String, dynamic>))
+    fromWire (static method: ZorphyBoundaryResult<Remote> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<Remote, Object?>? Function(String))
+    new (const constructor: Remote Function())
+    fromTrusted (const constructor: Remote Function())
+    copyWith (getter: RemoteCopyWith)
+    hashCode (getter: int)
+    == (method: bool Function(Object))
+    toJson (method: Map<String, dynamic> Function())
+    toString (method: String Function())
+    toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  RemoteCopyWith (class extends Object, abstract, interface):
+    call (method: Remote Function())
+  RemoteMockData (class extends Object):
+    list (static method: List<Remote> Function({int count = 10}))
+    maybeSingle (static method: Remote? Function({int depth = 0, int seed = 0}))
+    single (static method: Remote Function({int depth = 0, int seed = 0}))
   ResultTooLargeError (class extends WebResourceError implements ZorphyUnionBase, ZorphyBoundedWireEncodable, final):
     lenses (static const getter: ResultTooLargeErrorLenses = ResultTooLargeErrorLenses())
     limitBytesPointer (static const getter: String = '/limitBytes')
@@ -8040,6 +8430,16 @@ package:zuraffa_webview/zuraffa_webview.dart:
   WebViewHandleWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
+  WebViewHttpMethod (class extends Object implements ZorphyUnionBase, ZorphyBoundedWireEncodable, sealed (immediate subtypes: Get, Post)):
+    fromJson (static method: ZorphyBoundaryResult<WebViewHttpMethod> Function(Map<String, dynamic>))
+    fromWire (static method: ZorphyBoundaryResult<WebViewHttpMethod> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<WebViewHttpMethod, Object?>? Function(String))
+    toJson (method: Map<String, dynamic> Function())
+    toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  WebViewHttpMethodMockData (class extends Object):
+    list (static method: List<WebViewHttpMethod> Function({int count = 10}))
+    maybeSingle (static method: WebViewHttpMethod? Function({int depth = 0, int seed = 0}))
+    single (static method: WebViewHttpMethod Function({int depth = 0, int seed = 0}))
   WebViewInputField (class extends StatefulWidget, final):
     new (const constructor: WebViewInputField Function({FocusNode? focusNode, Key? key, required void Function(String) onText}))
     focusNode (getter: FocusNode?)
@@ -8068,6 +8468,16 @@ package:zuraffa_webview/zuraffa_webview.dart:
     addResource (method: void Function(FutureOr<void> Function()))
     dispose (method: Future<void> Function())
     run (method: Future<Result<T, AppFailure>> Function<T>(Future<Result<T, AppFailure>> Function()))
+  WebViewLoadType (class extends Object implements ZorphyUnionBase, ZorphyBoundedWireEncodable, sealed (immediate subtypes: Asset, File, HtmlString, Remote)):
+    fromJson (static method: ZorphyBoundaryResult<WebViewLoadType> Function(Map<String, dynamic>))
+    fromWire (static method: ZorphyBoundaryResult<WebViewLoadType> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<WebViewLoadType, Object?>? Function(String))
+    toJson (method: Map<String, dynamic> Function())
+    toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  WebViewLoadTypeMockData (class extends Object):
+    list (static method: List<WebViewLoadType> Function({int count = 10}))
+    maybeSingle (static method: WebViewLoadType? Function({int depth = 0, int seed = 0}))
+    single (static method: WebViewLoadType Function({int depth = 0, int seed = 0}))
   WebViewPlatformPort (class extends Object, abstract, interface):
     capabilities (getter: PlatformCapabilities)
     platform (getter: String)
@@ -9010,6 +9420,10 @@ package:zuraffa_webview/zuraffa_webview.dart:
   AssetInjectionMorphing (extension on AssetInjection):
     changeToStringInjection (method: StringInjection Function({required String content}))
     changeToUrlInjection (method: UrlInjection Function({required String url}))
+  AssetMorphing (extension on Asset):
+    changeToFile (method: File Function())
+    changeToHtmlString (method: HtmlString Function())
+    changeToRemote (method: Remote Function())
   AuthChallengeResponseWhenE (extension on AuthChallengeResponse):
     maybeWhen (method: T Function<T>({T Function(ClientCertCancelled)? clientCertCancelled, T Function(ClientCertProvided)? clientCertProvided, T Function(HttpAuthCancelled)? httpAuthCancelled, T Function(HttpAuthProvided)? httpAuthProvided, required T Function() orElse, T Function(SafeBrowsingAllowed)? safeBrowsingAllowed, T Function(SafeBrowsingBlocked)? safeBrowsingBlocked, T Function(ServerTrustAccepted)? serverTrustAccepted, T Function(ServerTrustRejected)? serverTrustRejected, T Function(SslErrorCancelled)? sslErrorCancelled, T Function(SslErrorProceeded)? sslErrorProceeded}))
     when (method: T Function<T>({required T Function(ClientCertCancelled) clientCertCancelled, required T Function(ClientCertProvided) clientCertProvided, required T Function(HttpAuthCancelled) httpAuthCancelled, required T Function(HttpAuthProvided) httpAuthProvided, required T Function(SafeBrowsingAllowed) safeBrowsingAllowed, required T Function(SafeBrowsingBlocked) safeBrowsingBlocked, required T Function(ServerTrustAccepted) serverTrustAccepted, required T Function(ServerTrustRejected) serverTrustRejected, required T Function(SslErrorCancelled) sslErrorCancelled, required T Function(SslErrorProceeded) sslErrorProceeded}))
@@ -9454,6 +9868,10 @@ package:zuraffa_webview/zuraffa_webview.dart:
     changeToSslErrorOccurred (method: SslErrorOccurred Function({required String certificateJson, required String challengeId, required String url}))
     changeToWebMessageReceived (method: WebMessageReceived Function({required WebMessage message}))
     changeToWindowRequested (method: WindowRequested Function({required String targetUrl, required String windowFeaturesJson}))
+  FileMorphing (extension on File):
+    changeToAsset (method: Asset Function())
+    changeToHtmlString (method: HtmlString Function())
+    changeToRemote (method: Remote Function())
   FullscreenChangedMorphing (extension on FullscreenChanged):
     changeToBridgeMessageReceived (method: BridgeMessageReceived Function({required String handler, required String messageId, required String origin, required String payloadJson}))
     changeToCaptureRecorded (method: CaptureRecorded Function({required String exchangeId}))
@@ -9490,6 +9908,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     changeToSslErrorOccurred (method: SslErrorOccurred Function({required String certificateJson, required String challengeId, required String url}))
     changeToWebMessageReceived (method: WebMessageReceived Function({required WebMessage message}))
     changeToWindowRequested (method: WindowRequested Function({required String requestId, required String targetUrl, required String windowFeaturesJson}))
+  GetMorphing (extension on Get):
+    changeToPost (method: Post Function())
   HistoryChangedMorphing (extension on HistoryChanged):
     changeToBridgeMessageReceived (method: BridgeMessageReceived Function({required String handler, required String messageId, required String origin, required String payloadJson}))
     changeToCaptureRecorded (method: CaptureRecorded Function({required String exchangeId}))
@@ -9526,6 +9946,10 @@ package:zuraffa_webview/zuraffa_webview.dart:
     changeToSslErrorOccurred (method: SslErrorOccurred Function({required String certificateJson, required String challengeId, required String url}))
     changeToWebMessageReceived (method: WebMessageReceived Function({required WebMessage message}))
     changeToWindowRequested (method: WindowRequested Function({required String requestId, required String targetUrl, required String windowFeaturesJson}))
+  HtmlStringMorphing (extension on HtmlString):
+    changeToAsset (method: Asset Function())
+    changeToFile (method: File Function())
+    changeToRemote (method: Remote Function())
   HttpAuthCancelledMorphing (extension on HttpAuthCancelled):
     changeToClientCertCancelled (method: ClientCertCancelled Function())
     changeToClientCertProvided (method: ClientCertProvided Function({required String certificateChainJson, String? keyJson}))
@@ -9636,6 +10060,15 @@ package:zuraffa_webview/zuraffa_webview.dart:
   InterceptionActionWhenE (extension on InterceptionAction):
     maybeWhen (method: T Function<T>({T Function(Allow)? allow, T Function(Block)? block, required T Function() orElse, T Function(Redirect)? redirect}))
     when (method: T Function<T>({required T Function(Allow) allow, required T Function(Block) block, required T Function(Redirect) redirect}))
+  JavaScriptBooleanMorphing (extension on JavaScriptBoolean):
+    changeToJavaScriptDisposed (method: JavaScriptDisposed Function())
+    changeToJavaScriptException (method: JavaScriptException Function({required String message, String? stack}))
+    changeToJavaScriptList (method: JavaScriptList Function({required String valuesJson}))
+    changeToJavaScriptMap (method: JavaScriptMap Function({required String valueJson}))
+    changeToJavaScriptNull (method: JavaScriptNull Function())
+    changeToJavaScriptNumber (method: JavaScriptNumber Function({required double value}))
+    changeToJavaScriptResultTooLarge (method: JavaScriptResultTooLarge Function({required int limitBytes}))
+    changeToJavaScriptString (method: JavaScriptString Function({required String value}))
   JavaScriptDialogRequestedMorphing (extension on JavaScriptDialogRequested):
     changeToBridgeMessageReceived (method: BridgeMessageReceived Function({required String handler, required String messageId, required String origin, required String payloadJson}))
     changeToCaptureRecorded (method: CaptureRecorded Function({required String exchangeId}))
@@ -9672,6 +10105,81 @@ package:zuraffa_webview/zuraffa_webview.dart:
     changeToSslErrorOccurred (method: SslErrorOccurred Function({required String certificateJson, required String challengeId, required String url}))
     changeToWebMessageReceived (method: WebMessageReceived Function({required WebMessage message}))
     changeToWindowRequested (method: WindowRequested Function({required String targetUrl, required String windowFeaturesJson}))
+  JavaScriptDisposedMorphing (extension on JavaScriptDisposed):
+    changeToJavaScriptBoolean (method: JavaScriptBoolean Function({required bool value}))
+    changeToJavaScriptException (method: JavaScriptException Function({required String message, String? stack}))
+    changeToJavaScriptList (method: JavaScriptList Function({required String valuesJson}))
+    changeToJavaScriptMap (method: JavaScriptMap Function({required String valueJson}))
+    changeToJavaScriptNull (method: JavaScriptNull Function())
+    changeToJavaScriptNumber (method: JavaScriptNumber Function({required double value}))
+    changeToJavaScriptResultTooLarge (method: JavaScriptResultTooLarge Function({required int limitBytes}))
+    changeToJavaScriptString (method: JavaScriptString Function({required String value}))
+  JavaScriptExceptionMorphing (extension on JavaScriptException):
+    changeToJavaScriptBoolean (method: JavaScriptBoolean Function({required bool value}))
+    changeToJavaScriptDisposed (method: JavaScriptDisposed Function())
+    changeToJavaScriptList (method: JavaScriptList Function({required String valuesJson}))
+    changeToJavaScriptMap (method: JavaScriptMap Function({required String valueJson}))
+    changeToJavaScriptNull (method: JavaScriptNull Function())
+    changeToJavaScriptNumber (method: JavaScriptNumber Function({required double value}))
+    changeToJavaScriptResultTooLarge (method: JavaScriptResultTooLarge Function({required int limitBytes}))
+    changeToJavaScriptString (method: JavaScriptString Function({required String value}))
+  JavaScriptListMorphing (extension on JavaScriptList):
+    changeToJavaScriptBoolean (method: JavaScriptBoolean Function({required bool value}))
+    changeToJavaScriptDisposed (method: JavaScriptDisposed Function())
+    changeToJavaScriptException (method: JavaScriptException Function({required String message, String? stack}))
+    changeToJavaScriptMap (method: JavaScriptMap Function({required String valueJson}))
+    changeToJavaScriptNull (method: JavaScriptNull Function())
+    changeToJavaScriptNumber (method: JavaScriptNumber Function({required double value}))
+    changeToJavaScriptResultTooLarge (method: JavaScriptResultTooLarge Function({required int limitBytes}))
+    changeToJavaScriptString (method: JavaScriptString Function({required String value}))
+  JavaScriptMapMorphing (extension on JavaScriptMap):
+    changeToJavaScriptBoolean (method: JavaScriptBoolean Function({required bool value}))
+    changeToJavaScriptDisposed (method: JavaScriptDisposed Function())
+    changeToJavaScriptException (method: JavaScriptException Function({required String message, String? stack}))
+    changeToJavaScriptList (method: JavaScriptList Function({required String valuesJson}))
+    changeToJavaScriptNull (method: JavaScriptNull Function())
+    changeToJavaScriptNumber (method: JavaScriptNumber Function({required double value}))
+    changeToJavaScriptResultTooLarge (method: JavaScriptResultTooLarge Function({required int limitBytes}))
+    changeToJavaScriptString (method: JavaScriptString Function({required String value}))
+  JavaScriptNullMorphing (extension on JavaScriptNull):
+    changeToJavaScriptBoolean (method: JavaScriptBoolean Function({required bool value}))
+    changeToJavaScriptDisposed (method: JavaScriptDisposed Function())
+    changeToJavaScriptException (method: JavaScriptException Function({required String message, String? stack}))
+    changeToJavaScriptList (method: JavaScriptList Function({required String valuesJson}))
+    changeToJavaScriptMap (method: JavaScriptMap Function({required String valueJson}))
+    changeToJavaScriptNumber (method: JavaScriptNumber Function({required double value}))
+    changeToJavaScriptResultTooLarge (method: JavaScriptResultTooLarge Function({required int limitBytes}))
+    changeToJavaScriptString (method: JavaScriptString Function({required String value}))
+  JavaScriptNumberMorphing (extension on JavaScriptNumber):
+    changeToJavaScriptBoolean (method: JavaScriptBoolean Function({required bool value}))
+    changeToJavaScriptDisposed (method: JavaScriptDisposed Function())
+    changeToJavaScriptException (method: JavaScriptException Function({required String message, String? stack}))
+    changeToJavaScriptList (method: JavaScriptList Function({required String valuesJson}))
+    changeToJavaScriptMap (method: JavaScriptMap Function({required String valueJson}))
+    changeToJavaScriptNull (method: JavaScriptNull Function())
+    changeToJavaScriptResultTooLarge (method: JavaScriptResultTooLarge Function({required int limitBytes}))
+    changeToJavaScriptString (method: JavaScriptString Function({required String value}))
+  JavaScriptResultTooLargeMorphing (extension on JavaScriptResultTooLarge):
+    changeToJavaScriptBoolean (method: JavaScriptBoolean Function({required bool value}))
+    changeToJavaScriptDisposed (method: JavaScriptDisposed Function())
+    changeToJavaScriptException (method: JavaScriptException Function({required String message, String? stack}))
+    changeToJavaScriptList (method: JavaScriptList Function({required String valuesJson}))
+    changeToJavaScriptMap (method: JavaScriptMap Function({required String valueJson}))
+    changeToJavaScriptNull (method: JavaScriptNull Function())
+    changeToJavaScriptNumber (method: JavaScriptNumber Function({required double value}))
+    changeToJavaScriptString (method: JavaScriptString Function({required String value}))
+  JavaScriptResultWhenE (extension on JavaScriptResult):
+    maybeWhen (method: T Function<T>({T Function(JavaScriptBoolean)? javaScriptBoolean, T Function(JavaScriptDisposed)? javaScriptDisposed, T Function(JavaScriptException)? javaScriptException, T Function(JavaScriptList)? javaScriptList, T Function(JavaScriptMap)? javaScriptMap, T Function(JavaScriptNull)? javaScriptNull, T Function(JavaScriptNumber)? javaScriptNumber, T Function(JavaScriptResultTooLarge)? javaScriptResultTooLarge, T Function(JavaScriptString)? javaScriptString, required T Function() orElse}))
+    when (method: T Function<T>({required T Function(JavaScriptBoolean) javaScriptBoolean, required T Function(JavaScriptDisposed) javaScriptDisposed, required T Function(JavaScriptException) javaScriptException, required T Function(JavaScriptList) javaScriptList, required T Function(JavaScriptMap) javaScriptMap, required T Function(JavaScriptNull) javaScriptNull, required T Function(JavaScriptNumber) javaScriptNumber, required T Function(JavaScriptResultTooLarge) javaScriptResultTooLarge, required T Function(JavaScriptString) javaScriptString}))
+  JavaScriptStringMorphing (extension on JavaScriptString):
+    changeToJavaScriptBoolean (method: JavaScriptBoolean Function({required bool value}))
+    changeToJavaScriptDisposed (method: JavaScriptDisposed Function())
+    changeToJavaScriptException (method: JavaScriptException Function({required String message, String? stack}))
+    changeToJavaScriptList (method: JavaScriptList Function({required String valuesJson}))
+    changeToJavaScriptMap (method: JavaScriptMap Function({required String valueJson}))
+    changeToJavaScriptNull (method: JavaScriptNull Function())
+    changeToJavaScriptNumber (method: JavaScriptNumber Function({required double value}))
+    changeToJavaScriptResultTooLarge (method: JavaScriptResultTooLarge Function({required int limitBytes}))
   LaxPolicyMorphing (extension on LaxPolicy):
     changeToNonePolicy (method: NonePolicy Function())
     changeToStrictPolicy (method: StrictPolicy Function())
@@ -10192,6 +10700,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     changeToTimeoutError (method: TimeoutError Function())
     changeToTlsError (method: TlsError Function())
     changeToUnknownPlatformError (method: UnknownPlatformError Function({String? platformCode}))
+  PostMorphing (extension on Post):
+    changeToGet (method: Get Function())
   PrintJobCompletedMorphing (extension on PrintJobCompleted):
     changeToPrintJobFailed (method: PrintJobFailed Function({required String code, required String message}))
     changeToPrintJobPrinting (method: PrintJobPrinting Function())
@@ -10358,6 +10868,10 @@ package:zuraffa_webview/zuraffa_webview.dart:
   RedirectMorphing (extension on Redirect):
     changeToAllow (method: Allow Function())
     changeToBlock (method: Block Function())
+  RemoteMorphing (extension on Remote):
+    changeToAsset (method: Asset Function())
+    changeToFile (method: File Function())
+    changeToHtmlString (method: HtmlString Function())
   ResultTooLargeErrorMorphing (extension on ResultTooLargeError):
     changeToBridgeOriginDeniedError (method: BridgeOriginDeniedError Function({required String origin}))
     changeToCancelledError (method: CancelledError Function())
@@ -10636,6 +11150,12 @@ package:zuraffa_webview/zuraffa_webview.dart:
   WebViewEventWhenE (extension on WebViewEvent):
     maybeWhen (method: T Function<T>({T Function(BridgeMessageReceived)? bridgeMessageReceived, T Function(CaptureRecorded)? captureRecorded, T Function(ClientCertRequested)? clientCertRequested, T Function(ConsoleMessageLogged)? consoleMessageLogged, T Function(ContextMenuRequested)? contextMenuRequested, T Function(Created)? created, T Function(Disposed)? disposed, T Function(DownloadProgressChanged)? downloadProgressChanged, T Function(DownloadRequested)? downloadRequested, T Function(FileChooserRequested)? fileChooserRequested, T Function(FullscreenChanged)? fullscreenChanged, T Function(HistoryChanged)? historyChanged, T Function(HttpAuthRequested)? httpAuthRequested, T Function(HttpErrorReceived)? httpErrorReceived, T Function(JavaScriptDialogRequested)? javaScriptDialogRequested, T Function(LoadFailed)? loadFailed, T Function(LoadStarted)? loadStarted, T Function(LoadStopped)? loadStopped, T Function(MediaCaptureStateChanged)? mediaCaptureStateChanged, T Function(NavigationStateChanged)? navigationStateChanged, T Function(NetworkErrorReceived)? networkErrorReceived, T Function(NotificationClicked)? notificationClicked, T Function(NotificationPermissionRequested)? notificationPermissionRequested, required T Function() orElse, T Function(PageTitleChanged)? pageTitleChanged, T Function(PageUrlChanged)? pageUrlChanged, T Function(PasskeyRequested)? passkeyRequested, T Function(PermissionRequested)? permissionRequested, T Function(PrintJobStateChanged)? printJobStateChanged, T Function(ProcessTerminated)? processTerminated, T Function(ProcessUnresponsive)? processUnresponsive, T Function(ProgressChanged)? progressChanged, T Function(SafeBrowsingHitOccurred)? safeBrowsingHitOccurred, T Function(ServerTrustRequested)? serverTrustRequested, T Function(SslErrorOccurred)? sslErrorOccurred, T Function(WebMessageReceived)? webMessageReceived, T Function(WindowRequested)? windowRequested}))
     when (method: T Function<T>({required T Function(BridgeMessageReceived) bridgeMessageReceived, required T Function(CaptureRecorded) captureRecorded, required T Function(ClientCertRequested) clientCertRequested, required T Function(ConsoleMessageLogged) consoleMessageLogged, required T Function(ContextMenuRequested) contextMenuRequested, required T Function(Created) created, required T Function(Disposed) disposed, required T Function(DownloadProgressChanged) downloadProgressChanged, required T Function(DownloadRequested) downloadRequested, required T Function(FileChooserRequested) fileChooserRequested, required T Function(FullscreenChanged) fullscreenChanged, required T Function(HistoryChanged) historyChanged, required T Function(HttpAuthRequested) httpAuthRequested, required T Function(HttpErrorReceived) httpErrorReceived, required T Function(JavaScriptDialogRequested) javaScriptDialogRequested, required T Function(LoadFailed) loadFailed, required T Function(LoadStarted) loadStarted, required T Function(LoadStopped) loadStopped, required T Function(MediaCaptureStateChanged) mediaCaptureStateChanged, required T Function(NavigationStateChanged) navigationStateChanged, required T Function(NetworkErrorReceived) networkErrorReceived, required T Function(NotificationClicked) notificationClicked, required T Function(NotificationPermissionRequested) notificationPermissionRequested, required T Function(PageTitleChanged) pageTitleChanged, required T Function(PageUrlChanged) pageUrlChanged, required T Function(PasskeyRequested) passkeyRequested, required T Function(PermissionRequested) permissionRequested, required T Function(PrintJobStateChanged) printJobStateChanged, required T Function(ProcessTerminated) processTerminated, required T Function(ProcessUnresponsive) processUnresponsive, required T Function(ProgressChanged) progressChanged, required T Function(SafeBrowsingHitOccurred) safeBrowsingHitOccurred, required T Function(ServerTrustRequested) serverTrustRequested, required T Function(SslErrorOccurred) sslErrorOccurred, required T Function(WebMessageReceived) webMessageReceived, required T Function(WindowRequested) windowRequested}))
+  WebViewHttpMethodWhenE (extension on WebViewHttpMethod):
+    maybeWhen (method: T Function<T>({T Function(Get)? get, required T Function() orElse, T Function(Post)? post}))
+    when (method: T Function<T>({required T Function(Get) get, required T Function(Post) post}))
+  WebViewLoadTypeWhenE (extension on WebViewLoadType):
+    maybeWhen (method: T Function<T>({T Function(Asset)? asset, T Function(File)? file, T Function(HtmlString)? htmlString, required T Function() orElse, T Function(Remote)? remote}))
+    when (method: T Function<T>({required T Function(Asset) asset, required T Function(File) file, required T Function(HtmlString) htmlString, required T Function(Remote) remote}))
   WebViewScrollPolicyBehavior (extension on WebViewScrollPolicy):
     pageHandles (method: bool Function({required bool atPageEdge}))
   WindowRequestedMorphing (extension on WindowRequested):
@@ -10689,12 +11209,6 @@ package:zuraffa_webview/src/data/platforms/windows/webview_windows_content_host.
   WebviewWindowsContentHost (non-public)
 package:zuraffa_webview/src/domain/entities/cookie_collection/cookie_collection.dart:
   CookieCollection (non-public)
-package:zuraffa_webview/src/domain/entities/java_script_result/java_script_result.dart:
-  JavaScriptResult (non-public)
-package:zuraffa_webview/src/domain/entities/web_view_http_method/web_view_http_method.dart:
-  WebViewHttpMethod (non-public)
-package:zuraffa_webview/src/domain/entities/web_view_load_type/web_view_load_type.dart:
-  WebViewLoadType (non-public)
 package:zuraffa_webview/src/domain/intents/apply_settings_intent.dart:
   ApplySettingsIntent (non-public)
 package:zuraffa_webview/src/domain/ports/headless_view_pool_port.dart:
