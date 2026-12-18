@@ -123,6 +123,23 @@ void main() {
       expect(
         policy
             .validateRequest(
+              raw(loadType: const Remote(), uri: Uri.parse('http://a.test/')),
+            )
+            .isOk,
+        isTrue,
+      );
+      expect(
+        policy
+            .validateRequest(
+              raw(loadType: const Remote(), uri: Uri.parse('ftp://a.test/')),
+            )
+            .errorOrNull
+            ?.code,
+        'webview.invalidRequest',
+      );
+      expect(
+        policy
+            .validateRequest(
               raw(loadType: const HtmlString(), html: '<h1>x</h1>'),
             )
             .isOk,

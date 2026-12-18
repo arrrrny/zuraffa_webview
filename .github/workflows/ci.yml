@@ -62,19 +62,23 @@ jobs:
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: stable
+      - name: Install zfa
+        run: |
+          dart pub global activate zuraffa_codegen 8.0.0-dev.45
+          echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
       - run: flutter pub get
       - name: Zuraffa three-layer skew
-        run: dart run zuraffa_codegen:zfa proof skew
+        run: zfa proof skew
       - name: Federated plugin audit (ZFA019)
-        run: dart run zuraffa_codegen:zfa plugin verify
+        run: zfa plugin verify
       - name: Package manifest
-        run: dart run zuraffa_codegen:zfa app --dry-run
+        run: zfa app --dry-run
       - name: Consumer application proof
-        run: dart run zuraffa_codegen:zfa proof check --app example
+        run: zfa proof check --app example
       - name: Package boundary proof
-        run: dart run zuraffa_codegen:zfa proof check
+        run: zfa proof check
       - name: Doctor (strict)
-        run: dart run zuraffa_codegen:zfa doctor --strict
+        run: zfa doctor --strict
 
   test-web:
     name: test-web
@@ -201,3 +205,16 @@ jobs:
       - name: Compile the Linux host
         working-directory: example
         run: flutter build linux --debug
+
+  # The fleet's shared Flutter gate (zuraffa_ci). It runs the manifest
+  # contract, a fatal-infos analyze, a whole-tree format check and the unit
+  # suite. The `app` manifest profile is the honest one here: this repository
+  # is its own resolution root with a committed lockfile.
+  fleet-gate:
+    name: fleet-gate
+    permissions:
+      contents: read
+    uses: arrrrny/zuraffa_ci/.github/workflows/reusable-flutter.yml@5bb277177f6f02bb74e5323b7559aa4a232dd57f
+    with:
+      manifest-profile: app
+      test-concurrency: 2

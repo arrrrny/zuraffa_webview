@@ -9,33 +9,6 @@
 # manifest - removing a row means killing every survivor it brings in.
 #
 # Format: <path><TAB><reason>. Sorted.
-lib/src/data/datasources/bridge_protocol.dart	widening backlog: 62 measured mutants, not yet surveyed
-lib/src/data/datasources/bridge_runtime.dart	widening backlog: 16 measured mutants, not yet surveyed
-lib/src/data/datasources/capture_buffer.dart	widening backlog: 44 measured mutants, not yet surveyed
-lib/src/data/datasources/capture_feed.dart	widening backlog: 31 measured mutants, not yet surveyed
-lib/src/data/datasources/capture_instrumentation_script.dart	widening backlog: 84 measured mutants, not yet surveyed
-lib/src/data/datasources/capture_recorder.dart	widening backlog: 10 measured mutants, not yet surveyed
-lib/src/data/datasources/capture_session.dart	widening backlog: 6 measured mutants, not yet surveyed
-lib/src/data/datasources/cookie_jar.dart	widening backlog: 29 measured mutants, not yet surveyed
-lib/src/data/datasources/credential_challenge_registry.dart	widening backlog: 15 measured mutants, not yet surveyed
-lib/src/data/datasources/headless_view_pool.dart	widening backlog: 44 measured mutants, not yet surveyed
-lib/src/data/datasources/injection_content_resolver.dart	widening backlog: 16 measured mutants, not yet surveyed
-lib/src/data/datasources/interception_evaluator.dart	widening backlog: 8 measured mutants, not yet surveyed
-lib/src/data/datasources/javascript_evaluation.dart	widening backlog: 10 measured mutants, not yet surveyed
-lib/src/data/datasources/javascript_result_mapper.dart	widening backlog: 6 measured mutants, not yet surveyed
-lib/src/data/datasources/navigation_scheme_policy.dart	widening backlog: 4 measured mutants, not yet surveyed
-lib/src/data/datasources/print_job_manager.dart	widening backlog: 23 measured mutants, not yet surveyed
-lib/src/data/datasources/profile_store_registry.dart	widening backlog: 11 measured mutants, 5 survivors in the PR survey (45.45% undetected)
-lib/src/data/datasources/secret_redactor.dart	widening backlog: 36 measured mutants, not yet surveyed
-lib/src/data/datasources/web_view_channel_envelope.dart	widening backlog: 14 measured mutants, not yet surveyed
-lib/src/data/datasources/web_view_configuration_policy.dart	widening backlog: 37 measured mutants, not yet surveyed
-lib/src/data/datasources/web_view_session_service.dart	widening backlog: 37 measured mutants, not yet surveyed
-lib/src/data/datasources/web_view_settings_catalog.dart	widening backlog: 64 measured mutants, not yet surveyed
-lib/src/data/datasources/web_view_settings_policy.dart	widening backlog: 104 measured mutants, not yet surveyed
-lib/src/data/datasources/webview_command_queue.dart	widening backlog: 20 measured mutants, not yet surveyed
-lib/src/data/datasources/webview_event_stream.dart	widening backlog: 12 measured mutants, not yet surveyed
-lib/src/data/datasources/webview_failure_mapper.dart	widening backlog: 21 measured mutants, not yet surveyed
-lib/src/data/datasources/webview_lifecycle_owner.dart	widening backlog: 11 measured mutants, not yet surveyed
 lib/src/domain/entities/auth_challenge_response/auth_challenge_response.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
 lib/src/domain/entities/auth_credentials/auth_credentials.dart	widening backlog: 2 measured mutants, not yet surveyed
 lib/src/domain/entities/bridge_direction/bridge_direction.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence

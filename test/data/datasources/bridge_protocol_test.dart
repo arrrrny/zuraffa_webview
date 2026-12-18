@@ -174,6 +174,52 @@ void main() {
     );
   });
 
+  test('a negative payload cap is rejected and the error is named', () {
+    expect(
+      () => BridgeProtocol(allowedOrigins: const [], maxPayloadBytes: -1),
+      throwsArgumentError,
+    );
+    try {
+      BridgeProtocol(allowedOrigins: const [], maxPayloadBytes: 0);
+      fail('expected an ArgumentError');
+    } on ArgumentError catch (error) {
+      expect(error.name, 'maxPayloadBytes');
+      expect(error.message, 'must be positive');
+    }
+  });
+
+  test('the default reply timeout is thirty seconds and is reported', () async {
+    final p = BridgeProtocol(allowedOrigins: const ['https://a.test']);
+    final sent = p.sendToPage(handler: 'h', payloadJson: '{}');
+
+    p.expire(sent.id);
+
+    expect(
+      (await sent.reply).errorOrNull?.message,
+      'The page did not reply within ${const Duration(seconds: 30)}',
+    );
+  });
+
+  test('the handler-name grammar accepts every class member', () {
+    final p = protocol();
+    Future<String> ok(BridgeMessage _) async => 'ok';
+
+    for (final name in <String>['Mb', 'mB', 'mb', 'm5', 'm-b', 'm_b', 'm.b']) {
+      expect(p.registerHandler(name, ok).isOk, isTrue, reason: name);
+    }
+  });
+
+  test('an app-to-page id carries the app prefix and a fresh counter', () {
+    final p = protocol();
+
+    final first = p.sendToPage(handler: 'h', payloadJson: '{}');
+    final second = p.sendToPage(handler: 'h', payloadJson: '{}');
+
+    expect(first.id, startsWith('app-'));
+    expect(second.id, startsWith('app-'));
+    expect(first.id, isNot(second.id));
+  });
+
   test('isEnabled follows the allowlist and disposal', () {
     final enabled = BridgeProtocol(allowedOrigins: const ['https://a.test']);
     final disabled = BridgeProtocol(allowedOrigins: const []);

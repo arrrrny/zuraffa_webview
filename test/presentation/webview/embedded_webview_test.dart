@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
@@ -55,7 +55,7 @@ void main() {
             height: 240,
             child: EmbeddedWebView(
               controller: controller,
-              surfaceBuilder: (_, __) => const SizedBox.expand(),
+              surfaceBuilder: (_, _) => const SizedBox.expand(),
             ),
           ),
         ),
@@ -76,7 +76,7 @@ void main() {
             height: 0,
             child: EmbeddedWebView(
               controller: controller,
-              surfaceBuilder: (_, __) => const SizedBox.expand(),
+              surfaceBuilder: (_, _) => const SizedBox.expand(),
             ),
           ),
         ),
@@ -98,7 +98,7 @@ void main() {
               children: [
                 EmbeddedWebView(
                   controller: controller,
-                  surfaceBuilder: (_, __) => const SizedBox(height: 10),
+                  surfaceBuilder: (_, _) => const SizedBox(height: 10),
                 ),
               ],
             ),
@@ -119,7 +119,7 @@ void main() {
           height: 100,
           child: EmbeddedWebView(
             controller: controller,
-            surfaceBuilder: (_, __) => const SizedBox.expand(),
+            surfaceBuilder: (_, _) => const SizedBox.expand(),
           ),
         ),
       );
@@ -143,7 +143,7 @@ void main() {
             child: EmbeddedWebView(
               controller: controller,
               onSizeChanged: sizes.add,
-              surfaceBuilder: (_, __) => const SizedBox.expand(),
+              surfaceBuilder: (_, _) => const SizedBox.expand(),
             ),
           ),
         ),
@@ -173,7 +173,7 @@ void main() {
             height: 200,
             child: EmbeddedWebView(
               controller: controller,
-              surfaceBuilder: (_, __) => const SizedBox.expand(),
+              surfaceBuilder: (_, _) => const SizedBox.expand(),
             ),
           ),
         ),
@@ -194,7 +194,7 @@ void main() {
             child: EmbeddedWebView(
               controller: controller,
               enableInputCapture: false,
-              surfaceBuilder: (_, __) => const SizedBox.expand(),
+              surfaceBuilder: (_, _) => const SizedBox.expand(),
             ),
           ),
         ),
@@ -212,7 +212,7 @@ void main() {
             child: EmbeddedWebView(
               controller: controller,
               enableInputCapture: false,
-              surfaceBuilder: (_, __) => const SizedBox.expand(),
+              surfaceBuilder: (_, _) => const SizedBox.expand(),
             ),
           ),
         ),
@@ -243,7 +243,7 @@ void main() {
             child: EmbeddedWebView(
               controller: controller,
               contextMenuHandler: handler,
-              surfaceBuilder: (_, __) => const SizedBox.expand(),
+              surfaceBuilder: (_, _) => const SizedBox.expand(),
             ),
           ),
         ),
@@ -270,7 +270,7 @@ void main() {
             child: EmbeddedWebView(
               controller: controller,
               contextMenuHandler: handler,
-              surfaceBuilder: (_, __) => const SizedBox.expand(),
+              surfaceBuilder: (_, _) => const SizedBox.expand(),
             ),
           ),
         ),
@@ -324,7 +324,7 @@ void main() {
                   onSelected: () => shared = true,
                 ),
               ],
-              surfaceBuilder: (_, __) => const SizedBox.expand(),
+              surfaceBuilder: (_, _) => const SizedBox.expand(),
             ),
           ),
         ),
@@ -353,7 +353,7 @@ void main() {
               controller: controller,
               nativeDrops: drops.stream,
               onFileDropped: accepted.add,
-              surfaceBuilder: (_, __) => const SizedBox.expand(),
+              surfaceBuilder: (_, _) => const SizedBox.expand(),
             ),
           ),
         ),
@@ -378,7 +378,7 @@ void main() {
             child: EmbeddedWebView(
               controller: controller,
               nativeDrops: drops.stream,
-              surfaceBuilder: (_, __) => const SizedBox.expand(),
+              surfaceBuilder: (_, _) => const SizedBox.expand(),
             ),
           ),
         ),
@@ -402,7 +402,7 @@ void main() {
               controller: controller,
               pullToRefresh: true,
               atScrollTop: () => true,
-              surfaceBuilder: (_, __) => const SizedBox.expand(),
+              surfaceBuilder: (_, _) => const SizedBox.expand(),
             ),
           ),
         ),
@@ -424,7 +424,7 @@ void main() {
               controller: controller,
               pullToRefresh: true,
               atScrollTop: () => false,
-              surfaceBuilder: (_, __) => const SizedBox.expand(),
+              surfaceBuilder: (_, _) => const SizedBox.expand(),
             ),
           ),
         ),
@@ -444,7 +444,7 @@ void main() {
           child: EmbeddedWebView(
             controller: controller,
             pullToRefresh: pull,
-            surfaceBuilder: (_, __) => const SizedBox.expand(),
+            surfaceBuilder: (_, _) => const SizedBox.expand(),
           ),
         ),
       );

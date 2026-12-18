@@ -1,6 +1,6 @@
 name: zuraffa_webview
 description: "Enterprise-grade Flutter WebView plugin built on Zuraffa and Zorphy with Clean Architecture boundaries."
-version: 8.0.0-dev.45
+version: 8.0.0-dev.49
 homepage: https://github.com/arrrrny/zuraffa_webview
 repository: https://github.com/arrrrny/zuraffa_webview
 
@@ -21,6 +21,7 @@ dependencies:
   zuraffa_flutter: ^8.0.0-dev.45
   zuraffa: ^8.0.0-dev.45
   webview_windows: ^0.4.0
+  material_ui: ^1.14.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -29,11 +30,11 @@ dev_dependencies:
   pigeon: ^29.0.1
   build_runner: ^2.17.1
   zorphy: ^3.9.5
-  zuraffa_codegen: ^8.0.0-dev.45
   test: ^1.32.0
   hooksman: ^3.3.1
   mutation_test: ^1.8.1
   zuraffa_mutation_gate: ^0.11.1
+  zuraffa_ci: ^1.1.0
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -95,8 +96,3 @@ flutter:
   # For details regarding fonts in packages, see
   # https://flutter.dev/to/font-from-package
 
-# hooksman 3.3.1 pins equatable ^2.0.7 while master's zuraffa_codegen ->
-# cli_completion requires ^3.0.0. hooksman only uses Equatable/props, which
-# equatable 3 keeps, so one version serves both.
-dependency_overrides:
-  equatable: ^3.0.0

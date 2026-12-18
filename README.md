@@ -37,6 +37,19 @@ Rules (see [constitution](.specify/memory/constitution.md)):
 - TDD with 100% line coverage;
 - every upstream misfire is reported with evidence before a workaround.
 
+### Union leaves and import prefixes
+
+The barrel exports the domain unions as sealed classes, and several leaves
+are plain names that also exist in common libraries:
+
+- `WebViewLoadType.File` shadows `dart:io`'s `File`;
+- `WebViewHttpMethod.Get` / `Post` shadow GetX's and chopper's `Get` / `Post`.
+
+When a file imports both, prefix the other import (`import 'dart:io' as io;`)
+rather than hiding the union leaf. The rename option was considered and
+deferred: the leaf name is the wire discriminator (`{"kind": "file"}`), so
+renaming it would change the serialized form of a public type.
+
 ## Development
 
 Every gate is defined once in [`scripts.yaml`](scripts.yaml) and run through

@@ -111,4 +111,49 @@ void main() {
     );
     expect(CaptureBuffer(capacity: 1).read(limit: 0), isEmpty);
   });
+
+  test('rejects negative bounds too, not only zero', () {
+    expect(() => CaptureBuffer(capacity: -1), throwsArgumentError);
+    expect(
+      () => CaptureBuffer(capacity: 1, bodyByteLimit: -1),
+      throwsArgumentError,
+    );
+  });
+
+  test('an invalid bound names the field and the reason', () {
+    try {
+      CaptureBuffer(capacity: 0);
+      fail('expected an ArgumentError');
+    } on ArgumentError catch (error) {
+      expect(error.name, 'capacity');
+      expect(error.message, 'must be positive');
+    }
+    try {
+      CaptureBuffer(capacity: 1, bodyByteLimit: 0);
+      fail('expected an ArgumentError');
+    } on ArgumentError catch (error) {
+      expect(error.name, 'bodyByteLimit');
+      expect(error.message, 'must be positive');
+    }
+  });
+
+  test('a negative read limit is empty, not an error', () {
+    final buffer = CaptureBuffer(capacity: 1)..add(exchange(1));
+
+    expect(buffer.read(limit: -1), isEmpty);
+  });
+
+  test('every textual content type keeps its body', () {
+    for (final type in <String>[
+      'application/json',
+      'application/xml',
+      'application/javascript',
+      'application/x-www-form-urlencoded',
+    ]) {
+      final buffer = CaptureBuffer(capacity: 1);
+      buffer.add(exchange(1, body: 'x', contentType: type));
+
+      expect(buffer.body('e1').valueOrNull, 'x', reason: type);
+    }
+  });
 }

@@ -32,6 +32,7 @@ export 'src/domain/entities/embedded_view_size/embedded_view_size.dart';
 export 'src/domain/entities/file_chooser_request/file_chooser_request.dart';
 export 'src/domain/entities/java_script_dialog/java_script_dialog.dart';
 export 'src/domain/entities/java_script_dialog_response/java_script_dialog_response.dart';
+export 'src/domain/entities/java_script_result/java_script_result.dart';
 export 'src/domain/entities/permission_request/permission_request.dart';
 export 'src/domain/entities/window_request/window_request.dart';
 export 'src/domain/entities/keep_alive_config/keep_alive_config.dart';
@@ -62,6 +63,8 @@ export 'src/domain/entities/web_resource_error/web_resource_error.dart';
 export 'src/domain/entities/web_view_configuration/web_view_configuration.dart';
 export 'src/domain/entities/web_view_event/web_view_event.dart';
 export 'src/domain/entities/web_view_handle/web_view_handle.dart';
+export 'src/domain/entities/web_view_http_method/web_view_http_method.dart';
+export 'src/domain/entities/web_view_load_type/web_view_load_type.dart';
 export 'src/domain/entities/web_view_request/web_view_request.dart';
 export 'src/domain/entities/web_view_settings/web_view_settings.dart';
 
