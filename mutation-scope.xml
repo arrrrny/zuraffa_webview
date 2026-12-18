@@ -76,10 +76,12 @@
       `incognito:$profileId:$_processNonce` with a per-instance nonce, so a
       second call recomputes the identical string whether or not the row was
       cached; the store is private and its revision is never read by this
-      class. The pattern spans the call because removeVoidCall2 anchors on the
-      `;` of the previous statement and the end of the removed call.
+      class. removeVoidCall2 anchors on the `;` of the previous statement and
+      the end of the removed call; matching the `;` that ends the storeKey
+      assignment plus the call's opener covers that start endpoint, so the
+      call's arguments (including `ProfileStoreEntry.fromTrusted`) stay graded.
     -->
-    <regex pattern="_store\.upsert\([\s\S]*?return storeKey;" dotAll="true"/>
+    <regex pattern="_processNonce';\s*_store\.upsert\("/>
     <!--
       Equivalent mutant (print_job_manager): clearing the seed list of the
       private ZfaTypeRegistry changes nothing observable. The store only
@@ -105,35 +107,42 @@
       two leq mutants share one operator span, so this proof covers both; the
       negative-limit test still pins the `== 0` variant's difference (a
       negative limit must be empty, not an ArgumentError) if the proof is ever
-      removed.
+      removed. Anchored to the guard so the exclusion cannot silently cover
+      the same comparison in a future scoped file.
     -->
-    <regex pattern="limit &lt;= 0"/>
+    <regex pattern="if \(limit &lt;= 0\) return const &lt;CapturedExchange&gt;\[\];"/>
     <!--
       Equivalent mutant (capture_buffer): `length >= capacity` vs
       `length == capacity`. add() removes one entry whenever the queue is full
       and is the only growth path, so length never exceeds capacity and the two
-      guards are the same predicate over every reachable state.
+      guards are the same predicate over every reachable state. Anchored to
+      the guard (not the following removeFirst call) so the exclusion cannot
+      silently cover the same comparison in a future scoped file.
     -->
-    <regex pattern="_entries\.length &gt;= capacity"/>
+    <regex pattern="if \(_entries\.length &gt;= capacity\)"/>
     <!--
       Equivalent mutant (headless_view_pool): dropping `_holds.remove(id)` in
       the abandoned-wait path only leaks a completer nobody awaits - the
       callback returns before awaiting the hold, and a later acquire of the
-      same id overwrites the entry. removeVoidCall2 anchors on the previous
-      statement's `;`, so the shared span also covers removal of that
-      `_queued.remove(id);`; the abandonment test still pins its behavior
-      (stateOf answers null right after the abandon).
+      same id overwrites the entry. The pattern covers only the START endpoint
+      of the removeVoidCall2 mutant that drops the following
+      `_holds.remove(id);`; it deliberately stops at that `;` so the removal of
+      `_queued.remove(id);` itself stays graded - the abandonment test pins it
+      (stateOf answers null right after the abandon), and a regression of that
+      test must surface in the gate.
     -->
-    <regex pattern=";\s*_holds\.remove\(id\);"/>
+    <regex pattern="\s_queued\.remove\(id\);"/>
     <!--
       Equivalent mutants (web_view_settings_policy): `_changedLegacyNames`
       hands each field pair to `check`, and `check` compares with `_sameValue`,
       which is symmetric - `==` on scalars and an element-wise walk on lists.
       Swapping a call's two arguments therefore cannot change the diff. The
-      alternation names every check call; the trailing `\s*` makes the span
-      cover the mutant's end position (arg3/arg4 anchor on the closing `);`).
+      alternation names every check call; arg3/arg4 anchor on the whitespace
+      before `check(` and the closing `);`, so matching just the opener covers
+      that start endpoint while the removeVoidCall2 mutants of the check calls
+      (and of `changed.add(name)` inside `check`) stay graded.
     -->
-    <regex pattern="check\(\s*'(userAgent|mixedContentMode|supportZoom|backgroundColor|debuggingEnabled|bridgeEnabled|captureEnabled|javaScriptEnabled|domStorageEnabled|mediaPlaybackRequiresUserGesture|bridgeAllowedOrigins)'[\s\S]*?\);\s*" dotAll="true"/>
+    <regex pattern="\scheck\(\s*'(userAgent|mixedContentMode|supportZoom|backgroundColor|debuggingEnabled|bridgeEnabled|captureEnabled|javaScriptEnabled|domStorageEnabled|mediaPlaybackRequiresUserGesture|bridgeAllowedOrigins)',"/>
     <!--
       Equivalent mutant (web_view_settings_policy): the assert in
       `_mixedContentMode` is unreachable through the public API - a null value

@@ -161,19 +161,22 @@ void main() {
       expect(plan.appliedSettings['builtInZoomControls'], isTrue);
     });
 
-    test('another platform receives a setting the macOS matrix cannot honor', () {
-      final name = WebViewSettingsCatalog.names.firstWhere(
-        (name) => !WebViewSettingsCatalog.macosAppliedSettings.contains(name),
-      );
-      final payload = jsonEncode(<String, Object?>{
-        name: WebViewSettingsCatalog.byName[name]!.defaultValue,
-      });
+    test(
+      'another platform receives a setting the macOS matrix cannot honor',
+      () {
+        final name = WebViewSettingsCatalog.names.firstWhere(
+          (name) => !WebViewSettingsCatalog.macosAppliedSettings.contains(name),
+        );
+        final payload = jsonEncode(<String, Object?>{
+          name: WebViewSettingsCatalog.byName[name]!.defaultValue,
+        });
 
-      final plan = policy.plan(payload, platform: 'android').valueOrNull!;
+        final plan = policy.plan(payload, platform: 'android').valueOrNull!;
 
-      expect(plan.unsupported, isEmpty);
-      expect(plan.applied, contains(name));
-    });
+        expect(plan.unsupported, isEmpty);
+        expect(plan.applied, contains(name));
+      },
+    );
 
     test('another platform receives the matrix-unsupported defaults too', () {
       final name = WebViewSettingsCatalog.names.firstWhere(
@@ -366,7 +369,6 @@ void main() {
       );
       expect(plan.effective.containsKey('persistentStoreIdentifier'), isFalse);
     });
-
 
     test('a conflict loser is never classified twice', () {
       final windows = policy
