@@ -64,7 +64,7 @@ jobs:
           channel: stable
       - name: Install zfa
         run: |
-          dart pub global activate zuraffa_codegen 8.0.0-dev.43
+          dart pub global activate zuraffa_codegen 8.0.0-dev.45
           echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
       - run: flutter pub get
       - name: Zuraffa three-layer skew
@@ -209,8 +209,7 @@ jobs:
   # The fleet's shared Flutter gate (zuraffa_ci). It runs the manifest
   # contract, a fatal-infos analyze, a whole-tree format check and the unit
   # suite. The `app` manifest profile is the honest one here: this repository
-  # is its own resolution root with a committed lockfile, and its dev-only
-  # `equatable` override is required by hooksman vs zuraffa_codegen.
+  # is its own resolution root with a committed lockfile.
   fleet-gate:
     name: fleet-gate
     permissions:
