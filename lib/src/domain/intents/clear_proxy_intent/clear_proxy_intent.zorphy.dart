@@ -1,16 +1,17 @@
 // dart format width=80
 part of 'clear_proxy_intent.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
-class ClearProxyIntent
+final class ClearProxyIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
@@ -64,6 +65,16 @@ class ClearProxyIntent
         ],
       );
     }
+    final Object? tag = rawMap['kind'];
+    if (tag != 'clear_proxy_intent') {
+      violations.add(
+        FieldViolation(
+          path: '/kind',
+          expected: 'clear_proxy_intent',
+          actual: _boundaryDescribe(tag),
+        ),
+      );
+    }
     if (mode == ZorphyWireMode.strict) {
       for (final key in rawMap.keys) {
         if (!<String>{'kind'}.contains(key)) {
@@ -101,6 +112,45 @@ class ClearProxyIntent
   }
 
   String intentDigest() => ZorphyIntentDigest.compute(intentName, {});
+
+  ClearProxyIntentCopyWith get copyWith => _ClearProxyIntentCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (_zorphyIntentIdentical(this, other)) return true;
+    return other is ClearProxyIntent;
+  }
+
+  @override
+  int get hashCode => runtimeType.hashCode;
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [ClearProxyIntent].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<ClearProxyIntent, Object?>? resolvePath(String pointer) {
+    return switch (pointer) {
+      _ => null,
+    };
+  }
+}
+
+abstract interface class ClearProxyIntentCopyWith {
+  ClearProxyIntent call();
+}
+
+final class _ClearProxyIntentCopyWith implements ClearProxyIntentCopyWith {
+  const _ClearProxyIntentCopyWith(this._value);
+
+  final ClearProxyIntent _value;
+
+  @override
+  ClearProxyIntent call() {
+    _value;
+    return ClearProxyIntent();
+  }
 }
 
 class _ClearProxyIntentDescriptor
@@ -123,6 +173,10 @@ class _ClearProxyIntentDescriptor
   ) {
     return ClearProxyIntent.fromWire(raw);
   }
+}
+
+bool _zorphyIntentIdentical(Object? a, Object? b) {
+  return identical(a, b);
 }
 
 class ClearProxyIntentMockData {
@@ -156,7 +210,6 @@ class ClearProxyIntentWireFixtures {
   }
 
   static List<Map<String, Object?>> corruptMaps() {
-    final base = validMap();
     final maps = <Map<String, Object?>>[];
     return maps;
   }

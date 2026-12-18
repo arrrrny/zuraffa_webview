@@ -1,17 +1,20 @@
 // dart format width=80
 part of 'stop_media_capture_intent.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -22,7 +25,29 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class StopMediaCaptureIntent
+/// Typed lenses over [StopMediaCaptureIntent] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `StopMediaCaptureIntent.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class StopMediaCaptureIntentLenses {
+  const StopMediaCaptureIntentLenses();
+
+  ZorphyLens<StopMediaCaptureIntent, String> get webViewId =>
+      const ZorphyLens<StopMediaCaptureIntent, String>(
+        path: StopMediaCaptureIntent.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static String _getWebViewId(StopMediaCaptureIntent root) => root.webViewId;
+
+  static StopMediaCaptureIntent _setWebViewId(
+    StopMediaCaptureIntent root,
+    String value,
+  ) => root.copyWith(webViewId: value);
+}
+
+final class StopMediaCaptureIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
@@ -33,6 +58,11 @@ class StopMediaCaptureIntent
 
   static const ZorphyIntentDescriptor<StopMediaCaptureIntent> descriptor =
       _StopMediaCaptureIntentDescriptor._();
+
+  static const StopMediaCaptureIntentLenses lenses =
+      StopMediaCaptureIntentLenses();
+
+  static const String webViewIdPointer = '/webViewId';
 
   static ZorphyBoundaryResult<StopMediaCaptureIntent> fromWire(
     Map<String, Object?> raw, {
@@ -76,6 +106,16 @@ class StopMediaCaptureIntent
             code: 'max_depth_exceeded',
           ),
         ],
+      );
+    }
+    final Object? tag = rawMap['kind'];
+    if (tag != 'stop_media_capture_intent') {
+      violations.add(
+        FieldViolation(
+          path: '/kind',
+          expected: 'stop_media_capture_intent',
+          actual: _boundaryDescribe(tag),
+        ),
       );
     }
     if (mode == ZorphyWireMode.strict) {
@@ -127,6 +167,56 @@ class StopMediaCaptureIntent
 
   String intentDigest() =>
       ZorphyIntentDigest.compute(intentName, {'webViewId': this.webViewId});
+
+  StopMediaCaptureIntentCopyWith get copyWith =>
+      _StopMediaCaptureIntentCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (_zorphyIntentIdentical(this, other)) return true;
+    return other is StopMediaCaptureIntent && this.webViewId == other.webViewId;
+  }
+
+  @override
+  int get hashCode => Object.hashAll([webViewId]);
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [StopMediaCaptureIntent].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<StopMediaCaptureIntent, Object?>? resolvePath(
+    String pointer,
+  ) {
+    return switch (pointer) {
+      webViewIdPointer => ZorphyLens<StopMediaCaptureIntent, Object?>(
+        path: webViewIdPointer,
+        get: (root) => root.webViewId,
+        set: (root, value) => root.copyWith(webViewId: value as String),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class StopMediaCaptureIntentCopyWith {
+  StopMediaCaptureIntent call({String? webViewId});
+}
+
+final class _StopMediaCaptureIntentCopyWith
+    implements StopMediaCaptureIntentCopyWith {
+  const _StopMediaCaptureIntentCopyWith(this._value);
+
+  final StopMediaCaptureIntent _value;
+
+  @override
+  StopMediaCaptureIntent call({Object? webViewId}) {
+    _value;
+    return StopMediaCaptureIntent(
+      webViewId: webViewId == null ? _value.webViewId : webViewId as String,
+    );
+  }
 }
 
 class _StopMediaCaptureIntentDescriptor
@@ -151,6 +241,10 @@ class _StopMediaCaptureIntentDescriptor
   ) {
     return StopMediaCaptureIntent.fromWire(raw);
   }
+}
+
+bool _zorphyIntentIdentical(Object? a, Object? b) {
+  return identical(a, b);
 }
 
 class StopMediaCaptureIntentMockData {

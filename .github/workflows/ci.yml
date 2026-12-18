@@ -205,3 +205,17 @@ jobs:
       - name: Compile the Linux host
         working-directory: example
         run: flutter build linux --debug
+
+  # The fleet's shared Flutter gate (zuraffa_ci). It runs the manifest
+  # contract, a fatal-infos analyze, a whole-tree format check and the unit
+  # suite. The `app` manifest profile is the honest one here: this repository
+  # is its own resolution root with a committed lockfile, and its dev-only
+  # `equatable` override is required by hooksman vs zuraffa_codegen.
+  fleet-gate:
+    name: fleet-gate
+    permissions:
+      contents: read
+    uses: arrrrny/zuraffa_ci/.github/workflows/reusable-flutter.yml@5bb277177f6f02bb74e5323b7559aa4a232dd57f
+    with:
+      manifest-profile: app
+      test-concurrency: 2

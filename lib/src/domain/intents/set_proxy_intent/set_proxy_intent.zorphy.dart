@@ -1,17 +1,29 @@
 // dart format width=80
 part of 'set_proxy_intent.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
+final class _ZorphyCopyWithSentinel {
+  const _ZorphyCopyWithSentinel();
+}
+
+const Object _sentinel = _ZorphyCopyWithSentinel();
+bool _zorphyCopyWithIdentical(Object? a, Object? b) {
+  return identical(a, b);
+}
+
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -27,8 +39,12 @@ List<Object?>? _boundaryList(
   String path,
   List<FieldViolation> violations,
 ) {
-  if (value is List<Object?>) return value;
-  if (value is List) return List<Object?>.of(value);
+  if (value is List<Object?>) {
+    return value;
+  }
+  if (value is List) {
+    return List<Object?>.of(value);
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -39,7 +55,77 @@ List<Object?>? _boundaryList(
   return null;
 }
 
-class SetProxyIntent
+/// Typed lenses over [SetProxyIntent] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `SetProxyIntent.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class SetProxyIntentLenses {
+  const SetProxyIntentLenses();
+
+  ZorphyLens<SetProxyIntent, String> get host =>
+      const ZorphyLens<SetProxyIntent, String>(
+        path: SetProxyIntent.hostPointer,
+        get: _getHost,
+        set: _setHost,
+      );
+
+  static String _getHost(SetProxyIntent root) => root.host;
+
+  static SetProxyIntent _setHost(SetProxyIntent root, String value) =>
+      root.copyWith(host: value);
+
+  ZorphyLens<SetProxyIntent, int> get port =>
+      const ZorphyLens<SetProxyIntent, int>(
+        path: SetProxyIntent.portPointer,
+        get: _getPort,
+        set: _setPort,
+      );
+
+  static int _getPort(SetProxyIntent root) => root.port;
+
+  static SetProxyIntent _setPort(SetProxyIntent root, int value) =>
+      root.copyWith(port: value);
+
+  ZorphyLens<SetProxyIntent, String?> get username =>
+      const ZorphyLens<SetProxyIntent, String?>(
+        path: SetProxyIntent.usernamePointer,
+        get: _getUsername,
+        set: _setUsername,
+      );
+
+  static String? _getUsername(SetProxyIntent root) => root.username;
+
+  static SetProxyIntent _setUsername(SetProxyIntent root, String? value) =>
+      root.copyWith(username: value);
+
+  ZorphyLens<SetProxyIntent, String?> get password =>
+      const ZorphyLens<SetProxyIntent, String?>(
+        path: SetProxyIntent.passwordPointer,
+        get: _getPassword,
+        set: _setPassword,
+      );
+
+  static String? _getPassword(SetProxyIntent root) => root.password;
+
+  static SetProxyIntent _setPassword(SetProxyIntent root, String? value) =>
+      root.copyWith(password: value);
+
+  ZorphyLens<SetProxyIntent, List<String>> get bypassList =>
+      const ZorphyLens<SetProxyIntent, List<String>>(
+        path: SetProxyIntent.bypassListPointer,
+        get: _getBypassList,
+        set: _setBypassList,
+      );
+
+  static List<String> _getBypassList(SetProxyIntent root) => root.bypassList;
+
+  static SetProxyIntent _setBypassList(
+    SetProxyIntent root,
+    List<String> value,
+  ) => root.copyWith(bypassList: value);
+}
+
+final class SetProxyIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
@@ -64,6 +150,18 @@ class SetProxyIntent
 
   static const ZorphyIntentDescriptor<SetProxyIntent> descriptor =
       _SetProxyIntentDescriptor._();
+
+  static const SetProxyIntentLenses lenses = SetProxyIntentLenses();
+
+  static const String hostPointer = '/host';
+
+  static const String portPointer = '/port';
+
+  static const String usernamePointer = '/username';
+
+  static const String passwordPointer = '/password';
+
+  static const String bypassListPointer = '/bypassList';
 
   static ZorphyBoundaryResult<SetProxyIntent> fromWire(
     Map<String, Object?> raw, {
@@ -107,6 +205,16 @@ class SetProxyIntent
             code: 'max_depth_exceeded',
           ),
         ],
+      );
+    }
+    final Object? tag = rawMap['kind'];
+    if (tag != 'set_proxy_intent') {
+      violations.add(
+        FieldViolation(
+          path: '/kind',
+          expected: 'set_proxy_intent',
+          actual: _boundaryDescribe(tag),
+        ),
       );
     }
     if (mode == ZorphyWireMode.strict) {
@@ -222,6 +330,105 @@ class SetProxyIntent
     })(),
     'bypassList': this.bypassList,
   });
+
+  SetProxyIntentCopyWith get copyWith => _SetProxyIntentCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (_zorphyIntentIdentical(this, other)) return true;
+    return other is SetProxyIntent &&
+        this.host == other.host &&
+        this.port == other.port &&
+        this.username == other.username &&
+        this.password == other.password &&
+        ZorphyCollections.equals(this.bypassList, other.bypassList);
+  }
+
+  @override
+  int get hashCode => Object.hashAll([
+    host,
+    port,
+    username,
+    password,
+    ZorphyCollections.hash(bypassList),
+  ]);
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [SetProxyIntent].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<SetProxyIntent, Object?>? resolvePath(String pointer) {
+    return switch (pointer) {
+      hostPointer => ZorphyLens<SetProxyIntent, Object?>(
+        path: hostPointer,
+        get: (root) => root.host,
+        set: (root, value) => root.copyWith(host: value as String),
+      ),
+      portPointer => ZorphyLens<SetProxyIntent, Object?>(
+        path: portPointer,
+        get: (root) => root.port,
+        set: (root, value) => root.copyWith(port: value as int),
+      ),
+      usernamePointer => ZorphyLens<SetProxyIntent, Object?>(
+        path: usernamePointer,
+        get: (root) => root.username,
+        set: (root, value) => root.copyWith(username: value as String?),
+      ),
+      passwordPointer => ZorphyLens<SetProxyIntent, Object?>(
+        path: passwordPointer,
+        get: (root) => root.password,
+        set: (root, value) => root.copyWith(password: value as String?),
+      ),
+      bypassListPointer => ZorphyLens<SetProxyIntent, Object?>(
+        path: bypassListPointer,
+        get: (root) => root.bypassList,
+        set: (root, value) => root.copyWith(bypassList: value as List<String>),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class SetProxyIntentCopyWith {
+  SetProxyIntent call({
+    String? host,
+    int? port,
+    String? username,
+    String? password,
+    List<String>? bypassList,
+  });
+}
+
+final class _SetProxyIntentCopyWith implements SetProxyIntentCopyWith {
+  const _SetProxyIntentCopyWith(this._value);
+
+  final SetProxyIntent _value;
+
+  @override
+  SetProxyIntent call({
+    Object? host,
+    Object? port,
+    Object? username = _sentinel,
+    Object? password = _sentinel,
+    Object? bypassList,
+  }) {
+    _value;
+    return SetProxyIntent(
+      host: host == null ? _value.host : host as String,
+      port: port == null ? _value.port : port as int,
+      username: _zorphyCopyWithIdentical(username, _sentinel)
+          ? _value.username
+          : username as String?,
+      password: _zorphyCopyWithIdentical(password, _sentinel)
+          ? _value.password
+          : password as String?,
+      bypassList: bypassList == null
+          ? _value.bypassList
+          : bypassList as List<String>,
+    );
+  }
 }
 
 class _SetProxyIntentDescriptor
@@ -244,6 +451,10 @@ class _SetProxyIntentDescriptor
   ) {
     return SetProxyIntent.fromWire(raw);
   }
+}
+
+bool _zorphyIntentIdentical(Object? a, Object? b) {
+  return identical(a, b);
 }
 
 class SetProxyIntentMockData {

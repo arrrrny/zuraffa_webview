@@ -1,16 +1,17 @@
 // dart format width=80
 part of 'stop_tracing_intent.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
-class StopTracingIntent
+final class StopTracingIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
@@ -64,6 +65,16 @@ class StopTracingIntent
         ],
       );
     }
+    final Object? tag = rawMap['kind'];
+    if (tag != 'stop_tracing_intent') {
+      violations.add(
+        FieldViolation(
+          path: '/kind',
+          expected: 'stop_tracing_intent',
+          actual: _boundaryDescribe(tag),
+        ),
+      );
+    }
     if (mode == ZorphyWireMode.strict) {
       for (final key in rawMap.keys) {
         if (!<String>{'kind'}.contains(key)) {
@@ -101,6 +112,45 @@ class StopTracingIntent
   }
 
   String intentDigest() => ZorphyIntentDigest.compute(intentName, {});
+
+  StopTracingIntentCopyWith get copyWith => _StopTracingIntentCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (_zorphyIntentIdentical(this, other)) return true;
+    return other is StopTracingIntent;
+  }
+
+  @override
+  int get hashCode => runtimeType.hashCode;
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [StopTracingIntent].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<StopTracingIntent, Object?>? resolvePath(String pointer) {
+    return switch (pointer) {
+      _ => null,
+    };
+  }
+}
+
+abstract interface class StopTracingIntentCopyWith {
+  StopTracingIntent call();
+}
+
+final class _StopTracingIntentCopyWith implements StopTracingIntentCopyWith {
+  const _StopTracingIntentCopyWith(this._value);
+
+  final StopTracingIntent _value;
+
+  @override
+  StopTracingIntent call() {
+    _value;
+    return StopTracingIntent();
+  }
 }
 
 class _StopTracingIntentDescriptor
@@ -123,6 +173,10 @@ class _StopTracingIntentDescriptor
   ) {
     return StopTracingIntent.fromWire(raw);
   }
+}
+
+bool _zorphyIntentIdentical(Object? a, Object? b) {
+  return identical(a, b);
 }
 
 class StopTracingIntentMockData {
@@ -156,7 +210,6 @@ class StopTracingIntentWireFixtures {
   }
 
   static List<Map<String, Object?>> corruptMaps() {
-    final base = validMap();
     final maps = <Map<String, Object?>>[];
     return maps;
   }

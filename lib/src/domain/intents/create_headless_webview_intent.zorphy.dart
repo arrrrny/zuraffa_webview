@@ -1,17 +1,29 @@
 // dart format width=80
 part of 'create_headless_webview_intent.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
+final class _ZorphyCopyWithSentinel {
+  const _ZorphyCopyWithSentinel();
+}
+
+const Object _sentinel = _ZorphyCopyWithSentinel();
+bool _zorphyCopyWithIdentical(Object? a, Object? b) {
+  return identical(a, b);
+}
+
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -22,7 +34,75 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class CreateHeadlessWebViewIntent
+/// Typed lenses over [CreateHeadlessWebViewIntent] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `CreateHeadlessWebViewIntent.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class CreateHeadlessWebViewIntentLenses {
+  const CreateHeadlessWebViewIntentLenses();
+
+  ZorphyLens<CreateHeadlessWebViewIntent, String> get profileId =>
+      const ZorphyLens<CreateHeadlessWebViewIntent, String>(
+        path: CreateHeadlessWebViewIntent.profileIdPointer,
+        get: _getProfileId,
+        set: _setProfileId,
+      );
+
+  static String _getProfileId(CreateHeadlessWebViewIntent root) =>
+      root.profileId;
+
+  static CreateHeadlessWebViewIntent _setProfileId(
+    CreateHeadlessWebViewIntent root,
+    String value,
+  ) => root.copyWith(profileId: value);
+
+  ZorphyLens<CreateHeadlessWebViewIntent, String?> get initialUrl =>
+      const ZorphyLens<CreateHeadlessWebViewIntent, String?>(
+        path: CreateHeadlessWebViewIntent.initialUrlPointer,
+        get: _getInitialUrl,
+        set: _setInitialUrl,
+      );
+
+  static String? _getInitialUrl(CreateHeadlessWebViewIntent root) =>
+      root.initialUrl;
+
+  static CreateHeadlessWebViewIntent _setInitialUrl(
+    CreateHeadlessWebViewIntent root,
+    String? value,
+  ) => root.copyWith(initialUrl: value);
+
+  ZorphyLens<CreateHeadlessWebViewIntent, String> get settingsJson =>
+      const ZorphyLens<CreateHeadlessWebViewIntent, String>(
+        path: CreateHeadlessWebViewIntent.settingsJsonPointer,
+        get: _getSettingsJson,
+        set: _setSettingsJson,
+      );
+
+  static String _getSettingsJson(CreateHeadlessWebViewIntent root) =>
+      root.settingsJson;
+
+  static CreateHeadlessWebViewIntent _setSettingsJson(
+    CreateHeadlessWebViewIntent root,
+    String value,
+  ) => root.copyWith(settingsJson: value);
+
+  ZorphyLens<CreateHeadlessWebViewIntent, int?> get maxLiveInstances =>
+      const ZorphyLens<CreateHeadlessWebViewIntent, int?>(
+        path: CreateHeadlessWebViewIntent.maxLiveInstancesPointer,
+        get: _getMaxLiveInstances,
+        set: _setMaxLiveInstances,
+      );
+
+  static int? _getMaxLiveInstances(CreateHeadlessWebViewIntent root) =>
+      root.maxLiveInstances;
+
+  static CreateHeadlessWebViewIntent _setMaxLiveInstances(
+    CreateHeadlessWebViewIntent root,
+    int? value,
+  ) => root.copyWith(maxLiveInstances: value);
+}
+
+final class CreateHeadlessWebViewIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
@@ -44,6 +124,17 @@ class CreateHeadlessWebViewIntent
 
   static const ZorphyIntentDescriptor<CreateHeadlessWebViewIntent> descriptor =
       _CreateHeadlessWebViewIntentDescriptor._();
+
+  static const CreateHeadlessWebViewIntentLenses lenses =
+      CreateHeadlessWebViewIntentLenses();
+
+  static const String profileIdPointer = '/profileId';
+
+  static const String initialUrlPointer = '/initialUrl';
+
+  static const String settingsJsonPointer = '/settingsJson';
+
+  static const String maxLiveInstancesPointer = '/maxLiveInstances';
 
   static ZorphyBoundaryResult<CreateHeadlessWebViewIntent> fromWire(
     Map<String, Object?> raw, {
@@ -87,6 +178,16 @@ class CreateHeadlessWebViewIntent
             code: 'max_depth_exceeded',
           ),
         ],
+      );
+    }
+    final Object? tag = rawMap['kind'];
+    if (tag != 'create_headless_web_view_intent') {
+      violations.add(
+        FieldViolation(
+          path: '/kind',
+          expected: 'create_headless_web_view_intent',
+          actual: _boundaryDescribe(tag),
+        ),
       );
     }
     if (mode == ZorphyWireMode.strict) {
@@ -192,6 +293,96 @@ class CreateHeadlessWebViewIntent
       return _maxLiveInstances == null ? null : _maxLiveInstances;
     })(),
   });
+
+  CreateHeadlessWebViewIntentCopyWith get copyWith =>
+      _CreateHeadlessWebViewIntentCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (_zorphyIntentIdentical(this, other)) return true;
+    return other is CreateHeadlessWebViewIntent &&
+        this.profileId == other.profileId &&
+        this.initialUrl == other.initialUrl &&
+        this.settingsJson == other.settingsJson &&
+        this.maxLiveInstances == other.maxLiveInstances;
+  }
+
+  @override
+  int get hashCode =>
+      Object.hashAll([profileId, initialUrl, settingsJson, maxLiveInstances]);
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [CreateHeadlessWebViewIntent].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<CreateHeadlessWebViewIntent, Object?>? resolvePath(
+    String pointer,
+  ) {
+    return switch (pointer) {
+      profileIdPointer => ZorphyLens<CreateHeadlessWebViewIntent, Object?>(
+        path: profileIdPointer,
+        get: (root) => root.profileId,
+        set: (root, value) => root.copyWith(profileId: value as String),
+      ),
+      initialUrlPointer => ZorphyLens<CreateHeadlessWebViewIntent, Object?>(
+        path: initialUrlPointer,
+        get: (root) => root.initialUrl,
+        set: (root, value) => root.copyWith(initialUrl: value as String?),
+      ),
+      settingsJsonPointer => ZorphyLens<CreateHeadlessWebViewIntent, Object?>(
+        path: settingsJsonPointer,
+        get: (root) => root.settingsJson,
+        set: (root, value) => root.copyWith(settingsJson: value as String),
+      ),
+      maxLiveInstancesPointer =>
+        ZorphyLens<CreateHeadlessWebViewIntent, Object?>(
+          path: maxLiveInstancesPointer,
+          get: (root) => root.maxLiveInstances,
+          set: (root, value) => root.copyWith(maxLiveInstances: value as int?),
+        ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class CreateHeadlessWebViewIntentCopyWith {
+  CreateHeadlessWebViewIntent call({
+    String? profileId,
+    String? initialUrl,
+    String? settingsJson,
+    int? maxLiveInstances,
+  });
+}
+
+final class _CreateHeadlessWebViewIntentCopyWith
+    implements CreateHeadlessWebViewIntentCopyWith {
+  const _CreateHeadlessWebViewIntentCopyWith(this._value);
+
+  final CreateHeadlessWebViewIntent _value;
+
+  @override
+  CreateHeadlessWebViewIntent call({
+    Object? profileId,
+    Object? initialUrl = _sentinel,
+    Object? settingsJson,
+    Object? maxLiveInstances = _sentinel,
+  }) {
+    _value;
+    return CreateHeadlessWebViewIntent(
+      profileId: profileId == null ? _value.profileId : profileId as String,
+      initialUrl: _zorphyCopyWithIdentical(initialUrl, _sentinel)
+          ? _value.initialUrl
+          : initialUrl as String?,
+      settingsJson: settingsJson == null
+          ? _value.settingsJson
+          : settingsJson as String,
+      maxLiveInstances: _zorphyCopyWithIdentical(maxLiveInstances, _sentinel)
+          ? _value.maxLiveInstances
+          : maxLiveInstances as int?,
+    );
+  }
 }
 
 class _CreateHeadlessWebViewIntentDescriptor
@@ -216,6 +407,10 @@ class _CreateHeadlessWebViewIntentDescriptor
   ) {
     return CreateHeadlessWebViewIntent.fromWire(raw);
   }
+}
+
+bool _zorphyIntentIdentical(Object? a, Object? b) {
+  return identical(a, b);
 }
 
 class CreateHeadlessWebViewIntentMockData {

@@ -1,17 +1,20 @@
 // dart format width=80
 part of 'stop_loading_intent.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -22,7 +25,29 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class StopLoadingIntent
+/// Typed lenses over [StopLoadingIntent] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `StopLoadingIntent.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class StopLoadingIntentLenses {
+  const StopLoadingIntentLenses();
+
+  ZorphyLens<StopLoadingIntent, String> get webViewId =>
+      const ZorphyLens<StopLoadingIntent, String>(
+        path: StopLoadingIntent.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static String _getWebViewId(StopLoadingIntent root) => root.webViewId;
+
+  static StopLoadingIntent _setWebViewId(
+    StopLoadingIntent root,
+    String value,
+  ) => root.copyWith(webViewId: value);
+}
+
+final class StopLoadingIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
@@ -33,6 +58,10 @@ class StopLoadingIntent
 
   static const ZorphyIntentDescriptor<StopLoadingIntent> descriptor =
       _StopLoadingIntentDescriptor._();
+
+  static const StopLoadingIntentLenses lenses = StopLoadingIntentLenses();
+
+  static const String webViewIdPointer = '/webViewId';
 
   static ZorphyBoundaryResult<StopLoadingIntent> fromWire(
     Map<String, Object?> raw, {
@@ -76,6 +105,16 @@ class StopLoadingIntent
             code: 'max_depth_exceeded',
           ),
         ],
+      );
+    }
+    final Object? tag = rawMap['kind'];
+    if (tag != 'stop_loading_intent') {
+      violations.add(
+        FieldViolation(
+          path: '/kind',
+          expected: 'stop_loading_intent',
+          actual: _boundaryDescribe(tag),
+        ),
       );
     }
     if (mode == ZorphyWireMode.strict) {
@@ -127,6 +166,52 @@ class StopLoadingIntent
 
   String intentDigest() =>
       ZorphyIntentDigest.compute(intentName, {'webViewId': this.webViewId});
+
+  StopLoadingIntentCopyWith get copyWith => _StopLoadingIntentCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (_zorphyIntentIdentical(this, other)) return true;
+    return other is StopLoadingIntent && this.webViewId == other.webViewId;
+  }
+
+  @override
+  int get hashCode => Object.hashAll([webViewId]);
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [StopLoadingIntent].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<StopLoadingIntent, Object?>? resolvePath(String pointer) {
+    return switch (pointer) {
+      webViewIdPointer => ZorphyLens<StopLoadingIntent, Object?>(
+        path: webViewIdPointer,
+        get: (root) => root.webViewId,
+        set: (root, value) => root.copyWith(webViewId: value as String),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class StopLoadingIntentCopyWith {
+  StopLoadingIntent call({String? webViewId});
+}
+
+final class _StopLoadingIntentCopyWith implements StopLoadingIntentCopyWith {
+  const _StopLoadingIntentCopyWith(this._value);
+
+  final StopLoadingIntent _value;
+
+  @override
+  StopLoadingIntent call({Object? webViewId}) {
+    _value;
+    return StopLoadingIntent(
+      webViewId: webViewId == null ? _value.webViewId : webViewId as String,
+    );
+  }
 }
 
 class _StopLoadingIntentDescriptor
@@ -149,6 +234,10 @@ class _StopLoadingIntentDescriptor
   ) {
     return StopLoadingIntent.fromWire(raw);
   }
+}
+
+bool _zorphyIntentIdentical(Object? a, Object? b) {
+  return identical(a, b);
 }
 
 class StopLoadingIntentMockData {

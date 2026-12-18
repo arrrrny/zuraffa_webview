@@ -1,17 +1,29 @@
 // dart format width=80
 part of 'open_browser_intent.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
+final class _ZorphyCopyWithSentinel {
+  const _ZorphyCopyWithSentinel();
+}
+
+const Object _sentinel = _ZorphyCopyWithSentinel();
+bool _zorphyCopyWithIdentical(Object? a, Object? b) {
+  return identical(a, b);
+}
+
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -22,7 +34,41 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class OpenBrowserIntent
+/// Typed lenses over [OpenBrowserIntent] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `OpenBrowserIntent.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class OpenBrowserIntentLenses {
+  const OpenBrowserIntentLenses();
+
+  ZorphyLens<OpenBrowserIntent, String> get url =>
+      const ZorphyLens<OpenBrowserIntent, String>(
+        path: OpenBrowserIntent.urlPointer,
+        get: _getUrl,
+        set: _setUrl,
+      );
+
+  static String _getUrl(OpenBrowserIntent root) => root.url;
+
+  static OpenBrowserIntent _setUrl(OpenBrowserIntent root, String value) =>
+      root.copyWith(url: value);
+
+  ZorphyLens<OpenBrowserIntent, String?> get chromeJson =>
+      const ZorphyLens<OpenBrowserIntent, String?>(
+        path: OpenBrowserIntent.chromeJsonPointer,
+        get: _getChromeJson,
+        set: _setChromeJson,
+      );
+
+  static String? _getChromeJson(OpenBrowserIntent root) => root.chromeJson;
+
+  static OpenBrowserIntent _setChromeJson(
+    OpenBrowserIntent root,
+    String? value,
+  ) => root.copyWith(chromeJson: value);
+}
+
+final class OpenBrowserIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
@@ -35,6 +81,12 @@ class OpenBrowserIntent
 
   static const ZorphyIntentDescriptor<OpenBrowserIntent> descriptor =
       _OpenBrowserIntentDescriptor._();
+
+  static const OpenBrowserIntentLenses lenses = OpenBrowserIntentLenses();
+
+  static const String urlPointer = '/url';
+
+  static const String chromeJsonPointer = '/chromeJson';
 
   static ZorphyBoundaryResult<OpenBrowserIntent> fromWire(
     Map<String, Object?> raw, {
@@ -78,6 +130,16 @@ class OpenBrowserIntent
             code: 'max_depth_exceeded',
           ),
         ],
+      );
+    }
+    final Object? tag = rawMap['kind'];
+    if (tag != 'open_browser_intent') {
+      violations.add(
+        FieldViolation(
+          path: '/kind',
+          expected: 'open_browser_intent',
+          actual: _boundaryDescribe(tag),
+        ),
       );
     }
     if (mode == ZorphyWireMode.strict) {
@@ -143,6 +205,62 @@ class OpenBrowserIntent
       return _chromeJson == null ? null : _chromeJson;
     })(),
   });
+
+  OpenBrowserIntentCopyWith get copyWith => _OpenBrowserIntentCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (_zorphyIntentIdentical(this, other)) return true;
+    return other is OpenBrowserIntent &&
+        this.url == other.url &&
+        this.chromeJson == other.chromeJson;
+  }
+
+  @override
+  int get hashCode => Object.hashAll([url, chromeJson]);
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [OpenBrowserIntent].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<OpenBrowserIntent, Object?>? resolvePath(String pointer) {
+    return switch (pointer) {
+      urlPointer => ZorphyLens<OpenBrowserIntent, Object?>(
+        path: urlPointer,
+        get: (root) => root.url,
+        set: (root, value) => root.copyWith(url: value as String),
+      ),
+      chromeJsonPointer => ZorphyLens<OpenBrowserIntent, Object?>(
+        path: chromeJsonPointer,
+        get: (root) => root.chromeJson,
+        set: (root, value) => root.copyWith(chromeJson: value as String?),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class OpenBrowserIntentCopyWith {
+  OpenBrowserIntent call({String? url, String? chromeJson});
+}
+
+final class _OpenBrowserIntentCopyWith implements OpenBrowserIntentCopyWith {
+  const _OpenBrowserIntentCopyWith(this._value);
+
+  final OpenBrowserIntent _value;
+
+  @override
+  OpenBrowserIntent call({Object? url, Object? chromeJson = _sentinel}) {
+    _value;
+    return OpenBrowserIntent(
+      url: url == null ? _value.url : url as String,
+      chromeJson: _zorphyCopyWithIdentical(chromeJson, _sentinel)
+          ? _value.chromeJson
+          : chromeJson as String?,
+    );
+  }
 }
 
 class _OpenBrowserIntentDescriptor
@@ -165,6 +283,10 @@ class _OpenBrowserIntentDescriptor
   ) {
     return OpenBrowserIntent.fromWire(raw);
   }
+}
+
+bool _zorphyIntentIdentical(Object? a, Object? b) {
+  return identical(a, b);
 }
 
 class OpenBrowserIntentMockData {

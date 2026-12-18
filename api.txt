@@ -1551,15 +1551,26 @@ package:zuraffa_webview/zuraffa_webview.dart:
     popover (enum constant: BrowserPresentationStyle)
     sheet (enum constant: BrowserPresentationStyle)
     values (static const getter: List<BrowserPresentationStyle>)
-  CancelPrintJobIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  CancelPrintJobIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<CancelPrintJobIntent>)
+    jobIdPointer (static const getter: String = '/jobId')
+    lenses (static const getter: CancelPrintJobIntentLenses = CancelPrintJobIntentLenses())
     fromWire (static method: ZorphyBoundaryResult<CancelPrintJobIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<CancelPrintJobIntent, Object?>? Function(String))
     new (constructor: CancelPrintJobIntent Function({required String jobId}))
+    copyWith (getter: CancelPrintJobIntentCopyWith)
+    hashCode (getter: int)
     intentName (getter: String)
     jobId (getter: String)
     replaySafe (getter: bool)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  CancelPrintJobIntentCopyWith (class extends Object, abstract, interface):
+    call (method: CancelPrintJobIntent Function({String? jobId}))
+  CancelPrintJobIntentLenses (class extends Object, final):
+    new (const constructor: CancelPrintJobIntentLenses Function())
+    jobId (getter: ZorphyLens<CancelPrintJobIntent, String>)
   CancelPrintJobIntentMockData (class extends Object):
     list (static method: List<CancelPrintJobIntent> Function({int count = 10}))
     maybeSingle (static method: CancelPrintJobIntent? Function({int depth = 0, int seed = 0}))
@@ -1695,10 +1706,19 @@ package:zuraffa_webview/zuraffa_webview.dart:
     new (constructor: CaptureRecorder Function({required CaptureBuffer buffer, SecretRedactor redactor = SecretRedactor()}))
     read (method: List<CapturedExchange> Function({int? limit}))
     record (method: CapturedExchange Function({String? body, String? contentType, required int durationMs, required String id, required String method, required Map<String, String> requestHeaders, required Uri requestUri, Map<String, String> responseHeaders = {}, int sizeBytes = 0, required DateTime startedAt, int? statusCode, required String webViewId}))
-  CaptureScreenshotIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  CaptureScreenshotIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<CaptureScreenshotIntent>)
+    heightPointer (static const getter: String = '/height')
+    lenses (static const getter: CaptureScreenshotIntentLenses = CaptureScreenshotIntentLenses())
+    webViewIdPointer (static const getter: String = '/webViewId')
+    widthPointer (static const getter: String = '/width')
+    xPointer (static const getter: String = '/x')
+    yPointer (static const getter: String = '/y')
     fromWire (static method: ZorphyBoundaryResult<CaptureScreenshotIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<CaptureScreenshotIntent, Object?>? Function(String))
     new (constructor: CaptureScreenshotIntent Function({int? height, required String webViewId, int? width, int? x, int? y}))
+    copyWith (getter: CaptureScreenshotIntentCopyWith)
+    hashCode (getter: int)
     height (getter: int?)
     intentName (getter: String)
     replaySafe (getter: bool)
@@ -1706,8 +1726,18 @@ package:zuraffa_webview/zuraffa_webview.dart:
     width (getter: int?)
     x (getter: int?)
     y (getter: int?)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  CaptureScreenshotIntentCopyWith (class extends Object, abstract, interface):
+    call (method: CaptureScreenshotIntent Function({int? height, String? webViewId, int? width, int? x, int? y}))
+  CaptureScreenshotIntentLenses (class extends Object, final):
+    new (const constructor: CaptureScreenshotIntentLenses Function())
+    height (getter: ZorphyLens<CaptureScreenshotIntent, int?>)
+    webViewId (getter: ZorphyLens<CaptureScreenshotIntent, String>)
+    width (getter: ZorphyLens<CaptureScreenshotIntent, int?>)
+    x (getter: ZorphyLens<CaptureScreenshotIntent, int?>)
+    y (getter: ZorphyLens<CaptureScreenshotIntent, int?>)
   CaptureScreenshotIntentMockData (class extends Object):
     list (static method: List<CaptureScreenshotIntent> Function({int count = 10}))
     maybeSingle (static method: CaptureScreenshotIntent? Function({int depth = 0, int seed = 0}))
@@ -1802,15 +1832,26 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<CapturedExchange> Function({int count = 10}))
     maybeSingle (static method: CapturedExchange? Function({int depth = 0, int seed = 0}))
     single (static method: CapturedExchange Function({int depth = 0, int seed = 0}))
-  ClearFindIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  ClearFindIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<ClearFindIntent>)
+    lenses (static const getter: ClearFindIntentLenses = ClearFindIntentLenses())
+    webViewIdPointer (static const getter: String = '/webViewId')
     fromWire (static method: ZorphyBoundaryResult<ClearFindIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<ClearFindIntent, Object?>? Function(String))
     new (constructor: ClearFindIntent Function({required String webViewId}))
+    copyWith (getter: ClearFindIntentCopyWith)
+    hashCode (getter: int)
     intentName (getter: String)
     replaySafe (getter: bool)
     webViewId (getter: String)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  ClearFindIntentCopyWith (class extends Object, abstract, interface):
+    call (method: ClearFindIntent Function({String? webViewId}))
+  ClearFindIntentLenses (class extends Object, final):
+    new (const constructor: ClearFindIntentLenses Function())
+    webViewId (getter: ZorphyLens<ClearFindIntent, String>)
   ClearFindIntentMockData (class extends Object):
     list (static method: List<ClearFindIntent> Function({int count = 10}))
     maybeSingle (static method: ClearFindIntent? Function({int depth = 0, int seed = 0}))
@@ -1821,14 +1862,20 @@ package:zuraffa_webview/zuraffa_webview.dart:
   ClearFindUseCase (class extends ZfaUseCase<ClearFindIntent, FindSession>, final):
     new (constructor: ClearFindUseCase Function(WebViewPlatformPort))
     execute (method: Future<FindSession> Function(ClearFindIntent, ZfaContext))
-  ClearProxyIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  ClearProxyIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<ClearProxyIntent>)
     fromWire (static method: ZorphyBoundaryResult<ClearProxyIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<ClearProxyIntent, Object?>? Function(String))
     new (constructor: ClearProxyIntent Function())
+    copyWith (getter: ClearProxyIntentCopyWith)
+    hashCode (getter: int)
     intentName (getter: String)
     replaySafe (getter: bool)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  ClearProxyIntentCopyWith (class extends Object, abstract, interface):
+    call (method: ClearProxyIntent Function())
   ClearProxyIntentMockData (class extends Object):
     list (static method: List<ClearProxyIntent> Function({int count = 10}))
     maybeSingle (static method: ClearProxyIntent? Function({int depth = 0, int seed = 0}))
@@ -1839,17 +1886,32 @@ package:zuraffa_webview/zuraffa_webview.dart:
   ClearProxyUseCase (class extends ZfaUseCase<ClearProxyIntent, ProxySettings>, final):
     new (constructor: ClearProxyUseCase Function(WebViewPlatformPort))
     execute (method: Future<ProxySettings> Function(ClearProxyIntent, ZfaContext))
-  ClearStorageIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  ClearStorageIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
+    areaPointer (static const getter: String = '/area')
     descriptor (static const getter: ZorphyIntentDescriptor<ClearStorageIntent>)
+    lenses (static const getter: ClearStorageIntentLenses = ClearStorageIntentLenses())
+    originPointer (static const getter: String = '/origin')
+    webViewIdPointer (static const getter: String = '/webViewId')
     fromWire (static method: ZorphyBoundaryResult<ClearStorageIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<ClearStorageIntent, Object?>? Function(String))
     new (constructor: ClearStorageIntent Function({required String area, String? origin, required String webViewId}))
     area (getter: String)
+    copyWith (getter: ClearStorageIntentCopyWith)
+    hashCode (getter: int)
     intentName (getter: String)
     origin (getter: String?)
     replaySafe (getter: bool)
     webViewId (getter: String)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  ClearStorageIntentCopyWith (class extends Object, abstract, interface):
+    call (method: ClearStorageIntent Function({String? area, String? origin, String? webViewId}))
+  ClearStorageIntentLenses (class extends Object, final):
+    new (const constructor: ClearStorageIntentLenses Function())
+    area (getter: ZorphyLens<ClearStorageIntent, String>)
+    origin (getter: ZorphyLens<ClearStorageIntent, String?>)
+    webViewId (getter: ZorphyLens<ClearStorageIntent, String>)
   ClearStorageIntentMockData (class extends Object):
     list (static method: List<ClearStorageIntent> Function({int count = 10}))
     maybeSingle (static method: ClearStorageIntent? Function({int depth = 0, int seed = 0}))
@@ -1946,15 +2008,26 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<ClientCertRequested> Function({int count = 10}))
     maybeSingle (static method: ClientCertRequested? Function({int depth = 0, int seed = 0}))
     single (static method: ClientCertRequested Function({int depth = 0, int seed = 0}))
-  CloseBrowserIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  CloseBrowserIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<CloseBrowserIntent>)
+    lenses (static const getter: CloseBrowserIntentLenses = CloseBrowserIntentLenses())
+    webViewIdPointer (static const getter: String = '/webViewId')
     fromWire (static method: ZorphyBoundaryResult<CloseBrowserIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<CloseBrowserIntent, Object?>? Function(String))
     new (constructor: CloseBrowserIntent Function({required String webViewId}))
+    copyWith (getter: CloseBrowserIntentCopyWith)
+    hashCode (getter: int)
     intentName (getter: String)
     replaySafe (getter: bool)
     webViewId (getter: String)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  CloseBrowserIntentCopyWith (class extends Object, abstract, interface):
+    call (method: CloseBrowserIntent Function({String? webViewId}))
+  CloseBrowserIntentLenses (class extends Object, final):
+    new (const constructor: CloseBrowserIntentLenses Function())
+    webViewId (getter: ZorphyLens<CloseBrowserIntent, String>)
   CloseBrowserIntentMockData (class extends Object):
     list (static method: List<CloseBrowserIntent> Function({int count = 10}))
     maybeSingle (static method: CloseBrowserIntent? Function({int depth = 0, int seed = 0}))
@@ -1983,16 +2056,29 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<CompatibilityMode> Function({int count = 10}))
     maybeSingle (static method: CompatibilityMode? Function({int depth = 0, int seed = 0}))
     single (static method: CompatibilityMode Function({int depth = 0, int seed = 0}))
-  ConfigureTracingIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  ConfigureTracingIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
+    categoriesPointer (static const getter: String = '/categories')
     descriptor (static const getter: ZorphyIntentDescriptor<ConfigureTracingIntent>)
+    destinationPointer (static const getter: String = '/destination')
+    lenses (static const getter: ConfigureTracingIntentLenses = ConfigureTracingIntentLenses())
     fromWire (static method: ZorphyBoundaryResult<ConfigureTracingIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<ConfigureTracingIntent, Object?>? Function(String))
     new (constructor: ConfigureTracingIntent Function({required List<String> categories, String? destination}))
     categories (getter: List<String>)
+    copyWith (getter: ConfigureTracingIntentCopyWith)
     destination (getter: String?)
+    hashCode (getter: int)
     intentName (getter: String)
     replaySafe (getter: bool)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  ConfigureTracingIntentCopyWith (class extends Object, abstract, interface):
+    call (method: ConfigureTracingIntent Function({List<String>? categories, String? destination}))
+  ConfigureTracingIntentLenses (class extends Object, final):
+    new (const constructor: ConfigureTracingIntentLenses Function())
+    categories (getter: ZorphyLens<ConfigureTracingIntent, List<String>>)
+    destination (getter: ZorphyLens<ConfigureTracingIntent, String?>)
   ConfigureTracingIntentMockData (class extends Object):
     list (static method: List<ConfigureTracingIntent> Function({int count = 10}))
     maybeSingle (static method: ConfigureTracingIntent? Function({int depth = 0, int seed = 0}))
@@ -2340,18 +2426,35 @@ package:zuraffa_webview/zuraffa_webview.dart:
   CookieWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
-  CreateHeadlessWebViewIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  CreateHeadlessWebViewIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<CreateHeadlessWebViewIntent>)
+    initialUrlPointer (static const getter: String = '/initialUrl')
+    lenses (static const getter: CreateHeadlessWebViewIntentLenses = CreateHeadlessWebViewIntentLenses())
+    maxLiveInstancesPointer (static const getter: String = '/maxLiveInstances')
+    profileIdPointer (static const getter: String = '/profileId')
+    settingsJsonPointer (static const getter: String = '/settingsJson')
     fromWire (static method: ZorphyBoundaryResult<CreateHeadlessWebViewIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<CreateHeadlessWebViewIntent, Object?>? Function(String))
     new (constructor: CreateHeadlessWebViewIntent Function({String? initialUrl, int? maxLiveInstances, required String profileId, required String settingsJson}))
+    copyWith (getter: CreateHeadlessWebViewIntentCopyWith)
+    hashCode (getter: int)
     initialUrl (getter: String?)
     intentName (getter: String)
     maxLiveInstances (getter: int?)
     profileId (getter: String)
     replaySafe (getter: bool)
     settingsJson (getter: String)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  CreateHeadlessWebViewIntentCopyWith (class extends Object, abstract, interface):
+    call (method: CreateHeadlessWebViewIntent Function({String? initialUrl, int? maxLiveInstances, String? profileId, String? settingsJson}))
+  CreateHeadlessWebViewIntentLenses (class extends Object, final):
+    new (const constructor: CreateHeadlessWebViewIntentLenses Function())
+    initialUrl (getter: ZorphyLens<CreateHeadlessWebViewIntent, String?>)
+    maxLiveInstances (getter: ZorphyLens<CreateHeadlessWebViewIntent, int?>)
+    profileId (getter: ZorphyLens<CreateHeadlessWebViewIntent, String>)
+    settingsJson (getter: ZorphyLens<CreateHeadlessWebViewIntent, String>)
   CreateHeadlessWebViewIntentMockData (class extends Object):
     list (static method: List<CreateHeadlessWebViewIntent> Function({int count = 10}))
     maybeSingle (static method: CreateHeadlessWebViewIntent? Function({int depth = 0, int seed = 0}))
@@ -2362,11 +2465,23 @@ package:zuraffa_webview/zuraffa_webview.dart:
   CreateHeadlessWebViewUseCase (class extends ZfaUseCase<CreateHeadlessWebViewIntent, WebViewHandle>, final):
     new (constructor: CreateHeadlessWebViewUseCase Function(WebViewPlatformPort))
     execute (method: Future<WebViewHandle> Function(CreateHeadlessWebViewIntent, ZfaContext))
-  CreatePdfIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  CreatePdfIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
+    backgroundPointer (static const getter: String = '/background')
     descriptor (static const getter: ZorphyIntentDescriptor<CreatePdfIntent>)
+    lenses (static const getter: CreatePdfIntentLenses = CreatePdfIntentLenses())
+    marginBottomPointer (static const getter: String = '/marginBottom')
+    marginLeftPointer (static const getter: String = '/marginLeft')
+    marginRightPointer (static const getter: String = '/marginRight')
+    marginTopPointer (static const getter: String = '/marginTop')
+    pageHeightPointer (static const getter: String = '/pageHeight')
+    pageWidthPointer (static const getter: String = '/pageWidth')
+    webViewIdPointer (static const getter: String = '/webViewId')
     fromWire (static method: ZorphyBoundaryResult<CreatePdfIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<CreatePdfIntent, Object?>? Function(String))
     new (constructor: CreatePdfIntent Function({required bool background, required double marginBottom, required double marginLeft, required double marginRight, required double marginTop, required double pageHeight, required double pageWidth, required String webViewId}))
     background (getter: bool)
+    copyWith (getter: CreatePdfIntentCopyWith)
+    hashCode (getter: int)
     intentName (getter: String)
     marginBottom (getter: double)
     marginLeft (getter: double)
@@ -2376,8 +2491,21 @@ package:zuraffa_webview/zuraffa_webview.dart:
     pageWidth (getter: double)
     replaySafe (getter: bool)
     webViewId (getter: String)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  CreatePdfIntentCopyWith (class extends Object, abstract, interface):
+    call (method: CreatePdfIntent Function({bool? background, double? marginBottom, double? marginLeft, double? marginRight, double? marginTop, double? pageHeight, double? pageWidth, String? webViewId}))
+  CreatePdfIntentLenses (class extends Object, final):
+    new (const constructor: CreatePdfIntentLenses Function())
+    background (getter: ZorphyLens<CreatePdfIntent, bool>)
+    marginBottom (getter: ZorphyLens<CreatePdfIntent, double>)
+    marginLeft (getter: ZorphyLens<CreatePdfIntent, double>)
+    marginRight (getter: ZorphyLens<CreatePdfIntent, double>)
+    marginTop (getter: ZorphyLens<CreatePdfIntent, double>)
+    pageHeight (getter: ZorphyLens<CreatePdfIntent, double>)
+    pageWidth (getter: ZorphyLens<CreatePdfIntent, double>)
+    webViewId (getter: ZorphyLens<CreatePdfIntent, String>)
   CreatePdfIntentMockData (class extends Object):
     list (static method: List<CreatePdfIntent> Function({int count = 10}))
     maybeSingle (static method: CreatePdfIntent? Function({int depth = 0, int seed = 0}))
@@ -2388,18 +2516,35 @@ package:zuraffa_webview/zuraffa_webview.dart:
   CreatePdfUseCase (class extends ZfaUseCase<CreatePdfIntent, PdfDocument>, final):
     new (constructor: CreatePdfUseCase Function(WebViewPlatformPort))
     execute (method: Future<PdfDocument> Function(CreatePdfIntent, ZfaContext))
-  CreateWebViewIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  CreateWebViewIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<CreateWebViewIntent>)
+    initialUrlPointer (static const getter: String = '/initialUrl')
+    instanceIdPointer (static const getter: String = '/instanceId')
+    lenses (static const getter: CreateWebViewIntentLenses = CreateWebViewIntentLenses())
+    profileIdPointer (static const getter: String = '/profileId')
+    settingsJsonPointer (static const getter: String = '/settingsJson')
     fromWire (static method: ZorphyBoundaryResult<CreateWebViewIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<CreateWebViewIntent, Object?>? Function(String))
     new (constructor: CreateWebViewIntent Function({String? initialUrl, String? instanceId, required String profileId, required String settingsJson}))
+    copyWith (getter: CreateWebViewIntentCopyWith)
+    hashCode (getter: int)
     initialUrl (getter: String?)
     instanceId (getter: String?)
     intentName (getter: String)
     profileId (getter: String)
     replaySafe (getter: bool)
     settingsJson (getter: String)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  CreateWebViewIntentCopyWith (class extends Object, abstract, interface):
+    call (method: CreateWebViewIntent Function({String? initialUrl, String? instanceId, String? profileId, String? settingsJson}))
+  CreateWebViewIntentLenses (class extends Object, final):
+    new (const constructor: CreateWebViewIntentLenses Function())
+    initialUrl (getter: ZorphyLens<CreateWebViewIntent, String?>)
+    instanceId (getter: ZorphyLens<CreateWebViewIntent, String?>)
+    profileId (getter: ZorphyLens<CreateWebViewIntent, String>)
+    settingsJson (getter: ZorphyLens<CreateWebViewIntent, String>)
   CreateWebViewIntentMockData (class extends Object):
     list (static method: List<CreateWebViewIntent> Function({int count = 10}))
     maybeSingle (static method: CreateWebViewIntent? Function({int depth = 0, int seed = 0}))
@@ -2436,18 +2581,35 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<Created> Function({int count = 10}))
     maybeSingle (static method: Created? Function({int depth = 0, int seed = 0}))
     single (static method: Created Function({int depth = 0, int seed = 0}))
-  DeleteCookieIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  DeleteCookieIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<DeleteCookieIntent>)
+    domainPointer (static const getter: String = '/domain')
+    lenses (static const getter: DeleteCookieIntentLenses = DeleteCookieIntentLenses())
+    namePointer (static const getter: String = '/name')
+    pathPointer (static const getter: String = '/path')
+    webViewIdPointer (static const getter: String = '/webViewId')
     fromWire (static method: ZorphyBoundaryResult<DeleteCookieIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<DeleteCookieIntent, Object?>? Function(String))
     new (constructor: DeleteCookieIntent Function({String? domain, required String name, String? path, required String webViewId}))
+    copyWith (getter: DeleteCookieIntentCopyWith)
     domain (getter: String?)
+    hashCode (getter: int)
     intentName (getter: String)
     name (getter: String)
     path (getter: String?)
     replaySafe (getter: bool)
     webViewId (getter: String)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  DeleteCookieIntentCopyWith (class extends Object, abstract, interface):
+    call (method: DeleteCookieIntent Function({String? domain, String? name, String? path, String? webViewId}))
+  DeleteCookieIntentLenses (class extends Object, final):
+    new (const constructor: DeleteCookieIntentLenses Function())
+    domain (getter: ZorphyLens<DeleteCookieIntent, String?>)
+    name (getter: ZorphyLens<DeleteCookieIntent, String>)
+    path (getter: ZorphyLens<DeleteCookieIntent, String?>)
+    webViewId (getter: ZorphyLens<DeleteCookieIntent, String>)
   DeleteCookieIntentMockData (class extends Object):
     list (static method: List<DeleteCookieIntent> Function({int count = 10}))
     maybeSingle (static method: DeleteCookieIntent? Function({int depth = 0, int seed = 0}))
@@ -2458,16 +2620,29 @@ package:zuraffa_webview/zuraffa_webview.dart:
   DeleteCookieUseCase (class extends ZfaUseCase<DeleteCookieIntent, WebViewHandle>, final):
     new (constructor: DeleteCookieUseCase Function(WebViewPlatformPort))
     execute (method: Future<WebViewHandle> Function(DeleteCookieIntent, ZfaContext))
-  DeleteCredentialsIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  DeleteCredentialsIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<DeleteCredentialsIntent>)
+    hostPointer (static const getter: String = '/host')
+    lenses (static const getter: DeleteCredentialsIntentLenses = DeleteCredentialsIntentLenses())
+    realmPointer (static const getter: String = '/realm')
     fromWire (static method: ZorphyBoundaryResult<DeleteCredentialsIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<DeleteCredentialsIntent, Object?>? Function(String))
     new (constructor: DeleteCredentialsIntent Function({required String host, required String realm}))
+    copyWith (getter: DeleteCredentialsIntentCopyWith)
+    hashCode (getter: int)
     host (getter: String)
     intentName (getter: String)
     realm (getter: String)
     replaySafe (getter: bool)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  DeleteCredentialsIntentCopyWith (class extends Object, abstract, interface):
+    call (method: DeleteCredentialsIntent Function({String? host, String? realm}))
+  DeleteCredentialsIntentLenses (class extends Object, final):
+    new (const constructor: DeleteCredentialsIntentLenses Function())
+    host (getter: ZorphyLens<DeleteCredentialsIntent, String>)
+    realm (getter: ZorphyLens<DeleteCredentialsIntent, String>)
   DeleteCredentialsIntentMockData (class extends Object):
     list (static method: List<DeleteCredentialsIntent> Function({int count = 10}))
     maybeSingle (static method: DeleteCredentialsIntent? Function({int depth = 0, int seed = 0}))
@@ -2478,15 +2653,26 @@ package:zuraffa_webview/zuraffa_webview.dart:
   DeleteCredentialsUseCase (class extends ZfaUseCase<DeleteCredentialsIntent, AuthCredentials>, final):
     new (constructor: DeleteCredentialsUseCase Function(WebViewPlatformPort))
     execute (method: Future<AuthCredentials> Function(DeleteCredentialsIntent, ZfaContext))
-  DisposeWebViewIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  DisposeWebViewIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<DisposeWebViewIntent>)
+    lenses (static const getter: DisposeWebViewIntentLenses = DisposeWebViewIntentLenses())
+    webViewIdPointer (static const getter: String = '/webViewId')
     fromWire (static method: ZorphyBoundaryResult<DisposeWebViewIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<DisposeWebViewIntent, Object?>? Function(String))
     new (constructor: DisposeWebViewIntent Function({required String webViewId}))
+    copyWith (getter: DisposeWebViewIntentCopyWith)
+    hashCode (getter: int)
     intentName (getter: String)
     replaySafe (getter: bool)
     webViewId (getter: String)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  DisposeWebViewIntentCopyWith (class extends Object, abstract, interface):
+    call (method: DisposeWebViewIntent Function({String? webViewId}))
+  DisposeWebViewIntentLenses (class extends Object, final):
+    new (const constructor: DisposeWebViewIntentLenses Function())
+    webViewId (getter: ZorphyLens<DisposeWebViewIntent, String>)
   DisposeWebViewIntentMockData (class extends Object):
     list (static method: List<DisposeWebViewIntent> Function({int count = 10}))
     maybeSingle (static method: DisposeWebViewIntent? Function({int depth = 0, int seed = 0}))
@@ -2893,16 +3079,29 @@ package:zuraffa_webview/zuraffa_webview.dart:
     supportedMimeTypes (getter: Set<String>?)
     surfaceBuilder (getter: Widget Function(BuildContext, WebViewHandle)?)
     createState (method: State<EmbeddedWebView> Function())
-  EvaluateJavaScriptIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  EvaluateJavaScriptIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<EvaluateJavaScriptIntent>)
+    lenses (static const getter: EvaluateJavaScriptIntentLenses = EvaluateJavaScriptIntentLenses())
+    scriptPointer (static const getter: String = '/script')
+    webViewIdPointer (static const getter: String = '/webViewId')
     fromWire (static method: ZorphyBoundaryResult<EvaluateJavaScriptIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<EvaluateJavaScriptIntent, Object?>? Function(String))
     new (constructor: EvaluateJavaScriptIntent Function({required String script, required String webViewId}))
+    copyWith (getter: EvaluateJavaScriptIntentCopyWith)
+    hashCode (getter: int)
     intentName (getter: String)
     replaySafe (getter: bool)
     script (getter: String)
     webViewId (getter: String)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  EvaluateJavaScriptIntentCopyWith (class extends Object, abstract, interface):
+    call (method: EvaluateJavaScriptIntent Function({String? script, String? webViewId}))
+  EvaluateJavaScriptIntentLenses (class extends Object, final):
+    new (const constructor: EvaluateJavaScriptIntentLenses Function())
+    script (getter: ZorphyLens<EvaluateJavaScriptIntent, String>)
+    webViewId (getter: ZorphyLens<EvaluateJavaScriptIntent, String>)
   EvaluateJavaScriptIntentMockData (class extends Object):
     list (static method: List<EvaluateJavaScriptIntent> Function({int count = 10}))
     maybeSingle (static method: EvaluateJavaScriptIntent? Function({int depth = 0, int seed = 0}))
@@ -3006,16 +3205,29 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<File> Function({int count = 10}))
     maybeSingle (static method: File? Function({int depth = 0, int seed = 0}))
     single (static method: File Function({int depth = 0, int seed = 0}))
-  FindInPageIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  FindInPageIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<FindInPageIntent>)
+    lenses (static const getter: FindInPageIntentLenses = FindInPageIntentLenses())
+    queryPointer (static const getter: String = '/query')
+    webViewIdPointer (static const getter: String = '/webViewId')
     fromWire (static method: ZorphyBoundaryResult<FindInPageIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<FindInPageIntent, Object?>? Function(String))
     new (constructor: FindInPageIntent Function({required String query, required String webViewId}))
+    copyWith (getter: FindInPageIntentCopyWith)
+    hashCode (getter: int)
     intentName (getter: String)
     query (getter: String)
     replaySafe (getter: bool)
     webViewId (getter: String)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  FindInPageIntentCopyWith (class extends Object, abstract, interface):
+    call (method: FindInPageIntent Function({String? query, String? webViewId}))
+  FindInPageIntentLenses (class extends Object, final):
+    new (const constructor: FindInPageIntentLenses Function())
+    query (getter: ZorphyLens<FindInPageIntent, String>)
+    webViewId (getter: ZorphyLens<FindInPageIntent, String>)
   FindInPageIntentMockData (class extends Object):
     list (static method: List<FindInPageIntent> Function({int count = 10}))
     maybeSingle (static method: FindInPageIntent? Function({int depth = 0, int seed = 0}))
@@ -3026,15 +3238,26 @@ package:zuraffa_webview/zuraffa_webview.dart:
   FindInPageUseCase (class extends ZfaUseCase<FindInPageIntent, FindSession>, final):
     new (constructor: FindInPageUseCase Function(WebViewPlatformPort))
     execute (method: Future<FindSession> Function(FindInPageIntent, ZfaContext))
-  FindNextIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  FindNextIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<FindNextIntent>)
+    lenses (static const getter: FindNextIntentLenses = FindNextIntentLenses())
+    webViewIdPointer (static const getter: String = '/webViewId')
     fromWire (static method: ZorphyBoundaryResult<FindNextIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<FindNextIntent, Object?>? Function(String))
     new (constructor: FindNextIntent Function({required String webViewId}))
+    copyWith (getter: FindNextIntentCopyWith)
+    hashCode (getter: int)
     intentName (getter: String)
     replaySafe (getter: bool)
     webViewId (getter: String)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  FindNextIntentCopyWith (class extends Object, abstract, interface):
+    call (method: FindNextIntent Function({String? webViewId}))
+  FindNextIntentLenses (class extends Object, final):
+    new (const constructor: FindNextIntentLenses Function())
+    webViewId (getter: ZorphyLens<FindNextIntent, String>)
   FindNextIntentMockData (class extends Object):
     list (static method: List<FindNextIntent> Function({int count = 10}))
     maybeSingle (static method: FindNextIntent? Function({int depth = 0, int seed = 0}))
@@ -3045,15 +3268,26 @@ package:zuraffa_webview/zuraffa_webview.dart:
   FindNextUseCase (class extends ZfaUseCase<FindNextIntent, FindSession>, final):
     new (constructor: FindNextUseCase Function(WebViewPlatformPort))
     execute (method: Future<FindSession> Function(FindNextIntent, ZfaContext))
-  FindPreviousIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  FindPreviousIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<FindPreviousIntent>)
+    lenses (static const getter: FindPreviousIntentLenses = FindPreviousIntentLenses())
+    webViewIdPointer (static const getter: String = '/webViewId')
     fromWire (static method: ZorphyBoundaryResult<FindPreviousIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<FindPreviousIntent, Object?>? Function(String))
     new (constructor: FindPreviousIntent Function({required String webViewId}))
+    copyWith (getter: FindPreviousIntentCopyWith)
+    hashCode (getter: int)
     intentName (getter: String)
     replaySafe (getter: bool)
     webViewId (getter: String)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  FindPreviousIntentCopyWith (class extends Object, abstract, interface):
+    call (method: FindPreviousIntent Function({String? webViewId}))
+  FindPreviousIntentLenses (class extends Object, final):
+    new (const constructor: FindPreviousIntentLenses Function())
+    webViewId (getter: ZorphyLens<FindPreviousIntent, String>)
   FindPreviousIntentMockData (class extends Object):
     list (static method: List<FindPreviousIntent> Function({int count = 10}))
     maybeSingle (static method: FindPreviousIntent? Function({int depth = 0, int seed = 0}))
@@ -3146,15 +3380,26 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<Get> Function({int count = 10}))
     maybeSingle (static method: Get? Function({int depth = 0, int seed = 0}))
     single (static method: Get Function({int depth = 0, int seed = 0}))
-  GoBackIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  GoBackIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<GoBackIntent>)
+    lenses (static const getter: GoBackIntentLenses = GoBackIntentLenses())
+    webViewIdPointer (static const getter: String = '/webViewId')
     fromWire (static method: ZorphyBoundaryResult<GoBackIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<GoBackIntent, Object?>? Function(String))
     new (constructor: GoBackIntent Function({required String webViewId}))
+    copyWith (getter: GoBackIntentCopyWith)
+    hashCode (getter: int)
     intentName (getter: String)
     replaySafe (getter: bool)
     webViewId (getter: String)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  GoBackIntentCopyWith (class extends Object, abstract, interface):
+    call (method: GoBackIntent Function({String? webViewId}))
+  GoBackIntentLenses (class extends Object, final):
+    new (const constructor: GoBackIntentLenses Function())
+    webViewId (getter: ZorphyLens<GoBackIntent, String>)
   GoBackIntentMockData (class extends Object):
     list (static method: List<GoBackIntent> Function({int count = 10}))
     maybeSingle (static method: GoBackIntent? Function({int depth = 0, int seed = 0}))
@@ -3165,15 +3410,26 @@ package:zuraffa_webview/zuraffa_webview.dart:
   GoBackUseCase (class extends ZfaUseCase<GoBackIntent, NavigationState>, final):
     new (constructor: GoBackUseCase Function(WebViewPlatformPort))
     execute (method: Future<NavigationState> Function(GoBackIntent, ZfaContext))
-  GoForwardIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  GoForwardIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<GoForwardIntent>)
+    lenses (static const getter: GoForwardIntentLenses = GoForwardIntentLenses())
+    webViewIdPointer (static const getter: String = '/webViewId')
     fromWire (static method: ZorphyBoundaryResult<GoForwardIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<GoForwardIntent, Object?>? Function(String))
     new (constructor: GoForwardIntent Function({required String webViewId}))
+    copyWith (getter: GoForwardIntentCopyWith)
+    hashCode (getter: int)
     intentName (getter: String)
     replaySafe (getter: bool)
     webViewId (getter: String)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  GoForwardIntentCopyWith (class extends Object, abstract, interface):
+    call (method: GoForwardIntent Function({String? webViewId}))
+  GoForwardIntentLenses (class extends Object, final):
+    new (const constructor: GoForwardIntentLenses Function())
+    webViewId (getter: ZorphyLens<GoForwardIntent, String>)
   GoForwardIntentMockData (class extends Object):
     list (static method: List<GoForwardIntent> Function({int count = 10}))
     maybeSingle (static method: GoForwardIntent? Function({int depth = 0, int seed = 0}))
@@ -3184,16 +3440,29 @@ package:zuraffa_webview/zuraffa_webview.dart:
   GoForwardUseCase (class extends ZfaUseCase<GoForwardIntent, NavigationState>, final):
     new (constructor: GoForwardUseCase Function(WebViewPlatformPort))
     execute (method: Future<NavigationState> Function(GoForwardIntent, ZfaContext))
-  GoToHistoryEntryIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  GoToHistoryEntryIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<GoToHistoryEntryIntent>)
+    indexPointer (static const getter: String = '/index')
+    lenses (static const getter: GoToHistoryEntryIntentLenses = GoToHistoryEntryIntentLenses())
+    webViewIdPointer (static const getter: String = '/webViewId')
     fromWire (static method: ZorphyBoundaryResult<GoToHistoryEntryIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<GoToHistoryEntryIntent, Object?>? Function(String))
     new (constructor: GoToHistoryEntryIntent Function({required int index, required String webViewId}))
+    copyWith (getter: GoToHistoryEntryIntentCopyWith)
+    hashCode (getter: int)
     index (getter: int)
     intentName (getter: String)
     replaySafe (getter: bool)
     webViewId (getter: String)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  GoToHistoryEntryIntentCopyWith (class extends Object, abstract, interface):
+    call (method: GoToHistoryEntryIntent Function({int? index, String? webViewId}))
+  GoToHistoryEntryIntentLenses (class extends Object, final):
+    new (const constructor: GoToHistoryEntryIntentLenses Function())
+    index (getter: ZorphyLens<GoToHistoryEntryIntent, int>)
+    webViewId (getter: ZorphyLens<GoToHistoryEntryIntent, String>)
   GoToHistoryEntryIntentMockData (class extends Object):
     list (static method: List<GoToHistoryEntryIntent> Function({int count = 10}))
     maybeSingle (static method: GoToHistoryEntryIntent? Function({int depth = 0, int seed = 0}))
@@ -4025,14 +4294,20 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<LaxPolicy> Function({int count = 10}))
     maybeSingle (static method: LaxPolicy? Function({int depth = 0, int seed = 0}))
     single (static method: LaxPolicy Function({int depth = 0, int seed = 0}))
-  ListPrintJobsIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  ListPrintJobsIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<ListPrintJobsIntent>)
     fromWire (static method: ZorphyBoundaryResult<ListPrintJobsIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<ListPrintJobsIntent, Object?>? Function(String))
     new (constructor: ListPrintJobsIntent Function())
+    copyWith (getter: ListPrintJobsIntentCopyWith)
+    hashCode (getter: int)
     intentName (getter: String)
     replaySafe (getter: bool)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  ListPrintJobsIntentCopyWith (class extends Object, abstract, interface):
+    call (method: ListPrintJobsIntent Function())
   ListPrintJobsIntentMockData (class extends Object):
     list (static method: List<ListPrintJobsIntent> Function({int count = 10}))
     maybeSingle (static method: ListPrintJobsIntent? Function({int depth = 0, int seed = 0}))
@@ -4043,14 +4318,20 @@ package:zuraffa_webview/zuraffa_webview.dart:
   ListPrintJobsUseCase (class extends ZfaUseCase<ListPrintJobsIntent, PrintJobList>, final):
     new (constructor: ListPrintJobsUseCase Function(WebViewPlatformPort))
     execute (method: Future<PrintJobList> Function(ListPrintJobsIntent, ZfaContext))
-  ListServiceWorkersIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  ListServiceWorkersIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<ListServiceWorkersIntent>)
     fromWire (static method: ZorphyBoundaryResult<ListServiceWorkersIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<ListServiceWorkersIntent, Object?>? Function(String))
     new (constructor: ListServiceWorkersIntent Function())
+    copyWith (getter: ListServiceWorkersIntentCopyWith)
+    hashCode (getter: int)
     intentName (getter: String)
     replaySafe (getter: bool)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  ListServiceWorkersIntentCopyWith (class extends Object, abstract, interface):
+    call (method: ListServiceWorkersIntent Function())
   ListServiceWorkersIntentMockData (class extends Object):
     list (static method: List<ListServiceWorkersIntent> Function({int count = 10}))
     maybeSingle (static method: ListServiceWorkersIntent? Function({int depth = 0, int seed = 0}))
@@ -4099,12 +4380,24 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<LoadFailed> Function({int count = 10}))
     maybeSingle (static method: LoadFailed? Function({int depth = 0, int seed = 0}))
     single (static method: LoadFailed Function({int depth = 0, int seed = 0}))
-  LoadRequestIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  LoadRequestIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
+    baseUriPointer (static const getter: String = '/baseUri')
+    bodyPointer (static const getter: String = '/body')
     descriptor (static const getter: ZorphyIntentDescriptor<LoadRequestIntent>)
+    headersJsonPointer (static const getter: String = '/headersJson')
+    htmlPointer (static const getter: String = '/html')
+    lenses (static const getter: LoadRequestIntentLenses = LoadRequestIntentLenses())
+    loadTypePointer (static const getter: String = '/loadType')
+    methodPointer (static const getter: String = '/method')
+    uriPointer (static const getter: String = '/uri')
+    webViewIdPointer (static const getter: String = '/webViewId')
     fromWire (static method: ZorphyBoundaryResult<LoadRequestIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<LoadRequestIntent, Object?>? Function(String))
     new (constructor: LoadRequestIntent Function({String? baseUri, String? body, required String headersJson, String? html, required String loadType, required String method, String? uri, required String webViewId}))
     baseUri (getter: String?)
     body (getter: String?)
+    copyWith (getter: LoadRequestIntentCopyWith)
+    hashCode (getter: int)
     headersJson (getter: String)
     html (getter: String?)
     intentName (getter: String)
@@ -4113,8 +4406,21 @@ package:zuraffa_webview/zuraffa_webview.dart:
     replaySafe (getter: bool)
     uri (getter: String?)
     webViewId (getter: String)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  LoadRequestIntentCopyWith (class extends Object, abstract, interface):
+    call (method: LoadRequestIntent Function({String? baseUri, String? body, String? headersJson, String? html, String? loadType, String? method, String? uri, String? webViewId}))
+  LoadRequestIntentLenses (class extends Object, final):
+    new (const constructor: LoadRequestIntentLenses Function())
+    baseUri (getter: ZorphyLens<LoadRequestIntent, String?>)
+    body (getter: ZorphyLens<LoadRequestIntent, String?>)
+    headersJson (getter: ZorphyLens<LoadRequestIntent, String>)
+    html (getter: ZorphyLens<LoadRequestIntent, String?>)
+    loadType (getter: ZorphyLens<LoadRequestIntent, String>)
+    method (getter: ZorphyLens<LoadRequestIntent, String>)
+    uri (getter: ZorphyLens<LoadRequestIntent, String?>)
+    webViewId (getter: ZorphyLens<LoadRequestIntent, String>)
   LoadRequestIntentMockData (class extends Object):
     list (static method: List<LoadRequestIntent> Function({int count = 10}))
     maybeSingle (static method: LoadRequestIntent? Function({int depth = 0, int seed = 0}))
@@ -4671,16 +4977,29 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<NotificationPermissionRequested> Function({int count = 10}))
     maybeSingle (static method: NotificationPermissionRequested? Function({int depth = 0, int seed = 0}))
     single (static method: NotificationPermissionRequested Function({int depth = 0, int seed = 0}))
-  OpenBrowserIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  OpenBrowserIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
+    chromeJsonPointer (static const getter: String = '/chromeJson')
     descriptor (static const getter: ZorphyIntentDescriptor<OpenBrowserIntent>)
+    lenses (static const getter: OpenBrowserIntentLenses = OpenBrowserIntentLenses())
+    urlPointer (static const getter: String = '/url')
     fromWire (static method: ZorphyBoundaryResult<OpenBrowserIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<OpenBrowserIntent, Object?>? Function(String))
     new (constructor: OpenBrowserIntent Function({String? chromeJson, required String url}))
     chromeJson (getter: String?)
+    copyWith (getter: OpenBrowserIntentCopyWith)
+    hashCode (getter: int)
     intentName (getter: String)
     replaySafe (getter: bool)
     url (getter: String)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  OpenBrowserIntentCopyWith (class extends Object, abstract, interface):
+    call (method: OpenBrowserIntent Function({String? chromeJson, String? url}))
+  OpenBrowserIntentLenses (class extends Object, final):
+    new (const constructor: OpenBrowserIntentLenses Function())
+    chromeJson (getter: ZorphyLens<OpenBrowserIntent, String?>)
+    url (getter: ZorphyLens<OpenBrowserIntent, String>)
   OpenBrowserIntentMockData (class extends Object):
     list (static method: List<OpenBrowserIntent> Function({int count = 10}))
     maybeSingle (static method: OpenBrowserIntent? Function({int depth = 0, int seed = 0}))
@@ -4691,17 +5010,32 @@ package:zuraffa_webview/zuraffa_webview.dart:
   OpenBrowserUseCase (class extends ZfaUseCase<OpenBrowserIntent, WebViewHandle>, final):
     new (constructor: OpenBrowserUseCase Function(WebViewPlatformPort))
     execute (method: Future<WebViewHandle> Function(OpenBrowserIntent, ZfaContext))
-  OpenWebArchiveIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  OpenWebArchiveIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
+    dataPointer (static const getter: String = '/data')
     descriptor (static const getter: ZorphyIntentDescriptor<OpenWebArchiveIntent>)
+    lenses (static const getter: OpenWebArchiveIntentLenses = OpenWebArchiveIntentLenses())
+    mimeTypePointer (static const getter: String = '/mimeType')
+    webViewIdPointer (static const getter: String = '/webViewId')
     fromWire (static method: ZorphyBoundaryResult<OpenWebArchiveIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<OpenWebArchiveIntent, Object?>? Function(String))
     new (constructor: OpenWebArchiveIntent Function({required List<int> data, required String mimeType, required String webViewId}))
+    copyWith (getter: OpenWebArchiveIntentCopyWith)
     data (getter: List<int>)
+    hashCode (getter: int)
     intentName (getter: String)
     mimeType (getter: String)
     replaySafe (getter: bool)
     webViewId (getter: String)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  OpenWebArchiveIntentCopyWith (class extends Object, abstract, interface):
+    call (method: OpenWebArchiveIntent Function({List<int>? data, String? mimeType, String? webViewId}))
+  OpenWebArchiveIntentLenses (class extends Object, final):
+    new (const constructor: OpenWebArchiveIntentLenses Function())
+    data (getter: ZorphyLens<OpenWebArchiveIntent, List<int>>)
+    mimeType (getter: ZorphyLens<OpenWebArchiveIntent, String>)
+    webViewId (getter: ZorphyLens<OpenWebArchiveIntent, String>)
   OpenWebArchiveIntentMockData (class extends Object):
     list (static method: List<OpenWebArchiveIntent> Function({int count = 10}))
     maybeSingle (static method: OpenWebArchiveIntent? Function({int depth = 0, int seed = 0}))
@@ -5619,13 +5953,28 @@ package:zuraffa_webview/zuraffa_webview.dart:
   PrintJobWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
-  PrintPageIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  PrintPageIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
+    backgroundPointer (static const getter: String = '/background')
+    copiesPointer (static const getter: String = '/copies')
     descriptor (static const getter: ZorphyIntentDescriptor<PrintPageIntent>)
+    frameNamePointer (static const getter: String = '/frameName')
+    jobNamePointer (static const getter: String = '/jobName')
+    lenses (static const getter: PrintPageIntentLenses = PrintPageIntentLenses())
+    marginBottomPointer (static const getter: String = '/marginBottom')
+    marginLeftPointer (static const getter: String = '/marginLeft')
+    marginRightPointer (static const getter: String = '/marginRight')
+    marginTopPointer (static const getter: String = '/marginTop')
+    pageHeightPointer (static const getter: String = '/pageHeight')
+    pageWidthPointer (static const getter: String = '/pageWidth')
+    webViewIdPointer (static const getter: String = '/webViewId')
     fromWire (static method: ZorphyBoundaryResult<PrintPageIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<PrintPageIntent, Object?>? Function(String))
     new (constructor: PrintPageIntent Function({required bool background, required int copies, String? frameName, required String jobName, required double marginBottom, required double marginLeft, required double marginRight, required double marginTop, required double pageHeight, required double pageWidth, required String webViewId}))
     background (getter: bool)
     copies (getter: int)
+    copyWith (getter: PrintPageIntentCopyWith)
     frameName (getter: String?)
+    hashCode (getter: int)
     intentName (getter: String)
     jobName (getter: String)
     marginBottom (getter: double)
@@ -5636,8 +5985,24 @@ package:zuraffa_webview/zuraffa_webview.dart:
     pageWidth (getter: double)
     replaySafe (getter: bool)
     webViewId (getter: String)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  PrintPageIntentCopyWith (class extends Object, abstract, interface):
+    call (method: PrintPageIntent Function({bool? background, int? copies, String? frameName, String? jobName, double? marginBottom, double? marginLeft, double? marginRight, double? marginTop, double? pageHeight, double? pageWidth, String? webViewId}))
+  PrintPageIntentLenses (class extends Object, final):
+    new (const constructor: PrintPageIntentLenses Function())
+    background (getter: ZorphyLens<PrintPageIntent, bool>)
+    copies (getter: ZorphyLens<PrintPageIntent, int>)
+    frameName (getter: ZorphyLens<PrintPageIntent, String?>)
+    jobName (getter: ZorphyLens<PrintPageIntent, String>)
+    marginBottom (getter: ZorphyLens<PrintPageIntent, double>)
+    marginLeft (getter: ZorphyLens<PrintPageIntent, double>)
+    marginRight (getter: ZorphyLens<PrintPageIntent, double>)
+    marginTop (getter: ZorphyLens<PrintPageIntent, double>)
+    pageHeight (getter: ZorphyLens<PrintPageIntent, double>)
+    pageWidth (getter: ZorphyLens<PrintPageIntent, double>)
+    webViewId (getter: ZorphyLens<PrintPageIntent, String>)
   PrintPageIntentMockData (class extends Object):
     list (static method: List<PrintPageIntent> Function({int count = 10}))
     maybeSingle (static method: PrintPageIntent? Function({int depth = 0, int seed = 0}))
@@ -5830,16 +6195,29 @@ package:zuraffa_webview/zuraffa_webview.dart:
     idle (enum constant: PullToRefreshPhase)
     refreshing (enum constant: PullToRefreshPhase)
     values (static const getter: List<PullToRefreshPhase>)
-  ReadCapturedExchangesIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  ReadCapturedExchangesIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<ReadCapturedExchangesIntent>)
+    lenses (static const getter: ReadCapturedExchangesIntentLenses = ReadCapturedExchangesIntentLenses())
+    limitPointer (static const getter: String = '/limit')
+    webViewIdPointer (static const getter: String = '/webViewId')
     fromWire (static method: ZorphyBoundaryResult<ReadCapturedExchangesIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<ReadCapturedExchangesIntent, Object?>? Function(String))
     new (constructor: ReadCapturedExchangesIntent Function({int? limit, required String webViewId}))
+    copyWith (getter: ReadCapturedExchangesIntentCopyWith)
+    hashCode (getter: int)
     intentName (getter: String)
     limit (getter: int?)
     replaySafe (getter: bool)
     webViewId (getter: String)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  ReadCapturedExchangesIntentCopyWith (class extends Object, abstract, interface):
+    call (method: ReadCapturedExchangesIntent Function({int? limit, String? webViewId}))
+  ReadCapturedExchangesIntentLenses (class extends Object, final):
+    new (const constructor: ReadCapturedExchangesIntentLenses Function())
+    limit (getter: ZorphyLens<ReadCapturedExchangesIntent, int?>)
+    webViewId (getter: ZorphyLens<ReadCapturedExchangesIntent, String>)
   ReadCapturedExchangesIntentMockData (class extends Object):
     list (static method: List<ReadCapturedExchangesIntent> Function({int count = 10}))
     maybeSingle (static method: ReadCapturedExchangesIntent? Function({int depth = 0, int seed = 0}))
@@ -5850,16 +6228,29 @@ package:zuraffa_webview/zuraffa_webview.dart:
   ReadCapturedExchangesUseCase (class extends ZfaUseCase<ReadCapturedExchangesIntent, CaptureLog>, final):
     new (constructor: ReadCapturedExchangesUseCase Function(WebViewPlatformPort))
     execute (method: Future<CaptureLog> Function(ReadCapturedExchangesIntent, ZfaContext))
-  ReadCookiesIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  ReadCookiesIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<ReadCookiesIntent>)
+    lenses (static const getter: ReadCookiesIntentLenses = ReadCookiesIntentLenses())
+    urlPointer (static const getter: String = '/url')
+    webViewIdPointer (static const getter: String = '/webViewId')
     fromWire (static method: ZorphyBoundaryResult<ReadCookiesIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<ReadCookiesIntent, Object?>? Function(String))
     new (constructor: ReadCookiesIntent Function({required String url, required String webViewId}))
+    copyWith (getter: ReadCookiesIntentCopyWith)
+    hashCode (getter: int)
     intentName (getter: String)
     replaySafe (getter: bool)
     url (getter: String)
     webViewId (getter: String)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  ReadCookiesIntentCopyWith (class extends Object, abstract, interface):
+    call (method: ReadCookiesIntent Function({String? url, String? webViewId}))
+  ReadCookiesIntentLenses (class extends Object, final):
+    new (const constructor: ReadCookiesIntentLenses Function())
+    url (getter: ZorphyLens<ReadCookiesIntent, String>)
+    webViewId (getter: ZorphyLens<ReadCookiesIntent, String>)
   ReadCookiesIntentMockData (class extends Object):
     list (static method: List<ReadCookiesIntent> Function({int count = 10}))
     maybeSingle (static method: ReadCookiesIntent? Function({int depth = 0, int seed = 0}))
@@ -5870,16 +6261,29 @@ package:zuraffa_webview/zuraffa_webview.dart:
   ReadCookiesUseCase (class extends ZfaUseCase<ReadCookiesIntent, CookieCollection>, final):
     new (constructor: ReadCookiesUseCase Function(WebViewPlatformPort))
     execute (method: Future<CookieCollection> Function(ReadCookiesIntent, ZfaContext))
-  ReadCredentialsIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  ReadCredentialsIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<ReadCredentialsIntent>)
+    hostPointer (static const getter: String = '/host')
+    lenses (static const getter: ReadCredentialsIntentLenses = ReadCredentialsIntentLenses())
+    realmPointer (static const getter: String = '/realm')
     fromWire (static method: ZorphyBoundaryResult<ReadCredentialsIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<ReadCredentialsIntent, Object?>? Function(String))
     new (constructor: ReadCredentialsIntent Function({required String host, required String realm}))
+    copyWith (getter: ReadCredentialsIntentCopyWith)
+    hashCode (getter: int)
     host (getter: String)
     intentName (getter: String)
     realm (getter: String)
     replaySafe (getter: bool)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  ReadCredentialsIntentCopyWith (class extends Object, abstract, interface):
+    call (method: ReadCredentialsIntent Function({String? host, String? realm}))
+  ReadCredentialsIntentLenses (class extends Object, final):
+    new (const constructor: ReadCredentialsIntentLenses Function())
+    host (getter: ZorphyLens<ReadCredentialsIntent, String>)
+    realm (getter: ZorphyLens<ReadCredentialsIntent, String>)
   ReadCredentialsIntentMockData (class extends Object):
     list (static method: List<ReadCredentialsIntent> Function({int count = 10}))
     maybeSingle (static method: ReadCredentialsIntent? Function({int depth = 0, int seed = 0}))
@@ -5890,15 +6294,26 @@ package:zuraffa_webview/zuraffa_webview.dart:
   ReadCredentialsUseCase (class extends ZfaUseCase<ReadCredentialsIntent, AuthCredentials>, final):
     new (constructor: ReadCredentialsUseCase Function(WebViewPlatformPort))
     execute (method: Future<AuthCredentials> Function(ReadCredentialsIntent, ZfaContext))
-  ReadEffectiveSettingsIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  ReadEffectiveSettingsIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<ReadEffectiveSettingsIntent>)
+    lenses (static const getter: ReadEffectiveSettingsIntentLenses = ReadEffectiveSettingsIntentLenses())
+    webViewIdPointer (static const getter: String = '/webViewId')
     fromWire (static method: ZorphyBoundaryResult<ReadEffectiveSettingsIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<ReadEffectiveSettingsIntent, Object?>? Function(String))
     new (constructor: ReadEffectiveSettingsIntent Function({required String webViewId}))
+    copyWith (getter: ReadEffectiveSettingsIntentCopyWith)
+    hashCode (getter: int)
     intentName (getter: String)
     replaySafe (getter: bool)
     webViewId (getter: String)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  ReadEffectiveSettingsIntentCopyWith (class extends Object, abstract, interface):
+    call (method: ReadEffectiveSettingsIntent Function({String? webViewId}))
+  ReadEffectiveSettingsIntentLenses (class extends Object, final):
+    new (const constructor: ReadEffectiveSettingsIntentLenses Function())
+    webViewId (getter: ZorphyLens<ReadEffectiveSettingsIntent, String>)
   ReadEffectiveSettingsIntentMockData (class extends Object):
     list (static method: List<ReadEffectiveSettingsIntent> Function({int count = 10}))
     maybeSingle (static method: ReadEffectiveSettingsIntent? Function({int depth = 0, int seed = 0}))
@@ -5909,15 +6324,26 @@ package:zuraffa_webview/zuraffa_webview.dart:
   ReadEffectiveSettingsUseCase (class extends ZfaUseCase<ReadEffectiveSettingsIntent, EffectiveSettings>, final):
     new (constructor: ReadEffectiveSettingsUseCase Function(WebViewPlatformPort))
     execute (method: Future<EffectiveSettings> Function(ReadEffectiveSettingsIntent, ZfaContext))
-  ReadNavigationStateIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  ReadNavigationStateIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<ReadNavigationStateIntent>)
+    lenses (static const getter: ReadNavigationStateIntentLenses = ReadNavigationStateIntentLenses())
+    webViewIdPointer (static const getter: String = '/webViewId')
     fromWire (static method: ZorphyBoundaryResult<ReadNavigationStateIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<ReadNavigationStateIntent, Object?>? Function(String))
     new (constructor: ReadNavigationStateIntent Function({required String webViewId}))
+    copyWith (getter: ReadNavigationStateIntentCopyWith)
+    hashCode (getter: int)
     intentName (getter: String)
     replaySafe (getter: bool)
     webViewId (getter: String)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  ReadNavigationStateIntentCopyWith (class extends Object, abstract, interface):
+    call (method: ReadNavigationStateIntent Function({String? webViewId}))
+  ReadNavigationStateIntentLenses (class extends Object, final):
+    new (const constructor: ReadNavigationStateIntentLenses Function())
+    webViewId (getter: ZorphyLens<ReadNavigationStateIntent, String>)
   ReadNavigationStateIntentMockData (class extends Object):
     list (static method: List<ReadNavigationStateIntent> Function({int count = 10}))
     maybeSingle (static method: ReadNavigationStateIntent? Function({int depth = 0, int seed = 0}))
@@ -5928,15 +6354,26 @@ package:zuraffa_webview/zuraffa_webview.dart:
   ReadNavigationStateUseCase (class extends ZfaUseCase<ReadNavigationStateIntent, NavigationState>, final):
     new (constructor: ReadNavigationStateUseCase Function(WebViewPlatformPort))
     execute (method: Future<NavigationState> Function(ReadNavigationStateIntent, ZfaContext))
-  ReadPageInfoIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  ReadPageInfoIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<ReadPageInfoIntent>)
+    lenses (static const getter: ReadPageInfoIntentLenses = ReadPageInfoIntentLenses())
+    webViewIdPointer (static const getter: String = '/webViewId')
     fromWire (static method: ZorphyBoundaryResult<ReadPageInfoIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<ReadPageInfoIntent, Object?>? Function(String))
     new (constructor: ReadPageInfoIntent Function({required String webViewId}))
+    copyWith (getter: ReadPageInfoIntentCopyWith)
+    hashCode (getter: int)
     intentName (getter: String)
     replaySafe (getter: bool)
     webViewId (getter: String)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  ReadPageInfoIntentCopyWith (class extends Object, abstract, interface):
+    call (method: ReadPageInfoIntent Function({String? webViewId}))
+  ReadPageInfoIntentLenses (class extends Object, final):
+    new (const constructor: ReadPageInfoIntentLenses Function())
+    webViewId (getter: ZorphyLens<ReadPageInfoIntent, String>)
   ReadPageInfoIntentMockData (class extends Object):
     list (static method: List<ReadPageInfoIntent> Function({int count = 10}))
     maybeSingle (static method: ReadPageInfoIntent? Function({int depth = 0, int seed = 0}))
@@ -5947,14 +6384,20 @@ package:zuraffa_webview/zuraffa_webview.dart:
   ReadPageInfoUseCase (class extends ZfaUseCase<ReadPageInfoIntent, PageInfo>, final):
     new (constructor: ReadPageInfoUseCase Function(WebViewPlatformPort))
     execute (method: Future<PageInfo> Function(ReadPageInfoIntent, ZfaContext))
-  ReadProxyIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  ReadProxyIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<ReadProxyIntent>)
     fromWire (static method: ZorphyBoundaryResult<ReadProxyIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<ReadProxyIntent, Object?>? Function(String))
     new (constructor: ReadProxyIntent Function())
+    copyWith (getter: ReadProxyIntentCopyWith)
+    hashCode (getter: int)
     intentName (getter: String)
     replaySafe (getter: bool)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  ReadProxyIntentCopyWith (class extends Object, abstract, interface):
+    call (method: ReadProxyIntent Function())
   ReadProxyIntentMockData (class extends Object):
     list (static method: List<ReadProxyIntent> Function({int count = 10}))
     maybeSingle (static method: ReadProxyIntent? Function({int depth = 0, int seed = 0}))
@@ -5965,17 +6408,32 @@ package:zuraffa_webview/zuraffa_webview.dart:
   ReadProxyUseCase (class extends ZfaUseCase<ReadProxyIntent, ProxySettings>, final):
     new (constructor: ReadProxyUseCase Function(WebViewPlatformPort))
     execute (method: Future<ProxySettings> Function(ReadProxyIntent, ZfaContext))
-  ReadStorageIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  ReadStorageIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
+    areaPointer (static const getter: String = '/area')
     descriptor (static const getter: ZorphyIntentDescriptor<ReadStorageIntent>)
+    lenses (static const getter: ReadStorageIntentLenses = ReadStorageIntentLenses())
+    originPointer (static const getter: String = '/origin')
+    webViewIdPointer (static const getter: String = '/webViewId')
     fromWire (static method: ZorphyBoundaryResult<ReadStorageIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<ReadStorageIntent, Object?>? Function(String))
     new (constructor: ReadStorageIntent Function({required String area, String? origin, required String webViewId}))
     area (getter: String)
+    copyWith (getter: ReadStorageIntentCopyWith)
+    hashCode (getter: int)
     intentName (getter: String)
     origin (getter: String?)
     replaySafe (getter: bool)
     webViewId (getter: String)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  ReadStorageIntentCopyWith (class extends Object, abstract, interface):
+    call (method: ReadStorageIntent Function({String? area, String? origin, String? webViewId}))
+  ReadStorageIntentLenses (class extends Object, final):
+    new (const constructor: ReadStorageIntentLenses Function())
+    area (getter: ZorphyLens<ReadStorageIntent, String>)
+    origin (getter: ZorphyLens<ReadStorageIntent, String?>)
+    webViewId (getter: ZorphyLens<ReadStorageIntent, String>)
   ReadStorageIntentMockData (class extends Object):
     list (static method: List<ReadStorageIntent> Function({int count = 10}))
     maybeSingle (static method: ReadStorageIntent? Function({int depth = 0, int seed = 0}))
@@ -5986,15 +6444,26 @@ package:zuraffa_webview/zuraffa_webview.dart:
   ReadStorageUseCase (class extends ZfaUseCase<ReadStorageIntent, StorageSnapshot>, final):
     new (constructor: ReadStorageUseCase Function(WebViewPlatformPort))
     execute (method: Future<StorageSnapshot> Function(ReadStorageIntent, ZfaContext))
-  ReadWebHistoryIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  ReadWebHistoryIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<ReadWebHistoryIntent>)
+    lenses (static const getter: ReadWebHistoryIntentLenses = ReadWebHistoryIntentLenses())
+    webViewIdPointer (static const getter: String = '/webViewId')
     fromWire (static method: ZorphyBoundaryResult<ReadWebHistoryIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<ReadWebHistoryIntent, Object?>? Function(String))
     new (constructor: ReadWebHistoryIntent Function({required String webViewId}))
+    copyWith (getter: ReadWebHistoryIntentCopyWith)
+    hashCode (getter: int)
     intentName (getter: String)
     replaySafe (getter: bool)
     webViewId (getter: String)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  ReadWebHistoryIntentCopyWith (class extends Object, abstract, interface):
+    call (method: ReadWebHistoryIntent Function({String? webViewId}))
+  ReadWebHistoryIntentLenses (class extends Object, final):
+    new (const constructor: ReadWebHistoryIntentLenses Function())
+    webViewId (getter: ZorphyLens<ReadWebHistoryIntent, String>)
   ReadWebHistoryIntentMockData (class extends Object):
     list (static method: List<ReadWebHistoryIntent> Function({int count = 10}))
     maybeSingle (static method: ReadWebHistoryIntent? Function({int depth = 0, int seed = 0}))
@@ -6031,15 +6500,26 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<Redirect> Function({int count = 10}))
     maybeSingle (static method: Redirect? Function({int depth = 0, int seed = 0}))
     single (static method: Redirect Function({int depth = 0, int seed = 0}))
-  ReloadFromOriginIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  ReloadFromOriginIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<ReloadFromOriginIntent>)
+    lenses (static const getter: ReloadFromOriginIntentLenses = ReloadFromOriginIntentLenses())
+    webViewIdPointer (static const getter: String = '/webViewId')
     fromWire (static method: ZorphyBoundaryResult<ReloadFromOriginIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<ReloadFromOriginIntent, Object?>? Function(String))
     new (constructor: ReloadFromOriginIntent Function({required String webViewId}))
+    copyWith (getter: ReloadFromOriginIntentCopyWith)
+    hashCode (getter: int)
     intentName (getter: String)
     replaySafe (getter: bool)
     webViewId (getter: String)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  ReloadFromOriginIntentCopyWith (class extends Object, abstract, interface):
+    call (method: ReloadFromOriginIntent Function({String? webViewId}))
+  ReloadFromOriginIntentLenses (class extends Object, final):
+    new (const constructor: ReloadFromOriginIntentLenses Function())
+    webViewId (getter: ZorphyLens<ReloadFromOriginIntent, String>)
   ReloadFromOriginIntentMockData (class extends Object):
     list (static method: List<ReloadFromOriginIntent> Function({int count = 10}))
     maybeSingle (static method: ReloadFromOriginIntent? Function({int depth = 0, int seed = 0}))
@@ -6050,15 +6530,26 @@ package:zuraffa_webview/zuraffa_webview.dart:
   ReloadFromOriginUseCase (class extends ZfaUseCase<ReloadFromOriginIntent, NavigationState>, final):
     new (constructor: ReloadFromOriginUseCase Function(WebViewPlatformPort))
     execute (method: Future<NavigationState> Function(ReloadFromOriginIntent, ZfaContext))
-  ReloadIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  ReloadIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<ReloadIntent>)
+    lenses (static const getter: ReloadIntentLenses = ReloadIntentLenses())
+    webViewIdPointer (static const getter: String = '/webViewId')
     fromWire (static method: ZorphyBoundaryResult<ReloadIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<ReloadIntent, Object?>? Function(String))
     new (constructor: ReloadIntent Function({required String webViewId}))
+    copyWith (getter: ReloadIntentCopyWith)
+    hashCode (getter: int)
     intentName (getter: String)
     replaySafe (getter: bool)
     webViewId (getter: String)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  ReloadIntentCopyWith (class extends Object, abstract, interface):
+    call (method: ReloadIntent Function({String? webViewId}))
+  ReloadIntentLenses (class extends Object, final):
+    new (const constructor: ReloadIntentLenses Function())
+    webViewId (getter: ZorphyLens<ReloadIntent, String>)
   ReloadIntentMockData (class extends Object):
     list (static method: List<ReloadIntent> Function({int count = 10}))
     maybeSingle (static method: ReloadIntent? Function({int depth = 0, int seed = 0}))
@@ -6201,15 +6692,26 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<SameSitePolicy> Function({int count = 10}))
     maybeSingle (static method: SameSitePolicy? Function({int depth = 0, int seed = 0}))
     single (static method: SameSitePolicy Function({int depth = 0, int seed = 0}))
-  SaveWebArchiveIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  SaveWebArchiveIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<SaveWebArchiveIntent>)
+    lenses (static const getter: SaveWebArchiveIntentLenses = SaveWebArchiveIntentLenses())
+    webViewIdPointer (static const getter: String = '/webViewId')
     fromWire (static method: ZorphyBoundaryResult<SaveWebArchiveIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<SaveWebArchiveIntent, Object?>? Function(String))
     new (constructor: SaveWebArchiveIntent Function({required String webViewId}))
+    copyWith (getter: SaveWebArchiveIntentCopyWith)
+    hashCode (getter: int)
     intentName (getter: String)
     replaySafe (getter: bool)
     webViewId (getter: String)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  SaveWebArchiveIntentCopyWith (class extends Object, abstract, interface):
+    call (method: SaveWebArchiveIntent Function({String? webViewId}))
+  SaveWebArchiveIntentLenses (class extends Object, final):
+    new (const constructor: SaveWebArchiveIntentLenses Function())
+    webViewId (getter: ZorphyLens<SaveWebArchiveIntent, String>)
   SaveWebArchiveIntentMockData (class extends Object):
     list (static method: List<SaveWebArchiveIntent> Function({int count = 10}))
     maybeSingle (static method: SaveWebArchiveIntent? Function({int depth = 0, int seed = 0}))
@@ -6404,12 +6906,25 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<ServiceWorkerList> Function({int count = 10}))
     maybeSingle (static method: ServiceWorkerList? Function({int depth = 0, int seed = 0}))
     single (static method: ServiceWorkerList Function({int depth = 0, int seed = 0}))
-  SetCookieIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  SetCookieIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<SetCookieIntent>)
+    domainPointer (static const getter: String = '/domain')
+    expiresAtPointer (static const getter: String = '/expiresAt')
+    httpOnlyPointer (static const getter: String = '/httpOnly')
+    lenses (static const getter: SetCookieIntentLenses = SetCookieIntentLenses())
+    namePointer (static const getter: String = '/name')
+    pathPointer (static const getter: String = '/path')
+    sameSitePointer (static const getter: String = '/sameSite')
+    securePointer (static const getter: String = '/secure')
+    valuePointer (static const getter: String = '/value')
+    webViewIdPointer (static const getter: String = '/webViewId')
     fromWire (static method: ZorphyBoundaryResult<SetCookieIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<SetCookieIntent, Object?>? Function(String))
     new (constructor: SetCookieIntent Function({required String domain, String? expiresAt, required bool httpOnly, required String name, required String path, required String sameSite, required bool secure, required String value, required String webViewId}))
+    copyWith (getter: SetCookieIntentCopyWith)
     domain (getter: String)
     expiresAt (getter: String?)
+    hashCode (getter: int)
     httpOnly (getter: bool)
     intentName (getter: String)
     name (getter: String)
@@ -6419,8 +6934,22 @@ package:zuraffa_webview/zuraffa_webview.dart:
     secure (getter: bool)
     value (getter: String)
     webViewId (getter: String)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  SetCookieIntentCopyWith (class extends Object, abstract, interface):
+    call (method: SetCookieIntent Function({String? domain, String? expiresAt, bool? httpOnly, String? name, String? path, String? sameSite, bool? secure, String? value, String? webViewId}))
+  SetCookieIntentLenses (class extends Object, final):
+    new (const constructor: SetCookieIntentLenses Function())
+    domain (getter: ZorphyLens<SetCookieIntent, String>)
+    expiresAt (getter: ZorphyLens<SetCookieIntent, String?>)
+    httpOnly (getter: ZorphyLens<SetCookieIntent, bool>)
+    name (getter: ZorphyLens<SetCookieIntent, String>)
+    path (getter: ZorphyLens<SetCookieIntent, String>)
+    sameSite (getter: ZorphyLens<SetCookieIntent, String>)
+    secure (getter: ZorphyLens<SetCookieIntent, bool>)
+    value (getter: ZorphyLens<SetCookieIntent, String>)
+    webViewId (getter: ZorphyLens<SetCookieIntent, String>)
   SetCookieIntentMockData (class extends Object):
     list (static method: List<SetCookieIntent> Function({int count = 10}))
     maybeSingle (static method: SetCookieIntent? Function({int depth = 0, int seed = 0}))
@@ -6431,19 +6960,38 @@ package:zuraffa_webview/zuraffa_webview.dart:
   SetCookieUseCase (class extends ZfaUseCase<SetCookieIntent, Cookie>, final):
     new (constructor: SetCookieUseCase Function(WebViewPlatformPort))
     execute (method: Future<Cookie> Function(SetCookieIntent, ZfaContext))
-  SetProxyIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  SetProxyIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
+    bypassListPointer (static const getter: String = '/bypassList')
     descriptor (static const getter: ZorphyIntentDescriptor<SetProxyIntent>)
+    hostPointer (static const getter: String = '/host')
+    lenses (static const getter: SetProxyIntentLenses = SetProxyIntentLenses())
+    passwordPointer (static const getter: String = '/password')
+    portPointer (static const getter: String = '/port')
+    usernamePointer (static const getter: String = '/username')
     fromWire (static method: ZorphyBoundaryResult<SetProxyIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<SetProxyIntent, Object?>? Function(String))
     new (constructor: SetProxyIntent Function({required List<String> bypassList, required String host, String? password, required int port, String? username}))
     bypassList (getter: List<String>)
+    copyWith (getter: SetProxyIntentCopyWith)
+    hashCode (getter: int)
     host (getter: String)
     intentName (getter: String)
     password (getter: String?)
     port (getter: int)
     replaySafe (getter: bool)
     username (getter: String?)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  SetProxyIntentCopyWith (class extends Object, abstract, interface):
+    call (method: SetProxyIntent Function({List<String>? bypassList, String? host, String? password, int? port, String? username}))
+  SetProxyIntentLenses (class extends Object, final):
+    new (const constructor: SetProxyIntentLenses Function())
+    bypassList (getter: ZorphyLens<SetProxyIntent, List<String>>)
+    host (getter: ZorphyLens<SetProxyIntent, String>)
+    password (getter: ZorphyLens<SetProxyIntent, String?>)
+    port (getter: ZorphyLens<SetProxyIntent, int>)
+    username (getter: ZorphyLens<SetProxyIntent, String?>)
   SetProxyIntentMockData (class extends Object):
     list (static method: List<SetProxyIntent> Function({int count = 10}))
     maybeSingle (static method: SetProxyIntent? Function({int depth = 0, int seed = 0}))
@@ -6574,17 +7122,32 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<SslErrorProceeded> Function({int count = 10}))
     maybeSingle (static method: SslErrorProceeded? Function({int depth = 0, int seed = 0}))
     single (static method: SslErrorProceeded Function({int depth = 0, int seed = 0}))
-  StartCaptureIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  StartCaptureIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
+    bodyByteLimitPointer (static const getter: String = '/bodyByteLimit')
+    capacityPointer (static const getter: String = '/capacity')
     descriptor (static const getter: ZorphyIntentDescriptor<StartCaptureIntent>)
+    lenses (static const getter: StartCaptureIntentLenses = StartCaptureIntentLenses())
+    webViewIdPointer (static const getter: String = '/webViewId')
     fromWire (static method: ZorphyBoundaryResult<StartCaptureIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<StartCaptureIntent, Object?>? Function(String))
     new (constructor: StartCaptureIntent Function({int? bodyByteLimit, int? capacity, required String webViewId}))
     bodyByteLimit (getter: int?)
     capacity (getter: int?)
+    copyWith (getter: StartCaptureIntentCopyWith)
+    hashCode (getter: int)
     intentName (getter: String)
     replaySafe (getter: bool)
     webViewId (getter: String)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  StartCaptureIntentCopyWith (class extends Object, abstract, interface):
+    call (method: StartCaptureIntent Function({int? bodyByteLimit, int? capacity, String? webViewId}))
+  StartCaptureIntentLenses (class extends Object, final):
+    new (const constructor: StartCaptureIntentLenses Function())
+    bodyByteLimit (getter: ZorphyLens<StartCaptureIntent, int?>)
+    capacity (getter: ZorphyLens<StartCaptureIntent, int?>)
+    webViewId (getter: ZorphyLens<StartCaptureIntent, String>)
   StartCaptureIntentMockData (class extends Object):
     list (static method: List<StartCaptureIntent> Function({int count = 10}))
     maybeSingle (static method: StartCaptureIntent? Function({int depth = 0, int seed = 0}))
@@ -6595,16 +7158,29 @@ package:zuraffa_webview/zuraffa_webview.dart:
   StartCaptureUseCase (class extends ZfaUseCase<StartCaptureIntent, CaptureLog>, final):
     new (constructor: StartCaptureUseCase Function(WebViewPlatformPort))
     execute (method: Future<CaptureLog> Function(StartCaptureIntent, ZfaContext))
-  StartLocalhostServerIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  StartLocalhostServerIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<StartLocalhostServerIntent>)
+    lenses (static const getter: StartLocalhostServerIntentLenses = StartLocalhostServerIntentLenses())
+    portPointer (static const getter: String = '/port')
+    rootPointer (static const getter: String = '/root')
     fromWire (static method: ZorphyBoundaryResult<StartLocalhostServerIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<StartLocalhostServerIntent, Object?>? Function(String))
     new (constructor: StartLocalhostServerIntent Function({required int port, required String root}))
+    copyWith (getter: StartLocalhostServerIntentCopyWith)
+    hashCode (getter: int)
     intentName (getter: String)
     port (getter: int)
     replaySafe (getter: bool)
     root (getter: String)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  StartLocalhostServerIntentCopyWith (class extends Object, abstract, interface):
+    call (method: StartLocalhostServerIntent Function({int? port, String? root}))
+  StartLocalhostServerIntentLenses (class extends Object, final):
+    new (const constructor: StartLocalhostServerIntentLenses Function())
+    port (getter: ZorphyLens<StartLocalhostServerIntent, int>)
+    root (getter: ZorphyLens<StartLocalhostServerIntent, String>)
   StartLocalhostServerIntentMockData (class extends Object):
     list (static method: List<StartLocalhostServerIntent> Function({int count = 10}))
     maybeSingle (static method: StartLocalhostServerIntent? Function({int depth = 0, int seed = 0}))
@@ -6615,14 +7191,20 @@ package:zuraffa_webview/zuraffa_webview.dart:
   StartLocalhostServerUseCase (class extends ZfaUseCase<StartLocalhostServerIntent, LocalhostServer>, final):
     new (constructor: StartLocalhostServerUseCase Function(WebViewPlatformPort))
     execute (method: Future<LocalhostServer> Function(StartLocalhostServerIntent, ZfaContext))
-  StartTracingIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  StartTracingIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<StartTracingIntent>)
     fromWire (static method: ZorphyBoundaryResult<StartTracingIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<StartTracingIntent, Object?>? Function(String))
     new (constructor: StartTracingIntent Function())
+    copyWith (getter: StartTracingIntentCopyWith)
+    hashCode (getter: int)
     intentName (getter: String)
     replaySafe (getter: bool)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  StartTracingIntentCopyWith (class extends Object, abstract, interface):
+    call (method: StartTracingIntent Function())
   StartTracingIntentMockData (class extends Object):
     list (static method: List<StartTracingIntent> Function({int count = 10}))
     maybeSingle (static method: StartTracingIntent? Function({int depth = 0, int seed = 0}))
@@ -6633,16 +7215,29 @@ package:zuraffa_webview/zuraffa_webview.dart:
   StartTracingUseCase (class extends ZfaUseCase<StartTracingIntent, TracingSettings>, final):
     new (constructor: StartTracingUseCase Function(WebViewPlatformPort))
     execute (method: Future<TracingSettings> Function(StartTracingIntent, ZfaContext))
-  StartWebAuthSessionIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  StartWebAuthSessionIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
+    callbackSchemePointer (static const getter: String = '/callbackScheme')
     descriptor (static const getter: ZorphyIntentDescriptor<StartWebAuthSessionIntent>)
+    lenses (static const getter: StartWebAuthSessionIntentLenses = StartWebAuthSessionIntentLenses())
+    urlPointer (static const getter: String = '/url')
     fromWire (static method: ZorphyBoundaryResult<StartWebAuthSessionIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<StartWebAuthSessionIntent, Object?>? Function(String))
     new (constructor: StartWebAuthSessionIntent Function({required String callbackScheme, required String url}))
     callbackScheme (getter: String)
+    copyWith (getter: StartWebAuthSessionIntentCopyWith)
+    hashCode (getter: int)
     intentName (getter: String)
     replaySafe (getter: bool)
     url (getter: String)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  StartWebAuthSessionIntentCopyWith (class extends Object, abstract, interface):
+    call (method: StartWebAuthSessionIntent Function({String? callbackScheme, String? url}))
+  StartWebAuthSessionIntentLenses (class extends Object, final):
+    new (const constructor: StartWebAuthSessionIntentLenses Function())
+    callbackScheme (getter: ZorphyLens<StartWebAuthSessionIntent, String>)
+    url (getter: ZorphyLens<StartWebAuthSessionIntent, String>)
   StartWebAuthSessionIntentMockData (class extends Object):
     list (static method: List<StartWebAuthSessionIntent> Function({int count = 10}))
     maybeSingle (static method: StartWebAuthSessionIntent? Function({int depth = 0, int seed = 0}))
@@ -6653,15 +7248,26 @@ package:zuraffa_webview/zuraffa_webview.dart:
   StartWebAuthSessionUseCase (class extends ZfaUseCase<StartWebAuthSessionIntent, WebAuthSessionResult>, final):
     new (constructor: StartWebAuthSessionUseCase Function(WebViewPlatformPort))
     execute (method: Future<WebAuthSessionResult> Function(StartWebAuthSessionIntent, ZfaContext))
-  StopCaptureIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  StopCaptureIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<StopCaptureIntent>)
+    lenses (static const getter: StopCaptureIntentLenses = StopCaptureIntentLenses())
+    webViewIdPointer (static const getter: String = '/webViewId')
     fromWire (static method: ZorphyBoundaryResult<StopCaptureIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<StopCaptureIntent, Object?>? Function(String))
     new (constructor: StopCaptureIntent Function({required String webViewId}))
+    copyWith (getter: StopCaptureIntentCopyWith)
+    hashCode (getter: int)
     intentName (getter: String)
     replaySafe (getter: bool)
     webViewId (getter: String)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  StopCaptureIntentCopyWith (class extends Object, abstract, interface):
+    call (method: StopCaptureIntent Function({String? webViewId}))
+  StopCaptureIntentLenses (class extends Object, final):
+    new (const constructor: StopCaptureIntentLenses Function())
+    webViewId (getter: ZorphyLens<StopCaptureIntent, String>)
   StopCaptureIntentMockData (class extends Object):
     list (static method: List<StopCaptureIntent> Function({int count = 10}))
     maybeSingle (static method: StopCaptureIntent? Function({int depth = 0, int seed = 0}))
@@ -6672,15 +7278,26 @@ package:zuraffa_webview/zuraffa_webview.dart:
   StopCaptureUseCase (class extends ZfaUseCase<StopCaptureIntent, CaptureLog>, final):
     new (constructor: StopCaptureUseCase Function(WebViewPlatformPort))
     execute (method: Future<CaptureLog> Function(StopCaptureIntent, ZfaContext))
-  StopLoadingIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  StopLoadingIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<StopLoadingIntent>)
+    lenses (static const getter: StopLoadingIntentLenses = StopLoadingIntentLenses())
+    webViewIdPointer (static const getter: String = '/webViewId')
     fromWire (static method: ZorphyBoundaryResult<StopLoadingIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<StopLoadingIntent, Object?>? Function(String))
     new (constructor: StopLoadingIntent Function({required String webViewId}))
+    copyWith (getter: StopLoadingIntentCopyWith)
+    hashCode (getter: int)
     intentName (getter: String)
     replaySafe (getter: bool)
     webViewId (getter: String)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  StopLoadingIntentCopyWith (class extends Object, abstract, interface):
+    call (method: StopLoadingIntent Function({String? webViewId}))
+  StopLoadingIntentLenses (class extends Object, final):
+    new (const constructor: StopLoadingIntentLenses Function())
+    webViewId (getter: ZorphyLens<StopLoadingIntent, String>)
   StopLoadingIntentMockData (class extends Object):
     list (static method: List<StopLoadingIntent> Function({int count = 10}))
     maybeSingle (static method: StopLoadingIntent? Function({int depth = 0, int seed = 0}))
@@ -6691,14 +7308,20 @@ package:zuraffa_webview/zuraffa_webview.dart:
   StopLoadingUseCase (class extends ZfaUseCase<StopLoadingIntent, NavigationState>, final):
     new (constructor: StopLoadingUseCase Function(WebViewPlatformPort))
     execute (method: Future<NavigationState> Function(StopLoadingIntent, ZfaContext))
-  StopLocalhostServerIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  StopLocalhostServerIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<StopLocalhostServerIntent>)
     fromWire (static method: ZorphyBoundaryResult<StopLocalhostServerIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<StopLocalhostServerIntent, Object?>? Function(String))
     new (constructor: StopLocalhostServerIntent Function())
+    copyWith (getter: StopLocalhostServerIntentCopyWith)
+    hashCode (getter: int)
     intentName (getter: String)
     replaySafe (getter: bool)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  StopLocalhostServerIntentCopyWith (class extends Object, abstract, interface):
+    call (method: StopLocalhostServerIntent Function())
   StopLocalhostServerIntentMockData (class extends Object):
     list (static method: List<StopLocalhostServerIntent> Function({int count = 10}))
     maybeSingle (static method: StopLocalhostServerIntent? Function({int depth = 0, int seed = 0}))
@@ -6709,15 +7332,26 @@ package:zuraffa_webview/zuraffa_webview.dart:
   StopLocalhostServerUseCase (class extends ZfaUseCase<StopLocalhostServerIntent, LocalhostServer>, final):
     new (constructor: StopLocalhostServerUseCase Function(WebViewPlatformPort))
     execute (method: Future<LocalhostServer> Function(StopLocalhostServerIntent, ZfaContext))
-  StopMediaCaptureIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  StopMediaCaptureIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<StopMediaCaptureIntent>)
+    lenses (static const getter: StopMediaCaptureIntentLenses = StopMediaCaptureIntentLenses())
+    webViewIdPointer (static const getter: String = '/webViewId')
     fromWire (static method: ZorphyBoundaryResult<StopMediaCaptureIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<StopMediaCaptureIntent, Object?>? Function(String))
     new (constructor: StopMediaCaptureIntent Function({required String webViewId}))
+    copyWith (getter: StopMediaCaptureIntentCopyWith)
+    hashCode (getter: int)
     intentName (getter: String)
     replaySafe (getter: bool)
     webViewId (getter: String)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  StopMediaCaptureIntentCopyWith (class extends Object, abstract, interface):
+    call (method: StopMediaCaptureIntent Function({String? webViewId}))
+  StopMediaCaptureIntentLenses (class extends Object, final):
+    new (const constructor: StopMediaCaptureIntentLenses Function())
+    webViewId (getter: ZorphyLens<StopMediaCaptureIntent, String>)
   StopMediaCaptureIntentMockData (class extends Object):
     list (static method: List<StopMediaCaptureIntent> Function({int count = 10}))
     maybeSingle (static method: StopMediaCaptureIntent? Function({int depth = 0, int seed = 0}))
@@ -6728,14 +7362,20 @@ package:zuraffa_webview/zuraffa_webview.dart:
   StopMediaCaptureUseCase (class extends ZfaUseCase<StopMediaCaptureIntent, MediaCaptureState>, final):
     new (constructor: StopMediaCaptureUseCase Function(WebViewPlatformPort))
     execute (method: Future<MediaCaptureState> Function(StopMediaCaptureIntent, ZfaContext))
-  StopTracingIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  StopTracingIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<StopTracingIntent>)
     fromWire (static method: ZorphyBoundaryResult<StopTracingIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<StopTracingIntent, Object?>? Function(String))
     new (constructor: StopTracingIntent Function())
+    copyWith (getter: StopTracingIntentCopyWith)
+    hashCode (getter: int)
     intentName (getter: String)
     replaySafe (getter: bool)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  StopTracingIntentCopyWith (class extends Object, abstract, interface):
+    call (method: StopTracingIntent Function())
   StopTracingIntentMockData (class extends Object):
     list (static method: List<StopTracingIntent> Function({int count = 10}))
     maybeSingle (static method: StopTracingIntent? Function({int depth = 0, int seed = 0}))
@@ -6776,18 +7416,35 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<StorageSnapshot> Function({int count = 10}))
     maybeSingle (static method: StorageSnapshot? Function({int depth = 0, int seed = 0}))
     single (static method: StorageSnapshot Function({int depth = 0, int seed = 0}))
-  StoreCredentialsIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  StoreCredentialsIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<StoreCredentialsIntent>)
+    hostPointer (static const getter: String = '/host')
+    lenses (static const getter: StoreCredentialsIntentLenses = StoreCredentialsIntentLenses())
+    passwordPointer (static const getter: String = '/password')
+    realmPointer (static const getter: String = '/realm')
+    usernamePointer (static const getter: String = '/username')
     fromWire (static method: ZorphyBoundaryResult<StoreCredentialsIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<StoreCredentialsIntent, Object?>? Function(String))
     new (constructor: StoreCredentialsIntent Function({required String host, required String password, required String realm, required String username}))
+    copyWith (getter: StoreCredentialsIntentCopyWith)
+    hashCode (getter: int)
     host (getter: String)
     intentName (getter: String)
     password (getter: String)
     realm (getter: String)
     replaySafe (getter: bool)
     username (getter: String)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  StoreCredentialsIntentCopyWith (class extends Object, abstract, interface):
+    call (method: StoreCredentialsIntent Function({String? host, String? password, String? realm, String? username}))
+  StoreCredentialsIntentLenses (class extends Object, final):
+    new (const constructor: StoreCredentialsIntentLenses Function())
+    host (getter: ZorphyLens<StoreCredentialsIntent, String>)
+    password (getter: ZorphyLens<StoreCredentialsIntent, String>)
+    realm (getter: ZorphyLens<StoreCredentialsIntent, String>)
+    username (getter: ZorphyLens<StoreCredentialsIntent, String>)
   StoreCredentialsIntentMockData (class extends Object):
     list (static method: List<StoreCredentialsIntent> Function({int count = 10}))
     maybeSingle (static method: StoreCredentialsIntent? Function({int depth = 0, int seed = 0}))
@@ -6992,15 +7649,26 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<UnknownPlatformError> Function({int count = 10}))
     maybeSingle (static method: UnknownPlatformError? Function({int depth = 0, int seed = 0}))
     single (static method: UnknownPlatformError Function({int depth = 0, int seed = 0}))
-  UnregisterServiceWorkerIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  UnregisterServiceWorkerIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<UnregisterServiceWorkerIntent>)
+    lenses (static const getter: UnregisterServiceWorkerIntentLenses = UnregisterServiceWorkerIntentLenses())
+    scopePointer (static const getter: String = '/scope')
     fromWire (static method: ZorphyBoundaryResult<UnregisterServiceWorkerIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<UnregisterServiceWorkerIntent, Object?>? Function(String))
     new (constructor: UnregisterServiceWorkerIntent Function({required String scope}))
+    copyWith (getter: UnregisterServiceWorkerIntentCopyWith)
+    hashCode (getter: int)
     intentName (getter: String)
     replaySafe (getter: bool)
     scope (getter: String)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  UnregisterServiceWorkerIntentCopyWith (class extends Object, abstract, interface):
+    call (method: UnregisterServiceWorkerIntent Function({String? scope}))
+  UnregisterServiceWorkerIntentLenses (class extends Object, final):
+    new (const constructor: UnregisterServiceWorkerIntentLenses Function())
+    scope (getter: ZorphyLens<UnregisterServiceWorkerIntent, String>)
   UnregisterServiceWorkerIntentMockData (class extends Object):
     list (static method: List<UnregisterServiceWorkerIntent> Function({int count = 10}))
     maybeSingle (static method: UnregisterServiceWorkerIntent? Function({int depth = 0, int seed = 0}))
@@ -8702,18 +9370,35 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<WindowRequested> Function({int count = 10}))
     maybeSingle (static method: WindowRequested? Function({int depth = 0, int seed = 0}))
     single (static method: WindowRequested Function({int depth = 0, int seed = 0}))
-  WriteStorageIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible):
+  WriteStorageIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
+    areaPointer (static const getter: String = '/area')
     descriptor (static const getter: ZorphyIntentDescriptor<WriteStorageIntent>)
+    entriesJsonPointer (static const getter: String = '/entriesJson')
+    lenses (static const getter: WriteStorageIntentLenses = WriteStorageIntentLenses())
+    originPointer (static const getter: String = '/origin')
+    webViewIdPointer (static const getter: String = '/webViewId')
     fromWire (static method: ZorphyBoundaryResult<WriteStorageIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<WriteStorageIntent, Object?>? Function(String))
     new (constructor: WriteStorageIntent Function({required String area, required String entriesJson, String? origin, required String webViewId}))
     area (getter: String)
+    copyWith (getter: WriteStorageIntentCopyWith)
     entriesJson (getter: String)
+    hashCode (getter: int)
     intentName (getter: String)
     origin (getter: String?)
     replaySafe (getter: bool)
     webViewId (getter: String)
+    == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  WriteStorageIntentCopyWith (class extends Object, abstract, interface):
+    call (method: WriteStorageIntent Function({String? area, String? entriesJson, String? origin, String? webViewId}))
+  WriteStorageIntentLenses (class extends Object, final):
+    new (const constructor: WriteStorageIntentLenses Function())
+    area (getter: ZorphyLens<WriteStorageIntent, String>)
+    entriesJson (getter: ZorphyLens<WriteStorageIntent, String>)
+    origin (getter: ZorphyLens<WriteStorageIntent, String?>)
+    webViewId (getter: ZorphyLens<WriteStorageIntent, String>)
   WriteStorageIntentMockData (class extends Object):
     list (static method: List<WriteStorageIntent> Function({int count = 10}))
     maybeSingle (static method: WriteStorageIntent? Function({int depth = 0, int seed = 0}))
@@ -10575,46 +11260,46 @@ package:flutter/src/widgets/icon_data.dart ({sdk: flutter}):
   IconData (referenced)
 package:listen/src/listen.dart:
   ChangeNotifier (referenced)
-package:zorphy_annotation/src/archetype_bases.dart (^3.9.1):
+package:zorphy_annotation/src/archetype_bases.dart (^3.9.5):
   ZorphyBoundedWireEncodable (referenced)
   ZorphyEntityBase (referenced)
   ZorphyIntentBase (referenced)
   ZorphyIntentDigestible (referenced)
   ZorphyUnionBase (referenced)
   ZorphyValueBase (referenced)
-package:zorphy_annotation/src/boundary.dart (^3.9.1):
+package:zorphy_annotation/src/boundary.dart (^3.9.5):
   ZorphyBoundaryResult (referenced)
-package:zorphy_annotation/src/lens.dart (^3.9.1):
+package:zorphy_annotation/src/lens.dart (^3.9.5):
   ZorphyLens (referenced)
-package:zorphy_annotation/src/patch.dart (^3.9.1):
+package:zorphy_annotation/src/patch.dart (^3.9.5):
   PatchValue (referenced)
   ZorphyPatch (referenced)
-package:zorphy_annotation/src/zorphy_entity_descriptor.dart (^3.9.1):
+package:zorphy_annotation/src/zorphy_entity_descriptor.dart (^3.9.5):
   ZorphyCompositeKeyDescriptor (referenced)
   ZorphySingleKeyDescriptor (referenced)
-package:zorphy_annotation/src/zorphy_field.dart (^3.9.1):
+package:zorphy_annotation/src/zorphy_field.dart (^3.9.5):
   ZorphyField (referenced)
-package:zorphy_annotation/src/zorphy_intent_descriptor.dart (^3.9.1):
+package:zorphy_annotation/src/zorphy_intent_descriptor.dart (^3.9.5):
   ZorphyIntentDescriptor (referenced)
-package:zorphy_annotation/src/zorphy_query_predicates.dart (^3.9.1):
+package:zorphy_annotation/src/zorphy_query_predicates.dart (^3.9.5):
   ZorphyFilter (referenced)
   ZorphyKeySort (referenced)
-package:zorphy_annotation/src/zorphy_wire_mode.dart (^3.9.1):
+package:zorphy_annotation/src/zorphy_wire_mode.dart (^3.9.5):
   ZorphyWireMode (referenced)
-package:zuraffa_core/src/runtime/context/zfa_context.dart (^8.0.0-dev.40):
+package:zuraffa_core/src/runtime/context/zfa_context.dart (^8.0.0-dev.45):
   ZfaContext (referenced)
-package:zuraffa_core/src/runtime/failure/app_failure.dart (^8.0.0-dev.40):
+package:zuraffa_core/src/runtime/failure/app_failure.dart (^8.0.0-dev.45):
   AppFailure (referenced)
-package:zuraffa_core/src/runtime/failure/result.dart (^8.0.0-dev.40):
+package:zuraffa_core/src/runtime/failure/result.dart (^8.0.0-dev.45):
   Result (referenced)
-package:zuraffa_core/src/runtime/service/zfa_services.dart (^8.0.0-dev.40):
+package:zuraffa_core/src/runtime/service/zfa_services.dart (^8.0.0-dev.45):
   SessionService (referenced)
-package:zuraffa_core/src/runtime/signals/zfa_signals.dart (^8.0.0-dev.40):
+package:zuraffa_core/src/runtime/signals/zfa_signals.dart (^8.0.0-dev.45):
   ZfaComputed (referenced)
   ZfaSignal (referenced)
-package:zuraffa_core/src/runtime/state/async_slice.dart (^8.0.0-dev.40):
+package:zuraffa_core/src/runtime/state/async_slice.dart (^8.0.0-dev.45):
   AsyncSlice (referenced)
-package:zuraffa_core/src/runtime/usecase/zfa_usecase.dart (^8.0.0-dev.40):
+package:zuraffa_core/src/runtime/usecase/zfa_usecase.dart (^8.0.0-dev.45):
   ZfaUseCase (referenced)
-package:zuraffa_core/src/runtime/zfa_pool.dart (^8.0.0-dev.40):
+package:zuraffa_core/src/runtime/zfa_pool.dart (^8.0.0-dev.45):
   ZfaPool (referenced)

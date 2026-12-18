@@ -1,17 +1,20 @@
 // dart format width=80
 part of 'dispose_webview_intent.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -22,7 +25,29 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class DisposeWebViewIntent
+/// Typed lenses over [DisposeWebViewIntent] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `DisposeWebViewIntent.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class DisposeWebViewIntentLenses {
+  const DisposeWebViewIntentLenses();
+
+  ZorphyLens<DisposeWebViewIntent, String> get webViewId =>
+      const ZorphyLens<DisposeWebViewIntent, String>(
+        path: DisposeWebViewIntent.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static String _getWebViewId(DisposeWebViewIntent root) => root.webViewId;
+
+  static DisposeWebViewIntent _setWebViewId(
+    DisposeWebViewIntent root,
+    String value,
+  ) => root.copyWith(webViewId: value);
+}
+
+final class DisposeWebViewIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
@@ -33,6 +58,10 @@ class DisposeWebViewIntent
 
   static const ZorphyIntentDescriptor<DisposeWebViewIntent> descriptor =
       _DisposeWebViewIntentDescriptor._();
+
+  static const DisposeWebViewIntentLenses lenses = DisposeWebViewIntentLenses();
+
+  static const String webViewIdPointer = '/webViewId';
 
   static ZorphyBoundaryResult<DisposeWebViewIntent> fromWire(
     Map<String, Object?> raw, {
@@ -76,6 +105,16 @@ class DisposeWebViewIntent
             code: 'max_depth_exceeded',
           ),
         ],
+      );
+    }
+    final Object? tag = rawMap['kind'];
+    if (tag != 'dispose_web_view_intent') {
+      violations.add(
+        FieldViolation(
+          path: '/kind',
+          expected: 'dispose_web_view_intent',
+          actual: _boundaryDescribe(tag),
+        ),
       );
     }
     if (mode == ZorphyWireMode.strict) {
@@ -127,6 +166,56 @@ class DisposeWebViewIntent
 
   String intentDigest() =>
       ZorphyIntentDigest.compute(intentName, {'webViewId': this.webViewId});
+
+  DisposeWebViewIntentCopyWith get copyWith =>
+      _DisposeWebViewIntentCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (_zorphyIntentIdentical(this, other)) return true;
+    return other is DisposeWebViewIntent && this.webViewId == other.webViewId;
+  }
+
+  @override
+  int get hashCode => Object.hashAll([webViewId]);
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [DisposeWebViewIntent].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<DisposeWebViewIntent, Object?>? resolvePath(
+    String pointer,
+  ) {
+    return switch (pointer) {
+      webViewIdPointer => ZorphyLens<DisposeWebViewIntent, Object?>(
+        path: webViewIdPointer,
+        get: (root) => root.webViewId,
+        set: (root, value) => root.copyWith(webViewId: value as String),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class DisposeWebViewIntentCopyWith {
+  DisposeWebViewIntent call({String? webViewId});
+}
+
+final class _DisposeWebViewIntentCopyWith
+    implements DisposeWebViewIntentCopyWith {
+  const _DisposeWebViewIntentCopyWith(this._value);
+
+  final DisposeWebViewIntent _value;
+
+  @override
+  DisposeWebViewIntent call({Object? webViewId}) {
+    _value;
+    return DisposeWebViewIntent(
+      webViewId: webViewId == null ? _value.webViewId : webViewId as String,
+    );
+  }
 }
 
 class _DisposeWebViewIntentDescriptor
@@ -151,6 +240,10 @@ class _DisposeWebViewIntentDescriptor
   ) {
     return DisposeWebViewIntent.fromWire(raw);
   }
+}
+
+bool _zorphyIntentIdentical(Object? a, Object? b) {
+  return identical(a, b);
 }
 
 class DisposeWebViewIntentMockData {

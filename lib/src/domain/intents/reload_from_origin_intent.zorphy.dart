@@ -1,17 +1,20 @@
 // dart format width=80
 part of 'reload_from_origin_intent.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -22,7 +25,29 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class ReloadFromOriginIntent
+/// Typed lenses over [ReloadFromOriginIntent] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `ReloadFromOriginIntent.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class ReloadFromOriginIntentLenses {
+  const ReloadFromOriginIntentLenses();
+
+  ZorphyLens<ReloadFromOriginIntent, String> get webViewId =>
+      const ZorphyLens<ReloadFromOriginIntent, String>(
+        path: ReloadFromOriginIntent.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static String _getWebViewId(ReloadFromOriginIntent root) => root.webViewId;
+
+  static ReloadFromOriginIntent _setWebViewId(
+    ReloadFromOriginIntent root,
+    String value,
+  ) => root.copyWith(webViewId: value);
+}
+
+final class ReloadFromOriginIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
@@ -33,6 +58,11 @@ class ReloadFromOriginIntent
 
   static const ZorphyIntentDescriptor<ReloadFromOriginIntent> descriptor =
       _ReloadFromOriginIntentDescriptor._();
+
+  static const ReloadFromOriginIntentLenses lenses =
+      ReloadFromOriginIntentLenses();
+
+  static const String webViewIdPointer = '/webViewId';
 
   static ZorphyBoundaryResult<ReloadFromOriginIntent> fromWire(
     Map<String, Object?> raw, {
@@ -76,6 +106,16 @@ class ReloadFromOriginIntent
             code: 'max_depth_exceeded',
           ),
         ],
+      );
+    }
+    final Object? tag = rawMap['kind'];
+    if (tag != 'reload_from_origin_intent') {
+      violations.add(
+        FieldViolation(
+          path: '/kind',
+          expected: 'reload_from_origin_intent',
+          actual: _boundaryDescribe(tag),
+        ),
       );
     }
     if (mode == ZorphyWireMode.strict) {
@@ -127,6 +167,56 @@ class ReloadFromOriginIntent
 
   String intentDigest() =>
       ZorphyIntentDigest.compute(intentName, {'webViewId': this.webViewId});
+
+  ReloadFromOriginIntentCopyWith get copyWith =>
+      _ReloadFromOriginIntentCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (_zorphyIntentIdentical(this, other)) return true;
+    return other is ReloadFromOriginIntent && this.webViewId == other.webViewId;
+  }
+
+  @override
+  int get hashCode => Object.hashAll([webViewId]);
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [ReloadFromOriginIntent].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<ReloadFromOriginIntent, Object?>? resolvePath(
+    String pointer,
+  ) {
+    return switch (pointer) {
+      webViewIdPointer => ZorphyLens<ReloadFromOriginIntent, Object?>(
+        path: webViewIdPointer,
+        get: (root) => root.webViewId,
+        set: (root, value) => root.copyWith(webViewId: value as String),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class ReloadFromOriginIntentCopyWith {
+  ReloadFromOriginIntent call({String? webViewId});
+}
+
+final class _ReloadFromOriginIntentCopyWith
+    implements ReloadFromOriginIntentCopyWith {
+  const _ReloadFromOriginIntentCopyWith(this._value);
+
+  final ReloadFromOriginIntent _value;
+
+  @override
+  ReloadFromOriginIntent call({Object? webViewId}) {
+    _value;
+    return ReloadFromOriginIntent(
+      webViewId: webViewId == null ? _value.webViewId : webViewId as String,
+    );
+  }
 }
 
 class _ReloadFromOriginIntentDescriptor
@@ -151,6 +241,10 @@ class _ReloadFromOriginIntentDescriptor
   ) {
     return ReloadFromOriginIntent.fromWire(raw);
   }
+}
+
+bool _zorphyIntentIdentical(Object? a, Object? b) {
+  return identical(a, b);
 }
 
 class ReloadFromOriginIntentMockData {

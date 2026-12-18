@@ -1,17 +1,20 @@
 // dart format width=80
 part of 'read_page_info_intent.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -22,7 +25,29 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class ReadPageInfoIntent
+/// Typed lenses over [ReadPageInfoIntent] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `ReadPageInfoIntent.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class ReadPageInfoIntentLenses {
+  const ReadPageInfoIntentLenses();
+
+  ZorphyLens<ReadPageInfoIntent, String> get webViewId =>
+      const ZorphyLens<ReadPageInfoIntent, String>(
+        path: ReadPageInfoIntent.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static String _getWebViewId(ReadPageInfoIntent root) => root.webViewId;
+
+  static ReadPageInfoIntent _setWebViewId(
+    ReadPageInfoIntent root,
+    String value,
+  ) => root.copyWith(webViewId: value);
+}
+
+final class ReadPageInfoIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
@@ -33,6 +58,10 @@ class ReadPageInfoIntent
 
   static const ZorphyIntentDescriptor<ReadPageInfoIntent> descriptor =
       _ReadPageInfoIntentDescriptor._();
+
+  static const ReadPageInfoIntentLenses lenses = ReadPageInfoIntentLenses();
+
+  static const String webViewIdPointer = '/webViewId';
 
   static ZorphyBoundaryResult<ReadPageInfoIntent> fromWire(
     Map<String, Object?> raw, {
@@ -76,6 +105,16 @@ class ReadPageInfoIntent
             code: 'max_depth_exceeded',
           ),
         ],
+      );
+    }
+    final Object? tag = rawMap['kind'];
+    if (tag != 'read_page_info_intent') {
+      violations.add(
+        FieldViolation(
+          path: '/kind',
+          expected: 'read_page_info_intent',
+          actual: _boundaryDescribe(tag),
+        ),
       );
     }
     if (mode == ZorphyWireMode.strict) {
@@ -127,6 +166,52 @@ class ReadPageInfoIntent
 
   String intentDigest() =>
       ZorphyIntentDigest.compute(intentName, {'webViewId': this.webViewId});
+
+  ReadPageInfoIntentCopyWith get copyWith => _ReadPageInfoIntentCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (_zorphyIntentIdentical(this, other)) return true;
+    return other is ReadPageInfoIntent && this.webViewId == other.webViewId;
+  }
+
+  @override
+  int get hashCode => Object.hashAll([webViewId]);
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [ReadPageInfoIntent].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<ReadPageInfoIntent, Object?>? resolvePath(String pointer) {
+    return switch (pointer) {
+      webViewIdPointer => ZorphyLens<ReadPageInfoIntent, Object?>(
+        path: webViewIdPointer,
+        get: (root) => root.webViewId,
+        set: (root, value) => root.copyWith(webViewId: value as String),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class ReadPageInfoIntentCopyWith {
+  ReadPageInfoIntent call({String? webViewId});
+}
+
+final class _ReadPageInfoIntentCopyWith implements ReadPageInfoIntentCopyWith {
+  const _ReadPageInfoIntentCopyWith(this._value);
+
+  final ReadPageInfoIntent _value;
+
+  @override
+  ReadPageInfoIntent call({Object? webViewId}) {
+    _value;
+    return ReadPageInfoIntent(
+      webViewId: webViewId == null ? _value.webViewId : webViewId as String,
+    );
+  }
 }
 
 class _ReadPageInfoIntentDescriptor
@@ -149,6 +234,10 @@ class _ReadPageInfoIntentDescriptor
   ) {
     return ReadPageInfoIntent.fromWire(raw);
   }
+}
+
+bool _zorphyIntentIdentical(Object? a, Object? b) {
+  return identical(a, b);
 }
 
 class ReadPageInfoIntentMockData {

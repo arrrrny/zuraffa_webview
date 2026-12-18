@@ -1,17 +1,29 @@
 // dart format width=80
 part of 'create_webview_intent.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
+final class _ZorphyCopyWithSentinel {
+  const _ZorphyCopyWithSentinel();
+}
+
+const Object _sentinel = _ZorphyCopyWithSentinel();
+bool _zorphyCopyWithIdentical(Object? a, Object? b) {
+  return identical(a, b);
+}
+
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -22,7 +34,71 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class CreateWebViewIntent
+/// Typed lenses over [CreateWebViewIntent] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `CreateWebViewIntent.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class CreateWebViewIntentLenses {
+  const CreateWebViewIntentLenses();
+
+  ZorphyLens<CreateWebViewIntent, String> get profileId =>
+      const ZorphyLens<CreateWebViewIntent, String>(
+        path: CreateWebViewIntent.profileIdPointer,
+        get: _getProfileId,
+        set: _setProfileId,
+      );
+
+  static String _getProfileId(CreateWebViewIntent root) => root.profileId;
+
+  static CreateWebViewIntent _setProfileId(
+    CreateWebViewIntent root,
+    String value,
+  ) => root.copyWith(profileId: value);
+
+  ZorphyLens<CreateWebViewIntent, String?> get initialUrl =>
+      const ZorphyLens<CreateWebViewIntent, String?>(
+        path: CreateWebViewIntent.initialUrlPointer,
+        get: _getInitialUrl,
+        set: _setInitialUrl,
+      );
+
+  static String? _getInitialUrl(CreateWebViewIntent root) => root.initialUrl;
+
+  static CreateWebViewIntent _setInitialUrl(
+    CreateWebViewIntent root,
+    String? value,
+  ) => root.copyWith(initialUrl: value);
+
+  ZorphyLens<CreateWebViewIntent, String> get settingsJson =>
+      const ZorphyLens<CreateWebViewIntent, String>(
+        path: CreateWebViewIntent.settingsJsonPointer,
+        get: _getSettingsJson,
+        set: _setSettingsJson,
+      );
+
+  static String _getSettingsJson(CreateWebViewIntent root) => root.settingsJson;
+
+  static CreateWebViewIntent _setSettingsJson(
+    CreateWebViewIntent root,
+    String value,
+  ) => root.copyWith(settingsJson: value);
+
+  ZorphyLens<CreateWebViewIntent, String?> get instanceId =>
+      const ZorphyLens<CreateWebViewIntent, String?>(
+        path: CreateWebViewIntent.instanceIdPointer,
+        get: _getInstanceId,
+        set: _setInstanceId,
+      );
+
+  static String? _getInstanceId(CreateWebViewIntent root) => root.instanceId;
+
+  static CreateWebViewIntent _setInstanceId(
+    CreateWebViewIntent root,
+    String? value,
+  ) => root.copyWith(instanceId: value);
+}
+
+final class CreateWebViewIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
@@ -44,6 +120,16 @@ class CreateWebViewIntent
 
   static const ZorphyIntentDescriptor<CreateWebViewIntent> descriptor =
       _CreateWebViewIntentDescriptor._();
+
+  static const CreateWebViewIntentLenses lenses = CreateWebViewIntentLenses();
+
+  static const String profileIdPointer = '/profileId';
+
+  static const String initialUrlPointer = '/initialUrl';
+
+  static const String settingsJsonPointer = '/settingsJson';
+
+  static const String instanceIdPointer = '/instanceId';
 
   static ZorphyBoundaryResult<CreateWebViewIntent> fromWire(
     Map<String, Object?> raw, {
@@ -87,6 +173,16 @@ class CreateWebViewIntent
             code: 'max_depth_exceeded',
           ),
         ],
+      );
+    }
+    final Object? tag = rawMap['kind'];
+    if (tag != 'create_web_view_intent') {
+      violations.add(
+        FieldViolation(
+          path: '/kind',
+          expected: 'create_web_view_intent',
+          actual: _boundaryDescribe(tag),
+        ),
       );
     }
     if (mode == ZorphyWireMode.strict) {
@@ -192,6 +288,93 @@ class CreateWebViewIntent
       return _instanceId == null ? null : _instanceId;
     })(),
   });
+
+  CreateWebViewIntentCopyWith get copyWith =>
+      _CreateWebViewIntentCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (_zorphyIntentIdentical(this, other)) return true;
+    return other is CreateWebViewIntent &&
+        this.profileId == other.profileId &&
+        this.initialUrl == other.initialUrl &&
+        this.settingsJson == other.settingsJson &&
+        this.instanceId == other.instanceId;
+  }
+
+  @override
+  int get hashCode =>
+      Object.hashAll([profileId, initialUrl, settingsJson, instanceId]);
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [CreateWebViewIntent].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<CreateWebViewIntent, Object?>? resolvePath(String pointer) {
+    return switch (pointer) {
+      profileIdPointer => ZorphyLens<CreateWebViewIntent, Object?>(
+        path: profileIdPointer,
+        get: (root) => root.profileId,
+        set: (root, value) => root.copyWith(profileId: value as String),
+      ),
+      initialUrlPointer => ZorphyLens<CreateWebViewIntent, Object?>(
+        path: initialUrlPointer,
+        get: (root) => root.initialUrl,
+        set: (root, value) => root.copyWith(initialUrl: value as String?),
+      ),
+      settingsJsonPointer => ZorphyLens<CreateWebViewIntent, Object?>(
+        path: settingsJsonPointer,
+        get: (root) => root.settingsJson,
+        set: (root, value) => root.copyWith(settingsJson: value as String),
+      ),
+      instanceIdPointer => ZorphyLens<CreateWebViewIntent, Object?>(
+        path: instanceIdPointer,
+        get: (root) => root.instanceId,
+        set: (root, value) => root.copyWith(instanceId: value as String?),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class CreateWebViewIntentCopyWith {
+  CreateWebViewIntent call({
+    String? profileId,
+    String? initialUrl,
+    String? settingsJson,
+    String? instanceId,
+  });
+}
+
+final class _CreateWebViewIntentCopyWith
+    implements CreateWebViewIntentCopyWith {
+  const _CreateWebViewIntentCopyWith(this._value);
+
+  final CreateWebViewIntent _value;
+
+  @override
+  CreateWebViewIntent call({
+    Object? profileId,
+    Object? initialUrl = _sentinel,
+    Object? settingsJson,
+    Object? instanceId = _sentinel,
+  }) {
+    _value;
+    return CreateWebViewIntent(
+      profileId: profileId == null ? _value.profileId : profileId as String,
+      initialUrl: _zorphyCopyWithIdentical(initialUrl, _sentinel)
+          ? _value.initialUrl
+          : initialUrl as String?,
+      settingsJson: settingsJson == null
+          ? _value.settingsJson
+          : settingsJson as String,
+      instanceId: _zorphyCopyWithIdentical(instanceId, _sentinel)
+          ? _value.instanceId
+          : instanceId as String?,
+    );
+  }
 }
 
 class _CreateWebViewIntentDescriptor
@@ -214,6 +397,10 @@ class _CreateWebViewIntentDescriptor
   ) {
     return CreateWebViewIntent.fromWire(raw);
   }
+}
+
+bool _zorphyIntentIdentical(Object? a, Object? b) {
+  return identical(a, b);
 }
 
 class CreateWebViewIntentMockData {

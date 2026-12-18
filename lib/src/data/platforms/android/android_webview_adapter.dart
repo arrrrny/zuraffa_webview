@@ -55,8 +55,24 @@ PlatformCapabilities androidWebViewCapabilities() =>
         'readWebHistory',
         'reloadFromOrigin',
         'readPageInfo',
+        'setProxy',
+        'readProxy',
+        'clearProxy',
+        'storeCredentials',
+        'readCredentials',
+        'deleteCredentials',
+        'startLocalhostServer',
+        'stopLocalhostServer',
+        'configureTracing',
+        'startTracing',
+        'stopTracing',
         'setPullToRefresh',
+        'takeDroppedFiles',
+        'reportViewSize',
+        'insertText',
+        'respondToPasskey',
         'respondToAuthChallenge',
+        'respondToNotificationPermission',
         'respondToJavaScriptDialog',
         'respondToPermission',
         'respondToWindow',
@@ -64,7 +80,21 @@ PlatformCapabilities androidWebViewCapabilities() =>
         'respondToDownload',
         'addContentBlockerRules',
         'removeContentBlockerRules',
+        'showNotification',
         'captureScreenshot',
+        'startWebAuthSession',
+        'printPage',
+        'createPdf',
+        'saveWebArchive',
+        'openWebArchive',
+        'findInPage',
+        'findNext',
+        'findPrevious',
+        'clearFind',
+        'stopMediaCapture',
+        'createWebMessageChannel',
+        'postWebMessage',
+        'closeWebMessageChannel',
       ],
       supportsEmbedded: true,
       supportsHeadless: true,
@@ -74,11 +104,18 @@ PlatformCapabilities androidWebViewCapabilities() =>
       supportsInterception: true,
       supportsFileAccess: true,
       notes:
-          'The Android host serves navigation, page info, storage enumeration '
-          'and the interactive delegates. Capture requires the page bridge '
-          '(bridgeEnabled). Proxy, credentials, localhost service, service '
-          'workers, tracing, web-auth, printing, find, media capture, web '
-          'messages and dropped files remain unserved.',
+          'The Android host serves navigation, page info, storage '
+          'enumeration, the interactive delegates, web-auth, printing, find, '
+          'web messages, proxy, credentials, the localhost server, tracing, '
+          'web archives, media capture, passkeys, web notifications and the '
+          'embedding input surface. Capture requires the page bridge '
+          '(bridgeEnabled). Saved web archives are MHTML (multipart/related), '
+          'not the webarchive plist (application/x-webarchive) the Apple '
+          'hosts return. Service-worker registration is a platform rule: '
+          'Android\'s public WebView API cannot enumerate or unregister them. '
+          'Print-job listing and cancellation are a platform rule too: no '
+          'public API exposes the OS print queue. The context-menu delegate '
+          'remains unserved.',
     );
 
 /// Builds the Android adapter over its method channel.

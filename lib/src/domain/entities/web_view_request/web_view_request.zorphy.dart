@@ -1,7 +1,6 @@
 // dart format width=80
 part of 'web_view_request.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
 final class _ZorphyCopyWithSentinel {
   const _ZorphyCopyWithSentinel();
@@ -175,7 +174,7 @@ final class WebViewRequest
     final Object? raw_uri = rawMap['uri'];
     Uri? _uri;
     if (raw_uri != null) {
-      _uri = _boundaryAs<Uri>(raw_uri, uriPointer, violations);
+      _uri = _boundaryUri(raw_uri, uriPointer, violations);
     }
     final Object? raw_method = rawMap['method'];
     WebViewHttpMethod? _method;
@@ -230,7 +229,7 @@ final class WebViewRequest
     final Object? raw_baseUri = rawMap['baseUri'];
     Uri? _baseUri;
     if (raw_baseUri != null) {
-      _baseUri = _boundaryAs<Uri>(raw_baseUri, baseUriPointer, violations);
+      _baseUri = _boundaryUri(raw_baseUri, baseUriPointer, violations);
     }
     if (violations.isNotEmpty) {
       return BoundaryErr<WebViewRequest>(
@@ -264,7 +263,7 @@ final class WebViewRequest
     );
     final _uri = this.uri;
     if (_uri != null) {
-      map['uri'] = _uri;
+      map['uri'] = _uri.toString();
     }
     map['method'] = this.method.toWire(depth: depth + 1, maxDepth: maxDepth);
     map['headers'] = this.headers;
@@ -278,7 +277,7 @@ final class WebViewRequest
     }
     final _baseUri = this.baseUri;
     if (_baseUri != null) {
-      map['baseUri'] = _baseUri;
+      map['baseUri'] = _baseUri.toString();
     }
     return map;
   }
@@ -309,8 +308,7 @@ final class WebViewRequest
         return ZorphyLens<WebViewRequest, WebViewLoadType>(
           path: loadTypePointer,
           get: (root) => root.loadType,
-          set: (root, value) =>
-              root.copyWith(loadType: value as WebViewLoadType),
+          set: (root, value) => root.copyWith(loadType: value),
         ).then(nested);
       }
       if (pointer.startsWith('/method/')) {
@@ -319,8 +317,7 @@ final class WebViewRequest
         return ZorphyLens<WebViewRequest, WebViewHttpMethod>(
           path: methodPointer,
           get: (root) => root.method,
-          set: (root, value) =>
-              root.copyWith(method: value as WebViewHttpMethod),
+          set: (root, value) => root.copyWith(method: value),
         ).then(nested);
       }
     }
@@ -420,8 +417,19 @@ class WebViewRequestMockData {
   WebViewRequestMockData._();
 
   static WebViewRequest single({int seed = 0, int depth = 0}) {
-    throw UnsupportedError(
-      'WebViewRequestMockData has no seedable value: loadType is WebViewLoadType, which this emitter cannot seed',
+    if (depth > 8) {
+      throw UnsupportedError(
+        'WebViewRequestMockData cannot seed a cyclic contract graph: the nested chain is deeper than 8 levels',
+      );
+    }
+    return WebViewRequest.fromTrusted(
+      loadType: WebViewLoadTypeMockData.single(seed: seed, depth: depth + 1),
+      uri: Uri.parse('https://example.com/${seed}'),
+      method: WebViewHttpMethodMockData.single(seed: seed, depth: depth + 1),
+      headers: {'headers-${seed}': 'headers-${seed}'},
+      body: 'body-${seed}',
+      html: 'html-${seed}',
+      baseUri: Uri.parse('https://example.com/${seed}'),
     );
   }
 
@@ -439,7 +447,9 @@ class WebViewRequestMockData {
 }
 
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
@@ -462,7 +472,9 @@ List<FieldViolation> _boundaryPrefix(
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -478,11 +490,33 @@ Map<String, Object?>? _boundaryObject(
   String path,
   List<FieldViolation> violations,
 ) {
-  if (value is Map<String, Object?>) return value;
+  if (value is Map<String, Object?>) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
       expected: 'Map<String, Object?>',
+      actual: _boundaryDescribe(value),
+    ),
+  );
+  return null;
+}
+
+Uri? _boundaryUri(Object? value, String path, List<FieldViolation> violations) {
+  if (value is Uri) {
+    return value;
+  }
+  if (value is String) {
+    final parsed = Uri.tryParse(value);
+    if (parsed != null) {
+      return parsed;
+    }
+  }
+  violations.add(
+    FieldViolation(
+      path: path,
+      expected: 'Uri (String)',
       actual: _boundaryDescribe(value),
     ),
   );

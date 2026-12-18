@@ -1,17 +1,20 @@
 // dart format width=80
 part of 'find_previous_intent.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -22,7 +25,29 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class FindPreviousIntent
+/// Typed lenses over [FindPreviousIntent] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `FindPreviousIntent.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class FindPreviousIntentLenses {
+  const FindPreviousIntentLenses();
+
+  ZorphyLens<FindPreviousIntent, String> get webViewId =>
+      const ZorphyLens<FindPreviousIntent, String>(
+        path: FindPreviousIntent.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static String _getWebViewId(FindPreviousIntent root) => root.webViewId;
+
+  static FindPreviousIntent _setWebViewId(
+    FindPreviousIntent root,
+    String value,
+  ) => root.copyWith(webViewId: value);
+}
+
+final class FindPreviousIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
@@ -33,6 +58,10 @@ class FindPreviousIntent
 
   static const ZorphyIntentDescriptor<FindPreviousIntent> descriptor =
       _FindPreviousIntentDescriptor._();
+
+  static const FindPreviousIntentLenses lenses = FindPreviousIntentLenses();
+
+  static const String webViewIdPointer = '/webViewId';
 
   static ZorphyBoundaryResult<FindPreviousIntent> fromWire(
     Map<String, Object?> raw, {
@@ -76,6 +105,16 @@ class FindPreviousIntent
             code: 'max_depth_exceeded',
           ),
         ],
+      );
+    }
+    final Object? tag = rawMap['kind'];
+    if (tag != 'find_previous_intent') {
+      violations.add(
+        FieldViolation(
+          path: '/kind',
+          expected: 'find_previous_intent',
+          actual: _boundaryDescribe(tag),
+        ),
       );
     }
     if (mode == ZorphyWireMode.strict) {
@@ -127,6 +166,52 @@ class FindPreviousIntent
 
   String intentDigest() =>
       ZorphyIntentDigest.compute(intentName, {'webViewId': this.webViewId});
+
+  FindPreviousIntentCopyWith get copyWith => _FindPreviousIntentCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (_zorphyIntentIdentical(this, other)) return true;
+    return other is FindPreviousIntent && this.webViewId == other.webViewId;
+  }
+
+  @override
+  int get hashCode => Object.hashAll([webViewId]);
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [FindPreviousIntent].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<FindPreviousIntent, Object?>? resolvePath(String pointer) {
+    return switch (pointer) {
+      webViewIdPointer => ZorphyLens<FindPreviousIntent, Object?>(
+        path: webViewIdPointer,
+        get: (root) => root.webViewId,
+        set: (root, value) => root.copyWith(webViewId: value as String),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class FindPreviousIntentCopyWith {
+  FindPreviousIntent call({String? webViewId});
+}
+
+final class _FindPreviousIntentCopyWith implements FindPreviousIntentCopyWith {
+  const _FindPreviousIntentCopyWith(this._value);
+
+  final FindPreviousIntent _value;
+
+  @override
+  FindPreviousIntent call({Object? webViewId}) {
+    _value;
+    return FindPreviousIntent(
+      webViewId: webViewId == null ? _value.webViewId : webViewId as String,
+    );
+  }
 }
 
 class _FindPreviousIntentDescriptor
@@ -149,6 +234,10 @@ class _FindPreviousIntentDescriptor
   ) {
     return FindPreviousIntent.fromWire(raw);
   }
+}
+
+bool _zorphyIntentIdentical(Object? a, Object? b) {
+  return identical(a, b);
 }
 
 class FindPreviousIntentMockData {

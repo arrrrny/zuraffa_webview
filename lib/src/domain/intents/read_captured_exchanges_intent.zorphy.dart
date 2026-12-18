@@ -1,17 +1,29 @@
 // dart format width=80
 part of 'read_captured_exchanges_intent.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
+final class _ZorphyCopyWithSentinel {
+  const _ZorphyCopyWithSentinel();
+}
+
+const Object _sentinel = _ZorphyCopyWithSentinel();
+bool _zorphyCopyWithIdentical(Object? a, Object? b) {
+  return identical(a, b);
+}
+
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -22,7 +34,44 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class ReadCapturedExchangesIntent
+/// Typed lenses over [ReadCapturedExchangesIntent] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `ReadCapturedExchangesIntent.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class ReadCapturedExchangesIntentLenses {
+  const ReadCapturedExchangesIntentLenses();
+
+  ZorphyLens<ReadCapturedExchangesIntent, String> get webViewId =>
+      const ZorphyLens<ReadCapturedExchangesIntent, String>(
+        path: ReadCapturedExchangesIntent.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static String _getWebViewId(ReadCapturedExchangesIntent root) =>
+      root.webViewId;
+
+  static ReadCapturedExchangesIntent _setWebViewId(
+    ReadCapturedExchangesIntent root,
+    String value,
+  ) => root.copyWith(webViewId: value);
+
+  ZorphyLens<ReadCapturedExchangesIntent, int?> get limit =>
+      const ZorphyLens<ReadCapturedExchangesIntent, int?>(
+        path: ReadCapturedExchangesIntent.limitPointer,
+        get: _getLimit,
+        set: _setLimit,
+      );
+
+  static int? _getLimit(ReadCapturedExchangesIntent root) => root.limit;
+
+  static ReadCapturedExchangesIntent _setLimit(
+    ReadCapturedExchangesIntent root,
+    int? value,
+  ) => root.copyWith(limit: value);
+}
+
+final class ReadCapturedExchangesIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
@@ -35,6 +84,13 @@ class ReadCapturedExchangesIntent
 
   static const ZorphyIntentDescriptor<ReadCapturedExchangesIntent> descriptor =
       _ReadCapturedExchangesIntentDescriptor._();
+
+  static const ReadCapturedExchangesIntentLenses lenses =
+      ReadCapturedExchangesIntentLenses();
+
+  static const String webViewIdPointer = '/webViewId';
+
+  static const String limitPointer = '/limit';
 
   static ZorphyBoundaryResult<ReadCapturedExchangesIntent> fromWire(
     Map<String, Object?> raw, {
@@ -78,6 +134,16 @@ class ReadCapturedExchangesIntent
             code: 'max_depth_exceeded',
           ),
         ],
+      );
+    }
+    final Object? tag = rawMap['kind'];
+    if (tag != 'read_captured_exchanges_intent') {
+      violations.add(
+        FieldViolation(
+          path: '/kind',
+          expected: 'read_captured_exchanges_intent',
+          actual: _boundaryDescribe(tag),
+        ),
       );
     }
     if (mode == ZorphyWireMode.strict) {
@@ -143,6 +209,69 @@ class ReadCapturedExchangesIntent
       return _limit == null ? null : _limit;
     })(),
   });
+
+  ReadCapturedExchangesIntentCopyWith get copyWith =>
+      _ReadCapturedExchangesIntentCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (_zorphyIntentIdentical(this, other)) return true;
+    return other is ReadCapturedExchangesIntent &&
+        this.webViewId == other.webViewId &&
+        this.limit == other.limit;
+  }
+
+  @override
+  int get hashCode => Object.hashAll([webViewId, limit]);
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [ReadCapturedExchangesIntent].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<ReadCapturedExchangesIntent, Object?>? resolvePath(
+    String pointer,
+  ) {
+    return switch (pointer) {
+      webViewIdPointer => ZorphyLens<ReadCapturedExchangesIntent, Object?>(
+        path: webViewIdPointer,
+        get: (root) => root.webViewId,
+        set: (root, value) => root.copyWith(webViewId: value as String),
+      ),
+      limitPointer => ZorphyLens<ReadCapturedExchangesIntent, Object?>(
+        path: limitPointer,
+        get: (root) => root.limit,
+        set: (root, value) => root.copyWith(limit: value as int?),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class ReadCapturedExchangesIntentCopyWith {
+  ReadCapturedExchangesIntent call({String? webViewId, int? limit});
+}
+
+final class _ReadCapturedExchangesIntentCopyWith
+    implements ReadCapturedExchangesIntentCopyWith {
+  const _ReadCapturedExchangesIntentCopyWith(this._value);
+
+  final ReadCapturedExchangesIntent _value;
+
+  @override
+  ReadCapturedExchangesIntent call({
+    Object? webViewId,
+    Object? limit = _sentinel,
+  }) {
+    _value;
+    return ReadCapturedExchangesIntent(
+      webViewId: webViewId == null ? _value.webViewId : webViewId as String,
+      limit: _zorphyCopyWithIdentical(limit, _sentinel)
+          ? _value.limit
+          : limit as int?,
+    );
+  }
 }
 
 class _ReadCapturedExchangesIntentDescriptor
@@ -167,6 +296,10 @@ class _ReadCapturedExchangesIntentDescriptor
   ) {
     return ReadCapturedExchangesIntent.fromWire(raw);
   }
+}
+
+bool _zorphyIntentIdentical(Object? a, Object? b) {
+  return identical(a, b);
 }
 
 class ReadCapturedExchangesIntentMockData {

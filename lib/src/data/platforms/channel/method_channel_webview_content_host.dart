@@ -377,6 +377,8 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
   @override
   Future<Result<Object?, AppFailure>> readEffectiveSettings(String webViewId) =>
       _invoke('readEffectiveSettings', {'webViewId': webViewId});
+
+  @override
   Future<Result<void, AppFailure>> respondToPasskey(
     String webViewId,
     String requestId,

@@ -1,16 +1,17 @@
 // dart format width=80
 part of 'list_service_workers_intent.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
-class ListServiceWorkersIntent
+final class ListServiceWorkersIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
@@ -64,6 +65,16 @@ class ListServiceWorkersIntent
         ],
       );
     }
+    final Object? tag = rawMap['kind'];
+    if (tag != 'list_service_workers_intent') {
+      violations.add(
+        FieldViolation(
+          path: '/kind',
+          expected: 'list_service_workers_intent',
+          actual: _boundaryDescribe(tag),
+        ),
+      );
+    }
     if (mode == ZorphyWireMode.strict) {
       for (final key in rawMap.keys) {
         if (!<String>{'kind'}.contains(key)) {
@@ -101,6 +112,49 @@ class ListServiceWorkersIntent
   }
 
   String intentDigest() => ZorphyIntentDigest.compute(intentName, {});
+
+  ListServiceWorkersIntentCopyWith get copyWith =>
+      _ListServiceWorkersIntentCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (_zorphyIntentIdentical(this, other)) return true;
+    return other is ListServiceWorkersIntent;
+  }
+
+  @override
+  int get hashCode => runtimeType.hashCode;
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [ListServiceWorkersIntent].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<ListServiceWorkersIntent, Object?>? resolvePath(
+    String pointer,
+  ) {
+    return switch (pointer) {
+      _ => null,
+    };
+  }
+}
+
+abstract interface class ListServiceWorkersIntentCopyWith {
+  ListServiceWorkersIntent call();
+}
+
+final class _ListServiceWorkersIntentCopyWith
+    implements ListServiceWorkersIntentCopyWith {
+  const _ListServiceWorkersIntentCopyWith(this._value);
+
+  final ListServiceWorkersIntent _value;
+
+  @override
+  ListServiceWorkersIntent call() {
+    _value;
+    return ListServiceWorkersIntent();
+  }
 }
 
 class _ListServiceWorkersIntentDescriptor
@@ -125,6 +179,10 @@ class _ListServiceWorkersIntentDescriptor
   ) {
     return ListServiceWorkersIntent.fromWire(raw);
   }
+}
+
+bool _zorphyIntentIdentical(Object? a, Object? b) {
+  return identical(a, b);
 }
 
 class ListServiceWorkersIntentMockData {
@@ -158,7 +216,6 @@ class ListServiceWorkersIntentWireFixtures {
   }
 
   static List<Map<String, Object?>> corruptMaps() {
-    final base = validMap();
     final maps = <Map<String, Object?>>[];
     return maps;
   }

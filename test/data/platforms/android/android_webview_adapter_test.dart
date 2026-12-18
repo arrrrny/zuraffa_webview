@@ -112,6 +112,16 @@ void main() {
         'readCapturedExchanges',
         'registerBridgeHandler',
         'unregisterBridgeHandler',
+        'startWebAuthSession',
+        'printPage',
+        'createPdf',
+        'findInPage',
+        'findNext',
+        'findPrevious',
+        'clearFind',
+        'createWebMessageChannel',
+        'postWebMessage',
+        'closeWebMessageChannel',
       ]),
     );
   });
@@ -287,6 +297,37 @@ void main() {
         'readOriginStorage',
         'deleteOriginStorage',
         'deleteAllStorage',
+        'respondToPasskey',
+        'respondToNotificationPermission',
+        'showNotification',
+        'reportViewSize',
+        'insertText',
+        'takeDroppedFiles',
+      ]),
+    );
+  });
+
+  test('the descriptor declares the platform services surface', () {
+    final capabilities =
+        createAndroidWebViewAdapter().capabilities.supportedOperations;
+
+    expect(
+      capabilities,
+      containsAll(<String>[
+        'setProxy',
+        'readProxy',
+        'clearProxy',
+        'storeCredentials',
+        'readCredentials',
+        'deleteCredentials',
+        'startLocalhostServer',
+        'stopLocalhostServer',
+        'configureTracing',
+        'startTracing',
+        'stopTracing',
+        'saveWebArchive',
+        'openWebArchive',
+        'stopMediaCapture',
       ]),
     );
   });

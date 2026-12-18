@@ -1,17 +1,20 @@
 // dart format width=80
 part of 'close_browser_intent.dart';
 
-// ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
 String _boundaryDescribe(Object? value) {
-  if (value == null) return 'null';
+  if (value == null) {
+    return 'null';
+  }
   final text = value.toString();
   final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
   return '${value.runtimeType} ("$clipped")';
 }
 
 T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
-  if (value is T) return value;
+  if (value is T) {
+    return value;
+  }
   violations.add(
     FieldViolation(
       path: path,
@@ -22,7 +25,29 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-class CloseBrowserIntent
+/// Typed lenses over [CloseBrowserIntent] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `CloseBrowserIntent.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class CloseBrowserIntentLenses {
+  const CloseBrowserIntentLenses();
+
+  ZorphyLens<CloseBrowserIntent, String> get webViewId =>
+      const ZorphyLens<CloseBrowserIntent, String>(
+        path: CloseBrowserIntent.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static String _getWebViewId(CloseBrowserIntent root) => root.webViewId;
+
+  static CloseBrowserIntent _setWebViewId(
+    CloseBrowserIntent root,
+    String value,
+  ) => root.copyWith(webViewId: value);
+}
+
+final class CloseBrowserIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
@@ -33,6 +58,10 @@ class CloseBrowserIntent
 
   static const ZorphyIntentDescriptor<CloseBrowserIntent> descriptor =
       _CloseBrowserIntentDescriptor._();
+
+  static const CloseBrowserIntentLenses lenses = CloseBrowserIntentLenses();
+
+  static const String webViewIdPointer = '/webViewId';
 
   static ZorphyBoundaryResult<CloseBrowserIntent> fromWire(
     Map<String, Object?> raw, {
@@ -76,6 +105,16 @@ class CloseBrowserIntent
             code: 'max_depth_exceeded',
           ),
         ],
+      );
+    }
+    final Object? tag = rawMap['kind'];
+    if (tag != 'close_browser_intent') {
+      violations.add(
+        FieldViolation(
+          path: '/kind',
+          expected: 'close_browser_intent',
+          actual: _boundaryDescribe(tag),
+        ),
       );
     }
     if (mode == ZorphyWireMode.strict) {
@@ -127,6 +166,52 @@ class CloseBrowserIntent
 
   String intentDigest() =>
       ZorphyIntentDigest.compute(intentName, {'webViewId': this.webViewId});
+
+  CloseBrowserIntentCopyWith get copyWith => _CloseBrowserIntentCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (_zorphyIntentIdentical(this, other)) return true;
+    return other is CloseBrowserIntent && this.webViewId == other.webViewId;
+  }
+
+  @override
+  int get hashCode => Object.hashAll([webViewId]);
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [CloseBrowserIntent].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<CloseBrowserIntent, Object?>? resolvePath(String pointer) {
+    return switch (pointer) {
+      webViewIdPointer => ZorphyLens<CloseBrowserIntent, Object?>(
+        path: webViewIdPointer,
+        get: (root) => root.webViewId,
+        set: (root, value) => root.copyWith(webViewId: value as String),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class CloseBrowserIntentCopyWith {
+  CloseBrowserIntent call({String? webViewId});
+}
+
+final class _CloseBrowserIntentCopyWith implements CloseBrowserIntentCopyWith {
+  const _CloseBrowserIntentCopyWith(this._value);
+
+  final CloseBrowserIntent _value;
+
+  @override
+  CloseBrowserIntent call({Object? webViewId}) {
+    _value;
+    return CloseBrowserIntent(
+      webViewId: webViewId == null ? _value.webViewId : webViewId as String,
+    );
+  }
 }
 
 class _CloseBrowserIntentDescriptor
@@ -149,6 +234,10 @@ class _CloseBrowserIntentDescriptor
   ) {
     return CloseBrowserIntent.fromWire(raw);
   }
+}
+
+bool _zorphyIntentIdentical(Object? a, Object? b) {
+  return identical(a, b);
 }
 
 class CloseBrowserIntentMockData {
