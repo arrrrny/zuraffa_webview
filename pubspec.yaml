@@ -1,6 +1,6 @@
 name: zuraffa_webview
 description: "Enterprise-grade Flutter WebView plugin built on Zuraffa and Zorphy with Clean Architecture boundaries."
-version: 8.0.0-dev.49
+version: 8.0.0-dev.51
 homepage: https://github.com/arrrrny/zuraffa_webview
 repository: https://github.com/arrrrny/zuraffa_webview
 
