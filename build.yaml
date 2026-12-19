@@ -3,6 +3,10 @@ targets:
     sources:
       - lib/**
       - test/**
+      # The hooksman hooks under hooks/ are imported by test/hooks/*; a
+      # source that is not in the asset graph fails the build with
+      # AssetNotFoundException (arrrrny/zuraffa_webview#101).
+      - hooks/**
     builders:
       zorphy:zorphy:
         enabled: true
