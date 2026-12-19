@@ -85,6 +85,7 @@ class ZuraffaWebviewPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         this.channel = channel
         host.channel = channel
         host.context = binding.applicationContext
+        host.sweepArchiveFiles()
         binding.platformViewRegistry.registerViewFactory(
             "dev.zuraffa.webview/wkwebview", WebViewFactory(host))
     }
@@ -167,6 +168,8 @@ private class WebViewHost {
     private var tracingActive = false
     /** Views whose file access was raised to open a web archive. */
     private val archiveFileAccess = mutableSetOf<String>()
+    /** The temporary archive file of each view, deleted when its load ends. */
+    private val archiveFiles = mutableMapOf<String, File>()
 
     private data class PendingDialog(val jsResult: JsResult, val kind: String)
     private data class PendingWindow(
@@ -514,7 +517,7 @@ private class WebViewHost {
                 withView(payload, result) { webView, id ->
                     webView.stopLoading()
                     // A stopped archive load never reaches onPageFinished.
-                    lowerArchiveFileAccess(webView, id)
+                    finishArchive(webView, id)
                     result.success(ok(null))
                 }
             "goBack" ->
@@ -1320,11 +1323,18 @@ private class WebViewHost {
             "saveWebArchive" ->
                 withView(payload, result) { webView, _ ->
                     val directory = context?.cacheDir ?: File(".")
-                    val file = File.createTempFile("zuraffa-archive-", ".mht", directory)
+                    val file = synchronized(liveArchiveFiles) {
+                        File.createTempFile("zuraffa-archive-", ".mht", directory)
+                            .also { liveArchiveFiles.add(it.absolutePath) }
+                    }
                     webView.saveWebArchive(file.absolutePath, false) { saved ->
                         main.post {
                             val bytes = saved
                                 ?.let { runCatching { File(it).readBytes() }.getOrNull() }
+                            synchronized(liveArchiveFiles) {
+                                liveArchiveFiles.remove(file.absolutePath)
+                                runCatching { file.delete() }
+                            }
                             if (bytes == null || bytes.isEmpty()) {
                                 reject(result, "invalidRequest",
                                     "saveWebArchive returned no archive")
@@ -1345,13 +1355,20 @@ private class WebViewHost {
                     if (data == null || data.isEmpty()) {
                         reject(result, "invalidRequest", "Missing archive data")
                     } else {
-                        val file = File.createTempFile(
-                            "zuraffa-archive-", ".mht", context?.cacheDir ?: File("."))
+                        val file = synchronized(liveArchiveFiles) {
+                            File.createTempFile(
+                                "zuraffa-archive-", ".mht", context?.cacheDir ?: File("."))
+                                .also { liveArchiveFiles.add(it.absolutePath) }
+                        }
                         file.writeBytes(data)
+                        // A second archive replaces the first: its file and
+                        // file access must not outlive it.
+                        finishArchive(webView, id)
+                        archiveFiles[id] = file
                         // A file URL needs file access on API 30+; the view is
                         // the caller's own, and the archive is a private cache
-                        // file it just asked to open. onPageFinished lowers
-                        // it again.
+                        // file it just asked to open. Every terminal path
+                        // (loaded, failed, stopped, disposed) lowers it.
                         if (!webView.settings.allowFileAccess) {
                             webView.settings.allowFileAccess = true
                             archiveFileAccess.add(id)
@@ -1559,8 +1576,10 @@ private class WebViewHost {
                         // it is gone after every navigation: re-apply it.
                         view?.let { applyBlockerStyles(it, id) }
                         // File access was raised only to open an archive:
-                        // lower it again once that document has loaded.
-                        lowerArchiveFileAccess(view, id)
+                        // lower it and delete the archive once that document
+                        // has loaded. A late callback for a replaced archive
+                        // does not finish the newer one (url identity).
+                        finishArchive(view, id, url)
                         emit(id, "loadStopped", mapOf("url" to url, "title" to view?.title))
                     }
 
@@ -1571,7 +1590,7 @@ private class WebViewHost {
                     ) {
                         // A failed archive load never reaches onPageFinished.
                         if (request?.isForMainFrame == true) {
-                            lowerArchiveFileAccess(view, id)
+                            finishArchive(view, id, request?.url?.toString())
                         }
                         emit(id, "loadFailed", mapOf(
                             "code" to error?.errorCode?.toString(),
@@ -1743,7 +1762,7 @@ private class WebViewHost {
                 bridgeInterfaces.remove(id)
                 bridgeNonces.remove(id)
                 pullToRefresh.remove(id)
-                archiveFileAccess.remove(id)
+                finishArchive(webView, id)
                 synchronized(contentBlockers) { contentBlockers.remove(id) }
                 clearPendingRequests(id)
                 reloadGenerations.remove(id)
@@ -2329,10 +2348,48 @@ private class WebViewHost {
         return true
     }
 
-    /** Lowers the file access raised to open an archive, once it is done. */
-    private fun lowerArchiveFileAccess(view: WebView?, id: String) {
+    /**
+     * Ends the archive load [url] belongs to: deletes its temporary file and
+     * lowers the file access raised to open it. A terminal callback that
+     * belongs to an archive a newer one already replaced does not finish the
+     * newer one.
+     */
+    private fun finishArchive(view: WebView?, id: String, url: String? = null) {
+        val file = archiveFiles[id]
+        if (file != null && url != null && !isArchiveUrl(url, file)) return
+        archiveFiles.remove(id)?.let { archived ->
+            synchronized(liveArchiveFiles) {
+                liveArchiveFiles.remove(archived.absolutePath)
+                runCatching { archived.delete() }
+            }
+        }
         if (archiveFileAccess.remove(id)) {
             view?.settings?.allowFileAccess = false
+        }
+    }
+
+    /** Whether [url] is the file URL [file] was opened under. */
+    private fun isArchiveUrl(url: String, file: File): Boolean {
+        val path = runCatching { Uri.parse(url).path }.getOrNull()
+        return path != null && File(path).absolutePath == file.absolutePath
+    }
+
+    /**
+     * Deletes archive files an earlier run left behind in the cache. The cache
+     * directory is shared by every FlutterEngine in the process, so only files
+     * no live host owns are swept.
+     */
+    fun sweepArchiveFiles() {
+        val directory = context?.cacheDir ?: return
+        val candidates = directory.listFiles { file ->
+            file.name.startsWith("zuraffa-archive-") && file.name.endsWith(".mht")
+        } ?: return
+        synchronized(liveArchiveFiles) {
+            for (file in candidates) {
+                if (!liveArchiveFiles.contains(file.absolutePath)) {
+                    runCatching { file.delete() }
+                }
+            }
         }
     }
 
@@ -2477,6 +2534,9 @@ private class WebViewHost {
             notificationReceiver = null
             localhostServer?.stop()
             localhostServer = null
+            for (id in archiveFiles.keys.toList()) finishArchive(null, id)
+            archiveFileAccess.clear()
+            sweepArchiveFiles()
         }
     }
 
@@ -2839,6 +2899,14 @@ private class WebViewHost {
     private companion object {
         const val BRIDGE_INTERFACE_NAME = "zuraffaWebviewNative"
         const val MAX_BRIDGE_PAYLOAD_BYTES = 1024 * 1024
+
+        /**
+         * Absolute paths of archive temp files a live host in this process
+         * owns. The app cache directory is shared by every FlutterEngine, so
+         * a sweep may only delete files no engine owns. Guarded by
+         * `synchronized(liveArchiveFiles)`.
+         */
+        val liveArchiveFiles = mutableSetOf<String>()
 
         /** Raw message bound checked before parsing: the payload cap plus envelope headroom. */
         const val MAX_BRIDGE_MESSAGE_CHARS = MAX_BRIDGE_PAYLOAD_BYTES + 64 * 1024
