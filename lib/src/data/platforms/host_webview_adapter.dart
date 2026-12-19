@@ -3365,10 +3365,10 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   /// removal: the identifiers are the only proof of what was deleted.
   SweptStoresResult _sweptStoresOf(Object? raw) {
     final map = _mapOf(raw);
-    final count = _intOf(map?['sweptCount']);
+    final removed = _stringsOf(map?['removedIdentifiers']);
     return SweptStoresResult.fromTrusted(
-      sweptCount: count == null || count < 0 ? 0 : count,
-      removedIdentifiers: _stringsOf(map?['removedIdentifiers']),
+      sweptCount: removed.length,
+      removedIdentifiers: removed,
     );
   }
 

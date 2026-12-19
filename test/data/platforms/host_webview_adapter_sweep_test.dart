@@ -49,6 +49,27 @@ void main() {
       expect(result.valueOrNull?.removedIdentifiers, isEmpty);
     });
 
+    test(
+      'a positive count with malformed identifiers degrades to zero',
+      () async {
+        final host = FakeWebViewContentHost()
+          ..sweepOrphanedStoresResult = Result.ok(<Object?, Object?>{
+            'sweptCount': 2,
+            'removedIdentifiers': 'not-a-list',
+          });
+        final adapter = HostWebViewAdapter(host);
+
+        final result = await adapter.sweepOrphanedStores(
+          SweepOrphanedStoresIntent(activeProfileIds: const []),
+          requestId: 'r5',
+          context: context,
+        );
+
+        expect(result.valueOrNull?.sweptCount, 0);
+        expect(result.valueOrNull?.removedIdentifiers, isEmpty);
+      },
+    );
+
     test('a host failure stays typed', () async {
       final failure = AppFailure.unexpected(
         message: 'boom',

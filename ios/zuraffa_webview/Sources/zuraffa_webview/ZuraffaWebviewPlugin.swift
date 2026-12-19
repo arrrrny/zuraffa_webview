@@ -213,21 +213,24 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
         let group = DispatchGroup()
         for identifier in orphaned {
           group.enter()
-          WKWebsiteDataStore.remove(forIdentifier: identifier) { _ in
-            removedLock.lock()
-            removed.append(identifier.uuidString)
-            removedLock.unlock()
+          WKWebsiteDataStore.remove(forIdentifier: identifier) { error in
+            if error == nil {
+              removedLock.lock()
+              removed.append(identifier.uuidString)
+              removedLock.unlock()
+            }
             group.leave()
           }
         }
         group.notify(queue: .main) {
+          let removedIds = Set(removed)
           let sweptProfileIds = self.dataStores.keys.filter {
-            orphaned.contains(Self.identifier(for: $0))
+            removedIds.contains(Self.identifier(for: $0).uuidString)
           }
           for profileId in sweptProfileIds {
             self.dataStores.removeValue(forKey: profileId)
           }
-          completion(removed)
+          completion(removed.sorted())
         }
       }
     } else {
