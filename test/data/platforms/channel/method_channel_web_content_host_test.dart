@@ -698,4 +698,28 @@ void main() {
     });
     expect(payloads['deleteAllStorage'], {'webViewId': 'w1'});
   });
+
+  test('sweepOrphanedStores forwards the active profile ids', () async {
+    MethodCall? received;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      received = call;
+      return {
+        'ok': true,
+        'value': {
+          'sweptCount': 1,
+          'removedIdentifiers': ['store-orphan'],
+        },
+      };
+    });
+
+    final swept = await host().sweepOrphanedStores(const ['default', 'work']);
+
+    expect(swept.valueOrNull, {
+      'sweptCount': 1,
+      'removedIdentifiers': ['store-orphan'],
+    });
+    final args = (received!.arguments as Map).cast<String, Object?>();
+    expect(args['op'], 'sweepOrphanedStores');
+    expect((args['payload'] as Map)['activeProfileIds'], ['default', 'work']);
+  });
 }

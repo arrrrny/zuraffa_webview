@@ -1,7 +1,13 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_webview/src/presentation/webview/webview_input.dart';
+
+/// A widgets-only host for the input field.
+Widget host(Widget child) => Directionality(
+  textDirection: TextDirection.ltr,
+  child: MediaQuery(data: const MediaQueryData(), child: child),
+);
 
 KeyDownEvent down(
   LogicalKeyboardKey key, {
@@ -192,9 +198,7 @@ void main() {
   group('WebViewInputField', () {
     testWidgets('typing commits the text once', (tester) async {
       final commits = <String>[];
-      await tester.pumpWidget(
-        MaterialApp(home: WebViewInputField(onText: commits.add)),
-      );
+      await tester.pumpWidget(host(WebViewInputField(onText: commits.add)));
 
       await tester.enterText(find.byType(EditableText), 'hello');
       await tester.pump();
@@ -204,9 +208,7 @@ void main() {
 
     testWidgets('a composition commits only when it ends', (tester) async {
       final commits = <String>[];
-      await tester.pumpWidget(
-        MaterialApp(home: WebViewInputField(onText: commits.add)),
-      );
+      await tester.pumpWidget(host(WebViewInputField(onText: commits.add)));
       final field = tester.widget<EditableText>(find.byType(EditableText));
 
       field.controller.value = const TextEditingValue(

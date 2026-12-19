@@ -12,16 +12,16 @@ The model is platform-neutral (FR-015): the macOS columns are the one platform m
 | `useShouldOverrideUrlLoading` | boolean | `false` | — | unsupported |
 | `useOnLoadResource` | boolean | `false` | — | unsupported |
 | `useOnDownloadStart` | boolean | `false` | — | unsupported |
+| `regexToCancelOverrideUrlLoading` | text | platform default | — | unsupported |
+| `useOnNavigationResponse` | boolean | `false` | — | unsupported |
 | `resourceCustomSchemes` | stringList | `[]` | — | unsupported |
 | `contentBlockers` | stringList | `[]` | — | unsupported |
 | `useShouldInterceptAjaxRequest` | boolean | `false` | — | unsupported |
 | `interceptOnlyAsyncAjaxRequests` | boolean | `true` | — | unsupported |
 | `useShouldInterceptFetchRequest` | boolean | `false` | — | unsupported |
 | `regexToCancelSubFramesLoading` | text | platform default | — | unsupported |
-| `regexToCancelOverrideUrlLoading` | text | platform default | — | unsupported |
 | `useShouldInterceptRequest` | boolean | `false` | — | unsupported |
 | `useOnRenderProcessGone` | boolean | `false` | — | unsupported |
-| `useOnNavigationResponse` | boolean | `false` | — | unsupported |
 
 ## userAgent
 
@@ -29,74 +29,6 @@ The model is platform-neutral (FR-015): the macOS columns are the one platform m
 | --- | --- | --- | --- | --- |
 | `userAgent` | text | platform default | — | runtime-mutable |
 | `applicationNameForUserAgent` | text | `` | — | creation-only |
-
-## javascript
-
-| Setting | Kind | Default | Range / values | macOS |
-| --- | --- | --- | --- | --- |
-| `javaScriptEnabled` | boolean | `true` | — | creation-only |
-| `javaScriptCanOpenWindowsAutomatically` | boolean | `false` | — | creation-only |
-| `databaseEnabled` | boolean | `false` | — | unsupported |
-| `domStorageEnabled` | boolean | `true` | — | unsupported |
-| `saveFormData` | boolean | `true` | — | unsupported |
-| `dismissDialogues` | boolean | `true` | — | unsupported |
-| `consoleLogEnabled` | boolean | `true` | — | unsupported |
-
-## media
-
-| Setting | Kind | Default | Range / values | macOS |
-| --- | --- | --- | --- | --- |
-| `mediaPlaybackRequiresUserGesture` | boolean | `true` | — | creation-only |
-| `defaultVideoPoster` | text | platform default | — | unsupported |
-| `allowsAirPlayForMediaPlayback` | boolean | `true` | — | creation-only |
-| `allowsInlineMediaPlayback` | boolean | `false` | — | unsupported |
-| `allowsPictureInPictureMediaPlayback` | boolean | `true` | — | unsupported |
-| `mediaType` | text | platform default | — | runtime-mutable |
-| `allowBackgroundAudioPlaying` | boolean | `false` | — | unsupported |
-
-## platform
-
-| Setting | Kind | Default | Range / values | macOS |
-| --- | --- | --- | --- | --- |
-| `minimumFontSize` | integer | `0` | 0..∞ | creation-only |
-| `stylusHandwritingEnabled` | boolean | `false` | — | unsupported |
-| `cursiveFontFamily` | text | platform default | — | unsupported |
-| `defaultFixedFontSize` | integer | `16` | 0..∞ | unsupported |
-| `defaultFontSize` | integer | `16` | 0..∞ | unsupported |
-| `defaultTextEncodingName` | text | platform default | — | unsupported |
-| `disabledActionModeMenuItems` | text | platform default | — | unsupported |
-| `fantasyFontFamily` | text | platform default | — | unsupported |
-| `fixedFontFamily` | text | platform default | — | unsupported |
-| `geolocationEnabled` | boolean | `true` | — | unsupported |
-| `layoutAlgorithm` | text | platform default | NORMAL, SINGLE_COLUMN, NARROW_COLUMNS, TEXT_AUTOSIZING | unsupported |
-| `loadsImagesAutomatically` | boolean | `true` | — | unsupported |
-| `minimumLogicalFontSize` | integer | `8` | 0..∞ | unsupported |
-| `needInitialFocus` | boolean | `true` | — | unsupported |
-| `offscreenPreRaster` | boolean | `false` | — | unsupported |
-| `sansSerifFontFamily` | text | platform default | — | unsupported |
-| `serifFontFamily` | text | platform default | — | unsupported |
-| `standardFontFamily` | text | platform default | — | unsupported |
-| `hardwareAcceleration` | boolean | `false` | — | unsupported |
-| `initialScale` | integer | `0` | 0..100 | unsupported |
-| `supportMultipleWindows` | boolean | `false` | — | unsupported |
-| `useHybridComposition` | boolean | `false` | — | unsupported |
-| `rendererPriorityPolicy` | text | platform default | — | unsupported |
-| `disableDefaultErrorPage` | boolean | `false` | — | unsupported |
-| `verticalScrollbarThumbColor` | integer | `0` | — | unsupported |
-| `verticalScrollbarTrackColor` | integer | `0` | — | unsupported |
-| `horizontalScrollbarThumbColor` | integer | `0` | — | unsupported |
-| `horizontalScrollbarTrackColor` | integer | `0` | — | unsupported |
-| `requestedWithHeaderOriginAllowList` | stringList | platform default | — | unsupported |
-| `allowsBackForwardNavigationGestures` | boolean | `true` | — | runtime-mutable |
-| `allowsLinkPreview` | boolean | `true` | — | runtime-mutable |
-| `minimumViewportInset` | numberList | platform default | — | unsupported |
-| `maximumViewportInset` | numberList | platform default | — | unsupported |
-| `webViewAssetLoader` | text | platform default | — | unsupported |
-| `insetsForWebContentToIgnore` | stringList | platform default | — | unsupported |
-| `debuggingEnabled` | boolean | `false` | — | unsupported |
-| `bridgeEnabled` | boolean | `false` | — | creation-only |
-| `bridgeAllowedOrigins` | stringList | `[]` | — | unsupported |
-| `captureEnabled` | boolean | `false` | — | unsupported |
 
 ## scrolling
 
@@ -119,7 +51,6 @@ The model is platform-neutral (FR-015): the macOS columns are the one platform m
 | `scrollBarFadeDuration` | integer | `0` | 0..∞ | unsupported |
 | `disallowOverScroll` | boolean | `false` | — | unsupported |
 | `enableViewportScale` | boolean | `false` | — | unsupported |
-| `suppressesIncrementalRendering` | boolean | `false` | — | creation-only |
 | `ignoresViewportScaleLimits` | boolean | `false` | — | unsupported |
 | `automaticallyAdjustsScrollIndicatorInsets` | boolean | `false` | — | unsupported |
 | `decelerationRate` | text | `NORMAL` | NORMAL, FAST | unsupported |
@@ -129,35 +60,56 @@ The model is platform-neutral (FR-015): the macOS columns are the one platform m
 | `bouncesVertically` | boolean | `true` | — | unsupported |
 | `scrollsToTop` | boolean | `true` | — | unsupported |
 | `isPagingEnabled` | boolean | `false` | — | unsupported |
-| `maximumZoomScale` | decimal | `1.0` | 0.0..∞ | unsupported |
-| `minimumZoomScale` | decimal | `1.0` | 0.0..∞ | unsupported |
 | `contentInsetAdjustmentBehavior` | text | `NEVER` | AUTOMATIC, SCROLLABLE_AXES, NEVER, ALWAYS | unsupported |
 | `isDirectionalLockEnabled` | boolean | `false` | — | unsupported |
+| `suppressesIncrementalRendering` | boolean | `false` | — | creation-only |
+| `maximumZoomScale` | decimal | `1.0` | 0.0..∞ | unsupported |
+| `minimumZoomScale` | decimal | `1.0` | 0.0..∞ | unsupported |
 | `pageZoom` | decimal | `1.0` | 0.1..10.0 | runtime-mutable |
 
-## appearance
+## platform
 
 | Setting | Kind | Default | Range / values | macOS |
 | --- | --- | --- | --- | --- |
-| `preferredContentMode` | text | `RECOMMENDED` | RECOMMENDED, MOBILE, DESKTOP | unsupported |
-| `transparentBackground` | boolean | `false` | — | runtime-mutable |
-| `disableContextMenu` | boolean | `false` | — | unsupported |
-| `forceDark` | text | platform default | AUTO, FORCE_DARK_ON, FORCE_DARK_OFF | unsupported |
-| `forceDarkStrategy` | text | platform default | WEB_CONTENT_ONLY, USER_AGENT_DARKENING_ONLY, ALL | unsupported |
-| `algorithmicDarkeningAllowed` | boolean | `false` | — | unsupported |
-| `selectionGranularity` | text | `DYNAMIC` | DYNAMIC, CHARACTER | unsupported |
-| `dataDetectorTypes` | stringList | `[NONE]` | NONE, PHONE_NUMBER, LINK, ADDRESS, CALENDAR_EVENT, TRACKING_NUMBER, LOOKUP_SUGGESTION, ALL | unsupported |
-| `accessibilityIgnoresInvertColors` | boolean | `false` | — | unsupported |
-| `disableLongPressContextMenuOnLinks` | boolean | `false` | — | unsupported |
-| `disableInputAccessoryView` | boolean | `false` | — | unsupported |
-| `underPageBackgroundColor` | integer | platform default | — | runtime-mutable |
-| `isTextInteractionEnabled` | boolean | `true` | — | creation-only |
-| `isSiteSpecificQuirksModeEnabled` | boolean | `true` | — | unsupported |
-| `isElementFullscreenEnabled` | boolean | `true` | — | unsupported |
-| `isFindInteractionEnabled` | boolean | `false` | — | unsupported |
-| `isInspectable` | boolean | `false` | — | runtime-mutable |
-| `shouldPrintBackgrounds` | boolean | `false` | — | creation-only |
-| `backgroundColor` | integer | `0` | — | unsupported |
+| `initialScale` | integer | `0` | 0..100 | unsupported |
+| `supportMultipleWindows` | boolean | `false` | — | unsupported |
+| `verticalScrollbarThumbColor` | integer | `0` | — | unsupported |
+| `verticalScrollbarTrackColor` | integer | `0` | — | unsupported |
+| `horizontalScrollbarThumbColor` | integer | `0` | — | unsupported |
+| `horizontalScrollbarTrackColor` | integer | `0` | — | unsupported |
+| `allowsBackForwardNavigationGestures` | boolean | `true` | — | runtime-mutable |
+| `minimumViewportInset` | numberList | platform default | — | unsupported |
+| `maximumViewportInset` | numberList | platform default | — | unsupported |
+| `requestedWithHeaderOriginAllowList` | stringList | platform default | — | unsupported |
+| `minimumFontSize` | integer | `0` | 0..∞ | creation-only |
+| `cursiveFontFamily` | text | platform default | — | unsupported |
+| `defaultFixedFontSize` | integer | `16` | 0..∞ | unsupported |
+| `defaultFontSize` | integer | `16` | 0..∞ | unsupported |
+| `defaultTextEncodingName` | text | platform default | — | unsupported |
+| `fantasyFontFamily` | text | platform default | — | unsupported |
+| `fixedFontFamily` | text | platform default | — | unsupported |
+| `layoutAlgorithm` | text | platform default | NORMAL, SINGLE_COLUMN, NARROW_COLUMNS, TEXT_AUTOSIZING | unsupported |
+| `loadsImagesAutomatically` | boolean | `true` | — | unsupported |
+| `minimumLogicalFontSize` | integer | `8` | 0..∞ | unsupported |
+| `offscreenPreRaster` | boolean | `false` | — | unsupported |
+| `sansSerifFontFamily` | text | platform default | — | unsupported |
+| `serifFontFamily` | text | platform default | — | unsupported |
+| `standardFontFamily` | text | platform default | — | unsupported |
+| `stylusHandwritingEnabled` | boolean | `false` | — | unsupported |
+| `disabledActionModeMenuItems` | text | platform default | — | unsupported |
+| `geolocationEnabled` | boolean | `true` | — | unsupported |
+| `needInitialFocus` | boolean | `true` | — | unsupported |
+| `hardwareAcceleration` | boolean | `false` | — | unsupported |
+| `useHybridComposition` | boolean | `false` | — | unsupported |
+| `rendererPriorityPolicy` | text | platform default | — | unsupported |
+| `disableDefaultErrorPage` | boolean | `false` | — | unsupported |
+| `allowsLinkPreview` | boolean | `true` | — | runtime-mutable |
+| `webViewAssetLoader` | text | platform default | — | unsupported |
+| `insetsForWebContentToIgnore` | stringList | platform default | — | unsupported |
+| `debuggingEnabled` | boolean | `false` | — | unsupported |
+| `bridgeEnabled` | boolean | `false` | — | creation-only |
+| `bridgeAllowedOrigins` | stringList | `[]` | — | unsupported |
+| `captureEnabled` | boolean | `false` | — | unsupported |
 
 ## security
 
@@ -192,6 +144,18 @@ The model is platform-neutral (FR-015): the macOS columns are the one platform m
 | `allowFileAccess` | boolean | `true` | — | unsupported |
 | `allowingReadAccessTo` | text | platform default | — | unsupported |
 
+## javascript
+
+| Setting | Kind | Default | Range / values | macOS |
+| --- | --- | --- | --- | --- |
+| `databaseEnabled` | boolean | `false` | — | unsupported |
+| `domStorageEnabled` | boolean | `true` | — | unsupported |
+| `saveFormData` | boolean | `true` | — | unsupported |
+| `javaScriptEnabled` | boolean | `true` | — | creation-only |
+| `javaScriptCanOpenWindowsAutomatically` | boolean | `false` | — | creation-only |
+| `dismissDialogues` | boolean | `true` | — | unsupported |
+| `consoleLogEnabled` | boolean | `true` | — | unsupported |
+
 ## networkCapture
 
 | Setting | Kind | Default | Range / values | macOS |
@@ -217,5 +181,41 @@ The model is platform-neutral (FR-015): the macOS columns are the one platform m
 | `iframeReferrerPolicy` | text | platform default | NO_REFERRER, ORIGIN, UNSAFE_URL | unsupported |
 | `iframeName` | text | platform default | — | unsupported |
 | `iframeCsp` | text | platform default | — | unsupported |
+
+## media
+
+| Setting | Kind | Default | Range / values | macOS |
+| --- | --- | --- | --- | --- |
+| `mediaPlaybackRequiresUserGesture` | boolean | `true` | — | creation-only |
+| `defaultVideoPoster` | text | platform default | — | unsupported |
+| `allowsAirPlayForMediaPlayback` | boolean | `true` | — | creation-only |
+| `allowsInlineMediaPlayback` | boolean | `false` | — | unsupported |
+| `allowsPictureInPictureMediaPlayback` | boolean | `true` | — | unsupported |
+| `mediaType` | text | platform default | — | runtime-mutable |
+| `allowBackgroundAudioPlaying` | boolean | `false` | — | unsupported |
+
+## appearance
+
+| Setting | Kind | Default | Range / values | macOS |
+| --- | --- | --- | --- | --- |
+| `preferredContentMode` | text | `RECOMMENDED` | RECOMMENDED, MOBILE, DESKTOP | unsupported |
+| `transparentBackground` | boolean | `false` | — | runtime-mutable |
+| `disableContextMenu` | boolean | `false` | — | unsupported |
+| `forceDark` | text | platform default | AUTO, FORCE_DARK_ON, FORCE_DARK_OFF | unsupported |
+| `forceDarkStrategy` | text | platform default | WEB_CONTENT_ONLY, USER_AGENT_DARKENING_ONLY, ALL | unsupported |
+| `algorithmicDarkeningAllowed` | boolean | `false` | — | unsupported |
+| `selectionGranularity` | text | `DYNAMIC` | DYNAMIC, CHARACTER | unsupported |
+| `accessibilityIgnoresInvertColors` | boolean | `false` | — | unsupported |
+| `disableLongPressContextMenuOnLinks` | boolean | `false` | — | unsupported |
+| `underPageBackgroundColor` | integer | platform default | — | runtime-mutable |
+| `isTextInteractionEnabled` | boolean | `true` | — | creation-only |
+| `isElementFullscreenEnabled` | boolean | `true` | — | unsupported |
+| `shouldPrintBackgrounds` | boolean | `false` | — | creation-only |
+| `backgroundColor` | integer | `0` | — | unsupported |
+| `dataDetectorTypes` | stringList | `[NONE]` | NONE, PHONE_NUMBER, LINK, ADDRESS, CALENDAR_EVENT, TRACKING_NUMBER, LOOKUP_SUGGESTION, ALL | unsupported |
+| `disableInputAccessoryView` | boolean | `false` | — | unsupported |
+| `isSiteSpecificQuirksModeEnabled` | boolean | `true` | — | unsupported |
+| `isFindInteractionEnabled` | boolean | `false` | — | unsupported |
+| `isInspectable` | boolean | `false` | — | runtime-mutable |
 
 

@@ -72,7 +72,7 @@ void main() {
     test('reads every URI of a directive and no string literal', () {
       final directives = _relativeDirectives('''
 import 'dart:io';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 export 'a.dart';
 part 'b.dart';
 part of 'c.dart';

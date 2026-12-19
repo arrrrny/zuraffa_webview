@@ -4,71 +4,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/src/data/datasources/web_view_session_data_source.dart';
 import 'package:zuraffa_webview/src/data/platforms/android/android_webview_adapter.dart';
-import 'package:zuraffa_webview/src/data/platforms/host_webview_adapter.dart';
 import 'package:zuraffa_webview/src/data/platforms/ios/ios_webview_adapter.dart';
 import 'package:zuraffa_webview/src/data/platforms/macos/macos_webview_adapter.dart';
 import 'package:zuraffa_webview/src/domain/entities/cookie/cookie.dart';
 import 'package:zuraffa_webview/src/domain/entities/same_site_policy/same_site_policy.dart';
-import 'package:zuraffa_webview/src/domain/intents/create_webview_intent.dart';
 
 import '../../helpers/fake_webview_content_host.dart';
-
-final context = ZfaContext.root(traceId: 't');
-final now = DateTime.utc(2026, 12, 15, 12);
-
-/// The in-memory [SessionService] the bridge persists through in these tests.
-final class MemorySessionService implements SessionService {
-  final Map<String, Object?> entries = <String, Object?>{};
-
-  @override
-  Object? read(String key) => entries[key];
-
-  @override
-  void write(String key, Object? value) => entries[key] = value;
-
-  @override
-  void clear() => entries.clear();
-}
-
-Future<HostWebViewAdapter> liveAdapter(FakeWebViewContentHost host) async {
-  final adapter = HostWebViewAdapter(host, clock: () => now);
-  final created = await adapter.createView(
-    CreateWebViewIntent(
-      profileId: 'default',
-      initialUrl: 'about:blank',
-      settingsJson: '{}',
-    ),
-    requestId: 'create',
-    context: context,
-  );
-  expect(created.isOk, isTrue, reason: '${created.errorOrNull}');
-  return adapter;
-}
-
-Map<String, Object?> nativeCookie({
-  String name = 'session',
-  String value = 'v',
-  String domain = 'example.com',
-  String path = '/',
-  String? expiresAt,
-  bool secure = false,
-  bool httpOnly = false,
-  String sameSite = 'lax',
-}) => <String, Object?>{
-  'name': name,
-  'value': value,
-  'domain': domain,
-  'path': path,
-  'expiresAt': expiresAt,
-  'secure': secure,
-  'httpOnly': httpOnly,
-  'sameSite': sameSite,
-};
+import '../../helpers/session_test_support.dart';
 
 void main() {
   group('PortableSession', () {
     test('round-trips every cookie attribute through the SessionService', () {
-      final session = MemorySessionService();
+      final session = MapSessionService();
       final portable = PortableSession(session);
       final expiresAt = now.add(const Duration(days: 2));
 
@@ -111,7 +58,7 @@ void main() {
     });
 
     test('round-trips DOM storage per area', () {
-      final session = MemorySessionService();
+      final session = MapSessionService();
       final portable = PortableSession(session);
 
       portable.writeStorage('local', {'token': 'abc'});
@@ -123,7 +70,7 @@ void main() {
     });
 
     test('reads nothing when the stored entry is malformed', () {
-      final session = MemorySessionService()
+      final session = MapSessionService()
         ..entries[PortableSession.cookiesKey] = 'not json'
         ..entries[PortableSession.storageKey('local')] = '[]';
 
@@ -142,7 +89,7 @@ void main() {
       };
       for (final missing in <String>['name', 'value', 'domain', 'path']) {
         final entry = Map<String, Object?>.of(full)..remove(missing);
-        final session = MemorySessionService()
+        final session = MapSessionService()
           ..entries[PortableSession.cookiesKey] = jsonEncode([entry]);
 
         expect(
@@ -154,14 +101,14 @@ void main() {
     });
 
     test('a storage entry with a non-string value is skipped', () {
-      final session = MemorySessionService()
+      final session = MapSessionService()
         ..entries[PortableSession.storageKey('local')] = '{"k":1,"ok":"v"}';
 
       expect(PortableSession(session).readStorage('local'), {'ok': 'v'});
     });
 
     test('clear drops every stored entry', () {
-      final session = MemorySessionService();
+      final session = MapSessionService();
       final portable = PortableSession(session)
         ..writeCookies(const [])
         ..writeStorage('local', {'k': 'v'});
@@ -180,7 +127,7 @@ void main() {
         ..cookiesResult = Result.ok([nativeCookie(name: 'sid', value: 'x')])
         ..storageReadResult = Result.ok('{"k":"v"}');
       final adapter = await liveAdapter(host);
-      final session = MemorySessionService();
+      final session = MapSessionService();
       final service = WebViewSessionDataSource(
         port: adapter,
         session: session,
@@ -205,7 +152,7 @@ void main() {
           AppFailure.unexpected(message: 'cookie read failed'),
         );
       final adapter = await liveAdapter(host);
-      final session = MemorySessionService();
+      final session = MapSessionService();
       final service = WebViewSessionDataSource(
         port: adapter,
         session: session,
@@ -229,7 +176,7 @@ void main() {
       final adapter = await liveAdapter(host);
       final service = WebViewSessionDataSource(
         port: adapter,
-        session: MemorySessionService(),
+        session: MapSessionService(),
         webViewId: 'w1',
         url: Uri.parse('https://example.com/'),
       );
@@ -243,7 +190,7 @@ void main() {
     test('restore sets every cookie and writes both storage areas', () async {
       final host = FakeWebViewContentHost();
       final adapter = await liveAdapter(host);
-      final session = MemorySessionService();
+      final session = MapSessionService();
       final portable = PortableSession(session)
         ..writeCookies([
           Cookie.fromTrusted(
@@ -289,7 +236,7 @@ void main() {
       final adapter = await liveAdapter(host);
       final service = WebViewSessionDataSource(
         port: adapter,
-        session: MemorySessionService(),
+        session: MapSessionService(),
         webViewId: 'w1',
         url: Uri.parse('https://example.com/'),
       );
@@ -307,7 +254,7 @@ void main() {
           AppFailure.unexpected(message: 'cookie write failed'),
         );
       final adapter = await liveAdapter(host);
-      final session = MemorySessionService();
+      final session = MapSessionService();
       PortableSession(session)
         ..writeCookies([
           Cookie.fromTrusted(

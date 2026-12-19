@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/src/data/platforms/host_webview_adapter.dart';
@@ -44,7 +44,7 @@ void main() {
     await host.close();
   });
 
-  Widget wrap(Widget child) => MaterialApp(home: Scaffold(body: child));
+  Widget wrap(Widget child) => _Host(child: child);
 
   group('EmbeddedWebView sizing (FR-001, FR-003)', () {
     testWidgets('a constrained box is reported', (tester) async {
@@ -581,4 +581,40 @@ void main() {
       );
     });
   });
+}
+
+/// A widgets-only host for the embedded view: [Directionality] for text,
+/// [MediaQuery] for the device pixel ratio, and an [Overlay] the context menu
+/// inserts itself into. The entry is marked for rebuild when the child changes
+/// so a test can pump new settings over the same element tree.
+final class _Host extends StatefulWidget {
+  const _Host({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_Host> createState() => _HostState();
+}
+
+final class _HostState extends State<_Host> {
+  late final OverlayEntry _entry = OverlayEntry(
+    // The Overlay's theater lays entries out with tight full-screen
+    // constraints; Align loosens them for the child like a Scaffold body.
+    builder: (_) => Align(alignment: Alignment.topLeft, child: widget.child),
+  );
+
+  @override
+  void didUpdateWidget(_Host oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _entry.markNeedsBuild();
+  }
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.ltr,
+    child: MediaQuery(
+      data: const MediaQueryData(),
+      child: Overlay(initialEntries: [_entry]),
+    ),
+  );
 }
