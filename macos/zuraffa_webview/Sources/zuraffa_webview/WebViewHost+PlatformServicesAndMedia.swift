@@ -383,17 +383,30 @@ extension WebViewHost {
         result(Self.invalid("The server needs a root and a port 1..65535"))
         return
       }
-      do {
-        let server = LocalhostServer(root: root, port: rawPort)
-        try server.start()
-        localhostServer?.stop()
-        localhostServer = server
-        result(
-          Self.ok([
-            "root": root, "port": Int(server.port), "running": true,
-          ]))
-      } catch {
-        result(Self.platformFailure("server", error))
+      // The old listener releases the port before the new one binds.
+      localhostServer?.stop()
+      localhostServer = nil
+      let server = LocalhostServer(root: root, port: rawPort)
+      localhostServer = server
+      server.start { [weak self, weak server] outcome in
+        // The completion runs on LocalhostServer's serial queue, and
+        // FlutterResult is platform-thread-only: every reply hops to main.
+        switch outcome {
+        case .success(let boundPort):
+          DispatchQueue.main.async {
+            result(
+              Self.ok([
+                "root": root, "port": Int(boundPort), "running": true,
+              ]))
+          }
+        case .failure(let error):
+          DispatchQueue.main.async {
+            if let server = server, self?.localhostServer === server {
+              self?.localhostServer = nil
+            }
+            result(Self.platformFailure("server", error))
+          }
+        }
       }
   }
 
