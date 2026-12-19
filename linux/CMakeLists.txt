@@ -15,6 +15,9 @@ set(PLUGIN_NAME "zuraffa_webview_plugin")
 list(APPEND PLUGIN_SOURCES
   "messages.g.cc"
   "webview_host.cc"
+  "webview_async_ops.cc"
+  "webview_gtk_signals.cc"
+  "webview_json_utils.cc"
   "zuraffa_webview_plugin.cc"
 )
 
