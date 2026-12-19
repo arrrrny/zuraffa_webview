@@ -363,7 +363,10 @@ final class WebViewController
   /// Disposes the view exactly once.
   ///
   /// A second call is a no-op success; every later operation is refused with
-  /// `webview.disposed` without touching the platform.
+  /// `webview.disposed` without touching the platform. Teardown runs under a
+  /// fresh root context: a caller context that is cancelled or past its
+  /// deadline (the usual `finally` cleanup) must never abort the dispose
+  /// before it reaches the platform port.
   Future<Result<WebViewHandle, AppFailure>> dispose() async {
     if (_disposed) return Result.ok(handle);
     _disposed = true;
@@ -373,8 +376,10 @@ final class WebViewController
     _openChannels.clear();
     await _webMessages.close();
     await _printJobs.dispose();
-    return DisposeWebViewUseCase(_port)
-        .call(DisposeWebViewIntent(webViewId: handle.id), _context);
+    return DisposeWebViewUseCase(_port).call(
+      DisposeWebViewIntent(webViewId: handle.id),
+      ZfaContext.root(traceId: _context.traceId),
+    );
   }
 
   void _onEvent(WebViewEvent event) {

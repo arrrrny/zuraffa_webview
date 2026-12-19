@@ -30,9 +30,10 @@ final class HeadlessViewPool implements HeadlessViewPoolPort {
   bool _ownsPool;
   final Set<String> _live = <String>{};
   final Set<String> _queued = <String>{};
-  final Set<String> _releasedWhileQueued = <String>{};
-  final Map<String, Completer<void>> _holds = <String, Completer<void>>{};
-  int _pending = 0;
+  final Set<int> _releasedWhileQueued = <int>{};
+  final Map<String, int> _generations = <String, int>{};
+  final Map<int, Completer<void>> _holds = <int, Completer<void>>{};
+  int _generation = 0;
   StreamController<String>? _resumed;
   bool _disposed = false;
 
@@ -97,12 +98,13 @@ final class HeadlessViewPool implements HeadlessViewPoolPort {
 
   /// Registers [id], queueing it when every live slot is taken.
   ///
-  /// Admission is ZfaPool's FIFO wait, so the state becomes `live` on the
-  /// pool's next turn; [stateOf] reports it. When [context] is given, the wait
-  /// is bound to it: a context that is already done registers nothing, and one
-  /// that ends while the view waits is dropped from the queue and reported to
-  /// [onAbandoned] (so the owner can dispose the queued view) instead of
-  /// taking a slot later.
+  /// Admission is the pool's own availability, so an adopted [ZfaPool] held by
+  /// another consumer queues the view instead of reporting it live; the state
+  /// becomes `live` on the pool's next turn, and [stateOf] reports it. When
+  /// [context] is given, the wait is bound to it: a context that is already
+  /// done registers nothing, and one that ends while the view waits is dropped
+  /// from the queue and reported to [onAbandoned] (so the owner can dispose the
+  /// queued view) instead of taking a slot later.
   void acquire(
     String id, {
     ZfaContext? context,
@@ -114,53 +116,57 @@ final class HeadlessViewPool implements HeadlessViewPoolPort {
       onAbandoned?.call(id);
       return;
     }
+    final generation = ++_generation;
+    _generations[id] = generation;
     final hold = Completer<void>();
-    _holds[id] = hold;
-    // ZfaPool admits in FIFO order, so an id is live now exactly when the
-    // admitted count leaves room ahead of every queued wait.
-    final admittedNow = _live.length + _pending < _maxLive;
+    _holds[generation] = hold;
+    // The pool owns admission: withResource grants a free slot synchronously,
+    // and an adopted pool saturated by its owner offers none.
+    final admittedNow = _pool.stats.available > 0;
     if (admittedNow) {
       _live.add(id);
     } else {
       _queued.add(id);
-      _pending++;
     }
     _pool.withResource<void>(() async {
       if (_disposed) return;
-      if (_releasedWhileQueued.remove(id)) {
-        if (!admittedNow) _pending--;
-        return;
-      }
+      if (_releasedWhileQueued.remove(generation)) return;
       final abort = context?.abortFailure;
       if (abort != null) {
-        _queued.remove(id);
-        _holds.remove(id);
-        if (admittedNow) {
-          // The id was admitted before this callback ran, so its live
-          // slot is ours to give back; release() never touches _live.
-          _live.remove(id);
-        } else {
-          _pending--;
+        if (_generations[id] == generation) {
+          _generations.remove(id);
+          _queued.remove(id);
+          if (admittedNow) _live.remove(id);
+          onAbandoned?.call(id);
         }
-        onAbandoned?.call(id);
+        _holds.remove(generation);
         return;
       }
       if (!admittedNow) {
         _queued.remove(id);
-        _pending--;
         _live.add(id);
         _resumed?.add(id);
       }
       await hold.future;
-      _live.remove(id);
+      if (_generations[id] == generation) {
+        _live.remove(id);
+        _generations.remove(id);
+      }
     }).ignore();
   }
 
   /// Releases [id], promoting the oldest queued view when a live slot frees.
+  ///
+  /// The accounting is updated synchronously: a released id leaves [_live] at
+  /// once, so an immediate `release(id)` followed by `acquire(id)` is admitted,
+  /// and a released queued id is never resumed when its turn comes.
   void release(String id) {
     if (_disposed) return;
-    if (_queued.remove(id)) _releasedWhileQueued.add(id);
-    final hold = _holds.remove(id);
+    final generation = _generations.remove(id);
+    if (generation == null) return;
+    if (_queued.remove(id)) _releasedWhileQueued.add(generation);
+    _live.remove(id);
+    final hold = _holds.remove(generation);
     if (hold != null && !hold.isCompleted) hold.complete();
   }
 
@@ -175,10 +181,10 @@ final class HeadlessViewPool implements HeadlessViewPoolPort {
       if (!hold.isCompleted) hold.complete();
     }
     _holds.clear();
+    _generations.clear();
     _queued.clear();
     _releasedWhileQueued.clear();
     _live.clear();
-    _pending = 0;
     final controller = _resumed;
     _resumed = null;
     await controller?.close();
