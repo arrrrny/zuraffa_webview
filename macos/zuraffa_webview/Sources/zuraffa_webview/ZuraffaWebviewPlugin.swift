@@ -50,6 +50,15 @@ public class ZuraffaWebviewPlugin: NSObject, FlutterPlugin {
     let payload = envelope["payload"] as? [String: Any] ?? [:]
     host.handle(op: op, payload: payload, id: id, result: result)
   }
+
+  /// The persistent-store identifier of [profileId].
+  ///
+  /// The same deterministic mapping the data stores use, exposed so an app
+  /// passing `activeProfileIds` to `sweepOrphanedStores` can name the store
+  /// it expects without duplicating the derivation.
+  public static func storeIdentifier(for profileId: String) -> UUID {
+    WebViewHost.identifier(for: profileId)
+  }
 }
 
 /// Owns the live `WKWebView` instances of the macOS adapter.

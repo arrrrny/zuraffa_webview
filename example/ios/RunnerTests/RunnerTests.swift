@@ -20,15 +20,20 @@ private final class NullBinaryMessenger: NSObject, FlutterBinaryMessenger {
     callback?(nil)
   }
 
-  func setMessageHandler(
-    onChannel name: String, handler: FlutterBinaryMessageHandler?
-  ) {}
+  func setMessageHandlerOnChannel(
+    _ channel: String, binaryMessageHandler handler: FlutterBinaryMessageHandler? = nil
+  ) -> FlutterBinaryMessengerConnection {
+    0
+  }
+
+  func cleanUpConnection(_ connection: FlutterBinaryMessengerConnection) {}
 }
 
 struct RunnerTests {
 
   /// Every persistent store identifier the OS lists for this app.
   @available(iOS 17.0, *)
+  @MainActor
   private func allStoreIdentifiers() async -> [UUID] {
     await withCheckedContinuation { continuation in
       WKWebsiteDataStore.fetchAllDataStoreIdentifiers {
@@ -42,7 +47,7 @@ struct RunnerTests {
   ///
   /// It sweeps every store this example app owns that is not in the active
   /// list, so it runs against the example app's own (throwaway) container.
-  @Test func sweepOrphanedStoresKeepsActiveAndRemovesOrphan() async throws {
+  @Test @MainActor func sweepOrphanedStoresKeepsActiveAndRemovesOrphan() async throws {
     guard #available(iOS 17.0, *) else { return }
     let plugin = ZuraffaWebviewPlugin(
       channel: FlutterMethodChannel(
@@ -52,8 +57,8 @@ struct RunnerTests {
     let suffix = UUID().uuidString
     let active = "itest-active-\(suffix)"
     let orphan = "itest-orphan-\(suffix)"
-    let activeId = ZuraffaWebviewPlugin.identifier(for: active)
-    let orphanId = ZuraffaWebviewPlugin.identifier(for: orphan)
+    let activeId = ZuraffaWebviewPlugin.storeIdentifier(for: active)
+    let orphanId = ZuraffaWebviewPlugin.storeIdentifier(for: orphan)
 
     // Instantiating a store materializes its on-disk directory, which is what
     // the OS enumeration lists.
@@ -66,21 +71,26 @@ struct RunnerTests {
     #expect(before.contains(activeId))
     #expect(before.contains(orphanId))
 
+    let call = FlutterMethodCall(
+      methodName: "invoke",
+      arguments: [
+        "v": 1,
+        "id": "itest",
+        "op": "sweepOrphanedStores",
+        "payload": ["activeProfileIds": [active]],
+      ] as [String: Any]
+    )
     let reply = await withCheckedContinuation {
       (continuation: CheckedContinuation<[String: Any], Never>) in
-      plugin.handle(
-        op: "sweepOrphanedStores",
-        payload: ["activeProfileIds": [active]],
-        id: "itest"
-      ) { value in
+      plugin.handle(call) { value in
         continuation.resume(returning: (value as? [String: Any]) ?? [:])
       }
     }
 
     #expect(reply["ok"] as? Bool == true)
     let report = reply["value"] as? [String: Any]
-    let removed = report?["removedIdentifiers"] as? [String] ?? []
-    #expect(report?["sweptCount"] as? Int == removed.count)
+    let removed: [String] = (report?["removedIdentifiers"] as? [String]) ?? []
+    #expect((report?["sweptCount"] as? Int) == removed.count)
     #expect(removed.contains(orphanId.uuidString))
     #expect(!removed.contains(activeId.uuidString))
     let after = await allStoreIdentifiers()
