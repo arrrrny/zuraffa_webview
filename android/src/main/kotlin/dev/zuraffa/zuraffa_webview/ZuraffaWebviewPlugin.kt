@@ -58,6 +58,8 @@ import java.net.HttpURLConnection
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 import java.net.URL
 import java.security.KeyStore
 import javax.crypto.Cipher
@@ -3238,6 +3240,7 @@ private class WebViewHost {
 private class LocalhostServer(val root: File, port: Int) {
     private var serverSocket: ServerSocket? = null
     private var worker: Thread? = null
+    private var executor: ExecutorService? = null
     var port: Int = port
         private set
 
@@ -3248,6 +3251,10 @@ private class LocalhostServer(val root: File, port: Int) {
             java.net.InetSocketAddress(InetAddress.getByName("127.0.0.1"), port), 50)
         serverSocket = socket
         this.port = socket.localPort
+        // A bounded pool: a peer can never grow the process by opening
+        // connections, and stop() closes every worker.
+        val pool = Executors.newFixedThreadPool(WORKER_THREADS)
+        executor = pool
         worker = Thread({
             while (true) {
                 val connection = try {
@@ -3255,7 +3262,16 @@ private class LocalhostServer(val root: File, port: Int) {
                 } catch (_: Throwable) {
                     break
                 }
-                Thread { serve(connection) }.apply { isDaemon = true }.start()
+                try {
+                    pool.execute { serve(connection) }
+                } catch (_: Throwable) {
+                    try {
+                        connection.close()
+                    } catch (_: Throwable) {
+                        // The pool is shutting down; the socket is already gone.
+                    }
+                    break
+                }
             }
         }, "zuraffa-localhost-server").apply {
             isDaemon = true
@@ -3271,56 +3287,84 @@ private class LocalhostServer(val root: File, port: Int) {
         }
         serverSocket = null
         worker = null
+        executor?.shutdownNow()
+        executor = null
     }
 
     private fun serve(connection: Socket) {
         connection.use { socket ->
             try {
+                // A silent peer is dropped instead of holding its worker.
+                socket.soTimeout = SOCKET_TIMEOUT_MS
                 val requestLine = readLine(socket.getInputStream()) ?: return
-                val target = requestLine.split(" ").getOrNull(1) ?: "/"
-                val relative = Uri.decode(target.substringBefore("?").trimStart('/'))
+                val parts = requestLine.split(" ")
+                val method = parts.getOrNull(0) ?: ""
+                if (method != "GET" && method != "HEAD") {
+                    respond(
+                        socket, "HTTP/1.1 405 Method Not Allowed", "text/plain",
+                        "Method Not Allowed".toByteArray(),
+                        extra = "Allow: GET, HEAD\r\n")
+                    return
+                }
+                val headOnly = method == "HEAD"
+                val target = parts.getOrNull(1) ?: "/"
+                val rawTarget = target.substringBefore("?").trimStart('/')
+                if (Regex("%(?![0-9a-fA-F]{2})").containsMatchIn(rawTarget)) {
+                    respond(
+                        socket, "HTTP/1.1 400 Bad Request", "text/plain",
+                        "Bad Request".toByteArray(), headOnly = headOnly)
+                    return
+                }
+                val relative = Uri.decode(rawTarget)
                 // Containment: both paths are canonical before the prefix
                 // check, so neither `..` segments nor symlinks escape root.
                 val base = root.canonicalFile
                 val file = File(base, relative).canonicalFile
                 val inside =
                     file == base || file.path.startsWith(base.path + File.separator)
-                val status: Int
-                val type: String
-                val body: ByteArray
                 when {
-                    !inside -> {
-                        status = 403
-                        type = "text/plain"
-                        body = "Forbidden".toByteArray()
-                    }
-                    file.isFile -> {
-                        status = 200
-                        type = contentType(file.extension)
-                        body = file.readBytes()
-                    }
-                    else -> {
-                        status = 404
-                        type = "text/plain"
-                        body = "Not Found".toByteArray()
-                    }
+                    !inside -> respond(
+                        socket, "HTTP/1.1 403 Forbidden", "text/plain",
+                        "Forbidden".toByteArray(), headOnly = headOnly)
+                    file.isFile -> respondFile(socket, file, headOnly)
+                    else -> respond(
+                        socket, "HTTP/1.1 404 Not Found", "text/plain",
+                        "Not Found".toByteArray(), headOnly = headOnly)
                 }
-                val reason = when (status) {
-                    200 -> "OK"
-                    403 -> "Forbidden"
-                    else -> "Not Found"
-                }
-                val header =
-                    "HTTP/1.1 $status $reason\r\nContent-Type: $type\r\n" +
-                        "Content-Length: ${body.size}\r\nConnection: close\r\n\r\n"
-                val output = socket.getOutputStream()
-                output.write(header.toByteArray())
-                output.write(body)
-                output.flush()
             } catch (_: Throwable) {
                 // One broken connection never stops the listener.
             }
         }
+    }
+
+    private fun respondFile(socket: Socket, file: File, headOnly: Boolean) {
+        val output = socket.getOutputStream()
+        val header =
+            "HTTP/1.1 200 OK\r\nContent-Type: ${contentType(file.extension)}\r\n" +
+                "Content-Length: ${file.length()}\r\nConnection: close\r\n\r\n"
+        output.write(header.toByteArray())
+        if (!headOnly) {
+            // Streamed, never read whole: a huge file is not a heap bomb.
+            file.inputStream().use { input -> input.copyTo(output) }
+        }
+        output.flush()
+    }
+
+    private fun respond(
+        socket: Socket,
+        status: String,
+        type: String,
+        body: ByteArray,
+        extra: String = "",
+        headOnly: Boolean = false
+    ) {
+        val output = socket.getOutputStream()
+        val header =
+            "$status\r\nContent-Type: $type\r\n$extra" +
+                "Content-Length: ${body.size}\r\nConnection: close\r\n\r\n"
+        output.write(header.toByteArray())
+        if (!headOnly) output.write(body)
+        output.flush()
     }
 
     private fun readLine(input: java.io.InputStream): String? {
@@ -3330,6 +3374,10 @@ private class LocalhostServer(val root: File, port: Int) {
             if (byte == -1) return if (line.isEmpty()) null else line.toString()
             if (byte == '\n'.code) return line.toString().trimEnd('\r')
             line.append(byte.toChar())
+            if (line.length > MAX_REQUEST_LINE) {
+                throw java.io.IOException(
+                    "request line exceeds $MAX_REQUEST_LINE bytes")
+            }
         }
     }
 
@@ -3344,6 +3392,12 @@ private class LocalhostServer(val root: File, port: Int) {
             "svg" -> "image/svg+xml"
             else -> "application/octet-stream"
         }
+
+    companion object {
+        private const val MAX_REQUEST_LINE = 16 * 1024
+        private const val SOCKET_TIMEOUT_MS = 10_000
+        private const val WORKER_THREADS = 4
+    }
 }
 
 /** Embeds an existing [WebView] in the Flutter widget tree. */
