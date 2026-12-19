@@ -1,6 +1,7 @@
 #include "webview_host.h"
 
 #include <gtk/gtk.h>
+#include <libsoup/soup.h>
 
 #include <cstring>
 
@@ -140,11 +141,48 @@ void WebViewHost::HandleMethodCall(FlMethodCall* method_call) {
 
   if (op == "loadRequest") {
     const std::string uri = StringField(payload, "uri");
+    const std::string method = StringField(payload, "method");
+    const std::string body = StringField(payload, "body");
+    const std::string headers_json = StringField(payload, "headersJson");
     if (uri.empty()) {
       ReplyError(method_call, "invalidRequest", "Missing uri");
       return;
     }
-    webkit_web_view_load_uri(web, uri.c_str());
+    const bool is_get = method.empty() || method == "GET" || method == "get";
+    if (!is_get || !body.empty()) {
+      ReplyError(method_call, "unsupported",
+                 "The Linux host supports GET loads without a body");
+      return;
+    }
+    g_autoptr(FlJsonMessageCodec) codec = fl_json_message_codec_new();
+    g_autoptr(GError) error = nullptr;
+    g_autoptr(FlValue) headers_value =
+        fl_json_message_codec_decode(codec, headers_json.c_str(), &error);
+    if (headers_value == nullptr ||
+        fl_value_get_type(headers_value) != FL_VALUE_TYPE_MAP) {
+      ReplyError(method_call, "invalidRequest",
+                 "headersJson is not a JSON object");
+      return;
+    }
+    WebKitURIRequest* request = webkit_uri_request_new(uri.c_str());
+    SoupMessageHeaders* request_headers =
+        webkit_uri_request_get_http_headers(request);
+    const size_t header_count = fl_value_get_length(headers_value);
+    for (size_t i = 0; i < header_count; i++) {
+      FlValue* name = fl_value_get_map_key(headers_value, i);
+      FlValue* value = fl_value_get_map_value(headers_value, i);
+      if (fl_value_get_type(name) != FL_VALUE_TYPE_STRING ||
+          fl_value_get_type(value) != FL_VALUE_TYPE_STRING) {
+        g_object_unref(request);
+        ReplyError(method_call, "invalidRequest",
+                   "headersJson values must be strings");
+        return;
+      }
+      soup_message_headers_append(request_headers, fl_value_get_string(name),
+                                  fl_value_get_string(value));
+    }
+    webkit_web_view_load_request(web, request);
+    g_object_unref(request);
     ReplyTake(method_call, fl_value_new_null());
   } else if (op == "loadHtml") {
     const std::string html = StringField(payload, "html");

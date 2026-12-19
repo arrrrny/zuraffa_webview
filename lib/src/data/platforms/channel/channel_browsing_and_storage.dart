@@ -33,8 +33,19 @@ mixin _ChannelBrowsingAndStorage on _MethodChannelHostCore {
   }
 
   @override
-  Future<Result<void, AppFailure>> navigate(String webViewId, Uri uri) =>
-      _void('loadRequest', {'webViewId': webViewId, 'uri': uri.toString()});
+  Future<Result<void, AppFailure>> navigate(
+    String webViewId,
+    Uri uri, {
+    String method = 'GET',
+    Map<String, String> headers = const <String, String>{},
+    String? body,
+  }) => _void('loadRequest', {
+    'webViewId': webViewId,
+    'uri': uri.toString(),
+    'method': method,
+    'headersJson': jsonEncode(headers),
+    'body': body,
+  });
 
   @override
   Future<Result<void, AppFailure>> loadHtml(
