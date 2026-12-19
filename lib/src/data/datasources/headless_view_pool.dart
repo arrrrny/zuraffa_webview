@@ -148,10 +148,6 @@ final class HeadlessViewPool implements HeadlessViewPoolPort {
         _resumed?.add(id);
       }
       await hold.future;
-      if (_generations[id] == generation) {
-        _live.remove(id);
-        _generations.remove(id);
-      }
     }).ignore();
   }
 
