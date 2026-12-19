@@ -244,4 +244,121 @@ void main() {
       );
     });
   });
+
+  group('WebViewContextMenuRegion row states', () {
+    Future<void> openMenu(
+      WidgetTester tester, {
+      void Function()? onStandard,
+    }) async {
+      await tester.pumpWidget(
+        host(
+          WebViewContextMenuRegion(
+            onStandard: (_) => onStandard?.call(),
+            child: const SizedBox(width: 200, height: 200),
+          ),
+        ),
+      );
+      await tester.tap(
+        find.byType(WebViewContextMenuRegion),
+        buttons: kSecondaryButton,
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Color rowColor(WidgetTester tester, String label) => tester
+        .widget<ColoredBox>(
+          find
+              .ancestor(of: find.text(label), matching: find.byType(ColoredBox))
+              .first,
+        )
+        .color;
+
+    /// The row highlight callbacks only fire in the traditional focus mode;
+    /// a test starts in touch mode, so opt in before the widgets build.
+    FocusHighlightStrategy traditional() {
+      FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.alwaysTraditional;
+      addTearDown(
+        () => FocusManager.instance.highlightStrategy =
+            FocusHighlightStrategy.automatic,
+      );
+      return FocusHighlightStrategy.alwaysTraditional;
+    }
+
+    testWidgets('hovering a row highlights it and leaving clears it', (
+      tester,
+    ) async {
+      traditional();
+      await openMenu(tester);
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      await tester.pump();
+
+      await mouse.moveTo(tester.getCenter(find.text('Copy')));
+      await tester.pump();
+      expect(rowColor(tester, 'Copy'), const Color(0x14000000));
+
+      await mouse.moveTo(Offset.zero);
+      await tester.pump();
+      expect(rowColor(tester, 'Copy'), const Color(0x00000000));
+    });
+
+    testWidgets('a focused row highlights and Enter activates it', (
+      tester,
+    ) async {
+      var ran = false;
+      traditional();
+      await openMenu(tester, onStandard: () => ran = true);
+
+      Focus.of(tester.element(find.text('Cut'))).requestFocus();
+      await tester.pumpAndSettle();
+      expect(rowColor(tester, 'Cut'), const Color(0x14000000));
+
+      Actions.invoke(tester.element(find.text('Cut')), const ActivateIntent());
+      await tester.pump();
+      expect(ran, isTrue);
+    });
+
+    testWidgets('a press dragged off the row cancels without choosing', (
+      tester,
+    ) async {
+      var ran = false;
+      await openMenu(tester, onStandard: () => ran = true);
+
+      final press = await tester.startGesture(
+        tester.getCenter(find.text('Copy')),
+      );
+      await tester.pump();
+      await press.moveBy(const Offset(0, 120));
+      await tester.pump();
+      await press.up();
+      await tester.pumpAndSettle();
+
+      expect(ran, isFalse);
+    });
+
+    testWidgets('a rebuild while the menu is open keeps the panel placed', (
+      tester,
+    ) async {
+      await openMenu(tester);
+
+      tester.view.physicalSize = const Size(500, 500);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pump();
+
+      await tester.pumpWidget(
+        host(
+          WebViewContextMenuRegion(
+            onStandard: (_) {},
+            child: const SizedBox(width: 210, height: 210),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('Copy'), findsOneWidget);
+    });
+  });
 }
