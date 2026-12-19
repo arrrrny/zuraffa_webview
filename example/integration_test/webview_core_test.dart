@@ -207,6 +207,15 @@ void main() {
       },
     );
     expect(registered.isOk, isTrue, reason: '${registered.errorOrNull}');
+    final plainRegistered = await controller.registerBridgeHandler(
+      handler: 'plain',
+      onCall: (payload) async => 'plain-ok',
+    );
+    expect(
+      plainRegistered.isOk,
+      isTrue,
+      reason: '${plainRegistered.errorOrNull}',
+    );
 
     final loaded = controller.events
         .firstWhere(
@@ -220,6 +229,8 @@ void main() {
           '<html><body><script>'
           'window.zuraffaWebview.callHandler("echo", {a: 1})'
           '.then(function (reply) { window.reply = reply; });'
+          'window.zuraffaWebview.callHandler("plain", null)'
+          '.then(function (reply) { window.plainReply = reply; });'
           '</script></body></html>',
       baseUri: 'https://a.test/',
     );
@@ -227,10 +238,16 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 500));
 
     expect(received, contains('"a":1'));
+    // A handler reply that is JSON reaches the page parsed, so stringify it
+    // back to assert its content; a plain-text reply stays text.
     final reply = await controller.evaluateJavaScript(
-      script: 'String(window.reply)',
+      script: 'JSON.stringify(window.reply)',
     );
     expect(reply.valueOrNull.toString(), contains('ok'));
+    final plainReply = await controller.evaluateJavaScript(
+      script: 'String(window.plainReply)',
+    );
+    expect(plainReply.valueOrNull.toString(), contains('plain-ok'));
     await controller.dispose();
   });
 
