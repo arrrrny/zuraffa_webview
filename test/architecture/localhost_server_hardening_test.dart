@@ -11,7 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// issue states must be present in each host's `LocalhostServer`.
 const Map<String, String> _sources = {
   'iOS': 'ios/zuraffa_webview/Sources/zuraffa_webview/WebViewHost.swift',
-  'macOS': 'macos/zuraffa_webview/Sources/zuraffa_webview/ZuraffaWebviewPlugin.swift',
+  'macOS': 'macos/zuraffa_webview/Sources/zuraffa_webview/WebViewHost+BridgeAndChannels.swift',
   'Android': 'android/src/main/kotlin/dev/zuraffa/zuraffa_webview/ZuraffaWebviewPlugin.kt',
 };
 
@@ -112,7 +112,9 @@ void main() {
       ),
     );
     expect(
-      sources['macOS'],
+      File(
+        'macos/zuraffa_webview/Sources/zuraffa_webview/WebViewHost+PlatformServicesAndMedia.swift',
+      ).readAsStringSync(),
       contains('server.start { [weak self, weak server] outcome in'),
     );
   });

@@ -8,9 +8,10 @@
 // honors it, and whether it may change after creation (FR-001..FR-014).
 //
 // The macOS support and mutability columns are derived from the keys the
-// macOS host actually reads (`configure`, `applyLive` and `createView`'s
-// bridge check in
-// macos/zuraffa_webview/Sources/zuraffa_webview/ZuraffaWebviewPlugin.swift):
+// macOS host actually reads (`configure` and `applyLive` in
+// macos/zuraffa_webview/Sources/zuraffa_webview/WebViewHost+ProfilesAndStorage.swift,
+// `createView`'s bridge check in
+// macos/zuraffa_webview/Sources/zuraffa_webview/WebViewHost.swift):
 // a field the host applies is honored, and a field its runtime update path
 // applies is mutable. Everything else is creation-only or unsupported and
 // is reported by name instead of being dropped silently.
@@ -143,7 +144,7 @@ abstract final class WebViewSettingsCatalog {
   /// The settings the macOS host applies to a live view.
   ///
   /// These are the keys `applyLive` reads in
-  /// `macos/zuraffa_webview/Sources/zuraffa_webview/ZuraffaWebviewPlugin.swift`;
+  /// `macos/zuraffa_webview/Sources/zuraffa_webview/WebViewHost+ProfilesAndStorage.swift`;
   /// `applyLive` also runs at creation, so they are mutable.
   static const Set<String> macosRuntimeSettings = <String>{
     'userAgent',
