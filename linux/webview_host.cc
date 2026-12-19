@@ -41,6 +41,11 @@ WebViewHost::View* WebViewHost::FindView(const std::string& id) {
 void WebViewHost::DestroyView(View* view) {
   if (view == nullptr) return;
   views_.erase(view->id);
+  if (view->cancellable != nullptr) {
+    g_cancellable_cancel(view->cancellable);
+    g_object_unref(view->cancellable);
+    view->cancellable = nullptr;
+  }
   if (view->web != nullptr) {
     g_signal_handlers_disconnect_by_data(view->web, view);
     g_object_unref(view->web);
@@ -76,7 +81,10 @@ void WebViewHost::CreateView(FlMethodCall* call, FlValue* payload) {
   auto* view = new View();
   view->host = this;
   view->id = id;
-  view->web = static_cast<WebKitWebView*>(g_object_ref(web));
+  // The WebView is a GInitiallyUnowned: sink its floating reference so the
+  // view owns exactly one strong reference, released in DestroyView.
+  view->web = static_cast<WebKitWebView*>(g_object_ref_sink(web));
+  view->cancellable = g_cancellable_new();
   views_[id] = view;
 
   ConnectViewSignals(view);
@@ -86,7 +94,6 @@ void WebViewHost::CreateView(FlMethodCall* call, FlValue* payload) {
   }
   Emit(id, "created", nullptr);
   ReplyTake(call, fl_value_new_string(id.c_str()));
-  g_object_unref(web);
 }
 
 void WebViewHost::DisposeView(FlMethodCall* call, FlValue* payload) {
@@ -132,10 +139,11 @@ void WebViewHost::HandleMethodCall(FlMethodCall* method_call) {
   if (HandleHistoryCall(method_call, web, op, payload)) {
     return;
   }
-  if (HandleStorageCall(this, method_call, web, op, payload)) {
+  if (HandleStorageCall(this, method_call, web, view->cancellable, op,
+                        payload)) {
     return;
   }
-  if (HandleCookieCall(method_call, web, op, payload)) {
+  if (HandleCookieCall(method_call, web, view->cancellable, op, payload)) {
     return;
   }
 
@@ -253,7 +261,8 @@ void WebViewHost::HandleMethodCall(FlMethodCall* method_call) {
         fl_value_new_bool(has_tls && errors == 0));
     ReplyTake(method_call, fl_value_ref(info));
   } else if (op == "evaluateJavaScript") {
-    EvaluateJs(this, method_call, web, StringField(payload, "script"), true);
+    EvaluateJs(this, method_call, web, view->cancellable,
+               StringField(payload, "script"), true);
   } else if (op == "addUserScript" || op == "removeUserScript") {
     if (op == "addUserScript") {
       FlValue* script = MapField(payload, "script");
@@ -303,7 +312,7 @@ void WebViewHost::HandleMethodCall(FlMethodCall* method_call) {
         "{detail: {handler: " +
         JsString(handler) + ", payloadJson: " + JsString(payload_json) +
         "}}));";
-    EvaluateJs(this, method_call, web, script, false);
+    EvaluateJs(this, method_call, web, view->cancellable, script, false);
   } else {
     ReplyError(method_call, "unsupported",
                ("The Linux host does not support " + op).c_str());

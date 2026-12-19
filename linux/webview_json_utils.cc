@@ -99,41 +99,91 @@ std::vector<std::string> StringListField(FlValue* map, const gchar* key) {
 // A minimal JSON field reader for the settings payload
 // ---------------------------------------------------------------------------
 
-std::string JsonToken(const std::string& json, const std::string& key) {
-  const std::string quoted = "\"" + key + "\"";
-  size_t pos = json.find(quoted);
-  if (pos == std::string::npos) return std::string();
-  pos = json.find(':', pos + quoted.size());
-  if (pos == std::string::npos) return std::string();
-  size_t start = pos + 1;
-  while (start < json.size() &&
-         std::isspace(static_cast<unsigned char>(json[start]))) {
-    start++;
+namespace {
+
+size_t SkipJsonWhitespace(const std::string& json, size_t pos) {
+  while (pos < json.size() &&
+         std::isspace(static_cast<unsigned char>(json[pos]))) {
+    pos++;
   }
-  if (start >= json.size()) return std::string();
-  if (json[start] == '"') {
-    size_t end = start + 1;
-    while (end < json.size()) {
-      if (json[end] == '\\') {
-        end += 2;
+  return pos;
+}
+
+/// The position just past the JSON string starting at [pos] (a quote).
+size_t SkipJsonString(const std::string& json, size_t pos) {
+  if (pos >= json.size() || json[pos] != '"') return std::string::npos;
+  size_t index = pos + 1;
+  while (index < json.size()) {
+    if (json[index] == '\\') {
+      index += 2;
+      continue;
+    }
+    if (json[index] == '"') return index + 1;
+    index++;
+  }
+  return std::string::npos;
+}
+
+/// The position just past the JSON value starting at [pos].
+size_t SkipJsonValue(const std::string& json, size_t pos) {
+  pos = SkipJsonWhitespace(json, pos);
+  if (pos >= json.size()) return std::string::npos;
+  if (json[pos] == '"') return SkipJsonString(json, pos);
+  if (json[pos] == '{' || json[pos] == '[') {
+    const char open = json[pos];
+    const char close = open == '{' ? '}' : ']';
+    int depth = 0;
+    size_t index = pos;
+    while (index < json.size()) {
+      const char c = json[index];
+      if (c == '"') {
+        index = SkipJsonString(json, index);
+        if (index == std::string::npos) return std::string::npos;
         continue;
       }
-      if (json[end] == '"') break;
-      end++;
+      if (c == open) {
+        depth++;
+      } else if (c == close) {
+        depth--;
+        if (depth == 0) return index + 1;
+      }
+      index++;
     }
-    if (end >= json.size()) return std::string();
-    return json.substr(start, end - start + 1);
+    return std::string::npos;
   }
-  size_t end = start;
-  while (end < json.size() && json[end] != ',' && json[end] != '}' &&
-         json[end] != ']') {
-    end++;
+  size_t index = pos;
+  while (index < json.size() && json[index] != ',' && json[index] != '}' &&
+         json[index] != ']' &&
+         !std::isspace(static_cast<unsigned char>(json[index]))) {
+    index++;
   }
-  std::string raw = json.substr(start, end - start);
-  while (!raw.empty() && std::isspace(static_cast<unsigned char>(raw.back()))) {
-    raw.pop_back();
+  return index;
+}
+
+}  // namespace
+
+std::string JsonToken(const std::string& json, const std::string& key) {
+  size_t pos = SkipJsonWhitespace(json, 0);
+  if (pos >= json.size() || json[pos] != '{') return std::string();
+  pos++;
+  while (true) {
+    pos = SkipJsonWhitespace(json, pos);
+    if (pos >= json.size() || json[pos] == '}') return std::string();
+    if (json[pos] != '"') return std::string();
+    const size_t key_start = pos;
+    const size_t key_end = SkipJsonString(json, pos);
+    if (key_end == std::string::npos) return std::string();
+    const std::string member_key =
+        json.substr(key_start + 1, key_end - key_start - 2);
+    pos = SkipJsonWhitespace(json, key_end);
+    if (pos >= json.size() || json[pos] != ':') return std::string();
+    pos = SkipJsonWhitespace(json, pos + 1);
+    const size_t value_end = SkipJsonValue(json, pos);
+    if (value_end == std::string::npos) return std::string();
+    if (member_key == key) return json.substr(pos, value_end - pos);
+    pos = SkipJsonWhitespace(json, value_end);
+    if (pos < json.size() && json[pos] == ',') pos++;
   }
-  return raw;
 }
 
 bool JsonBool(const std::string& json, const std::string& key, bool fallback) {
@@ -256,8 +306,22 @@ std::string JsonString(const std::string& json, const std::string& key) {
 // ---------------------------------------------------------------------------
 
 std::string JsString(const std::string& value) {
+  static const char kHex[] = "0123456789abcdef";
   std::string out = "\"";
-  for (const char c : value) {
+  for (size_t index = 0; index < value.size(); index++) {
+    const unsigned char c = static_cast<unsigned char>(value[index]);
+    // U+2028 / U+2029 are line terminators in JavaScript source, so the raw
+    // UTF-8 sequences (E2 80 A8 / E2 80 A9) must be escaped.
+    if (c == 0xE2 && index + 2 < value.size() &&
+        static_cast<unsigned char>(value[index + 1]) == 0x80 &&
+        (static_cast<unsigned char>(value[index + 2]) == 0xA8 ||
+         static_cast<unsigned char>(value[index + 2]) == 0xA9)) {
+      out += static_cast<unsigned char>(value[index + 2]) == 0xA8
+                 ? "\\u2028"
+                 : "\\u2029";
+      index += 2;
+      continue;
+    }
     switch (c) {
       case '\\':
         out += "\\\\";
@@ -274,8 +338,20 @@ std::string JsString(const std::string& value) {
       case '\t':
         out += "\\t";
         break;
+      case '<':
+        out += "\\u003c";
+        break;
+      case '>':
+        out += "\\u003e";
+        break;
       default:
-        out += c;
+        if (c < 0x20) {
+          out += "\\u00";
+          out += kHex[(c >> 4) & 0xF];
+          out += kHex[c & 0xF];
+        } else {
+          out += static_cast<char>(c);
+        }
     }
   }
   out += "\"";

@@ -4,6 +4,7 @@
 
 #include "include/zuraffa_webview/zuraffa_webview_plugin.h"
 #include "webview_host.h"
+#include "webview_json_utils.h"
 #include "zuraffa_webview_plugin_private.h"
 
 #include <algorithm>
@@ -43,6 +44,42 @@ TEST(WebViewHost, DeclaresExactlyTheDartDescriptor) {
   // test reads this registry, and this test pins the registry's size so a
   // one-sided edit fails on both sides.
   EXPECT_EQ(WebViewHostOperations().size(), 25u);
+}
+
+TEST(JsonUtils, JsonTokenSkipsStringValuesAndNestedContainers) {
+  // `userAgent` mentions key: true in its value and a nested object carries a
+  // real `key` member; only the top-level `key` may answer.
+  const std::string json =
+      "{"
+      "\"userAgent\": \"Mozilla/5.0 (key: true) \\\"key\\\": true\","
+      "\"nested\": {\"key\": true, \"list\": [{\"key\": true}]},"
+      "\"key\": false"
+      "}";
+  EXPECT_EQ(JsonToken(json, "key"), "false");
+  EXPECT_EQ(JsonBool(json, "key", true), false);
+}
+
+TEST(JsonUtils, JsonTokenDoesNotMatchAKeyNameUsedAsAStringValue) {
+  const std::string json = "{\"userAgent\": \"key\", \"other\": 1}";
+  EXPECT_EQ(JsonToken(json, "key"), "");
+}
+
+TEST(JsonUtils, JsonTokenIgnoresStructuralCharsInsideStrings) {
+  const std::string json = "{\"userAgent\": \"}{][\\\"}\", \"key\": 7}";
+  EXPECT_EQ(JsonInt(json, "key", -1), 7);
+}
+
+TEST(JsonUtils, JsonTokenReturnsEmptyForAbsentKey) {
+  EXPECT_EQ(JsonToken("{\"other\": 1}", "key"), "");
+  EXPECT_FALSE(JsonBool("{\"other\": 1}", "key", false));
+}
+
+TEST(JsonUtils, JsStringEscapesControlAndSeparatorCharacters) {
+  const std::string input = std::string("a<>&\"'\\\n\r\t\b\f") + '\x01' +
+                            "\xE2\x80\xA8\xE2\x80\xA9";
+  EXPECT_EQ(JsString(input),
+            "\"a\\u003c\\u003e&\\\"'\\\\\\n\\r\\t\\u0008\\u000c\\u0001"
+            "\\u2028\\u2029\"");
 }
 
 }  // namespace test
