@@ -237,7 +237,7 @@ extension _HostWebViewBridge on HostWebViewAdapter {
         return Result.err(
           AppFailure.boundaryViolation(
             message:
-                'The script result exceeds $HostWebViewAdapter.maxJavaScriptResultBytes bytes',
+                'The script result exceeds ${HostWebViewAdapter.maxJavaScriptResultBytes} bytes',
             violations: const [],
             code: 'webview.resultTooLarge',
           ),
