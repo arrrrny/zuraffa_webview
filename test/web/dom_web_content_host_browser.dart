@@ -111,6 +111,30 @@ void main() {
     expect(container.querySelectorAll('iframe').length, 0);
   });
 
+  test('navigate refuses a method, headers or body it cannot honor', () async {
+    final created = await host.createView(
+      initialUrl: 'about:blank',
+      settingsJson: '{}',
+    );
+    final id = created.valueOrNull!;
+
+    final post = await host.navigate(
+      id,
+      Uri.parse('https://a.test/'),
+      method: 'POST',
+      body: 'a=1',
+    );
+    final headers = await host.navigate(
+      id,
+      Uri.parse('https://a.test/'),
+      headers: {'x': 'y'},
+    );
+
+    expect(post.errorOrNull?.code, 'webview.unsupported');
+    expect(headers.errorOrNull?.code, 'webview.unsupported');
+    await host.disposeView(id);
+  });
+
   test('loadHtml escapes the base URI into the base tag', () async {
     final created = await host.createView(
       initialUrl: 'about:blank',

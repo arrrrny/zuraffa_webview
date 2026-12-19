@@ -199,8 +199,25 @@ final class WebviewWindowsContentHost implements WebViewContentHost {
   }
 
   @override
-  Future<Result<void, AppFailure>> navigate(String webViewId, Uri uri) =>
-      _run(webViewId, (view) => view.controller.loadUrl(uri.toString()));
+  Future<Result<void, AppFailure>> navigate(
+    String webViewId,
+    Uri uri, {
+    String method = 'GET',
+    Map<String, String> headers = const <String, String>{},
+    String? body,
+  }) {
+    if (!_views.containsKey(webViewId)) {
+      return Future.value(Result.err(_gone()));
+    }
+    if (method.toUpperCase() != 'GET' ||
+        headers.isNotEmpty ||
+        (body != null && body.isNotEmpty)) {
+      return Future.value(
+        Result<void, AppFailure>.err(_unsupported('navigate')),
+      );
+    }
+    return _run(webViewId, (view) => view.controller.loadUrl(uri.toString()));
+  }
 
   @override
   Future<Result<void, AppFailure>> loadHtml(

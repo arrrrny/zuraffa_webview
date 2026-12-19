@@ -31,8 +31,17 @@ abstract interface class WebViewContentHost {
   /// Releases the browsing context.
   Future<Result<void, AppFailure>> disposeView(String webViewId);
 
-  /// Navigates to [uri].
-  Future<Result<void, AppFailure>> navigate(String webViewId, Uri uri);
+  /// Navigates to [uri] with [method], [headers] and [body].
+  ///
+  /// A host that cannot honor one of them answers `webview.unsupported`
+  /// instead of silently dropping it.
+  Future<Result<void, AppFailure>> navigate(
+    String webViewId,
+    Uri uri, {
+    String method = 'GET',
+    Map<String, String> headers = const <String, String>{},
+    String? body,
+  });
 
   /// Loads [html] into the view, resolving relative URLs against [baseUri].
   Future<Result<void, AppFailure>> loadHtml(

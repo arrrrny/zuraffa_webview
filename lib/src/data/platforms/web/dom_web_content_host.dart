@@ -104,9 +104,20 @@ final class DomWebViewContentHost implements WebViewContentHost {
   }
 
   @override
-  Future<Result<void, AppFailure>> navigate(String webViewId, Uri uri) async {
+  Future<Result<void, AppFailure>> navigate(
+    String webViewId,
+    Uri uri, {
+    String method = 'GET',
+    Map<String, String> headers = const <String, String>{},
+    String? body,
+  }) async {
     final view = _views[webViewId];
     if (view == null) return Result.err(_gone());
+    if (method.toUpperCase() != 'GET' ||
+        headers.isNotEmpty ||
+        (body != null && body.isNotEmpty)) {
+      return Result.err(_unsupported('navigate'));
+    }
     view.iframe.src = uri.toString();
     return Result.ok(null);
   }

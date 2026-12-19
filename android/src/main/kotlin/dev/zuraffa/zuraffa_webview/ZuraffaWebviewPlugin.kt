@@ -275,9 +275,33 @@ private class WebViewHost {
                     val uri = payload["uri"] as? String
                     if (uri == null) {
                         reject(result, "invalidRequest", "Missing uri")
-                    } else {
-                        webView.loadUrl(uri)
-                        result.success(ok(null))
+                        return@withView
+                    }
+                    val method = ((payload["method"] as? String) ?: "GET").uppercase()
+                    val headers = parseHeaders(payload["headersJson"] as? String)
+                    if (headers == null) {
+                        reject(
+                            result, "invalidRequest",
+                            "headersJson is not a JSON object of string values"
+                        )
+                        return@withView
+                    }
+                    val body = payload["body"] as? String
+                    when {
+                        method == "GET" && body.isNullOrEmpty() -> {
+                            if (headers.isEmpty()) webView.loadUrl(uri)
+                            else webView.loadUrl(uri, headers)
+                            result.success(ok(null))
+                        }
+                        method == "POST" && headers.isEmpty() && !body.isNullOrEmpty() -> {
+                            webView.postUrl(uri, (body ?: "").toByteArray(Charsets.UTF_8))
+                            result.success(ok(null))
+                        }
+                        else ->
+                            reject(
+                                result, "unsupported",
+                                "The Android host cannot honor $method with headers or a body"
+                            )
                     }
                 }
             "loadHtml" ->
@@ -2894,6 +2918,29 @@ private class WebViewHost {
 
     private fun reject(result: MethodChannel.Result, code: String, message: String) {
         result.success(mapOf("ok" to false, "code" to code, "message" to message))
+    }
+
+    /**
+     * Decodes a headers JSON object, or null when it is not a string map.
+     *
+     * An absent or empty value means no headers.
+     */
+    private fun parseHeaders(raw: String?): Map<String, String>? {
+        if (raw.isNullOrBlank()) return emptyMap()
+        val decoded = try {
+            JSONObject(raw)
+        } catch (error: JSONException) {
+            return null
+        }
+        val headers = mutableMapOf<String, String>()
+        val keys = decoded.keys()
+        while (keys.hasNext()) {
+            val name = keys.next()
+            val value = decoded.opt(name)
+            if (value !is String) return null
+            headers[name] = value
+        }
+        return headers
     }
 
     private companion object {

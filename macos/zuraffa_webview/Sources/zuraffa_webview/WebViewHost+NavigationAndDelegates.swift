@@ -350,10 +350,34 @@ extension WebViewHost {
       guard let webView = view(payload, result), let raw = payload["uri"] as? String,
         let url = URL(string: raw)
       else { return }
+      let method = ((payload["method"] as? String) ?? "GET").uppercased()
+      guard let headers = zuraffaHTTPHeaders(payload["headersJson"] as? String) else {
+        result([
+          "ok": false, "code": "invalidRequest",
+          "message": "headersJson is not a JSON object of string values",
+        ])
+        return
+      }
+      let body = payload["body"] as? String
       if url.isFileURL {
+        if method != "GET" || !headers.isEmpty || body != nil {
+          result([
+            "ok": false, "code": "unsupported",
+            "message": "A file load cannot carry a method, headers or a body",
+          ])
+          return
+        }
         webView.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
       } else {
-        webView.load(URLRequest(url: url))
+        var request = URLRequest(url: url)
+        request.httpMethod = method
+        if !headers.isEmpty {
+          request.allHTTPHeaderFields = headers
+        }
+        if let body = body {
+          request.httpBody = body.data(using: .utf8)
+        }
+        webView.load(request)
       }
       result(Self.ok(NSNull()))
   }
@@ -588,4 +612,21 @@ extension WebViewHost {
     // Merge repair: respondToPasskey's success branch was crossed into this
     // case; arrrrny/zuraffa_webview#39.
   }
+}
+
+/// Decodes a headers JSON object, or nil when it is not a string map.
+///
+/// An absent or empty value means no headers.
+private func zuraffaHTTPHeaders(_ raw: String?) -> [String: String]? {
+  guard let raw = raw, !raw.isEmpty else { return [:] }
+  guard let data = raw.data(using: .utf8),
+    let decoded = try? JSONSerialization.jsonObject(with: data)
+  else { return nil }
+  guard let map = decoded as? [String: Any] else { return nil }
+  var headers: [String: String] = [:]
+  for (name, value) in map {
+    guard let value = value as? String else { return nil }
+    headers[name] = value
+  }
+  return headers
 }

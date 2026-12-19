@@ -518,4 +518,66 @@ void main() {
       }
     });
   });
+
+  group('HostWebViewAdapter load request forwarding (#152)', () {
+    Future<Result<NavigationState, AppFailure>> load(
+      FakeWebViewContentHost host, {
+      String method = 'get',
+      String headersJson = '{}',
+      String? body,
+    }) async {
+      final adapter = await liveAdapter(host: host);
+      return adapter.loadRequest(
+        LoadRequestIntent(
+          webViewId: 'w1',
+          loadType: 'remote',
+          uri: 'https://a.test/next',
+          method: method,
+          headersJson: headersJson,
+          body: body,
+        ),
+        requestId: 'r',
+        context: context,
+      );
+    }
+
+    test('forwards method, headers and body to the host', () async {
+      final host = FakeWebViewContentHost();
+
+      final result = await load(
+        host,
+        method: 'post',
+        headersJson: '{"x-token":"abc","accept":"text/html"}',
+        body: 'a=1',
+      );
+
+      expect(result.isOk, isTrue);
+      final navigation = host.navigations.single;
+      expect(navigation.webViewId, 'w1');
+      expect(navigation.uri, Uri.parse('https://a.test/next'));
+      expect(navigation.method, 'POST');
+      expect(navigation.headers, {'x-token': 'abc', 'accept': 'text/html'});
+      expect(navigation.body, 'a=1');
+    });
+
+    test('a malformed headersJson is refused typed before the host', () async {
+      for (final raw in <String>['not json', '[]', '"x"', '{"a":1}']) {
+        final host = FakeWebViewContentHost();
+
+        final result = await load(host, headersJson: raw);
+
+        expect(result.errorOrNull?.code, 'webview.invalidRequest', reason: raw);
+        expect(host.navigations, isEmpty, reason: raw);
+      }
+    });
+
+    test('an empty headersJson sends no headers', () async {
+      final host = FakeWebViewContentHost();
+
+      final result = await load(host, headersJson: '');
+
+      expect(result.isOk, isTrue);
+      expect(host.navigations.single.headers, isEmpty);
+    });
+  });
 }

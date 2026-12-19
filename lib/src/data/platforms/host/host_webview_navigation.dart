@@ -203,11 +203,25 @@ extension _HostWebViewNavigation on HostWebViewAdapter {
         Result.err(_invalidRequest('only a POST carries a body')),
       );
     }
+    final headers = _parseHeaders(intent.headersJson);
+    if (headers == null) {
+      return Future.value(
+        Result.err(
+          _invalidRequest('headersJson must be a JSON object of string values'),
+        ),
+      );
+    }
     return _guard(
       'loadRequest',
       intent.webViewId,
       () => _host
-          .navigate(intent.webViewId, uri)
+          .navigate(
+            intent.webViewId,
+            uri,
+            method: method.toUpperCase(),
+            headers: headers,
+            body: method == 'post' ? intent.body : null,
+          )
           .then((result) => _thenRead(intent.webViewId, result)),
     );
   }
@@ -379,6 +393,29 @@ extension _HostWebViewNavigation on HostWebViewAdapter {
 
   AppFailure _invalidRequest(String message) =>
       AppFailure.unexpected(message: message, code: 'webview.invalidRequest');
+
+  /// Decodes [raw] as a JSON object of string header values.
+  ///
+  /// Answers null when it is anything else; an empty string means no headers.
+  Map<String, String>? _parseHeaders(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return const <String, String>{};
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(trimmed);
+    } on FormatException {
+      return null;
+    }
+    if (decoded is! Map) return null;
+    final headers = <String, String>{};
+    for (final entry in decoded.entries) {
+      final name = entry.key;
+      final value = entry.value;
+      if (name is! String || value is! String) return null;
+      headers[name] = value;
+    }
+    return headers;
+  }
 
   Future<Result<WebViewHandle, AppFailure>> _openBrowserImpl(
     OpenBrowserIntent intent, {
