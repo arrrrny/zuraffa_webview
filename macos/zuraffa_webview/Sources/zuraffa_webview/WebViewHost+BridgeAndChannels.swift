@@ -30,8 +30,6 @@ final class LocalhostServer {
   private static let requestTimeout = DispatchTimeInterval.seconds(30)
   private static let maxConnections = 64
   private static let chunkBytes = 64 * 1024
-  private static let requestTimeout = DispatchTimeInterval.seconds(30)
-  private static let maxConnections = 64
 
   private let queue = DispatchQueue(label: "dev.zuraffa.localhost-server")
 
