@@ -1,4 +1,5 @@
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_webview/src/presentation/webview/webview_context_menu.dart';
@@ -124,6 +125,92 @@ void main() {
         find.byKey(const ValueKey<String>('webview-context-menu-divider')),
         findsNothing,
       );
+    });
+
+    testWidgets('Escape dismisses the menu without choosing an entry', (
+      tester,
+    ) async {
+      var ran = false;
+      await tester.pumpWidget(
+        host(
+          WebViewContextMenuRegion(
+            onStandard: (_) => ran = true,
+            child: const SizedBox(width: 200, height: 200),
+          ),
+        ),
+      );
+
+      await openMenu(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Copy'), findsNothing);
+      expect(ran, isFalse);
+    });
+
+    testWidgets('a row is a semantic button carrying its label', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        host(
+          WebViewContextMenuRegion(
+            onStandard: (_) {},
+            child: const SizedBox(width: 200, height: 200),
+          ),
+        ),
+      );
+
+      await openMenu(tester);
+      final semantics = tester.getSemantics(find.text('Copy')).getSemanticsData();
+
+      expect(semantics.label, 'Copy');
+      expect(semantics.flagsCollection.isButton, isTrue);
+    });
+
+    testWidgets('the panel stays inside a small overlay', (tester) async {
+      tester.view.physicalSize = const Size(400, 200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        host(
+          WebViewContextMenuRegion(
+            onStandard: (_) {},
+            child: const SizedBox.expand(),
+          ),
+        ),
+      );
+
+      await tester.tapAt(const Offset(350, 150), buttons: kSecondaryButton);
+      await tester.pumpAndSettle();
+
+      final panel = tester.getRect(
+        find.ancestor(of: find.text('Cut'), matching: find.byType(Column)).first,
+      );
+      expect(panel.left, greaterThanOrEqualTo(8));
+      expect(panel.top, greaterThanOrEqualTo(8));
+      expect(panel.right, lessThanOrEqualTo(392));
+      expect(panel.bottom, lessThanOrEqualTo(192));
+    });
+
+    testWidgets('disposing the host while the menu is open runs nothing', (
+      tester,
+    ) async {
+      var ran = false;
+      await tester.pumpWidget(
+        host(
+          WebViewContextMenuRegion(
+            onStandard: (_) => ran = true,
+            child: const SizedBox(width: 200, height: 200),
+          ),
+        ),
+      );
+
+      await openMenu(tester);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(ran, isFalse);
     });
 
     testWidgets('standard and custom entries are separated by a divider', (

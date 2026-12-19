@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 /// A standard browser entry of the context menu (FR-008).
@@ -62,7 +64,6 @@ final class WebViewContextMenuRegion extends StatelessWidget {
     final selected = await _openMenu(
       overlay,
       overlayBox.globalToLocal(globalPosition),
-      overlayBox.size,
       standardEntries,
       actions,
     );
@@ -96,7 +97,6 @@ typedef _MenuRow = ({String label, Object? value});
 Future<Object?> _openMenu(
   OverlayState overlay,
   Offset position,
-  Size overlaySize,
   List<WebViewContextMenuStandard> standardEntries,
   List<WebViewContextMenuAction> actions,
 ) {
@@ -112,7 +112,6 @@ Future<Object?> _openMenu(
   entry = OverlayEntry(
     builder: (_) => _WebViewContextMenuOverlay(
       position: position,
-      overlaySize: overlaySize,
       rows: rows,
       onSelected: (value) {
         if (!selection.isCompleted) selection.complete(value);
@@ -129,54 +128,115 @@ Future<Object?> _openMenu(
 }
 
 /// The full-overlay menu: a dismiss backdrop with the panel on top of it.
-final class _WebViewContextMenuOverlay extends StatelessWidget {
+final class _WebViewContextMenuOverlay extends StatefulWidget {
   const _WebViewContextMenuOverlay({
     required this.position,
-    required this.overlaySize,
     required this.rows,
     required this.onSelected,
     required this.onDismissed,
   });
 
   final Offset position;
-  final Size overlaySize;
   final List<_MenuRow> rows;
   final ValueChanged<Object> onSelected;
   final VoidCallback onDismissed;
 
   @override
+  State<_WebViewContextMenuOverlay> createState() =>
+      _WebViewContextMenuOverlayState();
+}
+
+final class _WebViewContextMenuOverlayState
+    extends State<_WebViewContextMenuOverlay> {
+  final FocusNode _focusNode = FocusNode(debugLabel: 'webview context menu');
+  FocusNode? _previousFocus;
+
+  @override
+  void initState() {
+    super.initState();
+    _previousFocus = FocusManager.instance.primaryFocus;
+    // The web view keeps focus while the menu is open, so keys (Escape) would
+    // still reach the page unless the menu takes focus explicitly.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focusNode.requestFocus();
+    });
+  }
+
+  @override
+  void dispose() {
+    // The overlay can be disposed while the menu is open (route popped, app
+    // teardown): settle the awaiting selection instead of leaving it dangling.
+    widget.onDismissed();
+    final previous = _previousFocus;
+    if (previous != null && previous.context != null) previous.requestFocus();
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    // Anchor the panel at the pointer, flipped toward the roomier side of the
-    // overlay so it stays on screen.
-    final flipX = position.dx > overlaySize.width / 2;
-    final flipY = position.dy > overlaySize.height / 2;
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: onDismissed,
-            onSecondaryTap: onDismissed,
-            child: const SizedBox.expand(),
-          ),
-        ),
-        Positioned(
-          left: 0,
-          top: 0,
-          child: Transform.translate(
-            offset: position,
-            child: FractionalTranslation(
-              translation: Offset(flipX ? -1 : 0, flipY ? -1 : 0),
-              child: _WebViewContextMenuPanel(
-                rows: rows,
-                onSelected: onSelected,
+    return FocusScope(
+      autofocus: true,
+      child: CallbackShortcuts(
+        bindings: <ShortcutActivator, VoidCallback>{
+          const SingleActivator(LogicalKeyboardKey.escape): widget.onDismissed,
+        },
+        child: Focus(
+          focusNode: _focusNode,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: widget.onDismissed,
+                  onSecondaryTap: widget.onDismissed,
+                  child: const SizedBox.expand(),
+                ),
               ),
-            ),
+              Positioned.fill(
+                child: CustomSingleChildLayout(
+                  delegate: _WebViewContextMenuLayout(
+                    position: widget.position,
+                  ),
+                  child: _WebViewContextMenuPanel(
+                    rows: widget.rows,
+                    onSelected: widget.onSelected,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
-      ],
+      ),
     );
   }
+}
+
+/// Places the panel at the pointer, clamped inside the overlay so a menu
+/// opened near an edge is never clipped or untappable.
+final class _WebViewContextMenuLayout extends SingleChildLayoutDelegate {
+  _WebViewContextMenuLayout({required this.position});
+
+  final Offset position;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
+      constraints.loosen();
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) {
+    return Offset(
+      position.dx.clamp(8.0, math.max(8.0, size.width - childSize.width - 8.0)),
+      position.dy.clamp(
+        8.0,
+        math.max(8.0, size.height - childSize.height - 8.0),
+      ),
+    );
+  }
+
+  @override
+  bool shouldRelayout(_WebViewContextMenuLayout oldDelegate) =>
+      oldDelegate.position != position;
 }
 
 /// The menu surface: one tappable row per entry, a divider between groups.
@@ -191,12 +251,18 @@ final class _WebViewContextMenuPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Follow the app brightness instead of flashing a light menu in a dark app.
+    final dark = MediaQuery.platformBrightnessOf(context) == Brightness.dark;
+    final surface = dark ? const Color(0xFF2B2B2B) : const Color(0xFFFFFFFF);
+    final foreground = dark ? const Color(0xFFF0F0F0) : const Color(0xFF1F1F1F);
+    final highlight = dark ? const Color(0x24FFFFFF) : const Color(0x14000000);
+    final divider = dark ? const Color(0x1FFFFFFF) : const Color(0x1F000000);
     return ConstrainedBox(
       constraints: const BoxConstraints(minWidth: 112, maxWidth: 320),
       child: DecoratedBox(
-        decoration: const BoxDecoration(
-          color: Color(0xFFFFFFFF),
-          boxShadow: [
+        decoration: BoxDecoration(
+          color: surface,
+          boxShadow: const [
             BoxShadow(
               color: Color(0x33000000),
               blurRadius: 8,
@@ -205,11 +271,7 @@ final class _WebViewContextMenuPanel extends StatelessWidget {
           ],
         ),
         child: DefaultTextStyle(
-          style: const TextStyle(
-            color: Color(0xFF1F1F1F),
-            fontSize: 14,
-            height: 1.4,
-          ),
+          style: TextStyle(color: foreground, fontSize: 14, height: 1.4),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -218,10 +280,11 @@ final class _WebViewContextMenuPanel extends StatelessWidget {
                 if (row.value case final value?)
                   _WebViewContextMenuItem(
                     label: row.label,
+                    highlightColor: highlight,
                     onTap: () => onSelected(value),
                   )
                 else
-                  const _WebViewContextMenuDivider(),
+                  _WebViewContextMenuDivider(color: divider),
             ],
           ),
         ),
@@ -230,34 +293,83 @@ final class _WebViewContextMenuPanel extends StatelessWidget {
   }
 }
 
-final class _WebViewContextMenuItem extends StatelessWidget {
-  const _WebViewContextMenuItem({required this.label, required this.onTap});
+final class _WebViewContextMenuItem extends StatefulWidget {
+  const _WebViewContextMenuItem({
+    required this.label,
+    required this.onTap,
+    required this.highlightColor,
+  });
 
   final String label;
   final VoidCallback onTap;
+  final Color highlightColor;
+
+  @override
+  State<_WebViewContextMenuItem> createState() =>
+      _WebViewContextMenuItemState();
+}
+
+final class _WebViewContextMenuItemState extends State<_WebViewContextMenuItem> {
+  bool _hovered = false;
+  bool _focused = false;
+  bool _pressed = false;
+
+  void _setPressed(bool value) {
+    if (_pressed == value) return;
+    setState(() => _pressed = value);
+  }
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+    final highlighted = _hovered || _focused || _pressed;
+    return Semantics(
+      button: true,
+      label: widget.label,
+      child: FocusableActionDetector(
+        mouseCursor: SystemMouseCursors.click,
+        onShowHoverHighlight: (value) => setState(() => _hovered = value),
+        onShowFocusHighlight: (value) => setState(() => _focused = value),
+        actions: <Type, Action<Intent>>{
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) {
+              widget.onTap();
+              return null;
+            },
+          ),
+        },
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.onTap,
+          onTapDown: (_) => _setPressed(true),
+          onTapUp: (_) => _setPressed(false),
+          onTapCancel: () => _setPressed(false),
+          child: ColoredBox(
+            color: highlighted ? widget.highlightColor : const Color(0x00000000),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 10,
+              ),
+              child: ExcludeSemantics(child: Text(widget.label)),
+            ),
+          ),
+        ),
       ),
     );
   }
 }
 
 final class _WebViewContextMenuDivider extends StatelessWidget {
-  const _WebViewContextMenuDivider();
+  const _WebViewContextMenuDivider({required this.color});
+
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
-    return const SizedBox(
-      key: ValueKey<String>('webview-context-menu-divider'),
+    return SizedBox(
+      key: const ValueKey<String>('webview-context-menu-divider'),
       height: 1,
-      child: ColoredBox(color: Color(0x1F000000)),
+      child: ColoredBox(color: color),
     );
   }
 }
