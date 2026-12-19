@@ -10,6 +10,7 @@ import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebView
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
 import org.json.JSONException
 import org.json.JSONObject
 
@@ -67,6 +68,8 @@ internal class WebViewHost {
     internal var tracingActive = false
     /** Views whose file access was raised to open a web archive. */
     internal val archiveFileAccess = mutableSetOf<String>()
+    /** The temporary archive file of each view, deleted when its load ends. */
+    internal val archiveFiles = mutableMapOf<String, File>()
 
 
     /** JavaScript dialogs waiting for the app, by request id. */
@@ -201,7 +204,7 @@ internal class WebViewHost {
                 bridgeInterfaces.remove(id)
                 bridgeNonces.remove(id)
                 pullToRefresh.remove(id)
-                archiveFileAccess.remove(id)
+                finishArchive(webView, id)
                 synchronized(contentBlockers) { contentBlockers.remove(id) }
                 clearPendingRequests(id)
                 reloadGenerations.remove(id)
@@ -264,7 +267,83 @@ internal class WebViewHost {
     internal fun reject(result: MethodChannel.Result, code: String, message: String) {
         result.success(mapOf("ok" to false, "code" to code, "message" to message))
     }
+
+    /**
+     * Decodes a headers JSON object, or null when it is not a string map.
+     *
+     * An absent or empty value means no headers.
+     */
+    internal fun parseHeaders(raw: String?): Map<String, String>? {
+        if (raw.isNullOrBlank()) return emptyMap()
+        val decoded = try {
+            JSONObject(raw)
+        } catch (error: JSONException) {
+            return null
+        }
+        val headers = mutableMapOf<String, String>()
+        val keys = decoded.keys()
+        while (keys.hasNext()) {
+            val name = keys.next()
+            val value = decoded.opt(name)
+            if (value !is String) return null
+            headers[name] = value
+        }
+        return headers
+    }
+
+    /**
+     * Ends the archive load [url] belongs to: deletes its temporary file and
+     * lowers the file access raised to open it. A terminal callback that
+     * belongs to an archive a newer one already replaced does not finish the
+     * newer one.
+     */
+    internal fun finishArchive(view: WebView?, id: String, url: String? = null) {
+        val file = archiveFiles[id]
+        if (file != null && url != null && !isArchiveUrl(url, file)) return
+        archiveFiles.remove(id)?.let { archived ->
+            synchronized(liveArchiveFiles) {
+                liveArchiveFiles.remove(archived.absolutePath)
+                runCatching { archived.delete() }
+            }
+        }
+        if (archiveFileAccess.remove(id)) {
+            view?.settings?.allowFileAccess = false
+        }
+    }
+
+    /** Whether [url] is the file URL [file] was opened under. */
+    private fun isArchiveUrl(url: String, file: File): Boolean {
+        val path = runCatching { Uri.parse(url).path }.getOrNull()
+        return path != null && File(path).absolutePath == file.absolutePath
+    }
+
+    /**
+     * Deletes archive files an earlier run left behind in the cache. The cache
+     * directory is shared by every FlutterEngine in the process, so only files
+     * no live host owns are swept.
+     */
+    fun sweepArchiveFiles() {
+        val directory = context?.cacheDir ?: return
+        val candidates = directory.listFiles { file ->
+            file.name.startsWith("zuraffa-archive-") && file.name.endsWith(".mht")
+        } ?: return
+        synchronized(liveArchiveFiles) {
+            for (file in candidates) {
+                if (!liveArchiveFiles.contains(file.absolutePath)) {
+                    runCatching { file.delete() }
+                }
+            }
+        }
+    }
+
 }
+
+/**
+ * Absolute paths of archive temp files a live host in this process owns. The
+ * app cache directory is shared by every FlutterEngine, so a sweep may only
+ * delete files no engine owns. Guarded by `synchronized(liveArchiveFiles)`.
+ */
+internal val liveArchiveFiles = mutableSetOf<String>()
 
 internal fun WebViewHost.handleHostOp(
     op: String,
@@ -290,9 +369,33 @@ internal fun WebViewHost.handleNavigationOp(
                 val uri = payload["uri"] as? String
                 if (uri == null) {
                     reject(result, "invalidRequest", "Missing uri")
-                } else {
-                    webView.loadUrl(uri)
-                    result.success(ok(null))
+                    return@withView
+                }
+                val method = ((payload["method"] as? String) ?: "GET").uppercase()
+                val headers = parseHeaders(payload["headersJson"] as? String)
+                if (headers == null) {
+                    reject(
+                        result, "invalidRequest",
+                        "headersJson is not a JSON object of string values"
+                    )
+                    return@withView
+                }
+                val body = payload["body"] as? String
+                when {
+                    method == "GET" && body.isNullOrEmpty() -> {
+                        if (headers.isEmpty()) webView.loadUrl(uri)
+                        else webView.loadUrl(uri, headers)
+                        result.success(ok(null))
+                    }
+                    method == "POST" && headers.isEmpty() && !body.isNullOrEmpty() -> {
+                        webView.postUrl(uri, (body ?: "").toByteArray(Charsets.UTF_8))
+                        result.success(ok(null))
+                    }
+                    else ->
+                        reject(
+                            result, "unsupported",
+                            "The Android host cannot honor $method with headers or a body"
+                        )
                 }
             }
         "loadHtml" ->
@@ -311,7 +414,7 @@ internal fun WebViewHost.handleNavigationOp(
             withView(payload, result) { webView, id ->
                 webView.stopLoading()
                 // A stopped archive load never reaches onPageFinished.
-                lowerArchiveFileAccess(webView, id)
+                finishArchive(webView, id)
                 result.success(ok(null))
             }
         "goBack" ->
@@ -440,5 +543,8 @@ internal fun WebViewHost.disposeAll() {
         notificationReceiver = null
         localhostServer?.stop()
         localhostServer = null
+        for (id in archiveFiles.keys.toList()) finishArchive(null, id)
+        archiveFileAccess.clear()
+        sweepArchiveFiles()
     }
 }

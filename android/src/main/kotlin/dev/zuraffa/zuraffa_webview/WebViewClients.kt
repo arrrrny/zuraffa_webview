@@ -204,8 +204,10 @@ internal fun WebViewHost.configureWebViewClients(webView: ZuraffaWebView, id: St
             // it is gone after every navigation: re-apply it.
             view?.let { applyBlockerStyles(it, id) }
             // File access was raised only to open an archive:
-            // lower it again once that document has loaded.
-            lowerArchiveFileAccess(view, id)
+            // lower it and delete the archive once that document
+            // has loaded. A late callback for a replaced archive
+            // does not finish the newer one (url identity).
+            finishArchive(view, id, url)
             emit(id, "loadStopped", mapOf("url" to url, "title" to view?.title))
         }
 
@@ -216,7 +218,7 @@ internal fun WebViewHost.configureWebViewClients(webView: ZuraffaWebView, id: St
         ) {
             // A failed archive load never reaches onPageFinished.
             if (request?.isForMainFrame == true) {
-                lowerArchiveFileAccess(view, id)
+                finishArchive(view, id, request?.url?.toString())
             }
             emit(id, "loadFailed", mapOf(
                 "code" to error?.errorCode?.toString(),

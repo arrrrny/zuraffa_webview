@@ -68,7 +68,118 @@ void main() {
     test('a URL without secrets is returned unchanged', () {
       final url = Uri.parse('https://a.test/x?q=1');
 
-      expect(redactor.redactUrl(url), url);
+      expect(redactor.redactUrl(url), same(url));
+    });
+
+    test('user info credentials are redacted', () {
+      final url = Uri.parse('https://user:hunter2@a.test/x');
+
+      final redacted = redactor.redactUrl(url);
+
+      expect(redacted.userInfo, isNot(contains('hunter2')));
+      expect(redacted.userInfo, isNot(contains('user')));
+      expect(redacted.host, 'a.test');
+      expect(redacted.toString(), isNot(contains('hunter2')));
+    });
+
+    test('a URL whose only secret is user info is not returned unchanged', () {
+      final url = Uri.parse('https://user:hunter2@a.test/x');
+
+      expect(redactor.redactUrl(url), isNot(same(url)));
+    });
+
+    test('repeated query parameters keep every value', () {
+      final redacted = redactor.redactUrl(
+        Uri.parse('https://a.test/x?a=1&a=2&token=t'),
+      );
+
+      expect(redacted.queryParametersAll['a'], ['1', '2']);
+      expect(redacted.queryParametersAll['token'], [SecretRedactor.marker]);
+    });
+
+    test('token-shaped query values are redacted under an innocuous key', () {
+      final redacted = redactor.redactUrl(
+        Uri.parse(
+          'https://a.test/x?trace=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2ln&q=1',
+        ),
+      );
+
+      expect(redacted.queryParameters['trace'], SecretRedactor.marker);
+      expect(redacted.queryParameters['q'], '1');
+    });
+
+    test('sensitive fragment pairs are redacted', () {
+      final redacted = redactor.redactUrl(
+        Uri.parse('https://a.test/cb#access_token=abc123&state=ok'),
+      );
+
+      expect(redacted.fragment, contains('access_token='));
+      expect(redacted.fragment, contains('state=ok'));
+      expect(redacted.fragment, isNot(contains('abc123')));
+    });
+
+    test('a token-shaped fragment is redacted', () {
+      final redacted = redactor.redactUrl(
+        Uri.parse('https://a.test/cb#ghp_0123456789abcdefghijklmnopqrstuvwxyz'),
+      );
+
+      expect(redacted.fragment, isNot(contains('ghp_0123456789')));
+    });
+
+    test(
+      'token-shaped fragment values are redacted under an innocuous key',
+      () {
+        final redacted = redactor.redactUrl(
+          Uri.parse('https://a.test/cb#trace=ghp_0123456789abcdefghijklmnop'),
+        );
+
+        expect(redacted.fragment, isNot(contains('ghp_0123456789')));
+      },
+    );
+
+    test('fragment pairs without a value are kept next to redacted ones', () {
+      final redacted = redactor.redactUrl(
+        Uri.parse('https://a.test/cb#state&access_token=abc123'),
+      );
+
+      expect(redacted.fragment, contains('state'));
+      expect(redacted.fragment, isNot(contains('abc123')));
+    });
+
+    test('a token-shaped fragment segment without a value is redacted', () {
+      final redacted = redactor.redactUrl(
+        Uri.parse(
+          'https://a.test/cb#ghp_0123456789abcdefghijklmnopqrstuvwxyz&state=ok',
+        ),
+      );
+
+      expect(redacted.fragment, isNot(contains('ghp_0123456789')));
+      expect(redacted.fragment, contains('state=ok'));
+    });
+
+    test('a fragment with nothing sensitive is left alone', () {
+      final url = Uri.parse('https://a.test/cb#state=ok&page=2');
+
+      expect(redactor.redactUrl(url), same(url));
+    });
+
+    test('an empty query value survives a redaction elsewhere', () {
+      final redacted = redactor.redactUrl(
+        Uri.parse('https://a.test/x?q=&token=t'),
+      );
+
+      expect(redacted.queryParametersAll['q'], ['']);
+      expect(redacted.queryParametersAll['token'], [SecretRedactor.marker]);
+    });
+
+    test('user info, query and fragment secrets are all redacted together', () {
+      final redacted = redactor.redactUrl(
+        Uri.parse('https://u:p@a.test/x?token=t#access_token=f'),
+      );
+
+      expect(redacted.userInfo, isNot(contains('p')));
+      expect(redacted.query, isNot(contains('=t')));
+      expect(redacted.fragment, isNot(contains('=f')));
     });
 
     test('redactText removes sensitive assignments from a form body', () {

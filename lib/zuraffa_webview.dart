@@ -37,6 +37,7 @@ export 'src/domain/entities/permission_request/permission_request.dart';
 export 'src/domain/entities/window_request/window_request.dart';
 export 'src/domain/entities/keep_alive_config/keep_alive_config.dart';
 export 'src/domain/entities/cookie/cookie.dart';
+export 'src/domain/entities/cookie_collection/cookie_collection.dart';
 export 'src/domain/entities/interception_action/interception_action.dart';
 export 'src/domain/entities/interception_rule/interception_rule.dart';
 export 'src/domain/entities/injection_content/injection_content.dart';

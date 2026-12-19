@@ -123,11 +123,18 @@ internal fun WebViewHost.handlePrintOp(
         "saveWebArchive" ->
             withView(payload, result) { webView, _ ->
                 val directory = context?.cacheDir ?: File(".")
-                val file = File.createTempFile("zuraffa-archive-", ".mht", directory)
+                val file = synchronized(liveArchiveFiles) {
+                    File.createTempFile("zuraffa-archive-", ".mht", directory)
+                        .also { liveArchiveFiles.add(it.absolutePath) }
+                }
                 webView.saveWebArchive(file.absolutePath, false) { saved ->
                     main.post {
                         val bytes = saved
                             ?.let { runCatching { File(it).readBytes() }.getOrNull() }
+                        synchronized(liveArchiveFiles) {
+                            liveArchiveFiles.remove(file.absolutePath)
+                            runCatching { file.delete() }
+                        }
                         if (bytes == null || bytes.isEmpty()) {
                             reject(result, "invalidRequest",
                                 "saveWebArchive returned no archive")
@@ -148,13 +155,20 @@ internal fun WebViewHost.handlePrintOp(
                 if (data == null || data.isEmpty()) {
                     reject(result, "invalidRequest", "Missing archive data")
                 } else {
-                    val file = File.createTempFile(
-                        "zuraffa-archive-", ".mht", context?.cacheDir ?: File("."))
+                    val file = synchronized(liveArchiveFiles) {
+                        File.createTempFile(
+                            "zuraffa-archive-", ".mht", context?.cacheDir ?: File("."))
+                            .also { liveArchiveFiles.add(it.absolutePath) }
+                    }
                     file.writeBytes(data)
+                    // A second archive replaces the first: its file and
+                    // file access must not outlive it.
+                    finishArchive(webView, id)
+                    archiveFiles[id] = file
                     // A file URL needs file access on API 30+; the view is
                     // the caller's own, and the archive is a private cache
-                    // file it just asked to open. onPageFinished lowers
-                    // it again.
+                    // file it just asked to open. Every terminal path
+                    // (loaded, failed, stopped, disposed) lowers it.
                     if (!webView.settings.allowFileAccess) {
                         webView.settings.allowFileAccess = true
                         archiveFileAccess.add(id)
@@ -336,14 +350,7 @@ internal fun WebViewHost.drawWebView(webView: WebView, payload: Map<String, Any?
     }
 }
 
-/** Lowers the file access raised to open an archive, once it is done. */
-internal fun WebViewHost.lowerArchiveFileAccess(view: WebView?, id: String) {
-    if (archiveFileAccess.remove(id)) {
-        view?.settings?.allowFileAccess = false
-    }
-}
-
-    /** One find call held until `onFindResultReceived` reports the final count. */
+/** One find call held until `onFindResultReceived` reports the final count. */
 internal data class PendingFind(
         val token: Int,
         val query: String?,

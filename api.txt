@@ -198,6 +198,9 @@ package:zuraffa_webview/zuraffa_webview.dart:
     sameSite (getter: SameSitePolicy)
     secure (getter: bool)
     value (getter: String)
+  $CookieCollection (class extends Object, abstract):
+    new (constructor: $CookieCollection Function())
+    cookies (getter: List<Cookie>)
   $CreateHeadlessWebViewIntent (class extends Object, abstract):
     new (constructor: $CreateHeadlessWebViewIntent Function())
     initialUrl (getter: String?)
@@ -2388,6 +2391,32 @@ package:zuraffa_webview/zuraffa_webview.dart:
     toJson (method: Map<String, dynamic> Function())
     toString (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  CookieCollection (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
+    cookiesPointer (static const getter: String = '/cookies')
+    lenses (static const getter: CookieCollectionLenses = CookieCollectionLenses())
+    fromJson (static method: ZorphyBoundaryResult<CookieCollection> Function(Map<String, dynamic>))
+    fromWire (static method: ZorphyBoundaryResult<CookieCollection> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<CookieCollection, Object?>? Function(String))
+    fromTrusted (constructor: CookieCollection Function({required List<Cookie> cookies}))
+    cookies (getter: List<Cookie>)
+    copyWith (getter: CookieCollectionCopyWith)
+    hashCode (getter: int)
+    == (method: bool Function(Object))
+    toJson (method: Map<String, dynamic> Function())
+    toString (method: String Function())
+    toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  CookieCollectionCopyWith (class extends Object, abstract, interface):
+    call (method: CookieCollection Function({List<Cookie>? cookies}))
+  CookieCollectionFields (class extends Object, abstract, final):
+    all (static getter: List<ZorphyField<CookieCollection, Object?>>)
+    cookies (static const getter: ZorphyField<CookieCollection, List<Cookie>>)
+  CookieCollectionLenses (class extends Object, final):
+    new (const constructor: CookieCollectionLenses Function())
+    cookies (getter: ZorphyLens<CookieCollection, List<Cookie>>)
+  CookieCollectionMockData (class extends Object):
+    list (static method: List<CookieCollection> Function({int count = 10}))
+    maybeSingle (static method: CookieCollection? Function({int depth = 0, int seed = 0}))
+    single (static method: CookieCollection Function({int depth = 0, int seed = 0}))
   CookieCopyWith (class extends Object, abstract, interface):
     call (method: Cookie Function({String? domain, DateTime? expiresAt, bool? httpOnly, String? name, String? path, SameSitePolicy? sameSite, bool? secure, String? value}))
   CookieFields (class extends Object, abstract, final):
@@ -11232,8 +11261,6 @@ package:zuraffa_webview/src/data/platforms/webview_content_host.dart:
   WebViewContentHost (non-public)
 package:zuraffa_webview/src/data/platforms/windows/webview_windows_content_host.dart:
   WebviewWindowsContentHost (non-public)
-package:zuraffa_webview/src/domain/entities/cookie_collection/cookie_collection.dart:
-  CookieCollection (non-public)
 package:zuraffa_webview/src/domain/entities/swept_stores_result/swept_stores_result.dart:
   SweptStoresResult (non-public)
 package:zuraffa_webview/src/domain/intents/apply_settings_intent.dart:

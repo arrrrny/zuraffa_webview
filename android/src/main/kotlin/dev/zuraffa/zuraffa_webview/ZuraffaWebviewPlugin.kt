@@ -21,6 +21,7 @@ class ZuraffaWebviewPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         this.channel = channel
         host.channel = channel
         host.context = binding.applicationContext
+        host.sweepArchiveFiles()
         binding.platformViewRegistry.registerViewFactory(
             "dev.zuraffa.webview/wkwebview", WebViewFactory(host))
     }

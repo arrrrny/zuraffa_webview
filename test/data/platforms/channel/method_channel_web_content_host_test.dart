@@ -1,10 +1,14 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/src/data/platforms/channel/method_channel_webview_content_host.dart';
+import 'package:zuraffa_webview/src/data/platforms/host_webview_adapter.dart';
 import 'package:zuraffa_webview/src/domain/entities/platform_capabilities/platform_capabilities.dart';
 import 'package:zuraffa_webview/src/domain/entities/script_injection_time/script_injection_time.dart';
 import 'package:zuraffa_webview/src/domain/entities/user_script/user_script.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
+import 'package:zuraffa_webview/src/domain/intents/create_webview_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/load_request_intent.dart';
 
 const channelName = 'dev.zuraffa.test/webview';
 
@@ -297,6 +301,80 @@ void main() {
     final payload = (args['payload'] as Map).cast<String, Object?>();
     expect(payload['handler'], 'session.changed');
     expect(payload['payloadJson'], '{"a":1}');
+  });
+
+  test(
+    'navigate carries the request fields in the loadRequest payload',
+    () async {
+      Map<Object?, Object?>? payload;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        final args = (call.arguments as Map).cast<Object?, Object?>();
+        if (args['op'] == 'loadRequest') {
+          payload = (args['payload'] as Map).cast<Object?, Object?>();
+        }
+        return {'ok': true, 'value': null};
+      });
+
+      final result = await host().navigate('w1', Uri.parse('https://a.test/'));
+
+      expect(result.isOk, isTrue);
+      expect(payload!['webViewId'], 'w1');
+      expect(payload!['uri'], 'https://a.test/');
+      expect(payload!['method'], 'GET');
+      expect(payload!['headersJson'], '{}');
+      expect(payload!.containsKey('body'), isTrue);
+      expect(payload!['body'], isNull);
+    },
+  );
+
+  test('a load request crosses the adapter and the channel intact', () async {
+    Map<Object?, Object?>? payload;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      final args = (call.arguments as Map).cast<Object?, Object?>();
+      switch (args['op']) {
+        case 'loadRequest':
+          payload = (args['payload'] as Map).cast<Object?, Object?>();
+        case 'createView':
+          return {'ok': true, 'value': 'w1'};
+        case 'readNavigationState':
+          return {
+            'ok': true,
+            'value': {'url': 'https://a.test/', 'progress': 0},
+          };
+      }
+      return {'ok': true, 'value': null};
+    });
+    final adapter = HostWebViewAdapter(host());
+    final context = ZfaContext.root(traceId: 'cross-layer');
+    await adapter.createView(
+      CreateWebViewIntent(
+        profileId: 'default',
+        initialUrl: 'about:blank',
+        settingsJson: '{}',
+      ),
+      requestId: 'c',
+      context: context,
+    );
+
+    final result = await adapter.loadRequest(
+      LoadRequestIntent(
+        webViewId: 'w1',
+        loadType: 'remote',
+        uri: 'https://a.test/next',
+        method: 'post',
+        headersJson: '{"x-token":"abc"}',
+        body: 'a=1',
+      ),
+      requestId: 'r',
+      context: context,
+    );
+
+    expect(result.isOk, isTrue);
+    expect(payload!['webViewId'], 'w1');
+    expect(payload!['uri'], 'https://a.test/next');
+    expect(payload!['method'], 'POST');
+    expect(payload!['headersJson'], '{"x-token":"abc"}');
+    expect(payload!['body'], 'a=1');
   });
 
   test('every navigation op sends its envelope', () async {

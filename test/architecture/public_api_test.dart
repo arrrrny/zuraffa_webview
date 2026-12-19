@@ -21,4 +21,23 @@ void main() {
     expect(history.currentIndex, 0);
     expect(history.entries.single.index, 0);
   });
+
+  test('the readCookies result type is nameable from the barrel', () {
+    final CookieCollection collection = CookieCollection.fromTrusted(
+      cookies: [
+        Cookie.fromTrusted(
+          name: 'session',
+          value: 'v1',
+          domain: 'example.com',
+          path: '/',
+          expiresAt: null,
+          secure: false,
+          httpOnly: false,
+          sameSite: const LaxPolicy(),
+        ),
+      ],
+    );
+
+    expect(collection.cookies.single.name, 'session');
+  });
 }

@@ -51,17 +51,81 @@ final class SecretRedactor {
           : entry.value,
   };
 
-  /// Returns [url] with sensitive query parameter values replaced by [marker].
+  /// Returns [url] with sensitive query parameter values, credential-bearing
+  /// user info, and sensitive or token-shaped `#fragment` pairs replaced by
+  /// [marker].
   ///
-  /// A URL with nothing to redact is returned unchanged (identical instance).
+  /// Repeated query keys keep every value, and a value that looks like a
+  /// credential is redacted even under an innocuous key. A URL with nothing to
+  /// redact is returned unchanged (identical instance).
   Uri redactUrl(Uri url) {
-    if (url.queryParameters.isEmpty) return url;
-    if (!url.queryParameters.keys.any(_isSensitive)) return url;
-    final redacted = <String, String>{
-      for (final entry in url.queryParameters.entries)
-        entry.key: _isSensitive(entry.key) ? marker : entry.value,
-    };
-    return url.replace(queryParameters: redacted);
+    var redacted = url;
+    var changed = false;
+    if (url.userInfo.isNotEmpty) {
+      redacted = redacted.replace(userInfo: _encodedMarker);
+      changed = true;
+    }
+    final query = _redactedQuery(url.queryParametersAll);
+    if (query != null) {
+      redacted = redacted.replace(query: query);
+      changed = true;
+    }
+    final fragment = _redactedFragment(url.fragment);
+    if (fragment != null) {
+      redacted = redacted.replace(fragment: fragment);
+      changed = true;
+    }
+    return changed ? redacted : url;
+  }
+
+  /// The marker as one URI component (`[`/`]` are not legal raw in any part).
+  static final String _encodedMarker = Uri.encodeComponent(marker);
+
+  /// The query rebuilt with every sensitive or token-shaped value redacted,
+  /// or null when no value needed it.
+  static String? _redactedQuery(Map<String, List<String>> parameters) {
+    var changed = false;
+    final pairs = <String>[];
+    for (final entry in parameters.entries) {
+      for (final value in entry.value) {
+        final secret = _isSensitive(entry.key) || _looksLikeToken(value);
+        changed = changed || secret;
+        pairs.add(
+          '${Uri.encodeQueryComponent(entry.key)}='
+          '${Uri.encodeQueryComponent(secret ? marker : value)}',
+        );
+      }
+    }
+    return changed ? pairs.join('&') : null;
+  }
+
+  /// The fragment with every sensitive or token-shaped `name=value` pair (or a
+  /// token-shaped whole fragment) redacted, or null when nothing matched.
+  static String? _redactedFragment(String fragment) {
+    if (fragment.isEmpty) return null;
+    var changed = false;
+    final pairs = <String>[];
+    for (final pair in fragment.split('&')) {
+      final index = pair.indexOf('=');
+      if (index < 0) {
+        if (_looksLikeToken(pair)) {
+          pairs.add(_encodedMarker);
+          changed = true;
+        } else {
+          pairs.add(pair);
+        }
+        continue;
+      }
+      final name = pair.substring(0, index);
+      final value = pair.substring(index + 1);
+      if (_isSensitive(name) || _looksLikeToken(value)) {
+        pairs.add('$name=$_encodedMarker');
+        changed = true;
+      } else {
+        pairs.add(pair);
+      }
+    }
+    return changed ? pairs.join('&') : null;
   }
 
   /// A `name=value`, `name: value` or `"name": "value"` pair in free text.
@@ -104,8 +168,11 @@ final class SecretRedactor {
     return redacted;
   }
 
+  /// Separators ignored when a name is compared with [_sensitiveNames].
+  static final RegExp _nameSeparators = RegExp(r'[-_]');
+
   static bool _isSensitive(String name) => _sensitiveNames.contains(
-    name.toLowerCase().replaceAll(RegExp(r'[-_]'), ''),
+    name.toLowerCase().replaceAll(_nameSeparators, ''),
   );
 
   static bool _looksLikeToken(String value) =>

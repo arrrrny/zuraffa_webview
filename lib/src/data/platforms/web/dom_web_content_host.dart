@@ -16,6 +16,7 @@ import '../../../domain/entities/trace_event/trace_event.dart';
 import '../../../domain/entities/user_script/user_script.dart';
 import '../../../domain/entities/web_notification/web_notification.dart';
 import '../../../domain/entities/web_view_event/web_view_event.dart';
+import '../base_href.dart';
 import '../webview_content_host.dart';
 import 'web_webview_capabilities.dart';
 
@@ -28,7 +29,19 @@ import 'web_webview_capabilities.dart';
 /// shown; this host only manages the element and its events.
 final class DomWebViewContentHost implements WebViewContentHost {
   DomWebViewContentHost({web.HTMLElement? container})
-    : _container = container ?? web.document.body!;
+    : _container = container ?? _documentBody();
+
+  /// The document body, or a clear [StateError] before one exists.
+  static web.HTMLElement _documentBody() {
+    final body = web.document.body;
+    if (body == null) {
+      throw StateError(
+        'DomWebViewContentHost needs an explicit container before the '
+        'document has a body',
+      );
+    }
+    return body;
+  }
 
   final web.HTMLElement _container;
   final Map<String, _DomView> _views = <String, _DomView>{};
@@ -50,6 +63,7 @@ final class DomWebViewContentHost implements WebViewContentHost {
       ..style.height = '100%';
     final events = StreamController<WebViewEvent>.broadcast();
     final onLoad = ((web.Event event) {
+      if (events.isClosed) return;
       final state = _readState(iframe, id);
       if (state.isOk) {
         final s = state.valueOrNull!;
@@ -90,9 +104,20 @@ final class DomWebViewContentHost implements WebViewContentHost {
   }
 
   @override
-  Future<Result<void, AppFailure>> navigate(String webViewId, Uri uri) async {
+  Future<Result<void, AppFailure>> navigate(
+    String webViewId,
+    Uri uri, {
+    String method = 'GET',
+    Map<String, String> headers = const <String, String>{},
+    String? body,
+  }) async {
     final view = _views[webViewId];
     if (view == null) return Result.err(_gone());
+    if (method.toUpperCase() != 'GET' ||
+        headers.isNotEmpty ||
+        (body != null && body.isNotEmpty)) {
+      return Result.err(_unsupported('navigate'));
+    }
     view.iframe.src = uri.toString();
     return Result.ok(null);
   }
@@ -106,8 +131,7 @@ final class DomWebViewContentHost implements WebViewContentHost {
     final view = _views[webViewId];
     if (view == null) return Result.err(_gone());
     view.iframe.srcdoc =
-        (baseUri == null ? html : '<base href="${baseUri.toString()}">$html')
-            .toJS;
+        (baseUri == null ? html : '${baseHrefTag(baseUri)}$html').toJS;
     return Result.ok(null);
   }
 
@@ -284,16 +308,23 @@ final class DomWebViewContentHost implements WebViewContentHost {
   ) async {
     final view = _views[webViewId];
     if (view == null) return Result.err(_gone());
+    final window = view.iframe.contentWindow;
+    if (window == null) return Result.err(_crossOrigin());
+    // Reading a property of a cross-origin window is what the browser answers
+    // with a SecurityError; everything after this probe is the script's own.
     try {
-      final window = view.iframe.contentWindow;
-      if (window == null) return Result.err(_crossOrigin());
+      window.location.href;
+    } on Object {
+      return Result.err(_crossOrigin());
+    }
+    try {
       final value = (window as JSObject).callMethod<JSAny?>(
         'eval'.toJS,
         script.toJS,
       );
       return Result.ok(value.dartify());
-    } on Object {
-      return Result.err(_crossOrigin());
+    } on Object catch (error) {
+      return Result.err(_scriptError(error));
     }
   }
 
@@ -759,6 +790,11 @@ final class DomWebViewContentHost implements WebViewContentHost {
   AppFailure _crossOrigin() => AppFailure.policyDenied(
     message: 'The page is cross-origin: the browser sandbox denies this access',
     code: 'webview.crossOrigin',
+  );
+
+  AppFailure _scriptError(Object error) => AppFailure.unexpected(
+    message: 'JavaScript evaluation failed: $error',
+    code: 'webview.javascriptException',
   );
 
   AppFailure _gone() => AppFailure.conflict(

@@ -82,6 +82,16 @@ final class FakeWebViewContentHost implements WebViewContentHost {
   );
   late final bridgeMessages = _Recorded<(String, String, String)>(_record);
   late final htmlLoads = _Recorded<(String, String, Uri?)>(_record);
+  late final navigations =
+      _Recorded<
+        ({
+          String webViewId,
+          Uri uri,
+          String method,
+          Map<String, String> headers,
+          String? body,
+        })
+      >(_record);
 
   /// Thrown synchronously by [loadHtml] when set, to exercise the adapter's
   /// guard around a host that throws before returning a future.
@@ -173,8 +183,21 @@ final class FakeWebViewContentHost implements WebViewContentHost {
   }
 
   @override
-  Future<Result<void, AppFailure>> navigate(String webViewId, Uri uri) async {
+  Future<Result<void, AppFailure>> navigate(
+    String webViewId,
+    Uri uri, {
+    String method = 'GET',
+    Map<String, String> headers = const <String, String>{},
+    String? body,
+  }) async {
     calls.add('navigate($webViewId,$uri)');
+    navigations.add((
+      webViewId: webViewId,
+      uri: uri,
+      method: method,
+      headers: headers,
+      body: body,
+    ));
     await navigateGate?.future;
     final error = navigateError;
     if (error != null) throw error;
