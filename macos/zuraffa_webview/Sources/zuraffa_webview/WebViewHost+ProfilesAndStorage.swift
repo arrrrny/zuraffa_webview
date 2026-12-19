@@ -43,6 +43,51 @@ extension WebViewHost {
       ))
   }
 
+  /// Removes the persistent profile data stores that no profile in
+  /// [activeProfileIds] owns and reports the removed store identifiers.
+  ///
+  /// The default store carries no identifier, so the OS never lists it and it
+  /// is never a sweep candidate; the store of every active profile survives by
+  /// matching its deterministic identifier. Before iOS 17 / macOS 14 there are
+  /// no per-identifier stores, so the sweep reports nothing. Internal so the
+  /// example app's integration test drives the real OS store APIs.
+  func sweepOrphanedStores(
+    activeProfileIds: [String], completion: @escaping ([String]) -> Void
+  ) {
+    if #available(macOS 14.0, iOS 17.0, *) {
+      let active = Set(activeProfileIds.map { Self.identifier(for: $0) })
+      WKWebsiteDataStore.fetchAllDataStoreIdentifiers { identifiers in
+        let orphaned = identifiers.filter { !active.contains($0) }
+        let removedLock = NSLock()
+        var removed: [String] = []
+        let group = DispatchGroup()
+        for identifier in orphaned {
+          group.enter()
+          WKWebsiteDataStore.remove(forIdentifier: identifier) { error in
+            if error == nil {
+              removedLock.lock()
+              removed.append(identifier.uuidString)
+              removedLock.unlock()
+            }
+            group.leave()
+          }
+        }
+        group.notify(queue: .main) {
+          let removedIds = Set(removed)
+          let sweptProfileIds = self.dataStores.keys.filter {
+            removedIds.contains(Self.identifier(for: $0).uuidString)
+          }
+          for profileId in sweptProfileIds {
+            self.dataStores.removeValue(forKey: profileId)
+          }
+          completion(removed.sorted())
+        }
+      }
+    } else {
+      completion([String]())
+    }
+  }
+
   /// The cookie store of the view named by the payload, or a typed refusal.
   private func cookieStore(
     _ payload: [String: Any], _ result: @escaping FlutterResult
@@ -317,6 +362,7 @@ extension WebViewHost {
     case "readOriginStorage": opReadOriginStorage(payload: payload, id: id, result: result)
     case "deleteOriginStorage": opDeleteOriginStorage(payload: payload, id: id, result: result)
     case "deleteAllStorage": opDeleteAllStorage(payload: payload, id: id, result: result)
+    case "sweepOrphanedStores": opSweepOrphanedStores(payload: payload, id: id, result: result)
     case "readEffectiveSettings": opReadEffectiveSettings(payload: payload, id: id, result: result)
     case "setProxy": opSetProxy(payload: payload, id: id, result: result)
     case "readProxy": opReadProxy(payload: payload, id: id, result: result)
@@ -560,5 +606,20 @@ extension WebViewHost {
       proxySettings = [:]
       applyProxy(nil)
       result(Self.ok(["bypassList": [String]()]))
+  }
+
+  func opSweepOrphanedStores(payload: [String: Any], id: String, result: @escaping FlutterResult) {
+      guard let activeProfileIds = payload["activeProfileIds"] as? [String]
+      else {
+        result(Self.invalid("sweepOrphanedStores needs activeProfileIds"))
+        return
+      }
+      sweepOrphanedStores(activeProfileIds: activeProfileIds) { removed in
+        result(
+          Self.ok([
+            "sweptCount": removed.count,
+            "removedIdentifiers": removed,
+          ]))
+      }
   }
 }

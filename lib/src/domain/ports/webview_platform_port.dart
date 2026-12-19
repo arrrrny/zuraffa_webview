@@ -35,6 +35,7 @@ import '../entities/notification_permission/notification_permission.dart';
 import '../entities/page_info/page_info.dart';
 import '../entities/passkey_result/passkey_result.dart';
 import '../entities/storage_snapshot/storage_snapshot.dart';
+import '../entities/swept_stores_result/swept_stores_result.dart';
 import '../entities/web_history/web_history.dart';
 import '../entities/platform_capabilities/platform_capabilities.dart';
 import '../entities/web_notification/web_notification.dart';
@@ -74,6 +75,7 @@ import '../intents/set_cookie_intent.dart';
 import '../intents/start_capture_intent.dart';
 import '../intents/stop_capture_intent.dart';
 import '../intents/stop_media_capture_intent.dart';
+import '../intents/sweep_orphaned_stores_intent.dart';
 import '../intents/write_storage_intent.dart';
 import '../intents/reload_intent.dart';
 import '../intents/stop_loading_intent.dart';
@@ -816,6 +818,17 @@ abstract interface class WebViewPlatformPort {
   /// Stops the active media capture of [StopMediaCaptureIntent.webViewId].
   Future<Result<MediaCaptureState, AppFailure>> stopMediaCapture(
     StopMediaCaptureIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  });
+
+  /// Removes the OS profile data stores that no profile in
+  /// [SweepOrphanedStoresIntent.activeProfileIds] owns.
+  ///
+  /// The store of `default` and of every active profile survives; a platform
+  /// without per-profile OS stores answers `webview.unsupported`.
+  Future<Result<SweptStoresResult, AppFailure>> sweepOrphanedStores(
+    SweepOrphanedStoresIntent intent, {
     required String requestId,
     required ZfaContext context,
   });

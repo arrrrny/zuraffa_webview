@@ -430,4 +430,13 @@ abstract interface class WebViewContentHost {
 
   /// Cancels [jobId] and returns the remaining jobs.
   Future<Result<Object?, AppFailure>> cancelPrintJob(String jobId);
+
+  /// Removes the OS profile data stores no profile in [activeProfileIds]
+  /// owns and returns the raw sweep report (`sweptCount`,
+  /// `removedIdentifiers`).
+  ///
+  /// A host without per-profile OS stores answers `webview.unsupported`.
+  Future<Result<Object?, AppFailure>> sweepOrphanedStores(
+    List<String> activeProfileIds,
+  );
 }

@@ -24,6 +24,7 @@ import 'package:zuraffa_webview/src/domain/intents/open_web_archive_intent.dart'
 import 'package:zuraffa_webview/src/domain/intents/print_page_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/save_web_archive_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/stop_media_capture_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/sweep_orphaned_stores_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/create_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/delete_cookie_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/dispose_webview_intent.dart';
@@ -770,6 +771,15 @@ List<PortOperationCase> portOperationCases() => [
         dataJson: '{}',
       ),
     ),
+  ),
+  PortOperationCase(
+    'sweepOrphanedStores',
+    (port, id, context) => port.sweepOrphanedStores(
+      SweepOrphanedStoresIntent(activeProfileIds: const <String>['default']),
+      requestId: 'op',
+      context: context,
+    ),
+    needsView: false,
   ),
 ];
 

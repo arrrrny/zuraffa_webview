@@ -92,6 +92,13 @@ final class ChannelPortHarness implements PortHarness {
         'ok': true,
         'value': {'bypassList': <String>[]},
       },
+      'sweepOrphanedStores' => {
+        'ok': true,
+        'value': {
+          'sweptCount': 1,
+          'removedIdentifiers': ['store-orphan'],
+        },
+      },
       'storeCredentials' || 'readCredentials' || 'deleteCredentials' => {
         'ok': true,
         'value': {

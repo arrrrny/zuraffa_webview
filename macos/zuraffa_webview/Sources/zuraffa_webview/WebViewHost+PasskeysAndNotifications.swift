@@ -289,9 +289,6 @@ extension WebViewHost {
   }
 }
 
-/// A [WKWebView] that accepts file drops and reports them to its owner.
-final class DropWebView: WKWebView {
-}
 extension WebViewHost {
 
   func routePasskeys(

@@ -49,6 +49,15 @@ public class ZuraffaWebviewPlugin: NSObject, FlutterPlugin {
     let payload = envelope["payload"] as? [String: Any] ?? [:]
     host.handle(op: op, payload: payload, id: id, result: result)
   }
+
+  /// The persistent-store identifier of [profileId].
+  ///
+  /// The same deterministic mapping the data stores use, exposed so an app
+  /// passing `activeProfileIds` to `sweepOrphanedStores` can name the store
+  /// it expects without duplicating the derivation.
+  public static func storeIdentifier(for profileId: String) -> UUID {
+    WebViewHost.identifier(for: profileId)
+  }
 }
 
 /// Owns the live `WKWebView` instances of the iOS adapter.
@@ -172,7 +181,7 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
   }
 
   /// A stable UUID derived from a profile name.
-  private static func identifier(for profileId: String) -> UUID {
+  static func identifier(for profileId: String) -> UUID {
     var bytes = [UInt8](SHA256.hash(data: Data(profileId.utf8)))
     bytes[6] = (bytes[6] & 0x0F) | 0x40
     bytes[8] = (bytes[8] & 0x3F) | 0x80
@@ -182,6 +191,51 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
         bytes[7], bytes[8], bytes[9], bytes[10], bytes[11], bytes[12], bytes[13],
         bytes[14], bytes[15]
       ))
+  }
+
+  /// Removes the persistent profile data stores that no profile in
+  /// [activeProfileIds] owns and reports the removed store identifiers.
+  ///
+  /// The default store carries no identifier, so the OS never lists it and it
+  /// is never a sweep candidate; the store of every active profile survives by
+  /// matching its deterministic identifier. Before iOS 17 / macOS 14 there are
+  /// no per-identifier stores, so the sweep reports nothing. Internal so the
+  /// example app's integration test drives the real OS store APIs.
+  func sweepOrphanedStores(
+    activeProfileIds: [String], completion: @escaping ([String]) -> Void
+  ) {
+    if #available(macOS 14.0, iOS 17.0, *) {
+      let active = Set(activeProfileIds.map { Self.identifier(for: $0) })
+      WKWebsiteDataStore.fetchAllDataStoreIdentifiers { identifiers in
+        let orphaned = identifiers.filter { !active.contains($0) }
+        let removedLock = NSLock()
+        var removed: [String] = []
+        let group = DispatchGroup()
+        for identifier in orphaned {
+          group.enter()
+          WKWebsiteDataStore.remove(forIdentifier: identifier) { error in
+            if error == nil {
+              removedLock.lock()
+              removed.append(identifier.uuidString)
+              removedLock.unlock()
+            }
+            group.leave()
+          }
+        }
+        group.notify(queue: .main) {
+          let removedIds = Set(removed)
+          let sweptProfileIds = self.dataStores.keys.filter {
+            removedIds.contains(Self.identifier(for: $0).uuidString)
+          }
+          for profileId in sweptProfileIds {
+            self.dataStores.removeValue(forKey: profileId)
+          }
+          completion(removed.sorted())
+        }
+      }
+    } else {
+      completion([String]())
+    }
   }
 
   /// The cookie store of the view named by the payload, or a typed refusal.
@@ -1162,6 +1216,19 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
       respondToNotificationPermission(payload: payload, result: result)
     case "showNotification":
       showNotification(payload: payload, result: result)
+    case "sweepOrphanedStores":
+      guard let activeProfileIds = payload["activeProfileIds"] as? [String]
+      else {
+        result(Self.invalid("sweepOrphanedStores needs activeProfileIds"))
+        return
+      }
+      sweepOrphanedStores(activeProfileIds: activeProfileIds) { removed in
+        result(
+          Self.ok([
+            "sweptCount": removed.count,
+            "removedIdentifiers": removed,
+          ]))
+      }
     default:
       result([
         "ok": false, "code": "unsupported",
@@ -1466,9 +1533,9 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     window.zuraffaWebview = {
       version: 2,
       callHandler: function (handler, payload) {
-        return new Promise(function (resolve) {
+        return new Promise(function (resolve, reject) {
           var id = 'p-' + Math.random().toString(36).slice(2) + Date.now();
-          pending[id] = resolve;
+          pending[id] = { resolve: resolve, reject: reject };
           send({
             id: id,
             handler: handler,
@@ -1497,11 +1564,14 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     window.addEventListener('zuraffaWebview.reply', function (event) {
       var reply = event.detail && event.detail.reply;
       if (!reply) return;
-      var resolve = pending[reply.replyTo];
-      if (resolve) {
-        delete pending[reply.replyTo];
-        resolve(reply.payloadJson || reply.error || null);
+      var entry = pending[reply.replyTo];
+      if (!entry) return;
+      delete pending[reply.replyTo];
+      if (reply.error) {
+        entry.reject(new Error(reply.error.code || 'webview.bridgeError'));
+        return;
       }
+      entry.resolve(parse(reply.payloadJson, reply.payloadJson));
     });
     window.addEventListener('zuraffaWebview.channelMessage', function (event) {
       var detail = event.detail || {};

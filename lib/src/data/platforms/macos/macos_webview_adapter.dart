@@ -103,6 +103,7 @@ PlatformCapabilities macosWebViewCapabilities() =>
         'stopMediaCapture',
         'setContextMenuEntries',
         'readEffectiveSettings',
+        'sweepOrphanedStores',
       ],
       supportsEmbedded: true,
       supportsHeadless: true,

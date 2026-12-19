@@ -561,3 +561,25 @@ extension WebViewHost {
       disposeView(payload: payload, result: result)
   }
 }
+
+extension WebViewHost {
+  static func ok(_ value: Any) -> [String: Any] {
+    ["ok": true, "value": value]
+  }
+
+  static func invalid(_ message: String) -> [String: Any] {
+    ["ok": false, "code": "invalidRequest", "message": message]
+  }
+
+  static func platformFailure(_ code: String, _ error: Error) -> [String: Any] {
+    ["ok": false, "code": code, "message": error.localizedDescription]
+  }
+
+  /// A JavaScript string literal for [value], quoted by the JSON encoder.
+  static func literal(_ value: String) -> String {
+    guard let data = try? JSONSerialization.data(withJSONObject: [value]),
+      let array = String(data: data, encoding: .utf8)
+    else { return "\"\"" }
+    return String(array.dropFirst().dropLast())
+  }
+}

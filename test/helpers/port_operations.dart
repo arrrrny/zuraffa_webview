@@ -94,6 +94,7 @@ const List<String> portOperations = [
   'clearFind',
   'stopMediaCapture',
   'readEffectiveSettings',
+  'sweepOrphanedStores',
 ];
 
 /// Port members that are not capability-gated operations.
