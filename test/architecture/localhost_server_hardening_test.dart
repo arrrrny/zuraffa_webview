@@ -17,13 +17,12 @@ const Map<String, String> _sources = {
 
 const List<String> _swiftHosts = ['iOS', 'macOS'];
 
-/// The balanced-brace body of the `LocalhostServer` class in [source].
-String _localhostServer(String source, String platform) {
-  const marker = 'class LocalhostServer';
+/// The balanced-brace body of the construct starting at [marker] in [source].
+String _bracedBody(String source, String marker) {
   final start = source.indexOf(marker);
-  if (start == -1) throw StateError('$platform declares no LocalhostServer');
+  if (start == -1) throw StateError('no "$marker"');
   final open = source.indexOf('{', start);
-  if (open == -1) throw StateError('$platform: LocalhostServer has no body');
+  if (open == -1) throw StateError('$marker has no body');
   var depth = 0;
   for (var index = open; index < source.length; index++) {
     final char = source[index];
@@ -33,7 +32,17 @@ String _localhostServer(String source, String platform) {
       if (depth == 0) return source.substring(start, index + 1);
     }
   }
-  throw StateError('$platform: LocalhostServer is unterminated');
+  throw StateError('$marker is unterminated');
+}
+
+/// The balanced-brace body of the `LocalhostServer` class in [source].
+String _localhostServer(String source, String platform) {
+  const marker = 'class LocalhostServer';
+  try {
+    return _bracedBody(source, marker);
+  } on StateError {
+    throw StateError('$platform declares no LocalhostServer');
+  }
 }
 
 void main() {
@@ -79,6 +88,30 @@ void main() {
         );
       });
 
+      test('bounds the whole request and the connection count', () {
+        final server = servers[platform]!;
+        // A one-shot deadline, armed once per connection, so a trickling
+        // peer cannot push it forward like the idle timeout.
+        expect(
+          server,
+          contains('requestTimeout = DispatchTimeInterval.seconds('),
+        );
+        expect(server, contains('maxConnections'));
+        expect(server, contains('armDeadline(for: connection)'));
+        expect(
+          server,
+          contains('deadlines.removeValue(forKey: ObjectIdentifier('),
+        );
+      });
+
+      test('tears down on its serial queue', () {
+        final server = servers[platform]!;
+        // stop() must not touch listener/pending from the caller's thread.
+        expect(server, contains('func stop() {\n    queue.async {'));
+        // deinit runs after weak references are nil: cancel synchronously.
+        expect(server, contains('deinit {\n    listener?.cancel()'));
+      });
+
       test('rejects a bad method and bad percent-encoding', () {
         final server = servers[platform]!;
         expect(server, contains('"HTTP/1.1 405 Method Not Allowed'));
@@ -117,13 +150,32 @@ void main() {
       ).readAsStringSync(),
       contains('server.start { [weak self, weak server] outcome in'),
     );
+    // The start completion runs on LocalhostServer's serial queue:
+    // FlutterResult is platform-thread-only, so every reply hops to main.
+    expect(
+      _bracedBody(
+        File(
+          'macos/zuraffa_webview/Sources/zuraffa_webview/WebViewHost+PlatformServicesAndMedia.swift',
+        ).readAsStringSync(),
+        'func opStartLocalhostServer',
+      ),
+      contains('DispatchQueue.main.async'),
+    );
   });
 
   group('Android LocalhostServer (issue #154)', () {
-    test('bounds its worker pool and shuts it down', () {
+    test('bounds queued work and closes every discarded socket', () {
       final server = servers['Android']!;
-      expect(server, contains('Executors.newFixedThreadPool('));
+      // A fixed pool over an unbounded queue is not a bound: the queue is
+      // capped and a rejected connection is closed at once.
+      expect(server, contains('ThreadPoolExecutor('));
+      expect(server, contains('ArrayBlockingQueue'));
+      expect(server, contains('RejectedExecutionHandler'));
+      expect(server, isNot(contains('Executors.newFixedThreadPool(')));
+      // shutdownNow() discards queued runnables without running their
+      // connection.use block, so stop() closes them itself.
       expect(server, contains('executor?.shutdownNow()'));
+      expect(server, contains('queued?.forEach'));
       expect(server, isNot(contains('Thread { serve(connection) }')));
     });
 
@@ -145,6 +197,20 @@ void main() {
       final server = servers['Android']!;
       expect(server, isNot(contains('file.readBytes()')));
       expect(server, contains('copyTo(output)'));
+    });
+
+    test('keeps the java imports sorted', () {
+      final source = sources['Android']!;
+      final url = source.indexOf('import java.net.URL');
+      final keyStore = source.indexOf('import java.security.KeyStore');
+      final concurrent = source.indexOf(
+        'import java.util.concurrent.ArrayBlockingQueue',
+      );
+      final cipher = source.indexOf('import javax.crypto.Cipher');
+      expect(url, greaterThanOrEqualTo(0));
+      expect(keyStore, greaterThan(url));
+      expect(concurrent, greaterThan(keyStore));
+      expect(cipher, greaterThan(concurrent));
     });
   });
 }

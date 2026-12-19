@@ -17,10 +17,13 @@ final class LocalhostServer {
   var listener: NWListener?
   private var connections: [NWConnection] = []
   private var timeouts: [ObjectIdentifier: DispatchWorkItem] = [:]
+  private var deadlines: [ObjectIdentifier: DispatchWorkItem] = [:]
   var pending: ((Result<UInt16, Error>) -> Void)?
 
   private static let maxHeaderBytes = 16 * 1024
   private static let readTimeout = DispatchTimeInterval.seconds(10)
+  private static let requestTimeout = DispatchTimeInterval.seconds(30)
+  private static let maxConnections = 64
   private static let chunkBytes = 64 * 1024
 
   private let queue = DispatchQueue(label: "dev.zuraffa.localhost-server")
@@ -67,20 +70,30 @@ final class LocalhostServer {
     listener.start(queue: queue)
   }
 
+  /// Tears down on `queue`: `listener`, `pending` and every connection are
+  /// only ever touched there, so a state change cannot race a double settle.
   func stop() {
-    listener?.cancel()
-    listener = nil
-    settle(.failure(NWError.posix(.ECANCELED)))
-    queue.async { [weak self] in
-      guard let self = self else { return }
+    queue.async {
+      self.listener?.cancel()
+      self.listener = nil
+      self.settle(.failure(NWError.posix(.ECANCELED)))
       self.timeouts.values.forEach { $0.cancel() }
       self.timeouts.removeAll()
+      self.deadlines.values.forEach { $0.cancel() }
+      self.deadlines.removeAll()
       self.connections.forEach { $0.cancel() }
       self.connections.removeAll()
     }
   }
 
-  deinit { stop() }
+  /// `deinit` runs after weak references are already nil, so it cannot hop
+  /// onto `queue`: cancel synchronously instead.
+  deinit {
+    listener?.cancel()
+    connections.forEach { $0.cancel() }
+    timeouts.values.forEach { $0.cancel() }
+    deadlines.values.forEach { $0.cancel() }
+  }
 
   func settle(_ outcome: Result<UInt16, Error>) {
     guard let completion = pending else { return }
@@ -89,6 +102,11 @@ final class LocalhostServer {
   }
 
   private func accept(_ connection: NWConnection) {
+    guard connections.count < Self.maxConnections else {
+      // Bounded: a flood of peers is refused instead of growing forever.
+      connection.cancel()
+      return
+    }
     connections.append(connection)
     connection.stateUpdateHandler = { [weak self, weak connection] state in
       switch state {
@@ -99,12 +117,29 @@ final class LocalhostServer {
       }
     }
     connection.start(queue: queue)
+    armDeadline(for: connection)
     receive(on: connection, buffer: Data())
   }
 
   private func drop(_ connection: NWConnection) {
     timeouts.removeValue(forKey: ObjectIdentifier(connection))?.cancel()
+    deadlines.removeValue(forKey: ObjectIdentifier(connection))?.cancel()
     connections.removeAll { $0 === connection }
+  }
+
+  /// Arms the one-shot deadline for the whole request. Unlike the idle
+  /// timeout it is never pushed forward, so a peer that trickles one byte at
+  /// a time still loses the connection.
+  private func armDeadline(for connection: NWConnection) {
+    let identifier = ObjectIdentifier(connection)
+    let work = DispatchWorkItem { [weak self, weak connection] in
+      guard let self = self, let connection = connection else { return }
+      self.deadlines.removeValue(forKey: identifier)
+      connection.cancel()
+      self.drop(connection)
+    }
+    deadlines[identifier] = work
+    queue.asyncAfter(deadline: .now() + Self.requestTimeout, execute: work)
   }
 
   /// (Re)arms the idle timeout of one connection: every read and every chunk

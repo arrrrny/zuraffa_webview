@@ -389,17 +389,23 @@ extension WebViewHost {
       let server = LocalhostServer(root: root, port: rawPort)
       localhostServer = server
       server.start { [weak self, weak server] outcome in
+        // The completion runs on LocalhostServer's serial queue, and
+        // FlutterResult is platform-thread-only: every reply hops to main.
         switch outcome {
         case .success(let boundPort):
-          result(
-            Self.ok([
-              "root": root, "port": Int(boundPort), "running": true,
-            ]))
-        case .failure(let error):
-          if let server = server, self?.localhostServer === server {
-            self?.localhostServer = nil
+          DispatchQueue.main.async {
+            result(
+              Self.ok([
+                "root": root, "port": Int(boundPort), "running": true,
+              ]))
           }
-          result(Self.platformFailure("server", error))
+        case .failure(let error):
+          DispatchQueue.main.async {
+            if let server = server, self?.localhostServer === server {
+              self?.localhostServer = nil
+            }
+            result(Self.platformFailure("server", error))
+          }
         }
       }
   }

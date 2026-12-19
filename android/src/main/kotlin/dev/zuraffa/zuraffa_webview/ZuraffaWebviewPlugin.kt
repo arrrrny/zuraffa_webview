@@ -58,10 +58,13 @@ import java.net.HttpURLConnection
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
-import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
 import java.net.URL
 import java.security.KeyStore
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.RejectedExecutionHandler
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -3251,9 +3254,14 @@ private class LocalhostServer(val root: File, port: Int) {
             java.net.InetSocketAddress(InetAddress.getByName("127.0.0.1"), port), 50)
         serverSocket = socket
         this.port = socket.localPort
-        // A bounded pool: a peer can never grow the process by opening
-        // connections, and stop() closes every worker.
-        val pool = Executors.newFixedThreadPool(WORKER_THREADS)
+        // A bounded pool: the queue is capped and a rejected connection is
+        // closed at once, so a peer flood cannot grow the process, and
+        // stop() closes every queued socket it discards.
+        val pool = ThreadPoolExecutor(
+            WORKER_THREADS, WORKER_THREADS, 0L, TimeUnit.MILLISECONDS,
+            ArrayBlockingQueue<Runnable>(QUEUE_CAPACITY),
+            { runnable -> Thread(runnable, "zuraffa-localhost-worker").apply { isDaemon = true } },
+            RejectedExecutionHandler { runnable, _ -> closeConnection(runnable) })
         executor = pool
         worker = Thread({
             while (true) {
@@ -3263,7 +3271,7 @@ private class LocalhostServer(val root: File, port: Int) {
                     break
                 }
                 try {
-                    pool.execute { serve(connection) }
+                    pool.execute(ServeConnection(connection, ::serve))
                 } catch (_: Throwable) {
                     try {
                         connection.close()
@@ -3287,8 +3295,21 @@ private class LocalhostServer(val root: File, port: Int) {
         }
         serverSocket = null
         worker = null
-        executor?.shutdownNow()
+        val queued = executor?.shutdownNow()
+        // shutdownNow() discards queued runnables without running them, so
+        // their connection.use block never closes the sockets: close them here.
+        queued?.forEach { closeConnection(it) }
         executor = null
+    }
+
+    /** Closes the socket of a task the pool refused or discarded. */
+    private fun closeConnection(runnable: Runnable) {
+        val connection = (runnable as? ServeConnection)?.connection ?: return
+        try {
+            connection.close()
+        } catch (_: Throwable) {
+            // Already closed by the worker that owned it.
+        }
     }
 
     private fun serve(connection: Socket) {
@@ -3393,10 +3414,20 @@ private class LocalhostServer(val root: File, port: Int) {
             else -> "application/octet-stream"
         }
 
+    /** One accepted connection as a pool task, so a rejection or a
+     *  shutdown can still find and close its socket. */
+    private class ServeConnection(
+        val connection: Socket,
+        private val handler: (Socket) -> Unit,
+    ) : Runnable {
+        override fun run() = handler(connection)
+    }
+
     companion object {
         private const val MAX_REQUEST_LINE = 16 * 1024
         private const val SOCKET_TIMEOUT_MS = 10_000
         private const val WORKER_THREADS = 4
+        private const val QUEUE_CAPACITY = 32
     }
 }
 
