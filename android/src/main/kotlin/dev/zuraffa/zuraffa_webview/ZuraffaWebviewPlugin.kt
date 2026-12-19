@@ -80,6 +80,7 @@ class ZuraffaWebviewPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         this.channel = channel
         host.channel = channel
         host.context = binding.applicationContext
+        host.sweepArchiveFiles()
         binding.platformViewRegistry.registerViewFactory(
             "dev.zuraffa.webview/wkwebview", WebViewFactory(host))
     }
@@ -162,6 +163,8 @@ private class WebViewHost {
     private var tracingActive = false
     /** Views whose file access was raised to open a web archive. */
     private val archiveFileAccess = mutableSetOf<String>()
+    /** The temporary archive file of each view, deleted when its load ends. */
+    private val archiveFiles = mutableMapOf<String, File>()
 
     private data class PendingDialog(val jsResult: JsResult, val kind: String)
     private data class PendingWindow(
@@ -509,7 +512,7 @@ private class WebViewHost {
                 withView(payload, result) { webView, id ->
                     webView.stopLoading()
                     // A stopped archive load never reaches onPageFinished.
-                    lowerArchiveFileAccess(webView, id)
+                    finishArchive(webView, id)
                     result.success(ok(null))
                 }
             "goBack" ->
@@ -1343,10 +1346,14 @@ private class WebViewHost {
                         val file = File.createTempFile(
                             "zuraffa-archive-", ".mht", context?.cacheDir ?: File("."))
                         file.writeBytes(data)
+                        // A second archive replaces the first: its file and
+                        // file access must not outlive it.
+                        finishArchive(webView, id)
+                        archiveFiles[id] = file
                         // A file URL needs file access on API 30+; the view is
                         // the caller's own, and the archive is a private cache
-                        // file it just asked to open. onPageFinished lowers
-                        // it again.
+                        // file it just asked to open. Every terminal path
+                        // (loaded, failed, stopped, disposed) lowers it.
                         if (!webView.settings.allowFileAccess) {
                             webView.settings.allowFileAccess = true
                             archiveFileAccess.add(id)
@@ -1554,8 +1561,9 @@ private class WebViewHost {
                         // it is gone after every navigation: re-apply it.
                         view?.let { applyBlockerStyles(it, id) }
                         // File access was raised only to open an archive:
-                        // lower it again once that document has loaded.
-                        lowerArchiveFileAccess(view, id)
+                        // lower it and delete the archive once that document
+                        // has loaded.
+                        finishArchive(view, id)
                         emit(id, "loadStopped", mapOf("url" to url, "title" to view?.title))
                     }
 
@@ -1566,7 +1574,7 @@ private class WebViewHost {
                     ) {
                         // A failed archive load never reaches onPageFinished.
                         if (request?.isForMainFrame == true) {
-                            lowerArchiveFileAccess(view, id)
+                            finishArchive(view, id)
                         }
                         emit(id, "loadFailed", mapOf(
                             "code" to error?.errorCode?.toString(),
@@ -1738,7 +1746,7 @@ private class WebViewHost {
                 bridgeInterfaces.remove(id)
                 bridgeNonces.remove(id)
                 pullToRefresh.remove(id)
-                archiveFileAccess.remove(id)
+                finishArchive(webView, id)
                 synchronized(contentBlockers) { contentBlockers.remove(id) }
                 clearPendingRequests(id)
                 reloadGenerations.remove(id)
@@ -2324,11 +2332,23 @@ private class WebViewHost {
         return true
     }
 
-    /** Lowers the file access raised to open an archive, once it is done. */
-    private fun lowerArchiveFileAccess(view: WebView?, id: String) {
+    /**
+     * Ends an archive load: deletes its temporary file and lowers the file
+     * access raised to open it.
+     */
+    private fun finishArchive(view: WebView?, id: String) {
+        archiveFiles.remove(id)?.let { file -> runCatching { file.delete() } }
         if (archiveFileAccess.remove(id)) {
             view?.settings?.allowFileAccess = false
         }
+    }
+
+    /** Deletes archive files an earlier run left behind in the cache. */
+    fun sweepArchiveFiles() {
+        val directory = context?.cacheDir ?: return
+        directory.listFiles { file ->
+            file.name.startsWith("zuraffa-archive-") && file.name.endsWith(".mht")
+        }?.forEach { file -> runCatching { file.delete() } }
     }
 
     /** The tracing settings as the host currently knows them. */
@@ -2472,6 +2492,9 @@ private class WebViewHost {
             notificationReceiver = null
             localhostServer?.stop()
             localhostServer = null
+            for (id in archiveFiles.keys.toList()) finishArchive(null, id)
+            archiveFileAccess.clear()
+            sweepArchiveFiles()
         }
     }
 
