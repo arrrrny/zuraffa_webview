@@ -309,7 +309,8 @@ final class _WebViewContextMenuItem extends StatefulWidget {
       _WebViewContextMenuItemState();
 }
 
-final class _WebViewContextMenuItemState extends State<_WebViewContextMenuItem> {
+final class _WebViewContextMenuItemState
+    extends State<_WebViewContextMenuItem> {
   bool _hovered = false;
   bool _focused = false;
   bool _pressed = false;
@@ -344,12 +345,11 @@ final class _WebViewContextMenuItemState extends State<_WebViewContextMenuItem> 
           onTapUp: (_) => _setPressed(false),
           onTapCancel: () => _setPressed(false),
           child: ColoredBox(
-            color: highlighted ? widget.highlightColor : const Color(0x00000000),
+            color: highlighted
+                ? widget.highlightColor
+                : const Color(0x00000000),
             child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 10,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               child: ExcludeSemantics(child: Text(widget.label)),
             ),
           ),

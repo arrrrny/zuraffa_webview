@@ -161,7 +161,9 @@ void main() {
       );
 
       await openMenu(tester);
-      final semantics = tester.getSemantics(find.text('Copy')).getSemanticsData();
+      final semantics = tester
+          .getSemantics(find.text('Copy'))
+          .getSemanticsData();
 
       expect(semantics.label, 'Copy');
       expect(semantics.flagsCollection.isButton, isTrue);
@@ -184,7 +186,9 @@ void main() {
       await tester.pumpAndSettle();
 
       final panel = tester.getRect(
-        find.ancestor(of: find.text('Cut'), matching: find.byType(Column)).first,
+        find
+            .ancestor(of: find.text('Cut'), matching: find.byType(Column))
+            .first,
       );
       expect(panel.left, greaterThanOrEqualTo(8));
       expect(panel.top, greaterThanOrEqualTo(8));
