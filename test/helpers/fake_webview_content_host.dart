@@ -861,6 +861,13 @@ final class FakeWebViewContentHost implements WebViewContentHost {
   Result<Object?, AppFailure> serviceReadResult = Result.ok(
     const <Object?, Object?>{},
   );
+  Result<Object?, AppFailure> sweepOrphanedStoresResult = Result.ok(
+    const <Object?, Object?>{
+      'sweptCount': 1,
+      'removedIdentifiers': <String>['store-orphan'],
+    },
+  );
+  final List<List<String>> sweptActiveProfileIds = <List<String>>[];
   final Map<String, Object?> appliedProxy = <String, Object?>{};
   int clearProxyCalls = 0;
   final List<Map<String, Object?>> storedCredentials = <Map<String, Object?>>[];
@@ -906,6 +913,14 @@ final class FakeWebViewContentHost implements WebViewContentHost {
 
   @override
   Future<Result<Object?, AppFailure>> readProxy() async => serviceReadResult;
+
+  @override
+  Future<Result<Object?, AppFailure>> sweepOrphanedStores(
+    List<String> activeProfileIds,
+  ) async {
+    sweptActiveProfileIds.add(activeProfileIds);
+    return sweepOrphanedStoresResult;
+  }
 
   @override
   Future<Result<Object?, AppFailure>> storeCredentials(

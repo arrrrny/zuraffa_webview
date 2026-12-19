@@ -33,6 +33,7 @@ import 'package:zuraffa_webview/src/domain/entities/web_history/web_history.dart
 import 'package:zuraffa_webview/src/domain/entities/platform_capabilities/platform_capabilities.dart';
 import 'package:zuraffa_webview/src/domain/entities/same_site_policy/same_site_policy.dart';
 import 'package:zuraffa_webview/src/domain/entities/storage_snapshot/storage_snapshot.dart';
+import 'package:zuraffa_webview/src/domain/entities/swept_stores_result/swept_stores_result.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_event/web_view_event.dart';
 import 'package:zuraffa_webview/src/domain/entities/web_view_handle/web_view_handle.dart';
 import 'package:zuraffa_webview/src/domain/intents/capture_screenshot_intent.dart';
@@ -47,6 +48,7 @@ import 'package:zuraffa_webview/src/domain/intents/open_web_archive_intent.dart'
 import 'package:zuraffa_webview/src/domain/intents/print_page_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/save_web_archive_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/stop_media_capture_intent.dart';
+import 'package:zuraffa_webview/src/domain/intents/sweep_orphaned_stores_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/close_browser_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/create_webview_intent.dart';
 import 'package:zuraffa_webview/src/domain/intents/open_browser_intent.dart';
@@ -1498,6 +1500,24 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
   }) async {
     stopMediaCaptureIntent = intent;
     return stopMediaCaptureResult;
+  }
+
+  Result<SweptStoresResult, AppFailure> sweepOrphanedStoresResult = Result.ok(
+    SweptStoresResult.fromTrusted(
+      sweptCount: 1,
+      removedIdentifiers: const <String>['store-orphan'],
+    ),
+  );
+  SweepOrphanedStoresIntent? sweepOrphanedStoresIntent;
+
+  @override
+  Future<Result<SweptStoresResult, AppFailure>> sweepOrphanedStores(
+    SweepOrphanedStoresIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    sweepOrphanedStoresIntent = intent;
+    return sweepOrphanedStoresResult;
   }
 }
 

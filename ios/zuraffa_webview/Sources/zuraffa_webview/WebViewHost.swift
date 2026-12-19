@@ -574,6 +574,19 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
       respondToNotificationPermission(payload: payload, result: result)
     case "showNotification":
       showNotification(payload: payload, result: result)
+    case "sweepOrphanedStores":
+      guard let activeProfileIds = payload["activeProfileIds"] as? [String]
+      else {
+        result(Self.invalid("sweepOrphanedStores needs activeProfileIds"))
+        return
+      }
+      sweepOrphanedStores(activeProfileIds: activeProfileIds) { removed in
+        result(
+          Self.ok([
+            "sweptCount": removed.count,
+            "removedIdentifiers": removed,
+          ]))
+      }
     default:
       result([
         "ok": false, "code": "unsupported",
