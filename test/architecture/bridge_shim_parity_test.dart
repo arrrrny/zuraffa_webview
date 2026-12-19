@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// Windows has no `window.zuraffaWebview` shim yet, so it has no settlement to
 /// compare; every host that does inject one must agree with the others.
 const Map<String, String> _shimSources = {
-  'macOS': 'macos/zuraffa_webview/Sources/zuraffa_webview/ZuraffaWebviewPlugin.swift',
+  'macOS': 'macos/zuraffa_webview/Sources/zuraffa_webview/WebViewScripts.swift',
   'iOS': 'ios/zuraffa_webview/Sources/zuraffa_webview/WebViewHost+BridgeAndChannels.swift',
   'Android': 'android/src/main/kotlin/dev/zuraffa/zuraffa_webview/ZuraffaWebviewPlugin.kt',
 };
