@@ -21,7 +21,6 @@ dependencies:
   zuraffa_flutter: ^8.0.0-dev.51
   zuraffa: ^8.0.0-dev.51
   webview_windows: ^0.4.0
-  material_ui: ^1.14.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

@@ -1,7 +1,14 @@
 import 'package:flutter/gestures.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_webview/src/presentation/webview/webview_context_menu.dart';
+
+/// A widgets-only host: the menu needs a [Directionality] to lay text out and
+/// an [Overlay] to insert itself into.
+Widget host(Widget child) => Directionality(
+  textDirection: TextDirection.ltr,
+  child: Overlay(initialEntries: [OverlayEntry(builder: (_) => child)]),
+);
 
 void main() {
   test('every standard entry has a label', () {
@@ -25,8 +32,8 @@ void main() {
     testWidgets('a standard entry runs its callback', (tester) async {
       final chosen = <WebViewContextMenuStandard>[];
       await tester.pumpWidget(
-        MaterialApp(
-          home: WebViewContextMenuRegion(
+        host(
+          WebViewContextMenuRegion(
             onStandard: chosen.add,
             child: const SizedBox(width: 200, height: 200),
           ),
@@ -43,8 +50,8 @@ void main() {
     testWidgets('a custom entry runs its callback', (tester) async {
       var shared = false;
       await tester.pumpWidget(
-        MaterialApp(
-          home: WebViewContextMenuRegion(
+        host(
+          WebViewContextMenuRegion(
             onStandard: (_) {},
             actions: [
               WebViewContextMenuAction(
@@ -68,8 +75,8 @@ void main() {
     testWidgets('dismissing the menu runs nothing', (tester) async {
       var ran = false;
       await tester.pumpWidget(
-        MaterialApp(
-          home: WebViewContextMenuRegion(
+        host(
+          WebViewContextMenuRegion(
             onStandard: (_) => ran = true,
             child: const SizedBox(width: 200, height: 200),
           ),
@@ -85,8 +92,8 @@ void main() {
 
     testWidgets('an empty entry set opens no menu', (tester) async {
       await tester.pumpWidget(
-        MaterialApp(
-          home: WebViewContextMenuRegion(
+        host(
+          WebViewContextMenuRegion(
             onStandard: (_) {},
             standardEntries: const [],
             child: const SizedBox(width: 200, height: 200),
@@ -96,15 +103,15 @@ void main() {
 
       await openMenu(tester);
 
-      expect(find.byType(PopupMenuItem<Object>), findsNothing);
+      expect(find.text('Cut'), findsNothing);
     });
 
     testWidgets('standard entries without custom ones have no divider', (
       tester,
     ) async {
       await tester.pumpWidget(
-        MaterialApp(
-          home: WebViewContextMenuRegion(
+        host(
+          WebViewContextMenuRegion(
             onStandard: (_) {},
             child: const SizedBox(width: 200, height: 200),
           ),
@@ -113,7 +120,10 @@ void main() {
 
       await openMenu(tester);
 
-      expect(find.byType(PopupMenuDivider), findsNothing);
+      expect(
+        find.byKey(const ValueKey<String>('webview-context-menu-divider')),
+        findsNothing,
+      );
     });
   });
 }
