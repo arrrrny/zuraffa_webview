@@ -44,6 +44,7 @@ import '../../domain/entities/service_worker_info/service_worker_info.dart';
 import '../../domain/entities/service_worker_list/service_worker_list.dart';
 import '../../domain/entities/settings_report/settings_report.dart';
 import '../../domain/entities/storage_snapshot/storage_snapshot.dart';
+import '../../domain/entities/swept_stores_result/swept_stores_result.dart';
 import '../../domain/entities/trace_event/trace_event.dart';
 import '../../domain/entities/tracing_settings/tracing_settings.dart';
 import '../../domain/entities/user_script/user_script.dart';
@@ -107,6 +108,7 @@ import '../../domain/intents/stop_capture_intent.dart';
 import '../../domain/intents/stop_loading_intent.dart';
 import '../../domain/intents/stop_localhost_server_intent/stop_localhost_server_intent.dart';
 import '../../domain/intents/stop_media_capture_intent.dart';
+import '../../domain/intents/sweep_orphaned_stores_intent.dart';
 import '../../domain/intents/stop_tracing_intent/stop_tracing_intent.dart';
 import '../../domain/intents/store_credentials_intent/store_credentials_intent.dart';
 import '../../domain/intents/unregister_service_worker_intent/unregister_service_worker_intent.dart';
@@ -3342,6 +3344,33 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
       ),
     );
   });
+
+  @override
+  Future<Result<SweptStoresResult, AppFailure>> sweepOrphanedStores(
+    SweepOrphanedStoresIntent intent, {
+    required String requestId,
+    required ZfaContext context,
+  }) async {
+    if (!_supports('sweepOrphanedStores')) {
+      return Result.err(_unsupportedFailure('sweepOrphanedStores'));
+    }
+    final result = await _host.sweepOrphanedStores(intent.activeProfileIds);
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    return Result.ok(_sweptStoresOf(result.valueOrNull));
+  }
+
+  /// Builds a [SweptStoresResult] from a raw host reply.
+  ///
+  /// A malformed report degrades to a zero sweep instead of pretending a
+  /// removal: the identifiers are the only proof of what was deleted.
+  SweptStoresResult _sweptStoresOf(Object? raw) {
+    final map = _mapOf(raw);
+    final removed = _stringsOf(map?['removedIdentifiers']);
+    return SweptStoresResult.fromTrusted(
+      sweptCount: removed.length,
+      removedIdentifiers: removed,
+    );
+  }
 
   /// Decodes a raw find reply, keeping its match invariants.
   Result<FindSession, AppFailure> _findResult(Result<Object?, AppFailure> raw) {

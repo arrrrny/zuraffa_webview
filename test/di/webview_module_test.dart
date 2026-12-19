@@ -63,6 +63,7 @@ const List<String> _allIntentNames = <String>[
   'StopMediaCaptureIntent',
   'StopTracingIntent',
   'StoreCredentialsIntent',
+  'SweepOrphanedStoresIntent',
   'UnregisterServiceWorkerIntent',
   'WriteStorageIntent',
 ];

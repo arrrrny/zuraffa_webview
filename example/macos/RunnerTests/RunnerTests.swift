@@ -1,24 +1,101 @@
 import Cocoa
 import FlutterMacOS
 import Testing
+import WebKit
 
 // If your plugin has been explicitly set to "type: .dynamic" in the Package.swift,
 // you will need to add your plugin as a dependency of RunnerTests within Xcode.
 
 @testable import zuraffa_webview
 
-// This demonstrates a simple unit test of the Swift portion of this plugin's implementation.
-//
-// See https://developer.apple.com/xcode/swift-testing/ for more information about using
-// Swift Testing.
+/// A binary messenger with no engine behind it: the plugin only installs its
+/// method-call handler, and these tests drive [ZuraffaWebviewPlugin.handle]
+/// directly instead of sending channel calls.
+private final class NullBinaryMessenger: NSObject, FlutterBinaryMessenger {
+  func send(onChannel name: String, message: Data?) {}
+
+  func send(
+    onChannel name: String, message: Data?, binaryReply callback: FlutterBinaryReply?
+  ) {
+    callback?(nil)
+  }
+
+  func setMessageHandlerOnChannel(
+    _ channel: String, binaryMessageHandler handler: FlutterBinaryMessageHandler? = nil
+  ) -> FlutterBinaryMessengerConnection {
+    0
+  }
+
+  func cleanUpConnection(_ connection: FlutterBinaryMessengerConnection) {}
+}
 
 struct RunnerTests {
 
-  @Test func getPlatformVersionSucceeds() throws {
-    let plugin = ZuraffaWebviewPlugin()
+  /// Every persistent store identifier the OS lists for this app.
+  @available(macOS 14.0, *)
+  @MainActor
+  private func allStoreIdentifiers() async -> [UUID] {
+    await withCheckedContinuation { continuation in
+      WKWebsiteDataStore.fetchAllDataStoreIdentifiers {
+        continuation.resume(returning: $0)
+      }
+    }
+  }
 
-    let result = try plugin.getPlatformVersion()
-    #expect(result == "macOS " + ProcessInfo.processInfo.operatingSystemVersionString)
+  /// The os-level half of `sweepOrphanedStores`: an active profile's store
+  /// survives the sweep while an orphaned one is removed.
+  ///
+  /// It sweeps every store this example app owns that is not in the active
+  /// list, so it runs against the example app's own (throwaway) container.
+  @Test @MainActor func sweepOrphanedStoresKeepsActiveAndRemovesOrphan() async throws {
+    guard #available(macOS 14.0, *) else { return }
+    let plugin = ZuraffaWebviewPlugin(
+      channel: FlutterMethodChannel(
+        name: "zuraffa_webview.itest",
+        binaryMessenger: NullBinaryMessenger()
+      ))
+    let suffix = UUID().uuidString
+    let active = "itest-active-\(suffix)"
+    let orphan = "itest-orphan-\(suffix)"
+    let activeId = ZuraffaWebviewPlugin.storeIdentifier(for: active)
+    let orphanId = ZuraffaWebviewPlugin.storeIdentifier(for: orphan)
+
+    // Instantiating a store materializes its on-disk directory, which is what
+    // the OS enumeration lists.
+    let activeStore = WKWebsiteDataStore(forIdentifier: activeId)
+    let orphanStore = WKWebsiteDataStore(forIdentifier: orphanId)
+    _ = activeStore
+    _ = orphanStore
+
+    let before = await allStoreIdentifiers()
+    #expect(before.contains(activeId))
+    #expect(before.contains(orphanId))
+
+    let call = FlutterMethodCall(
+      methodName: "invoke",
+      arguments: [
+        "v": 1,
+        "id": "itest",
+        "op": "sweepOrphanedStores",
+        "payload": ["activeProfileIds": [active]],
+      ] as [String: Any]
+    )
+    let reply = await withCheckedContinuation {
+      (continuation: CheckedContinuation<[String: Any], Never>) in
+      plugin.handle(call) { value in
+        continuation.resume(returning: (value as? [String: Any]) ?? [:])
+      }
+    }
+
+    #expect(reply["ok"] as? Bool == true)
+    let report = reply["value"] as? [String: Any]
+    let removed: [String] = (report?["removedIdentifiers"] as? [String]) ?? []
+    #expect((report?["sweptCount"] as? Int) == removed.count)
+    #expect(removed.contains(orphanId.uuidString))
+    #expect(!removed.contains(activeId.uuidString))
+    let after = await allStoreIdentifiers()
+    #expect(after.contains(activeId))
+    #expect(!after.contains(orphanId))
   }
 
 }

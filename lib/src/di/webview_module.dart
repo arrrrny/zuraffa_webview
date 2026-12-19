@@ -24,6 +24,7 @@ import '../domain/entities/cookie_collection/cookie_collection.dart';
 import '../domain/entities/java_script_result/java_script_result.dart';
 import '../domain/entities/navigation_state/navigation_state.dart';
 import '../domain/entities/storage_snapshot/storage_snapshot.dart';
+import '../domain/entities/swept_stores_result/swept_stores_result.dart';
 import '../domain/entities/web_view_handle/web_view_handle.dart';
 import '../domain/intents/clear_storage_intent.dart';
 import '../domain/intents/cancel_print_job_intent/cancel_print_job_intent.dart';
@@ -77,6 +78,7 @@ import '../domain/intents/read_web_history_intent.dart';
 import '../domain/intents/reload_from_origin_intent.dart';
 import '../domain/intents/save_web_archive_intent.dart';
 import '../domain/intents/stop_media_capture_intent.dart';
+import '../domain/intents/sweep_orphaned_stores_intent.dart';
 import '../domain/ports/webview_platform_port.dart';
 import '../domain/usecases/clear_storage.dart';
 import '../domain/usecases/cancel_print_job.dart';
@@ -130,6 +132,7 @@ import '../domain/usecases/read_web_history.dart';
 import '../domain/usecases/reload_from_origin.dart';
 import '../domain/usecases/save_web_archive.dart';
 import '../domain/usecases/stop_media_capture.dart';
+import '../domain/usecases/sweep_orphaned_stores.dart';
 
 /// Registers every WebView use case on a bootstrapped Zuraffa application.
 ///
@@ -567,6 +570,12 @@ final class WebViewModule extends ZfaModule {
       StopMediaCaptureIntent.fromWire,
       StopMediaCaptureUseCase(port),
     );
+    _register<SweepOrphanedStoresIntent, SweptStoresResult>(
+      bootstrap,
+      'SweepOrphanedStoresIntent',
+      SweepOrphanedStoresIntent.fromWire,
+      SweepOrphanedStoresUseCase(port),
+    );
   }
 
   /// The intent names registered so far, in registration order.
@@ -633,6 +642,7 @@ final class WebViewModule extends ZfaModule {
     'StopLocalhostServerIntent',
     'StopMediaCaptureIntent',
     'StopTracingIntent',
+    'SweepOrphanedStoresIntent',
   };
 
   void _register<I extends ZorphyIntentBase, O>(

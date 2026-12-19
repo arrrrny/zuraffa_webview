@@ -212,6 +212,11 @@ mixin _ChannelBrowsingAndStorage on _MethodChannelHostCore {
       _void('deleteAllStorage', {'webViewId': webViewId});
 
   @override
+  Future<Result<Object?, AppFailure>> sweepOrphanedStores(
+    List<String> activeProfileIds,
+  ) => _invoke('sweepOrphanedStores', {'activeProfileIds': activeProfileIds});
+
+  @override
   Future<Result<void, AppFailure>> sendBridgeMessage(
     String webViewId,
     String handler,

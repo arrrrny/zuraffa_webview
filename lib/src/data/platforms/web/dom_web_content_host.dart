@@ -751,6 +751,11 @@ final class DomWebViewContentHost implements WebViewContentHost {
   Future<Result<Object?, AppFailure>> cancelPrintJob(String jobId) =>
       Future.value(Result.err(_unsupported('cancelPrintJob')));
 
+  @override
+  Future<Result<Object?, AppFailure>> sweepOrphanedStores(
+    List<String> activeProfileIds,
+  ) => Future.value(Result.err(_unsupported('sweepOrphanedStores')));
+
   AppFailure _crossOrigin() => AppFailure.policyDenied(
     message: 'The page is cross-origin: the browser sandbox denies this access',
     code: 'webview.crossOrigin',
