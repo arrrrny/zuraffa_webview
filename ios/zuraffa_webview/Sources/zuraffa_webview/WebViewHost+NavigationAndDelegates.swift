@@ -5,7 +5,7 @@ import Security
 import UIKit
 import WebKit
 
-extension WebViewHost {
+extension WebViewHost: ASWebAuthenticationPresentationContextProviding {
   func handleNavigationOp(
     _ op: String, payload: [String: Any],
     result: @escaping FlutterResult
