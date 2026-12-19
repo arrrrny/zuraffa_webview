@@ -389,7 +389,7 @@ private class WebViewHost {
                         reject(result, "invalidRequest", "entriesJson is not a JSON object")
                     } else {
                         val script = decoded.entries.joinToString("") { entry ->
-                            "$area.setItem(${JSONObject.quote(entry.key.toString())}, " +
+                            "$area.setItem(${JSONObject.quote(entry.key)}, " +
                                 "${JSONObject.quote(entry.value.toString())});"
                         }
                         webView.evaluateJavascript(script) { _ ->
@@ -952,7 +952,7 @@ private class WebViewHost {
                         parsed.add(parseBlockerRule(identifier, triggerJson, actionJson))
                     }
                     if (failure != null) {
-                        reject(result, "invalidRequest", failure ?: "Invalid rule")
+                        reject(result, "invalidRequest", failure)
                     } else {
                         synchronized(contentBlockers) {
                             val installed =
@@ -2326,7 +2326,7 @@ private class WebViewHost {
 
     /** Lowers the file access raised to open an archive, once it is done. */
     private fun lowerArchiveFileAccess(view: WebView?, id: String) {
-        if (archiveFileAccess.remove(id) != null) {
+        if (archiveFileAccess.remove(id)) {
             view?.settings?.allowFileAccess = false
         }
     }
@@ -2765,7 +2765,7 @@ private class WebViewHost {
                             }
                         }
                     } catch (error: Exception) {
-                        null
+                        // The path below reports the failed copy as missing.
                     }
                     target.takeIf { it.exists() }?.absolutePath
                 }
