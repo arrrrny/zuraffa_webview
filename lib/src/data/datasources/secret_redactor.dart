@@ -108,7 +108,12 @@ final class SecretRedactor {
     for (final pair in fragment.split('&')) {
       final index = pair.indexOf('=');
       if (index < 0) {
-        pairs.add(pair);
+        if (_looksLikeToken(pair)) {
+          pairs.add(_encodedMarker);
+          changed = true;
+        } else {
+          pairs.add(pair);
+        }
         continue;
       }
       final name = pair.substring(0, index);
@@ -120,7 +125,6 @@ final class SecretRedactor {
         pairs.add(pair);
       }
     }
-    if (!changed && _looksLikeToken(fragment)) return _encodedMarker;
     return changed ? pairs.join('&') : null;
   }
 

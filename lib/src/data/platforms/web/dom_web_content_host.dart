@@ -90,9 +90,6 @@ final class DomWebViewContentHost implements WebViewContentHost {
     iframe.src = initialUrl;
     _container.append(iframe);
     _views[id] = _DomView(iframe: iframe, events: events, onLoad: onLoad);
-    if (!events.isClosed) {
-      events.add(Created.fromTrusted(webViewId: id));
-    }
     return Result.ok(id);
   }
 

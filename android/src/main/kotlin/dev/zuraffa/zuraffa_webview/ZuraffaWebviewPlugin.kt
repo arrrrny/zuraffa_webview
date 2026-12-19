@@ -1318,11 +1318,18 @@ private class WebViewHost {
             "saveWebArchive" ->
                 withView(payload, result) { webView, _ ->
                     val directory = context?.cacheDir ?: File(".")
-                    val file = File.createTempFile("zuraffa-archive-", ".mht", directory)
+                    val file = synchronized(liveArchiveFiles) {
+                        File.createTempFile("zuraffa-archive-", ".mht", directory)
+                            .also { liveArchiveFiles.add(it.absolutePath) }
+                    }
                     webView.saveWebArchive(file.absolutePath, false) { saved ->
                         main.post {
                             val bytes = saved
                                 ?.let { runCatching { File(it).readBytes() }.getOrNull() }
+                            synchronized(liveArchiveFiles) {
+                                liveArchiveFiles.remove(file.absolutePath)
+                                runCatching { file.delete() }
+                            }
                             if (bytes == null || bytes.isEmpty()) {
                                 reject(result, "invalidRequest",
                                     "saveWebArchive returned no archive")
@@ -1343,8 +1350,11 @@ private class WebViewHost {
                     if (data == null || data.isEmpty()) {
                         reject(result, "invalidRequest", "Missing archive data")
                     } else {
-                        val file = File.createTempFile(
-                            "zuraffa-archive-", ".mht", context?.cacheDir ?: File("."))
+                        val file = synchronized(liveArchiveFiles) {
+                            File.createTempFile(
+                                "zuraffa-archive-", ".mht", context?.cacheDir ?: File("."))
+                                .also { liveArchiveFiles.add(it.absolutePath) }
+                        }
                         file.writeBytes(data)
                         // A second archive replaces the first: its file and
                         // file access must not outlive it.
@@ -1562,8 +1572,9 @@ private class WebViewHost {
                         view?.let { applyBlockerStyles(it, id) }
                         // File access was raised only to open an archive:
                         // lower it and delete the archive once that document
-                        // has loaded.
-                        finishArchive(view, id)
+                        // has loaded. A late callback for a replaced archive
+                        // does not finish the newer one (url identity).
+                        finishArchive(view, id, url)
                         emit(id, "loadStopped", mapOf("url" to url, "title" to view?.title))
                     }
 
@@ -1574,7 +1585,7 @@ private class WebViewHost {
                     ) {
                         // A failed archive load never reaches onPageFinished.
                         if (request?.isForMainFrame == true) {
-                            finishArchive(view, id)
+                            finishArchive(view, id, request?.url?.toString())
                         }
                         emit(id, "loadFailed", mapOf(
                             "code" to error?.errorCode?.toString(),
@@ -2333,22 +2344,48 @@ private class WebViewHost {
     }
 
     /**
-     * Ends an archive load: deletes its temporary file and lowers the file
-     * access raised to open it.
+     * Ends the archive load [url] belongs to: deletes its temporary file and
+     * lowers the file access raised to open it. A terminal callback that
+     * belongs to an archive a newer one already replaced does not finish the
+     * newer one.
      */
-    private fun finishArchive(view: WebView?, id: String) {
-        archiveFiles.remove(id)?.let { file -> runCatching { file.delete() } }
+    private fun finishArchive(view: WebView?, id: String, url: String? = null) {
+        val file = archiveFiles[id]
+        if (file != null && url != null && !isArchiveUrl(url, file)) return
+        archiveFiles.remove(id)?.let { archived ->
+            synchronized(liveArchiveFiles) {
+                liveArchiveFiles.remove(archived.absolutePath)
+                runCatching { archived.delete() }
+            }
+        }
         if (archiveFileAccess.remove(id)) {
             view?.settings?.allowFileAccess = false
         }
     }
 
-    /** Deletes archive files an earlier run left behind in the cache. */
+    /** Whether [url] is the file URL [file] was opened under. */
+    private fun isArchiveUrl(url: String, file: File): Boolean {
+        val path = runCatching { Uri.parse(url).path }.getOrNull()
+        return path != null && File(path).absolutePath == file.absolutePath
+    }
+
+    /**
+     * Deletes archive files an earlier run left behind in the cache. The cache
+     * directory is shared by every FlutterEngine in the process, so only files
+     * no live host owns are swept.
+     */
     fun sweepArchiveFiles() {
         val directory = context?.cacheDir ?: return
-        directory.listFiles { file ->
+        val candidates = directory.listFiles { file ->
             file.name.startsWith("zuraffa-archive-") && file.name.endsWith(".mht")
-        }?.forEach { file -> runCatching { file.delete() } }
+        } ?: return
+        synchronized(liveArchiveFiles) {
+            for (file in candidates) {
+                if (!liveArchiveFiles.contains(file.absolutePath)) {
+                    runCatching { file.delete() }
+                }
+            }
+        }
     }
 
     /** The tracing settings as the host currently knows them. */
@@ -2857,6 +2894,14 @@ private class WebViewHost {
     private companion object {
         const val BRIDGE_INTERFACE_NAME = "zuraffaWebviewNative"
         const val MAX_BRIDGE_PAYLOAD_BYTES = 1024 * 1024
+
+        /**
+         * Absolute paths of archive temp files a live host in this process
+         * owns. The app cache directory is shared by every FlutterEngine, so
+         * a sweep may only delete files no engine owns. Guarded by
+         * `synchronized(liveArchiveFiles)`.
+         */
+        val liveArchiveFiles = mutableSetOf<String>()
 
         /** Raw message bound checked before parsing: the payload cap plus envelope headroom. */
         const val MAX_BRIDGE_MESSAGE_CHARS = MAX_BRIDGE_PAYLOAD_BYTES + 64 * 1024

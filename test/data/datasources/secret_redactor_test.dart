@@ -146,6 +146,17 @@ void main() {
       expect(redacted.fragment, isNot(contains('abc123')));
     });
 
+    test('a token-shaped fragment segment without a value is redacted', () {
+      final redacted = redactor.redactUrl(
+        Uri.parse(
+          'https://a.test/cb#ghp_0123456789abcdefghijklmnopqrstuvwxyz&state=ok',
+        ),
+      );
+
+      expect(redacted.fragment, isNot(contains('ghp_0123456789')));
+      expect(redacted.fragment, contains('state=ok'));
+    });
+
     test('a fragment with nothing sensitive is left alone', () {
       final url = Uri.parse('https://a.test/cb#state=ok&page=2');
 
