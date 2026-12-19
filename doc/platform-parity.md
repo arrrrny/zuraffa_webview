@@ -7,6 +7,11 @@ platform adapter either implements an operation or refuses it with the typed
 `test/architecture/port_parity_test.dart` forces a new port operation into the
 matrix.
 
+Parity is measured against the descriptor maximum, not a flat percentage: an
+operation an OS cannot serve through a public API is declared absent, with the
+reason in that platform's notes, and answers `webview.unsupported`. The port
+grows over time, so the matrix below is the authoritative operation count.
+
 This file is generated from the platform descriptors by
 `test/architecture/platform_parity_doc_test.dart`; edit the descriptors, not
 the section below.
