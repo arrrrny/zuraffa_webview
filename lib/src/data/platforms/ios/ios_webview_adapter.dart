@@ -99,6 +99,7 @@ PlatformCapabilities iosWebViewCapabilities() =>
         'closeWebMessageChannel',
         'setContextMenuEntries',
         'readEffectiveSettings',
+        'sweepOrphanedStores',
       ],
       supportsEmbedded: true,
       supportsHeadless: true,

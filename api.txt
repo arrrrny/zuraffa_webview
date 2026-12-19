@@ -3664,6 +3664,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     stopMediaCapture (method: Future<Result<MediaCaptureState, AppFailure>> Function(StopMediaCaptureIntent, {required ZfaContext context, required String requestId}))
     stopTracing (method: Future<Result<TracingSettings, AppFailure>> Function(StopTracingIntent, {required ZfaContext context, required String requestId}))
     storeCredentials (method: Future<Result<AuthCredentials, AppFailure>> Function(StoreCredentialsIntent, {required ZfaContext context, required String requestId}))
+    sweepOrphanedStores (method: Future<Result<SweptStoresResult, AppFailure>> Function(SweepOrphanedStoresIntent, {required ZfaContext context, required String requestId}))
     takeDroppedFiles (method: Future<Result<List<DroppedFile>, AppFailure>> Function(String))
     unregisterBridgeHandler (method: Future<Result<void, AppFailure>> Function(String, String))
     unregisterServiceWorker (method: Future<Result<ServiceWorkerList, AppFailure>> Function(UnregisterServiceWorkerIntent, {required ZfaContext context, required String requestId}))
@@ -8605,6 +8606,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     stopMediaCapture (method: Future<Result<MediaCaptureState, AppFailure>> Function(StopMediaCaptureIntent, {required ZfaContext context, required String requestId}))
     stopTracing (method: Future<Result<TracingSettings, AppFailure>> Function(StopTracingIntent, {required ZfaContext context, required String requestId}))
     storeCredentials (method: Future<Result<AuthCredentials, AppFailure>> Function(StoreCredentialsIntent, {required ZfaContext context, required String requestId}))
+    sweepOrphanedStores (method: Future<Result<SweptStoresResult, AppFailure>> Function(SweepOrphanedStoresIntent, {required ZfaContext context, required String requestId}))
     takeDroppedFiles (method: Future<Result<List<DroppedFile>, AppFailure>> Function(String))
     unregisterBridgeHandler (method: Future<Result<void, AppFailure>> Function(String, String))
     unregisterServiceWorker (method: Future<Result<ServiceWorkerList, AppFailure>> Function(UnregisterServiceWorkerIntent, {required ZfaContext context, required String requestId}))
@@ -11317,8 +11319,12 @@ package:zuraffa_webview/src/data/platforms/windows/webview_windows_content_host.
   WebviewWindowsContentHost (non-public)
 package:zuraffa_webview/src/domain/entities/cookie_collection/cookie_collection.dart:
   CookieCollection (non-public)
+package:zuraffa_webview/src/domain/entities/swept_stores_result/swept_stores_result.dart:
+  SweptStoresResult (non-public)
 package:zuraffa_webview/src/domain/intents/apply_settings_intent.dart:
   ApplySettingsIntent (non-public)
+package:zuraffa_webview/src/domain/intents/sweep_orphaned_stores_intent.dart:
+  SweepOrphanedStoresIntent (non-public)
 package:zuraffa_webview/src/domain/ports/headless_view_pool_port.dart:
   HeadlessViewPoolPort (non-public)
 package:zuraffa_webview/src/domain/ports/print_job_registry.dart:
@@ -11394,20 +11400,20 @@ package:zorphy_annotation/src/zorphy_query_predicates.dart (^3.9.5):
   ZorphyKeySort (referenced)
 package:zorphy_annotation/src/zorphy_wire_mode.dart (^3.9.5):
   ZorphyWireMode (referenced)
-package:zuraffa_core/src/runtime/context/zfa_context.dart (^8.0.0-dev.45):
+package:zuraffa_core/src/runtime/context/zfa_context.dart (^8.0.0-dev.51):
   ZfaContext (referenced)
-package:zuraffa_core/src/runtime/failure/app_failure.dart (^8.0.0-dev.45):
+package:zuraffa_core/src/runtime/failure/app_failure.dart (^8.0.0-dev.51):
   AppFailure (referenced)
-package:zuraffa_core/src/runtime/failure/result.dart (^8.0.0-dev.45):
+package:zuraffa_core/src/runtime/failure/result.dart (^8.0.0-dev.51):
   Result (referenced)
-package:zuraffa_core/src/runtime/service/zfa_services.dart (^8.0.0-dev.45):
+package:zuraffa_core/src/runtime/service/zfa_services.dart (^8.0.0-dev.51):
   SessionService (referenced)
-package:zuraffa_core/src/runtime/signals/zfa_signals.dart (^8.0.0-dev.45):
+package:zuraffa_core/src/runtime/signals/zfa_signals.dart (^8.0.0-dev.51):
   ZfaComputed (referenced)
   ZfaSignal (referenced)
-package:zuraffa_core/src/runtime/state/async_slice.dart (^8.0.0-dev.45):
+package:zuraffa_core/src/runtime/state/async_slice.dart (^8.0.0-dev.51):
   AsyncSlice (referenced)
-package:zuraffa_core/src/runtime/usecase/zfa_usecase.dart (^8.0.0-dev.45):
+package:zuraffa_core/src/runtime/usecase/zfa_usecase.dart (^8.0.0-dev.51):
   ZfaUseCase (referenced)
-package:zuraffa_core/src/runtime/zfa_pool.dart (^8.0.0-dev.45):
+package:zuraffa_core/src/runtime/zfa_pool.dart (^8.0.0-dev.51):
   ZfaPool (referenced)

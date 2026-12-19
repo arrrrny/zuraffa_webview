@@ -811,6 +811,11 @@ final class WebviewWindowsContentHost implements WebViewContentHost {
   @override
   Future<Result<Object?, AppFailure>> cancelPrintJob(String jobId) =>
       Future.value(Result.err(_unsupported('cancelPrintJob')));
+
+  @override
+  Future<Result<Object?, AppFailure>> sweepOrphanedStores(
+    List<String> activeProfileIds,
+  ) => Future.value(Result.err(_unsupported('sweepOrphanedStores')));
 }
 
 final class _WindowsView {

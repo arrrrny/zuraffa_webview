@@ -776,6 +776,11 @@ final class MethodChannelWebViewContentHost implements WebViewContentHost {
   Future<Result<Object?, AppFailure>> cancelPrintJob(String jobId) =>
       _invoke('cancelPrintJob', {'jobId': jobId});
 
+  @override
+  Future<Result<Object?, AppFailure>> sweepOrphanedStores(
+    List<String> activeProfileIds,
+  ) => _invoke('sweepOrphanedStores', {'activeProfileIds': activeProfileIds});
+
   Future<Result<Object?, AppFailure>> _invoke(
     String operation,
     Map<String, Object?> payload,
