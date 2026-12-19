@@ -196,6 +196,22 @@ void main() {
     expect(created.errorOrNull?.code, 'webview.timeout');
   });
 
+  test('an unexpected transport error becomes a typed failure', () async {
+    final throwing = MethodChannelWebViewContentHost(
+      channel: _ThrowingChannel(),
+      capabilities: capabilities(),
+      timeout: const Duration(seconds: 5),
+    );
+
+    final created = await throwing.createView(
+      initialUrl: 'about:blank',
+      settingsJson: '{}',
+    );
+
+    expect(created.isErr, isTrue);
+    expect(created.errorOrNull, isA<UnexpectedFailure>());
+  });
+
   test(
     'readNavigationState decodes the native snapshot field by field',
     () async {
@@ -873,4 +889,15 @@ void main() {
     expect(args['op'], 'sweepOrphanedStores');
     expect((args['payload'] as Map)['activeProfileIds'], ['default', 'work']);
   });
+}
+
+/// A channel whose transport throws a plain error, not a [PlatformException]:
+/// the shape the host's generic failure fallback exists for.
+class _ThrowingChannel extends MethodChannel {
+  _ThrowingChannel() : super(channelName);
+
+  @override
+  Future<T?> invokeMethod<T>(String method, [dynamic arguments]) async {
+    throw StateError('boom');
+  }
 }
