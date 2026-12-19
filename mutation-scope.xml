@@ -44,6 +44,10 @@
     <file>lib/src/data/datasources/print_job_manager.dart</file>
     <file>lib/src/data/datasources/profile_store_registry.dart</file>
     <file>lib/src/data/datasources/secret_redactor.dart</file>
+    <file>lib/src/data/datasources/settings/settings_catalog_media_and_rendering.dart</file>
+    <file>lib/src/data/datasources/settings/settings_catalog_navigation.dart</file>
+    <file>lib/src/data/datasources/settings/settings_catalog_platform_and_bridge.dart</file>
+    <file>lib/src/data/datasources/settings/settings_catalog_security_and_storage.dart</file>
     <file>lib/src/data/datasources/web_view_channel_envelope.dart</file>
     <file>lib/src/data/datasources/web_view_configuration_policy.dart</file>
     <file>lib/src/data/datasources/web_view_session_data_source.dart</file>
