@@ -60,6 +60,11 @@ import java.net.ServerSocket
 import java.net.Socket
 import java.net.URL
 import java.security.KeyStore
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.RejectedExecutionHandler
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -80,6 +85,7 @@ class ZuraffaWebviewPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         this.channel = channel
         host.channel = channel
         host.context = binding.applicationContext
+        host.sweepArchiveFiles()
         binding.platformViewRegistry.registerViewFactory(
             "dev.zuraffa.webview/wkwebview", WebViewFactory(host))
     }
@@ -162,6 +168,8 @@ private class WebViewHost {
     private var tracingActive = false
     /** Views whose file access was raised to open a web archive. */
     private val archiveFileAccess = mutableSetOf<String>()
+    /** The temporary archive file of each view, deleted when its load ends. */
+    private val archiveFiles = mutableMapOf<String, File>()
 
     private data class PendingDialog(val jsResult: JsResult, val kind: String)
     private data class PendingWindow(
@@ -533,7 +541,7 @@ private class WebViewHost {
                 withView(payload, result) { webView, id ->
                     webView.stopLoading()
                     // A stopped archive load never reaches onPageFinished.
-                    lowerArchiveFileAccess(webView, id)
+                    finishArchive(webView, id)
                     result.success(ok(null))
                 }
             "goBack" ->
@@ -1339,11 +1347,18 @@ private class WebViewHost {
             "saveWebArchive" ->
                 withView(payload, result) { webView, _ ->
                     val directory = context?.cacheDir ?: File(".")
-                    val file = File.createTempFile("zuraffa-archive-", ".mht", directory)
+                    val file = synchronized(liveArchiveFiles) {
+                        File.createTempFile("zuraffa-archive-", ".mht", directory)
+                            .also { liveArchiveFiles.add(it.absolutePath) }
+                    }
                     webView.saveWebArchive(file.absolutePath, false) { saved ->
                         main.post {
                             val bytes = saved
                                 ?.let { runCatching { File(it).readBytes() }.getOrNull() }
+                            synchronized(liveArchiveFiles) {
+                                liveArchiveFiles.remove(file.absolutePath)
+                                runCatching { file.delete() }
+                            }
                             if (bytes == null || bytes.isEmpty()) {
                                 reject(result, "invalidRequest",
                                     "saveWebArchive returned no archive")
@@ -1364,13 +1379,20 @@ private class WebViewHost {
                     if (data == null || data.isEmpty()) {
                         reject(result, "invalidRequest", "Missing archive data")
                     } else {
-                        val file = File.createTempFile(
-                            "zuraffa-archive-", ".mht", context?.cacheDir ?: File("."))
+                        val file = synchronized(liveArchiveFiles) {
+                            File.createTempFile(
+                                "zuraffa-archive-", ".mht", context?.cacheDir ?: File("."))
+                                .also { liveArchiveFiles.add(it.absolutePath) }
+                        }
                         file.writeBytes(data)
+                        // A second archive replaces the first: its file and
+                        // file access must not outlive it.
+                        finishArchive(webView, id)
+                        archiveFiles[id] = file
                         // A file URL needs file access on API 30+; the view is
                         // the caller's own, and the archive is a private cache
-                        // file it just asked to open. onPageFinished lowers
-                        // it again.
+                        // file it just asked to open. Every terminal path
+                        // (loaded, failed, stopped, disposed) lowers it.
                         if (!webView.settings.allowFileAccess) {
                             webView.settings.allowFileAccess = true
                             archiveFileAccess.add(id)
@@ -1578,8 +1600,10 @@ private class WebViewHost {
                         // it is gone after every navigation: re-apply it.
                         view?.let { applyBlockerStyles(it, id) }
                         // File access was raised only to open an archive:
-                        // lower it again once that document has loaded.
-                        lowerArchiveFileAccess(view, id)
+                        // lower it and delete the archive once that document
+                        // has loaded. A late callback for a replaced archive
+                        // does not finish the newer one (url identity).
+                        finishArchive(view, id, url)
                         emit(id, "loadStopped", mapOf("url" to url, "title" to view?.title))
                     }
 
@@ -1590,7 +1614,7 @@ private class WebViewHost {
                     ) {
                         // A failed archive load never reaches onPageFinished.
                         if (request?.isForMainFrame == true) {
-                            lowerArchiveFileAccess(view, id)
+                            finishArchive(view, id, request?.url?.toString())
                         }
                         emit(id, "loadFailed", mapOf(
                             "code" to error?.errorCode?.toString(),
@@ -1762,7 +1786,7 @@ private class WebViewHost {
                 bridgeInterfaces.remove(id)
                 bridgeNonces.remove(id)
                 pullToRefresh.remove(id)
-                archiveFileAccess.remove(id)
+                finishArchive(webView, id)
                 synchronized(contentBlockers) { contentBlockers.remove(id) }
                 clearPendingRequests(id)
                 reloadGenerations.remove(id)
@@ -2348,10 +2372,48 @@ private class WebViewHost {
         return true
     }
 
-    /** Lowers the file access raised to open an archive, once it is done. */
-    private fun lowerArchiveFileAccess(view: WebView?, id: String) {
+    /**
+     * Ends the archive load [url] belongs to: deletes its temporary file and
+     * lowers the file access raised to open it. A terminal callback that
+     * belongs to an archive a newer one already replaced does not finish the
+     * newer one.
+     */
+    private fun finishArchive(view: WebView?, id: String, url: String? = null) {
+        val file = archiveFiles[id]
+        if (file != null && url != null && !isArchiveUrl(url, file)) return
+        archiveFiles.remove(id)?.let { archived ->
+            synchronized(liveArchiveFiles) {
+                liveArchiveFiles.remove(archived.absolutePath)
+                runCatching { archived.delete() }
+            }
+        }
         if (archiveFileAccess.remove(id)) {
             view?.settings?.allowFileAccess = false
+        }
+    }
+
+    /** Whether [url] is the file URL [file] was opened under. */
+    private fun isArchiveUrl(url: String, file: File): Boolean {
+        val path = runCatching { Uri.parse(url).path }.getOrNull()
+        return path != null && File(path).absolutePath == file.absolutePath
+    }
+
+    /**
+     * Deletes archive files an earlier run left behind in the cache. The cache
+     * directory is shared by every FlutterEngine in the process, so only files
+     * no live host owns are swept.
+     */
+    fun sweepArchiveFiles() {
+        val directory = context?.cacheDir ?: return
+        val candidates = directory.listFiles { file ->
+            file.name.startsWith("zuraffa-archive-") && file.name.endsWith(".mht")
+        } ?: return
+        synchronized(liveArchiveFiles) {
+            for (file in candidates) {
+                if (!liveArchiveFiles.contains(file.absolutePath)) {
+                    runCatching { file.delete() }
+                }
+            }
         }
     }
 
@@ -2496,6 +2558,9 @@ private class WebViewHost {
             notificationReceiver = null
             localhostServer?.stop()
             localhostServer = null
+            for (id in archiveFiles.keys.toList()) finishArchive(null, id)
+            archiveFileAccess.clear()
+            sweepArchiveFiles()
         }
     }
 
@@ -2881,6 +2946,14 @@ private class WebViewHost {
     private companion object {
         const val BRIDGE_INTERFACE_NAME = "zuraffaWebviewNative"
         const val MAX_BRIDGE_PAYLOAD_BYTES = 1024 * 1024
+
+        /**
+         * Absolute paths of archive temp files a live host in this process
+         * owns. The app cache directory is shared by every FlutterEngine, so
+         * a sweep may only delete files no engine owns. Guarded by
+         * `synchronized(liveArchiveFiles)`.
+         */
+        val liveArchiveFiles = mutableSetOf<String>()
 
         /** Raw message bound checked before parsing: the payload cap plus envelope headroom. */
         const val MAX_BRIDGE_MESSAGE_CHARS = MAX_BRIDGE_PAYLOAD_BYTES + 64 * 1024
@@ -3285,6 +3358,7 @@ private class WebViewHost {
 private class LocalhostServer(val root: File, port: Int) {
     private var serverSocket: ServerSocket? = null
     private var worker: Thread? = null
+    private var executor: ExecutorService? = null
     var port: Int = port
         private set
 
@@ -3295,6 +3369,15 @@ private class LocalhostServer(val root: File, port: Int) {
             java.net.InetSocketAddress(InetAddress.getByName("127.0.0.1"), port), 50)
         serverSocket = socket
         this.port = socket.localPort
+        // A bounded pool: the queue is capped and a rejected connection is
+        // closed at once, so a peer flood cannot grow the process, and
+        // stop() closes every queued socket it discards.
+        val pool = ThreadPoolExecutor(
+            WORKER_THREADS, WORKER_THREADS, 0L, TimeUnit.MILLISECONDS,
+            ArrayBlockingQueue<Runnable>(QUEUE_CAPACITY),
+            { runnable -> Thread(runnable, "zuraffa-localhost-worker").apply { isDaemon = true } },
+            RejectedExecutionHandler { runnable, _ -> closeConnection(runnable) })
+        executor = pool
         worker = Thread({
             while (true) {
                 val connection = try {
@@ -3302,7 +3385,16 @@ private class LocalhostServer(val root: File, port: Int) {
                 } catch (_: Throwable) {
                     break
                 }
-                Thread { serve(connection) }.apply { isDaemon = true }.start()
+                try {
+                    pool.execute(ServeConnection(connection, ::serve))
+                } catch (_: Throwable) {
+                    try {
+                        connection.close()
+                    } catch (_: Throwable) {
+                        // The pool is shutting down; the socket is already gone.
+                    }
+                    break
+                }
             }
         }, "zuraffa-localhost-server").apply {
             isDaemon = true
@@ -3318,56 +3410,97 @@ private class LocalhostServer(val root: File, port: Int) {
         }
         serverSocket = null
         worker = null
+        val queued = executor?.shutdownNow()
+        // shutdownNow() discards queued runnables without running them, so
+        // their connection.use block never closes the sockets: close them here.
+        queued?.forEach { closeConnection(it) }
+        executor = null
+    }
+
+    /** Closes the socket of a task the pool refused or discarded. */
+    private fun closeConnection(runnable: Runnable) {
+        val connection = (runnable as? ServeConnection)?.connection ?: return
+        try {
+            connection.close()
+        } catch (_: Throwable) {
+            // Already closed by the worker that owned it.
+        }
     }
 
     private fun serve(connection: Socket) {
         connection.use { socket ->
             try {
+                // A silent peer is dropped instead of holding its worker.
+                socket.soTimeout = SOCKET_TIMEOUT_MS
                 val requestLine = readLine(socket.getInputStream()) ?: return
-                val target = requestLine.split(" ").getOrNull(1) ?: "/"
-                val relative = Uri.decode(target.substringBefore("?").trimStart('/'))
+                val parts = requestLine.split(" ")
+                val method = parts.getOrNull(0) ?: ""
+                if (method != "GET" && method != "HEAD") {
+                    respond(
+                        socket, "HTTP/1.1 405 Method Not Allowed", "text/plain",
+                        "Method Not Allowed".toByteArray(),
+                        extra = "Allow: GET, HEAD\r\n")
+                    return
+                }
+                val headOnly = method == "HEAD"
+                val target = parts.getOrNull(1) ?: "/"
+                val rawTarget = target.substringBefore("?").trimStart('/')
+                if (Regex("%(?![0-9a-fA-F]{2})").containsMatchIn(rawTarget)) {
+                    respond(
+                        socket, "HTTP/1.1 400 Bad Request", "text/plain",
+                        "Bad Request".toByteArray(), headOnly = headOnly)
+                    return
+                }
+                val relative = Uri.decode(rawTarget)
                 // Containment: both paths are canonical before the prefix
                 // check, so neither `..` segments nor symlinks escape root.
                 val base = root.canonicalFile
                 val file = File(base, relative).canonicalFile
                 val inside =
                     file == base || file.path.startsWith(base.path + File.separator)
-                val status: Int
-                val type: String
-                val body: ByteArray
                 when {
-                    !inside -> {
-                        status = 403
-                        type = "text/plain"
-                        body = "Forbidden".toByteArray()
-                    }
-                    file.isFile -> {
-                        status = 200
-                        type = contentType(file.extension)
-                        body = file.readBytes()
-                    }
-                    else -> {
-                        status = 404
-                        type = "text/plain"
-                        body = "Not Found".toByteArray()
-                    }
+                    !inside -> respond(
+                        socket, "HTTP/1.1 403 Forbidden", "text/plain",
+                        "Forbidden".toByteArray(), headOnly = headOnly)
+                    file.isFile -> respondFile(socket, file, headOnly)
+                    else -> respond(
+                        socket, "HTTP/1.1 404 Not Found", "text/plain",
+                        "Not Found".toByteArray(), headOnly = headOnly)
                 }
-                val reason = when (status) {
-                    200 -> "OK"
-                    403 -> "Forbidden"
-                    else -> "Not Found"
-                }
-                val header =
-                    "HTTP/1.1 $status $reason\r\nContent-Type: $type\r\n" +
-                        "Content-Length: ${body.size}\r\nConnection: close\r\n\r\n"
-                val output = socket.getOutputStream()
-                output.write(header.toByteArray())
-                output.write(body)
-                output.flush()
             } catch (_: Throwable) {
                 // One broken connection never stops the listener.
             }
         }
+    }
+
+    private fun respondFile(socket: Socket, file: File, headOnly: Boolean) {
+        val output = socket.getOutputStream()
+        val header =
+            "HTTP/1.1 200 OK\r\nContent-Type: ${contentType(file.extension)}\r\n" +
+                "Content-Length: ${file.length()}\r\nConnection: close\r\n\r\n"
+        output.write(header.toByteArray())
+        if (!headOnly) {
+            // Streamed, never read whole: a huge file is not a heap bomb.
+            file.inputStream().use { input -> input.copyTo(output) }
+        }
+        output.flush()
+    }
+
+    private fun respond(
+        socket: Socket,
+        status: String,
+        type: String,
+        body: ByteArray,
+        extra: String = "",
+        headOnly: Boolean = false
+    ) {
+        val output = socket.getOutputStream()
+        val header =
+            "$status\r\nContent-Type: $type\r\n$extra" +
+                "Content-Length: ${body.size}\r\nConnection: close\r\n\r\n"
+        output.write(header.toByteArray())
+        if (!headOnly) output.write(body)
+        output.flush()
     }
 
     private fun readLine(input: java.io.InputStream): String? {
@@ -3377,6 +3510,10 @@ private class LocalhostServer(val root: File, port: Int) {
             if (byte == -1) return if (line.isEmpty()) null else line.toString()
             if (byte == '\n'.code) return line.toString().trimEnd('\r')
             line.append(byte.toChar())
+            if (line.length > MAX_REQUEST_LINE) {
+                throw java.io.IOException(
+                    "request line exceeds $MAX_REQUEST_LINE bytes")
+            }
         }
     }
 
@@ -3391,6 +3528,22 @@ private class LocalhostServer(val root: File, port: Int) {
             "svg" -> "image/svg+xml"
             else -> "application/octet-stream"
         }
+
+    /** One accepted connection as a pool task, so a rejection or a
+     *  shutdown can still find and close its socket. */
+    private class ServeConnection(
+        val connection: Socket,
+        private val handler: (Socket) -> Unit,
+    ) : Runnable {
+        override fun run() = handler(connection)
+    }
+
+    companion object {
+        private const val MAX_REQUEST_LINE = 16 * 1024
+        private const val SOCKET_TIMEOUT_MS = 10_000
+        private const val WORKER_THREADS = 4
+        private const val QUEUE_CAPACITY = 32
+    }
 }
 
 /** Embeds an existing [WebView] in the Flutter widget tree. */

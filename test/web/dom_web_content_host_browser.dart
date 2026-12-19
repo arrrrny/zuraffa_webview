@@ -135,6 +135,62 @@ void main() {
     await host.disposeView(id);
   });
 
+  test('loadHtml escapes the base URI into the base tag', () async {
+    final created = await host.createView(
+      initialUrl: 'about:blank',
+      settingsJson: '{}',
+    );
+    final id = created.valueOrNull!;
+
+    await host.loadHtml(
+      id,
+      '<p>hi</p>',
+      baseUri: Uri.parse("https://a.test/?q='&x=<1>"),
+    );
+
+    final iframe = container.querySelector('iframe') as web.HTMLIFrameElement;
+    expect(
+      iframe.srcdoc,
+      '<base href="https://a.test/?q=&#39;&amp;x=%3C1%3E"><p>hi</p>',
+    );
+    await host.disposeView(id);
+  });
+
+  test(
+    'a JS syntax or runtime error is not reported as cross-origin',
+    () async {
+      final created = await host.createView(
+        initialUrl: 'about:blank',
+        settingsJson: '{}',
+      );
+      final id = created.valueOrNull!;
+
+      final syntax = await host.evaluateJavaScript(id, 'this is not js');
+      final runtime = await host.evaluateJavaScript(id, 'missingFunction()');
+
+      expect(syntax.isErr, isTrue);
+      expect(syntax.errorOrNull?.code, isNot('webview.crossOrigin'));
+      expect(runtime.isErr, isTrue);
+      expect(runtime.errorOrNull?.code, isNot('webview.crossOrigin'));
+      await host.disposeView(id);
+    },
+  );
+
+  test('dispose closes the view events', () async {
+    final created = await host.createView(
+      initialUrl: 'about:blank',
+      settingsJson: '{}',
+    );
+    final id = created.valueOrNull!;
+    var done = false;
+    host.eventsOf(id).listen((_) {}, onDone: () => done = true);
+
+    await host.disposeView(id);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(done, isTrue);
+  });
+
   test('an unknown view is refused with webview.disposed', () async {
     final state = await host.readNavigationState('ghost');
 

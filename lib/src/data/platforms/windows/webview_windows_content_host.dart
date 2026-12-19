@@ -15,6 +15,7 @@ import '../../../domain/entities/trace_event/trace_event.dart';
 import '../../../domain/entities/user_script/user_script.dart';
 import '../../../domain/entities/web_notification/web_notification.dart';
 import '../../../domain/entities/web_view_event/web_view_event.dart';
+import '../base_href.dart';
 import '../webview_content_host.dart';
 import 'webview2_scripts.dart';
 
@@ -226,7 +227,7 @@ final class WebviewWindowsContentHost implements WebViewContentHost {
   }) => _run(
     webViewId,
     (view) => view.controller.loadStringContent(
-      baseUri == null ? html : '<base href="${baseUri.toString()}">$html',
+      baseUri == null ? html : '${baseHrefTag(baseUri)}$html',
     ),
   );
 
