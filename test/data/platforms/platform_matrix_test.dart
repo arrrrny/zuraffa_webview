@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_webview/src/data/platforms/linux/linux_webview_adapter.dart';
 import 'package:zuraffa_webview/src/data/platforms/windows/webview_windows_content_host.dart';
+import 'package:zuraffa_webview/src/domain/entities/platform_capabilities/platform_capabilities.dart';
 
 /// One row of the platform matrix: the descriptor facts each host commits to.
 ///
@@ -55,7 +56,7 @@ void main() {
     });
 
     test('both hosts refuse what they do not declare', () {
-      for (final capabilities in <dynamic>[
+      for (final capabilities in <PlatformCapabilities>[
         windowsWebViewCapabilities(),
         linuxWebViewCapabilities(),
       ]) {

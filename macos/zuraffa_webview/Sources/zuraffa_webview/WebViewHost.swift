@@ -460,9 +460,10 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
   static func certificateJson(_ error: Error) -> String {
     let nsError = error as NSError
     if let raw = nsError.userInfo[NSURLErrorFailingURLPeerTrustErrorKey],
-      CFGetTypeID(raw as CFTypeRef) == SecTrustGetTypeID()
+      CFGetTypeID(raw as CFTypeRef) == SecTrustGetTypeID(),
+      let trust = raw as? SecTrust
     {
-      return certificateJson(raw as! SecTrust)
+      return certificateJson(trust)
     }
     return jsonString([
       "code": nsError.code,
@@ -529,7 +530,7 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     }
     for item in imported
     where CFGetTypeID(item as CFTypeRef) == SecIdentityGetTypeID() {
-      return (item as! SecIdentity)
+      if let identity = item as? SecIdentity { return identity }
     }
     return nil
   }

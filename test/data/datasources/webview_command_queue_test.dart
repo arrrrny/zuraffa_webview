@@ -53,7 +53,7 @@ void main() {
       final queue = WebViewCommandQueue();
 
       final failed = queue.run(
-        () async => Result.err(
+        () async => Result<void, AppFailure>.err(
           AppFailure.network(message: 'offline', code: 'webview.network'),
         ),
       );
@@ -183,7 +183,9 @@ void main() {
       expect(result.valueOrNull, 7);
       expect(
         (await queue.run(
-          () async => Result.err(AppFailure.network(message: 'offline')),
+          () async => Result<void, AppFailure>.err(
+            AppFailure.network(message: 'offline'),
+          ),
           context: ZfaContext.root(),
         )).errorOrNull?.message,
         'offline',

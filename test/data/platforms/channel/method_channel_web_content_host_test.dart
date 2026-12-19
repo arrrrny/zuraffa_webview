@@ -82,6 +82,79 @@ void main() {
 
     expect(created.isErr, isTrue);
     expect(created.errorOrNull?.code, 'webview.timeout');
+    expect(created.errorOrNull?.message, 'slow');
+  });
+
+  test('a valid statusCode reaches the failure', () async {
+    messenger.setMockMethodCallHandler(
+      channel,
+      (call) async => {
+        'ok': false,
+        'code': 'network',
+        'message': 'offline',
+        'statusCode': 503,
+      },
+    );
+
+    final created = await host().createView(
+      initialUrl: 'about:blank',
+      settingsJson: '{}',
+    );
+
+    expect(created.isErr, isTrue);
+    expect(created.errorOrNull?.code, 'webview.loadFailed');
+    expect(created.errorOrNull?.message, 'offline (HTTP 503)');
+  });
+
+  test('a non-string message is ignored and the valid code maps', () async {
+    messenger.setMockMethodCallHandler(
+      channel,
+      (call) async => {'ok': false, 'code': 'timeout', 'message': 42},
+    );
+
+    final created = await host().createView(
+      initialUrl: 'about:blank',
+      settingsJson: '{}',
+    );
+
+    expect(created.isErr, isTrue);
+    expect(created.errorOrNull?.code, 'webview.timeout');
+  });
+
+  test('a non-string code falls back to the unknown mapping', () async {
+    messenger.setMockMethodCallHandler(
+      channel,
+      (call) async => {'ok': false, 'code': 7, 'message': 'odd'},
+    );
+
+    final created = await host().createView(
+      initialUrl: 'about:blank',
+      settingsJson: '{}',
+    );
+
+    expect(created.isErr, isTrue);
+    expect(created.errorOrNull?.code, 'webview.unknown');
+  });
+
+  test('a non-int statusCode is ignored', () async {
+    messenger.setMockMethodCallHandler(
+      channel,
+      (call) async => {
+        'ok': false,
+        'code': 'network',
+        'message': 'offline',
+        'statusCode': 'nope',
+      },
+    );
+
+    final created = await host().createView(
+      initialUrl: 'about:blank',
+      settingsJson: '{}',
+    );
+
+    expect(created.isErr, isTrue);
+    expect(created.errorOrNull?.code, 'webview.loadFailed');
+    expect(created.errorOrNull?.message, 'offline');
   });
 
   test('a PlatformException maps through the failure mapper', () async {

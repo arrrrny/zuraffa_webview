@@ -100,7 +100,7 @@ final class _WebViewFileDropRegionState extends State<WebViewFileDropRegion> {
 
   @override
   void dispose() {
-    _subscription?.cancel();
+    unawaited(_subscription?.cancel());
     super.dispose();
   }
 
