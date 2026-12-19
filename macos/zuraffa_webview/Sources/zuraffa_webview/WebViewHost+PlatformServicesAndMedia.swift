@@ -383,17 +383,24 @@ extension WebViewHost {
         result(Self.invalid("The server needs a root and a port 1..65535"))
         return
       }
-      do {
-        let server = LocalhostServer(root: root, port: rawPort)
-        try server.start()
-        localhostServer?.stop()
-        localhostServer = server
-        result(
-          Self.ok([
-            "root": root, "port": Int(server.port), "running": true,
-          ]))
-      } catch {
-        result(Self.platformFailure("server", error))
+      // The old listener releases the port before the new one binds.
+      localhostServer?.stop()
+      localhostServer = nil
+      let server = LocalhostServer(root: root, port: rawPort)
+      localhostServer = server
+      server.start { [weak self, weak server] outcome in
+        switch outcome {
+        case .success(let boundPort):
+          result(
+            Self.ok([
+              "root": root, "port": Int(boundPort), "running": true,
+            ]))
+        case .failure(let error):
+          if let server = server, self?.localhostServer === server {
+            self?.localhostServer = nil
+          }
+          result(Self.platformFailure("server", error))
+        }
       }
   }
 
