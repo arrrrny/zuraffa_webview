@@ -1,3 +1,17 @@
+## 8.0.0-dev.52
+
+* Carries the full-parity work of #96 (macOS/iOS/Android parity for
+  `zuraffa_browser` and `zik_zak`), so consumers locked on that fix can move
+  off `zikzak_inappwebview`.
+* Hardening since 8.0.0-dev.51: native `LocalhostServer` hosts hardened
+  (#154), method/headers/body forwarded through the content host (#152),
+  base href escaped, URL credentials redacted, DOM host and Android archive
+  cleanup hardened (#156), strict analyzer modes with safe channel reply
+  decoding and guarded Swift casts (#157).
+* macOS host extensions split and `LocalhostServer` extracted to keep files
+  under 600 LOC (#146); `CookieCollection` exported from the barrel (#135);
+  public API golden refreshed (#112) and context-menu row paths covered.
+
 ## 8.0.0-dev.45
 
 * Align with the Zuraffa 8.0.0-dev.45 fleet: `zorphy`/`zorphy_annotation`
