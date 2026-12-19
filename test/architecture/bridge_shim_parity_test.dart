@@ -9,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 const Map<String, String> _shimSources = {
   'macOS': 'macos/zuraffa_webview/Sources/zuraffa_webview/ZuraffaWebviewPlugin.swift',
   'iOS':
-      'ios/zuraffa_webview/Sources/zuraffa_webview/ZuraffaWebviewPlugin.swift',
+      'ios/zuraffa_webview/Sources/zuraffa_webview/WebViewHost+BridgeAndChannels.swift',
   'Android': 'android/src/main/kotlin/dev/zuraffa/zuraffa_webview/ZuraffaWebviewPlugin.kt',
 };
 
