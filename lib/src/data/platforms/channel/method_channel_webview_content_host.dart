@@ -91,6 +91,9 @@ abstract class _MethodChannelHostCore implements WebViewContentHost {
 
   final Map<String, StreamController<WebViewEvent>> _events =
       <String, StreamController<WebViewEvent>>{};
+  // The channel host has no teardown hook: this controller lives as long as
+  // the host and only feeds the broadcast `traceEvents` stream.
+  // ignore: close_sinks
   final StreamController<TraceEvent> _traceEvents =
       StreamController<TraceEvent>.broadcast();
   int _nextCommandId = 0;
@@ -136,11 +139,14 @@ abstract class _MethodChannelHostCore implements WebViewContentHost {
         );
       }
       if (reply['ok'] == true) return Result.ok(reply['value']);
+      final code = reply['code'];
+      final message = reply['message'];
+      final statusCode = reply['statusCode'];
       return Result.err(
         _mapper.map(
-          platformCode: reply['code'] as String?,
-          message: reply['message'] as String?,
-          statusCode: reply['statusCode'] as int?,
+          platformCode: code is String ? code : null,
+          message: message is String ? message : null,
+          statusCode: statusCode is int ? statusCode : null,
         ),
       );
     } on MissingPluginException {

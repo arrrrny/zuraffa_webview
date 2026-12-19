@@ -461,17 +461,19 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
       _pending[webViewId]?.remove(pending);
       return Future.value(Result.err(AppFailure.from(error, stackTrace)));
     }
-    outcome.then(
-      (result) {
-        _pending[webViewId]?.remove(pending);
-        if (!completer.isCompleted) completer.complete(result);
-      },
-      onError: (Object error, StackTrace stackTrace) {
-        _pending[webViewId]?.remove(pending);
-        if (!completer.isCompleted) {
-          completer.complete(Result.err(AppFailure.from(error, stackTrace)));
-        }
-      },
+    unawaited(
+      outcome.then(
+        (result) {
+          _pending[webViewId]?.remove(pending);
+          if (!completer.isCompleted) completer.complete(result);
+        },
+        onError: (Object error, StackTrace stackTrace) {
+          _pending[webViewId]?.remove(pending);
+          if (!completer.isCompleted) {
+            completer.complete(Result.err(AppFailure.from(error, stackTrace)));
+          }
+        },
+      ),
     );
     return completer.future;
   }

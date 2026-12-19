@@ -71,7 +71,7 @@ void main() {
     await service.listPrintJobs();
     await service.cancelPrintJob('job-1');
 
-    expect(proxy.valueOrNull, isA<Map>());
+    expect(proxy.valueOrNull, isA<Map<Object?, Object?>>());
     expect(
       calls.map((call) {
         final args = (call.arguments as Map).cast<String, Object?>();

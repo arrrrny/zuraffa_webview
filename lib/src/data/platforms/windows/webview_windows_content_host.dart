@@ -190,11 +190,7 @@ final class WebviewWindowsContentHost implements WebViewContentHost {
     final view = _views.remove(webViewId);
     if (view == null) return Result.ok(null);
     _liveControllers.remove(webViewId);
-    for (final subscription in view.subscriptions) {
-      await subscription.cancel();
-    }
-    await view.controller.dispose();
-    await view.events.close();
+    await view.dispose();
     return Result.ok(null);
   }
 
@@ -845,6 +841,14 @@ final class _WindowsView {
   final List<StreamSubscription<Object?>> subscriptions =
       <StreamSubscription<Object?>>[];
   final Map<String, ww.ScriptID> scripts = <String, ww.ScriptID>{};
+
+  Future<void> dispose() async {
+    for (final subscription in subscriptions) {
+      await subscription.cancel();
+    }
+    await controller.dispose();
+    await events.close();
+  }
 
   /// The navigation history recorded from the engine's URL stream.
   final List<_HistoryEntry> history = <_HistoryEntry>[];
