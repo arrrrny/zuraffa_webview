@@ -125,5 +125,32 @@ void main() {
         findsNothing,
       );
     });
+
+    testWidgets('standard and custom entries are separated by a divider', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        host(
+          WebViewContextMenuRegion(
+            onStandard: (_) {},
+            actions: [
+              WebViewContextMenuAction(
+                id: 'share',
+                label: 'Share',
+                onSelected: () {},
+              ),
+            ],
+            child: const SizedBox(width: 200, height: 200),
+          ),
+        ),
+      );
+
+      await openMenu(tester);
+
+      expect(
+        find.byKey(const ValueKey<String>('webview-context-menu-divider')),
+        findsOneWidget,
+      );
+    });
   });
 }

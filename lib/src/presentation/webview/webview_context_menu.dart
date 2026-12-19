@@ -62,6 +62,7 @@ final class WebViewContextMenuRegion extends StatelessWidget {
     final selected = await _openMenu(
       overlay,
       overlayBox.globalToLocal(globalPosition),
+      overlayBox.size,
       standardEntries,
       actions,
     );
@@ -95,6 +96,7 @@ typedef _MenuRow = ({String label, Object? value});
 Future<Object?> _openMenu(
   OverlayState overlay,
   Offset position,
+  Size overlaySize,
   List<WebViewContextMenuStandard> standardEntries,
   List<WebViewContextMenuAction> actions,
 ) {
@@ -110,6 +112,7 @@ Future<Object?> _openMenu(
   entry = OverlayEntry(
     builder: (_) => _WebViewContextMenuOverlay(
       position: position,
+      overlaySize: overlaySize,
       rows: rows,
       onSelected: (value) {
         if (!selection.isCompleted) selection.complete(value);
@@ -129,18 +132,24 @@ Future<Object?> _openMenu(
 final class _WebViewContextMenuOverlay extends StatelessWidget {
   const _WebViewContextMenuOverlay({
     required this.position,
+    required this.overlaySize,
     required this.rows,
     required this.onSelected,
     required this.onDismissed,
   });
 
   final Offset position;
+  final Size overlaySize;
   final List<_MenuRow> rows;
   final ValueChanged<Object> onSelected;
   final VoidCallback onDismissed;
 
   @override
   Widget build(BuildContext context) {
+    // Anchor the panel at the pointer, flipped toward the roomier side of the
+    // overlay so it stays on screen.
+    final flipX = position.dx > overlaySize.width / 2;
+    final flipY = position.dy > overlaySize.height / 2;
     return Stack(
       children: [
         Positioned.fill(
@@ -151,42 +160,23 @@ final class _WebViewContextMenuOverlay extends StatelessWidget {
             child: const SizedBox.expand(),
           ),
         ),
-        CustomSingleChildLayout(
-          delegate: _WebViewContextMenuLayout(position),
-          child: _WebViewContextMenuPanel(rows: rows, onSelected: onSelected),
+        Positioned(
+          left: 0,
+          top: 0,
+          child: Transform.translate(
+            offset: position,
+            child: FractionalTranslation(
+              translation: Offset(flipX ? -1 : 0, flipY ? -1 : 0),
+              child: _WebViewContextMenuPanel(
+                rows: rows,
+                onSelected: onSelected,
+              ),
+            ),
+          ),
         ),
       ],
     );
   }
-}
-
-/// Puts the panel at the pointer, pulled back inside the overlay at an edge.
-final class _WebViewContextMenuLayout extends SingleChildLayoutDelegate {
-  const _WebViewContextMenuLayout(this.position);
-
-  final Offset position;
-
-  @override
-  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
-      constraints.loosen();
-
-  @override
-  Offset getPositionForChild(Size size, Size childSize) {
-    final maxX = size.width > childSize.width
-        ? size.width - childSize.width
-        : 0.0;
-    final maxY = size.height > childSize.height
-        ? size.height - childSize.height
-        : 0.0;
-    return Offset(
-      position.dx.clamp(0.0, maxX).toDouble(),
-      position.dy.clamp(0.0, maxY).toDouble(),
-    );
-  }
-
-  @override
-  bool shouldRelayout(_WebViewContextMenuLayout oldDelegate) =>
-      position != oldDelegate.position;
 }
 
 /// The menu surface: one tappable row per entry, a divider between groups.
