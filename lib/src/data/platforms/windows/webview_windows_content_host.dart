@@ -205,6 +205,9 @@ final class WebviewWindowsContentHost implements WebViewContentHost {
     Map<String, String> headers = const <String, String>{},
     String? body,
   }) {
+    if (!_views.containsKey(webViewId)) {
+      return Future.value(Result.err(_gone()));
+    }
     if (method.toUpperCase() != 'GET' ||
         headers.isNotEmpty ||
         (body != null && body.isNotEmpty)) {
