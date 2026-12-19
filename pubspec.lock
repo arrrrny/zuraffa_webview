@@ -521,10 +521,10 @@ packages:
     dependency: transitive
     description:
       name: native_toolchain_c
-      sha256: "120b6fc66acd8a5ddeaeb1e59b78836bb3ec9919bd9d9dfb1e2401985710c2c0"
+      sha256: "6c049c1ca4854a8dc0f118042eefef3e3eac572ad9e5f4047e44cf3dcb9191f0"
       url: "https://pub.dev"
     source: hosted
-    version: "0.19.6"
+    version: "0.19.7"
   nocterm:
     dependency: transitive
     description:
@@ -569,10 +569,10 @@ packages:
     dependency: "direct dev"
     description:
       name: pigeon
-      sha256: "4f2c60d92f2e1c21a8b4ee130fcc0c49327357ae55524675080da471e3bea14c"
+      sha256: "975486dc1ea5e4ccbf331c9394dbcad28c8ddad435ea8f001fae10f277606804"
       url: "https://pub.dev"
     source: hosted
-    version: "29.2.0"
+    version: "31.1.0"
   platform:
     dependency: transitive
     description:
@@ -918,10 +918,10 @@ packages:
     dependency: "direct dev"
     description:
       name: zorphy
-      sha256: a572900fc6a8225ef15a96c27f1bec7257a186eddde5f688c226a6f87ce66c56
+      sha256: "378ff789da8b5016292a4c9334b1cad1e0700c85befa6f9b764f504447edca3a"
       url: "https://pub.dev"
     source: hosted
-    version: "3.9.5"
+    version: "3.9.6"
   zorphy_annotation:
     dependency: "direct main"
     description:
