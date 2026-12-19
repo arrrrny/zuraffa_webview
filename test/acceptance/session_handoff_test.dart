@@ -1,68 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/src/data/datasources/web_view_session_data_source.dart';
-import 'package:zuraffa_webview/src/data/platforms/host_webview_adapter.dart';
-import 'package:zuraffa_webview/src/domain/intents/create_webview_intent.dart';
 
 import '../helpers/fake_webview_content_host.dart';
-
-final context = ZfaContext.root(traceId: 'session-handoff');
-
-/// A [SessionService] over a caller-held map.
-///
-/// Keeping the map outside the service is what a host's persisted store does:
-/// a second service over the same map is a second launch reading the session
-/// the first launch wrote.
-final class MapSessionService implements SessionService {
-  MapSessionService([Map<String, Object?>? entries]) : entries = entries ?? {};
-
-  final Map<String, Object?> entries;
-
-  @override
-  Object? read(String key) => entries[key];
-
-  @override
-  void write(String key, Object? value) => entries[key] = value;
-
-  @override
-  void clear() => entries.clear();
-}
-
-Future<HostWebViewAdapter> liveAdapter(FakeWebViewContentHost host) async {
-  final adapter = HostWebViewAdapter(host);
-  final created = await adapter.createView(
-    CreateWebViewIntent(
-      profileId: 'default',
-      initialUrl: 'about:blank',
-      settingsJson: '{}',
-    ),
-    requestId: 'create',
-    context: context,
-  );
-  expect(created.isOk, isTrue, reason: '${created.errorOrNull}');
-  return adapter;
-}
-
-/// The native cookie shape the host reports after a login.
-Map<String, Object?> nativeCookie({
-  required String name,
-  required String value,
-  String domain = 'example.com',
-  String path = '/',
-  String? expiresAt,
-  bool secure = false,
-  bool httpOnly = false,
-  String sameSite = 'lax',
-}) => <String, Object?>{
-  'name': name,
-  'value': value,
-  'domain': domain,
-  'path': path,
-  'expiresAt': expiresAt,
-  'secure': secure,
-  'httpOnly': httpOnly,
-  'sameSite': sameSite,
-};
+import '../helpers/session_test_support.dart';
 
 void main() {
   group('Session handoff acceptance (#96)', () {
