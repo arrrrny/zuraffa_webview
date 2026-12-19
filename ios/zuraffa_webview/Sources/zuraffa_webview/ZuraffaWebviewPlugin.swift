@@ -1533,9 +1533,9 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     window.zuraffaWebview = {
       version: 2,
       callHandler: function (handler, payload) {
-        return new Promise(function (resolve) {
+        return new Promise(function (resolve, reject) {
           var id = 'p-' + Math.random().toString(36).slice(2) + Date.now();
-          pending[id] = resolve;
+          pending[id] = { resolve: resolve, reject: reject };
           send({
             id: id,
             handler: handler,
@@ -1564,11 +1564,14 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     window.addEventListener('zuraffaWebview.reply', function (event) {
       var reply = event.detail && event.detail.reply;
       if (!reply) return;
-      var resolve = pending[reply.replyTo];
-      if (resolve) {
-        delete pending[reply.replyTo];
-        resolve(reply.payloadJson || reply.error || null);
+      var entry = pending[reply.replyTo];
+      if (!entry) return;
+      delete pending[reply.replyTo];
+      if (reply.error) {
+        entry.reject(new Error(reply.error.code || 'webview.bridgeError'));
+        return;
       }
+      entry.resolve(parse(reply.payloadJson, reply.payloadJson));
     });
     window.addEventListener('zuraffaWebview.channelMessage', function (event) {
       var detail = event.detail || {};
