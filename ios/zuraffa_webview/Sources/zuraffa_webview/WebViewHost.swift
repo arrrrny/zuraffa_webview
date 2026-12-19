@@ -1,0 +1,589 @@
+import AuthenticationServices
+import Flutter
+import Network
+import UIKit
+import UserNotifications
+import WebKit
+
+/// A loopback static-file HTTP server over Network.framework.
+final class LocalhostServer {
+  let root: String
+  private(set) var port: UInt16
+  var listener: NWListener?
+  private var connections: [NWConnection] = []
+  var pending: ((Result<UInt16, Error>) -> Void)?
+
+  init(root: String, port: UInt16) {
+    self.root = root
+    self.port = port
+  }
+
+  /// Starts the listener and answers once it is ready, with the bound port
+  /// (an ephemeral request resolves here), or once it has failed to bind.
+  /// Network.framework reports both asynchronously through the handler.
+  func start(completion: @escaping (Result<UInt16, Error>) -> Void) {
+    let parameters = NWParameters.tcp
+    parameters.allowLocalEndpointReuse = true
+    parameters.requiredInterfaceType = .loopback
+    let listener: NWListener
+    do {
+      listener = try NWListener(
+        using: parameters, on: NWEndpoint.Port(rawValue: port) ?? .any)
+    } catch {
+      completion(.failure(error))
+      return
+    }
+    pending = completion
+    listener.newConnectionHandler = { [weak self] connection in
+      self?.accept(connection)
+    }
+    listener.stateUpdateHandler = { [weak self] state in
+      guard let self = self else { return }
+      switch state {
+      case .ready:
+        if let actual = self.listener?.port?.rawValue { self.port = actual }
+        self.settle(.success(self.port))
+      case .failed(let error):
+        self.listener?.cancel()
+        self.listener = nil
+        self.settle(.failure(error))
+      default:
+        break
+      }
+    }
+    self.listener = listener
+    listener.start(queue: .main)
+  }
+
+  func stop() {
+    listener?.cancel()
+    listener = nil
+    connections.forEach { $0.cancel() }
+    connections.removeAll()
+    settle(.failure(NWError.posix(.ECANCELED)))
+  }
+
+  deinit { stop() }
+
+  func settle(_ outcome: Result<UInt16, Error>) {
+    guard let completion = pending else { return }
+    pending = nil
+    completion(outcome)
+  }
+
+  private func accept(_ connection: NWConnection) {
+    connections.append(connection)
+    connection.start(queue: .main)
+    receive(on: connection, buffer: Data())
+  }
+
+  private func receive(on connection: NWConnection, buffer: Data) {
+    connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) {
+      [weak self] data, _, isComplete, error in
+      guard let self = self else { return }
+      var buffer = buffer
+      if let data = data { buffer.append(data) }
+      if let end = buffer.range(of: Data("\r\n\r\n".utf8)) {
+        self.respond(on: connection, request: buffer[..<end.lowerBound])
+        return
+      }
+      if isComplete || error != nil {
+        connection.cancel()
+        return
+      }
+      self.receive(on: connection, buffer: buffer)
+    }
+  }
+
+  private func respond(on connection: NWConnection, request: Data) {
+    let line = String(decoding: request, as: UTF8.self)
+      .split(separator: "\r\n").first ?? ""
+    let parts = line.split(separator: " ")
+    let target = parts.count > 1 ? String(parts[1]).split(separator: "?").first.map(String.init) ?? "/" : "/"
+    let relative =
+      String(target.drop(while: { $0 == "/" })).removingPercentEncoding ?? ""
+    // Containment: `..` segments and symlinks must never escape `root`.
+    // Both paths are standardized and symlink-resolved before the prefix
+    // check, so neither a traversal nor a link under root can read outside it.
+    let base = URL(fileURLWithPath: root).standardizedFileURL
+      .resolvingSymlinksInPath()
+    let file = base.appendingPathComponent(relative).standardizedFileURL
+      .resolvingSymlinksInPath()
+    var header: String
+    var body = Data()
+    if file.path == base.path || file.path.hasPrefix(base.path + "/") {
+      if FileManager.default.fileExists(atPath: file.path),
+        let contents = FileManager.default.contents(atPath: file.path)
+      {
+        body = contents
+        header = "HTTP/1.1 200 OK\r\nContent-Type: \(LocalhostServer.contentType(for: (file.path as NSString).pathExtension))\r\nContent-Length: \(body.count)\r\nConnection: close\r\n\r\n"
+      } else {
+        body = Data("Not Found".utf8)
+        header = "HTTP/1.1 404 Not Found\r\nContent-Type: text/plain\r\nContent-Length: \(body.count)\r\nConnection: close\r\n\r\n"
+      }
+    } else {
+      body = Data("Forbidden".utf8)
+      header = "HTTP/1.1 403 Forbidden\r\nContent-Type: text/plain\r\nContent-Length: \(body.count)\r\nConnection: close\r\n\r\n"
+    }
+    var outbound = Data(header.utf8)
+    outbound.append(body)
+    connection.send(
+      content: outbound,
+      completion: .contentProcessed { _ in connection.cancel() })
+  }
+
+  static func contentType(for pathExtension: String) -> String {
+    switch pathExtension.lowercased() {
+    case "html", "htm": return "text/html"
+    case "css": return "text/css"
+    case "js": return "text/javascript"
+    case "json": return "application/json"
+    case "png": return "image/png"
+    case "jpg", "jpeg": return "image/jpeg"
+    case "svg": return "image/svg+xml"
+    default: return "application/octet-stream"
+    }
+  }
+}
+
+/// Owns the live `WKWebView` instances of the iOS adapter.
+///
+/// Views are created headless so automation works without any UI; embedding is a
+/// presentation concern. Every failure crosses the channel as a typed envelope.
+final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
+  WKUIDelegate, WKDownloadDelegate, UNUserNotificationCenterDelegate,
+  UIDropInteractionDelegate
+{
+  let channel: FlutterMethodChannel
+  var webViews: [String: WKWebView] = [:]
+  /// What each view has in effect and the report of its last apply.
+  var effectiveSettings: [String: [String: Any]] = [:]
+  var settingsReports: [String: [String: Any]] = [:]
+  /// The app-defined context-menu entries of each view.
+  var contextMenuEntries: [String: [(id: String, label: String)]] = [:]
+  private var progressObservers: [String: NSKeyValueObservation] = [:]
+  private var nextId = 0
+  var userScripts: [String: [String: WKUserScript]] = [:]
+  private var bridgeEnabledViews: Set<String> = []
+  var dataStores: [String: WKWebsiteDataStore] = [:]
+  /// Request id sequence for UI delegate events.
+  var nextRequestId = 0
+  /// Views whose JS pull-to-refresh shim is enabled.
+  var pullToRefreshViews: Set<String> = []
+  /// JavaScript dialogs waiting for the app: request id -> the completion.
+  var pendingDialogs: [String: (Bool, String?) -> Void] = [:]
+  /// The view of each pending dialog.
+  var dialogViews: [String: String] = [:]
+  /// Media-capture permission decisions waiting for the app.
+  var pendingPermissionDecisions: [String: (WKPermissionDecision) -> Void] = [:]
+  var permissionDecisionViews: [String: String] = [:]
+  /// New-window requests waiting for the app: request id -> (view, url).
+  var pendingWindows: [String: (String, URL)] = [:]
+  /// File choosers waiting for the app: request id -> the completion.
+  var pendingFileChoosers: [String: ([URL]?) -> Void] = [:]
+  var fileChooserViews: [String: String] = [:]
+  /// Downloads waiting for the app: request id -> (filename, completion).
+  var pendingDownloads: [String: (String, (URL?) -> Void)] = [:]
+  /// Answers that arrived before the download delegate asked for a destination.
+  var downloadAnswers: [String: Bool] = [:]
+  var downloadDestinations: [String: URL] = [:]
+  /// The request id of each live download object.
+  var downloadRequestIds: [ObjectIdentifier: String] = [:]
+  var downloadViews: [String: String] = [:]
+  var downloadObservers: [String: NSKeyValueObservation] = [:]
+  /// The last navigation response of each view: MIME type, filename, URL.
+  var lastResponseInfo: [String: (String, String, String)] = [:]
+  /// Compiled content blocker lists by identifier.
+  var contentRuleLists: [String: WKContentRuleList] = [:]
+  /// The content blocker identifiers installed on each view.
+  var contentRuleListIds: [String: Set<String>] = [:]
+  /// Authentication challenges held for the app's answer, by challenge id.
+  var pendingAuthChallenges: [String: PendingAuthChallenge] = [:]
+  var authChallengeCounter = 0
+  /// The active web-authentication session, if any.
+  var webAuthSession: ASWebAuthenticationSession?
+  /// Live web-message channels by view.
+  var messageChannels: [String: Set<String>] = [:]
+  var nextChannelId = 0
+  /// Views whose `zuraffaWebview` message handler is installed.
+  var messageHandlerViews: Set<String> = []
+  /// Views carrying the passkey/notification page shim.
+  var passkeyViews: Set<String> = []
+  /// Passkey ceremonies waiting for the app's answer: request id -> view id.
+  var pendingPasskeys: [String: String] = [:]
+  /// Notification permission requests waiting for the app: request id -> view.
+  var pendingPermissions: [String: String] = [:]
+  /// The session permission decision of a view (`granted`/`denied`/`default`).
+  var notificationPermissions: [String: String] = [:]
+  /// Displayed notifications by identifier, for the click payload.
+  var notificationPayloads: [String: [String: String]] = [:]
+  /// The app's notification-center delegate, chained instead of replaced.
+  weak var previousNotificationDelegate:
+    UNUserNotificationCenterDelegate?
+  /// Files dropped on each view, drained by `takeDroppedFiles`.
+  var droppedFiles: [String: [URL]] = [:]
+
+  /// The proxy configuration last applied through the process-wide WebKit API.
+  var proxySettings: [String: Any] = [:]
+  /// Stored auth credentials keyed `realm@host`.
+  var credentialStore: [String: [String: String]] = [:]
+  /// The localhost static-file server, while one is running.
+  var localhostServer: LocalhostServer?
+  /// The categories the tracing collector filters on.
+  var tracingCategories: [String] = []
+  /// Where collected trace entries go: `console`, a file path, or the channel.
+  var tracingDestination: String?
+  var tracingActive = false
+  /// The defaults key holding the stored credential keys.
+  static let credentialKeysDefaultsKey =
+    "zuraffa_webview_credential_keys"
+  /// The Keychain service every credential item is filed under.
+  static let credentialKeychainService =
+    "dev.zuraffa.webview.credentials"
+
+  /// One authentication challenge held for the app's answer.
+  struct PendingAuthChallenge {
+    let viewId: String
+    let kind: String
+    let challenge: URLAuthenticationChallenge
+    let completion: (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
+  }
+
+  init(channel: FlutterMethodChannel) {
+    self.channel = channel
+    super.init()
+    loadCredentials()
+    // The center's delegate is a process-wide slot the host app may already
+    // own: chain it instead of replacing it, and restore it on deinit.
+    let center = UNUserNotificationCenter.current()
+    previousNotificationDelegate = center.delegate
+    center.delegate = self
+  }
+
+  deinit {
+    let center = UNUserNotificationCenter.current()
+    if let current = center.delegate, current === self {
+      center.delegate = previousNotificationDelegate
+    }
+  }
+
+  private func createView(payload: [String: Any], result: @escaping FlutterResult) {
+    let id = "ios-\(nextId)"
+    nextId += 1
+    let configuration = WKWebViewConfiguration()
+    configuration.websiteDataStore = dataStore(
+      for: payload["profileId"] as? String ?? "default")
+    let settingsData = Data((payload["settingsJson"] as? String ?? "{}").utf8)
+    let settings =
+      (try? JSONSerialization.jsonObject(with: settingsData)) as? [String: Any] ?? [:]
+    var applied: [String] = []
+    if settings["bridgeEnabled"] as? Bool == true {
+      applied.append("bridgeEnabled")
+      bridgeEnabledViews.insert(id)
+      configuration.userContentController.add(self, name: "zuraffaWebview")
+      messageHandlerViews.insert(id)
+      configuration.userContentController.addUserScript(
+        WKUserScript(
+          source: Self.bridgeShim, injectionTime: .atDocumentStart,
+          forMainFrameOnly: true))
+    }
+    // Injected per document, so the shim survives every navigation.
+    configuration.userContentController.addUserScript(
+      WKUserScript(
+        source: Self.pullToRefreshShim, injectionTime: .atDocumentStart,
+        forMainFrameOnly: false))
+    installPasskeyShim(
+      on: configuration.userContentController, viewId: id)
+    let webView = WKWebView(frame: .zero, configuration: configuration)
+    webView.navigationDelegate = self
+    webView.uiDelegate = self
+    webView.addInteraction(UIDropInteraction(delegate: self))
+    webViews[id] = webView
+    progressObservers[id] = webView.observe(\.estimatedProgress, options: [.new]) {
+      [weak self] view, _ in
+      self?.emit(
+        id: id, type: "progressChanged",
+        payload: ["progress": view.estimatedProgress])
+    }
+    if let initialUrl = payload["initialUrl"] as? String,
+      let url = URL(string: initialUrl)
+    {
+      webView.load(URLRequest(url: url))
+    }
+    let effective = settings.filter { applied.contains($0.key) }
+    effectiveSettings[id] = effective
+    settingsReports[id] = Self.settingsReport(
+      platform: "ios", requested: settings, applied: applied,
+      ignored: [], effective: effective)
+    emit(id: id, type: "created", payload: [:])
+    result(Self.ok(id))
+  }
+
+  private func disposeView(payload: [String: Any], result: @escaping FlutterResult) {
+    guard let id = payload["webViewId"] as? String,
+      let webView = webViews.removeValue(forKey: id)
+    else {
+      // Idempotent: disposing twice is a no-op success.
+      result(Self.ok(NSNull()))
+      return
+    }
+    progressObservers.removeValue(forKey: id)?.invalidate()
+    userScripts.removeValue(forKey: id)
+    bridgeEnabledViews.remove(id)
+    effectiveSettings.removeValue(forKey: id)
+    settingsReports.removeValue(forKey: id)
+    contextMenuEntries.removeValue(forKey: id)
+    messageChannels.removeValue(forKey: id)
+    messageHandlerViews.remove(id)
+    // Every pending request holds a completion owned by this view: clear
+    // them so a disposed view does not leak them for the process lifetime.
+    for requestId in dialogViews.filter({ $0.value == id }).map({ $0.key }) {
+      dialogViews.removeValue(forKey: requestId)
+      pendingDialogs.removeValue(forKey: requestId)
+    }
+    for requestId in permissionDecisionViews
+      .filter({ $0.value == id }).map({ $0.key }) {
+      permissionDecisionViews.removeValue(forKey: requestId)
+      pendingPermissionDecisions.removeValue(forKey: requestId)
+    }
+    for requestId in fileChooserViews
+      .filter({ $0.value == id }).map({ $0.key }) {
+      fileChooserViews.removeValue(forKey: requestId)
+      pendingFileChoosers.removeValue(forKey: requestId)
+    }
+    for requestId in pendingWindows
+      .filter({ $0.value.0 == id }).map({ $0.key }) {
+      pendingWindows.removeValue(forKey: requestId)
+    }
+    for requestId in downloadViews.filter({ $0.value == id }).map({ $0.key }) {
+      downloadViews.removeValue(forKey: requestId)
+      downloadObservers.removeValue(forKey: requestId)?.invalidate()
+      pendingDownloads.removeValue(forKey: requestId)
+      downloadAnswers.removeValue(forKey: requestId)
+      downloadDestinations.removeValue(forKey: requestId)
+    }
+    for challengeId in pendingAuthChallenges
+      .filter({ $0.value.viewId == id }).map({ $0.key }) {
+      pendingAuthChallenges.removeValue(forKey: challengeId)
+    }
+    passkeyViews.remove(id)
+    notificationPermissions.removeValue(forKey: id)
+    for key in notificationPayloads.filter({ $0.value["webViewId"] == id }).keys {
+      notificationPayloads.removeValue(forKey: key)
+    }
+    for requestId in pendingPasskeys.filter({ $0.value == id }).map({ $0.key }) {
+      pendingPasskeys.removeValue(forKey: requestId)
+    }
+    for requestId in pendingPermissions
+      .filter({ $0.value == id }).map({ $0.key }) {
+      pendingPermissions.removeValue(forKey: requestId)
+    }
+    droppedFiles.removeValue(forKey: id)?.forEach {
+      try? FileManager.default.removeItem(at: $0)
+    }
+    webView.stopLoading()
+    webView.configuration.userContentController.removeScriptMessageHandler(
+      forName: "zuraffaWebview")
+    webView.configuration.userContentController.removeScriptMessageHandler(
+      forName: "zuraffaPasskey")
+    webView.configuration.userContentController.removeScriptMessageHandler(
+      forName: "zuraffaNotifications")
+    webView.navigationDelegate = nil
+    emit(id: id, type: "disposed", payload: [:])
+    result(Self.ok(NSNull()))
+  }
+
+  func view(_ payload: [String: Any], _ result: @escaping FlutterResult)
+    -> WKWebView?
+  {
+    guard let id = payload["webViewId"] as? String, let webView = webViews[id] else {
+      result([
+        "ok": false, "code": "disposed", "message": "Unknown WebView",
+      ])
+      return nil
+    }
+    return webView
+  }
+
+  func id(of webView: WKWebView) -> String? {
+    webViews.first(where: { $0.value === webView })?.key
+  }
+
+  func emit(id: String, type: String, payload: [String: Any]) {
+    channel.invokeMethod(
+      "event", arguments: ["webViewId": id, "type": type, "payload": payload])
+  }
+
+  func fail(_ webView: WKWebView, _ error: Error) {
+    guard let id = id(of: webView) else { return }
+    let nsError = error as NSError
+    emit(
+      id: id, type: "loadFailed",
+      payload: [
+        "code": "\(nsError.code)", "message": nsError.localizedDescription,
+      ])
+  }
+
+  func webView(_ webView: WKWebView, didFinish: WKNavigation!) {
+    guard let id = id(of: webView) else { return }
+    if pullToRefreshViews.contains(id) {
+      // A new document starts with the shim disabled; restore the state.
+      webView.evaluateJavaScript(
+        "window.__zuraffaPullToRefresh && window.__zuraffaPullToRefresh.set(true);",
+        completionHandler: nil)
+    }
+    emit(
+      id: id, type: "loadStopped",
+      payload: [
+        "url": webView.url?.absoluteString ?? NSNull(),
+        "title": webView.title ?? NSNull(),
+      ])
+    if tracingActive {
+      let categories = tracingCategories
+      // The host reads both settings: categories filter the entries and the
+      // destination decides where collectTrace sends them.
+      let filter =
+        categories.isEmpty
+        ? "true"
+        : categories.map { "e.entryType === \(Self.literal($0))" }
+          .joined(separator: " || ")
+      webView.evaluateJavaScript(
+        "performance.getEntries().filter(function (e) { return \(filter); }).map(function (e) { return {name: e.name, category: e.entryType, timestampMicros: Math.round(e.startTime * 1000)}; })"
+      ) { value, _ in
+        guard let entries = value as? [[String: Any]] else { return }
+        self.collectTrace(entries)
+      }
+    }
+  }
+
+  func handle(
+    op: String, payload: [String: Any], id: String,
+    result: @escaping FlutterResult
+  ) {
+    switch op {
+    case "createView":
+      createView(payload: payload, result: result)
+    case "disposeView":
+      disposeView(payload: payload, result: result)
+    case "loadRequest", "evaluateJavaScript", "goToHistoryEntry":
+      handleNavigationOp(op, payload: payload, result: result)
+    case "loadHtml":
+      guard let webView = view(payload, result) else { return }
+      let html = payload["html"] as? String ?? ""
+      let base = (payload["baseUri"] as? String).flatMap { URL(string: $0) }
+      webView.loadHTMLString(html, baseURL: base)
+      result(Self.ok(NSNull()))
+    case "sendBridgeMessage", "addUserScript", "removeUserScript", "createMessageChannel", "postWebMessage", "closeMessageChannel", "setPullToRefresh":
+      handleBridgeOp(op, payload: payload, result: result)
+    case "reload":
+      guard let webView = view(payload, result) else { return }
+      webView.reload()
+      result(Self.ok(NSNull()))
+    case "stopLoading":
+      guard let webView = view(payload, result) else { return }
+      webView.stopLoading()
+      result(Self.ok(NSNull()))
+    case "goBack":
+      guard let webView = view(payload, result) else { return }
+      if webView.canGoBack { webView.goBack() }
+      result(Self.ok(NSNull()))
+    case "goForward":
+      guard let webView = view(payload, result) else { return }
+      if webView.canGoForward { webView.goForward() }
+      result(Self.ok(NSNull()))
+    case "setCookie", "readCookies", "deleteCookie", "writeStorage", "readStorage", "clearStorage", "readOriginStorage", "deleteOriginStorage", "readEffectiveSettings":
+      handleStorageOp(op, payload: payload, result: result)
+    case "clearCookies":
+      guard let store = cookieStore(payload, result) else { return }
+      store.getAllCookies { cookies in
+        for cookie in cookies { store.delete(cookie) }
+        DispatchQueue.main.async { result(Self.ok(NSNull())) }
+      }
+    case "readNavigationState":
+      guard let webView = view(payload, result) else { return }
+      result(Self.ok(Self.snapshot(webView)))
+    case "readWebHistory":
+      guard let webView = view(payload, result) else { return }
+      result(Self.ok(Self.history(webView)))
+    case "reloadFromOrigin":
+      guard let webView = view(payload, result) else { return }
+      webView.reloadFromOrigin()
+      result(Self.ok(NSNull()))
+    case "readPageInfo":
+      guard let webView = view(payload, result) else { return }
+      result(Self.ok(Self.pageInfo(webView)))
+    case "respondToJavaScriptDialog", "respondToPermission", "respondToWindow", "respondToFileChooser", "setContextMenuEntries":
+      handleInteractiveOp(op, payload: payload, result: result)
+    case "listStorageOrigins":
+      guard let webView = view(payload, result) else { return }
+      listStorageOrigins(
+        webView: webView, area: payload["area"] as? String, result: result)
+    case "deleteAllStorage":
+      guard let webView = view(payload, result) else { return }
+      deleteAllStorage(webView: webView, result: result)
+    case "respondToDownload":
+      handleDownloadOp(op, payload: payload, result: result)
+    case "addContentBlockerRules":
+      addContentBlockerRules(payload: payload, result: result)
+    case "removeContentBlockerRules":
+      removeContentBlockerRules(payload: payload, result: result)
+    case "respondToAuthChallenge", "startWebAuthSession":
+      handleAuthOp(op, payload: payload, result: result)
+    case "captureScreenshot", "printPage", "createPdf", "reportViewSize", "insertText", "startLocalhostServer", "listServiceWorkers", "unregisterServiceWorker", "saveWebArchive", "openWebArchive", "stopMediaCapture":
+      handlePlatformOp(op, payload: payload, result: result)
+    case "findInPage":
+      guard let webView = view(payload, result) else { return }
+      runFind(webView, query: payload["query"] as? String ?? "", result: result)
+    case "findNext":
+      guard let webView = view(payload, result) else { return }
+      runFind(webView, action: "next", result: result)
+    case "findPrevious":
+      guard let webView = view(payload, result) else { return }
+      runFind(webView, action: "previous", result: result)
+    case "clearFind":
+      guard let webView = view(payload, result) else { return }
+      runFind(webView, action: "clear", result: result)
+    case "setProxy", "takeDroppedFiles":
+      handleCaptureOp(op, payload: payload, result: result)
+    case "readProxy":
+      result(Self.ok(proxySettings))
+    case "clearProxy":
+      proxySettings = [:]
+      applyProxy(nil)
+      result(Self.ok(["bypassList": [String]()]))
+    case "storeCredentials", "readCredentials", "deleteCredentials":
+      handleCredentialOp(op, payload: payload, result: result)
+    case "stopLocalhostServer":
+      let root = localhostServer?.root ?? ""
+      localhostServer?.stop()
+      localhostServer = nil
+      result(Self.ok(["root": root, "port": 0, "running": false]))
+    case "configureTracing":
+      tracingCategories = payload["categories"] as? [String] ?? []
+      tracingDestination = payload["destination"] as? String
+      result(Self.ok(tracingSettings()))
+    case "startTracing":
+      tracingActive = true
+      result(Self.ok(tracingSettings()))
+    case "stopTracing":
+      tracingActive = false
+      result(Self.ok(tracingSettings()))
+    case "respondToPasskey":
+      respondToPasskey(payload: payload, result: result)
+    case "respondToNotificationPermission":
+      respondToNotificationPermission(payload: payload, result: result)
+    case "showNotification":
+      showNotification(payload: payload, result: result)
+    default:
+      result([
+        "ok": false, "code": "unsupported",
+        "message": "The iOS host does not support \(op)",
+      ])
+    }
+  }
+}
+
+extension WebViewHost {
+  /// The live view registered under [id], for the platform-view factory.
+  func webView(for id: String) -> WKWebView? { webViews[id] }
+}

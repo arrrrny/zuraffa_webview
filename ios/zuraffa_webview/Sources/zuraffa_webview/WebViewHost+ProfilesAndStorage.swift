@@ -1,0 +1,524 @@
+import CryptoKit
+import Flutter
+import Network
+import Security
+import WebKit
+
+extension WebViewHost {
+  /// The data store of a profile: `default` is the app default, every other
+  /// profile gets its own persistent store (non-persistent before iOS 17 /
+  /// macOS 14, which have no per-identifier store).
+  func dataStore(for profileId: String) -> WKWebsiteDataStore {
+    if profileId == "default" { return .default() }
+    if let existing = dataStores[profileId] { return existing }
+    let store: WKWebsiteDataStore
+    if #available(macOS 14.0, iOS 17.0, *) {
+      store = WKWebsiteDataStore(forIdentifier: Self.identifier(for: profileId))
+    } else {
+      store = .nonPersistent()
+    }
+    dataStores[profileId] = store
+    applyProxy(to: store)
+    return store
+  }
+
+  /// A stable UUID derived from a profile name.
+  static func identifier(for profileId: String) -> UUID {
+    var bytes = [UInt8](SHA256.hash(data: Data(profileId.utf8)))
+    bytes[6] = (bytes[6] & 0x0F) | 0x40
+    bytes[8] = (bytes[8] & 0x3F) | 0x80
+    return UUID(
+      uuid: (
+        bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5], bytes[6],
+        bytes[7], bytes[8], bytes[9], bytes[10], bytes[11], bytes[12], bytes[13],
+        bytes[14], bytes[15]
+      ))
+  }
+
+  /// The cookie store of the view named by the payload, or a typed refusal.
+  func cookieStore(
+    _ payload: [String: Any], _ result: @escaping FlutterResult
+  ) -> WKHTTPCookieStore? {
+    guard let webView = view(payload, result) else { return nil }
+    return webView.configuration.websiteDataStore.httpCookieStore
+  }
+
+  func handleStorageOp(
+    _ op: String, payload: [String: Any],
+    result: @escaping FlutterResult
+  ) {
+    switch op {
+    case "setCookie":
+      guard let store = cookieStore(payload, result),
+        let cookieFields = payload["cookie"] as? [String: Any]
+      else { return }
+      var properties: [HTTPCookiePropertyKey: Any] = [
+        .name: cookieFields["name"] ?? "",
+        .value: cookieFields["value"] ?? "",
+        .domain: cookieFields["domain"] ?? "",
+        .path: cookieFields["path"] ?? "/",
+      ]
+      if let expires = cookieFields["expiresAt"] as? String,
+        let date = ISO8601DateFormatter().date(from: expires)
+      {
+        properties[.expires] = date
+      }
+      if cookieFields["secure"] as? Bool == true { properties[.secure] = "TRUE" }
+      guard let cookie = HTTPCookie(properties: properties) else {
+        result(["ok": false, "code": "invalidRequest", "message": "Invalid cookie"])
+        return
+      }
+      store.setCookie(cookie) {
+        result(["ok": true, "value": NSNull()])
+      }
+    case "readCookies":
+      guard let store = cookieStore(payload, result) else { return }
+      guard let raw = payload["url"] as? String, let url = URL(string: raw) else {
+        result(["ok": false, "code": "invalidRequest", "message": "Missing url"])
+        return
+      }
+      store.getAllCookies { cookies in
+        let host = url.host ?? ""
+        let path = url.path.isEmpty ? "/" : url.path
+        let matching = cookies.filter { cookie in
+          let domainMatch = host == cookie.domain || host.hasSuffix("." + cookie.domain)
+          let pathMatch = path == cookie.path || path.hasPrefix(cookie.path)
+          return domainMatch && pathMatch
+        }.map { cookie -> [String: Any] in
+          var map: [String: Any] = [
+            "name": cookie.name, "value": cookie.value,
+            "domain": cookie.domain, "path": cookie.path,
+            "secure": cookie.isSecure, "httpOnly": cookie.isHTTPOnly,
+          ]
+          if let expires = cookie.expiresDate {
+            map["expiresAt"] = ISO8601DateFormatter().string(from: expires)
+          }
+          return map
+        }
+        DispatchQueue.main.async { result(["ok": true, "value": matching]) }
+      }
+    case "deleteCookie":
+      guard let store = cookieStore(payload, result),
+        let name = payload["name"] as? String
+      else { return }
+      let domain = payload["domain"] as? String
+      let path = payload["path"] as? String
+      store.getAllCookies { cookies in
+        let matching = cookies.filter { cookie in
+          cookie.name == name
+            && (domain == nil || cookie.domain == domain)
+            && (path == nil || cookie.path == path)
+        }
+        let group = DispatchGroup()
+        for cookie in matching {
+          group.enter()
+          store.delete(cookie) {
+            group.leave()
+          }
+        }
+        group.notify(queue: .main) {
+          result(["ok": true, "value": NSNull()])
+        }
+      }
+    case "writeStorage":
+      guard let webView = view(payload, result),
+        let area = payload["area"] as? String,
+        let entries = payload["entries"] as? [String: String]
+      else { return }
+      let store = area == "session" ? "sessionStorage" : "localStorage"
+      var script = ""
+      for (key, value) in entries {
+        script += "\(store).setItem('\(Self.escape(key))', '\(Self.escape(value))');"
+      }
+      webView.evaluateJavaScript(script) { _, error in
+        if let error = error {
+          result(["ok": false, "code": "storage", "message": error.localizedDescription])
+        } else {
+          result(["ok": true, "value": NSNull()])
+        }
+      }
+    case "readStorage":
+      guard let webView = view(payload, result),
+        let area = payload["area"] as? String
+      else { return }
+      let store = area == "session" ? "sessionStorage" : "localStorage"
+      webView.evaluateJavaScript(
+        "JSON.stringify(Object.fromEntries(Object.entries(\(store))))"
+      ) { value, error in
+        if let error = error {
+          result(["ok": false, "code": "storage", "message": error.localizedDescription])
+        } else {
+          result(["ok": true, "value": value ?? "{}"])
+        }
+      }
+    case "clearStorage":
+      guard let webView = view(payload, result),
+        let area = payload["area"] as? String
+      else { return }
+      let store = area == "session" ? "sessionStorage" : "localStorage"
+      webView.evaluateJavaScript("\(store).clear()") { _, error in
+        if let error = error {
+          result(["ok": false, "code": "storage", "message": error.localizedDescription])
+        } else {
+          result(["ok": true, "value": NSNull()])
+        }
+      }
+    case "readOriginStorage":
+      guard let webView = view(payload, result),
+        let origin = payload["origin"] as? String,
+        let area = payload["area"] as? String
+      else { return }
+      readOriginStorage(
+        webView: webView, origin: origin, area: area, result: result)
+    case "deleteOriginStorage":
+      guard let webView = view(payload, result),
+        let origin = payload["origin"] as? String
+      else { return }
+      deleteOriginStorage(
+        webView: webView, origin: origin, area: payload["area"] as? String,
+        result: result)
+    case "readEffectiveSettings":
+      guard let id = payload["webViewId"] as? String, webViews[id] != nil else {
+        result([
+          "ok": false, "code": "disposed", "message": "Unknown WebView",
+        ])
+        return
+      }
+      result(Self.ok([
+        "settings": effectiveSettings[id] ?? [:],
+        "report": settingsReports[id] ?? Self.emptySettingsReport("ios"),
+      ]))
+    default:
+      break
+    }
+  }
+
+  func handleCredentialOp(
+    _ op: String, payload: [String: Any],
+    result: @escaping FlutterResult
+  ) {
+    switch op {
+    case "storeCredentials":
+      guard let host = payload["host"] as? String,
+        let realm = payload["realm"] as? String,
+        let username = payload["username"] as? String,
+        let password = payload["password"] as? String
+      else {
+        result(Self.invalid("Credentials need host, realm, username and password"))
+        return
+      }
+      let entry = [
+        "host": host, "realm": realm, "username": username, "password": password,
+      ]
+      let key = "\(realm)@\(host)"
+      credentialStore[key] = entry
+      persistCredential(entry, key: key)
+      result(Self.ok(entry))
+    case "readCredentials":
+      guard let host = payload["host"] as? String,
+        let realm = payload["realm"] as? String
+      else {
+        result(Self.invalid("Credentials need host and realm"))
+        return
+      }
+      result(
+        Self.ok(
+          credentialStore["\(realm)@\(host)"]
+            ?? ["host": host, "realm": realm, "username": "", "password": ""]))
+    case "deleteCredentials":
+      guard let host = payload["host"] as? String,
+        let realm = payload["realm"] as? String
+      else {
+        result(Self.invalid("Credentials need host and realm"))
+        return
+      }
+      let key = "\(realm)@\(host)"
+      credentialStore.removeValue(forKey: key)
+      persistCredential(nil, key: key)
+      result(Self.ok(NSNull()))
+    default:
+      break
+    }
+  }
+
+  /// The `scheme://host[:port]` origin of the view's current page.
+  func origin(of webView: WKWebView) -> String? {
+    guard let url = webView.url, let scheme = url.scheme, let host = url.host else {
+      return nil
+    }
+    let port = url.port.map { ":\($0)" } ?? ""
+    return "\(scheme)://\(host)\(port)"
+  }
+
+  /// The JS storage object of [area].
+  static func storageObject(_ area: String) -> String {
+    area == "session" ? "sessionStorage" : "localStorage"
+  }
+
+  /// The origin WebKit attributes a storage record to.
+  static func storageOrigin(_ record: WKWebsiteDataRecord) -> String {
+    let name = record.displayName
+    return name.contains("://") ? name : "https://\(name)"
+  }
+
+  /// Lists the origins holding [area] data in the view's profile.
+  func listStorageOrigins(
+    webView: WKWebView, area: String?, result: @escaping FlutterResult
+  ) {
+    let store = webView.configuration.websiteDataStore
+    store.fetchDataRecords(ofTypes: [WKWebsiteDataTypeLocalStorage]) { records in
+      var origins = Set<String>()
+      if area == nil || area == "local" {
+        for record in records
+        where record.dataTypes.contains(WKWebsiteDataTypeLocalStorage) {
+          origins.insert(Self.storageOrigin(record))
+        }
+      }
+      if area == nil || area == "session", let current = self.origin(of: webView) {
+        origins.insert(current)
+      }
+      DispatchQueue.main.async {
+        result(["ok": true, "value": Array(origins).sorted()])
+      }
+    }
+  }
+
+  /// Reads [area] of [origin] in the view's profile.
+  func readOriginStorage(
+    webView: WKWebView, origin: String, area: String,
+    result: @escaping FlutterResult
+  ) {
+    // Session storage is per-page: a temporary page can never see another
+    // origin's session area, so refuse instead of returning an empty snapshot.
+    if area == "session", self.origin(of: webView) != origin {
+      DispatchQueue.main.async {
+        result([
+          "ok": false, "code": "storage",
+          "message":
+            "Session storage is only readable from the view's current origin",
+        ])
+      }
+      return
+    }
+    let script =
+      "JSON.stringify(Object.fromEntries(Object.entries(\(Self.storageObject(area)))))"
+    withStoragePage(webView: webView, origin: origin) { page, error in
+      guard let page = page else {
+        DispatchQueue.main.async {
+          result([
+            "ok": false, "code": "storage",
+            "message": error ?? "Origin unavailable",
+          ])
+        }
+        return
+      }
+      page.evaluateJavaScript(script) { value, error in
+        if let error = error {
+          DispatchQueue.main.async {
+            result([
+              "ok": false, "code": "storage",
+              "message": error.localizedDescription,
+            ])
+          }
+        } else {
+          DispatchQueue.main.async { result(["ok": true, "value": value ?? "{}"]) }
+        }
+      }
+    }
+  }
+
+  /// Runs [body] on a page of [origin]: the view itself when it is already
+  /// there, otherwise a temporary view sharing the profile's data store.
+  func withStoragePage(
+    webView: WKWebView,
+    origin: String,
+    body: @escaping (WKWebView?, String?) -> Void
+  ) {
+    if self.origin(of: webView) == origin {
+      body(webView, nil)
+      return
+    }
+    guard let url = URL(string: origin) else {
+      body(nil, "Invalid origin")
+      return
+    }
+    let configuration = WKWebViewConfiguration()
+    configuration.websiteDataStore = webView.configuration.websiteDataStore
+    let page = WKWebView(frame: .zero, configuration: configuration)
+    var settled = false
+    let settle: (WKWebView?, String?) -> Void = { page, error in
+      guard !settled else { return }
+      settled = true
+      body(page, error)
+    }
+    var delegate: NavigationOnce?
+    delegate = NavigationOnce { error in
+      // Break the delegate -> closure -> delegate cycle once settled.
+      let kept = delegate
+      delegate = nil
+      _ = kept
+      if let error = error {
+        settle(nil, error.localizedDescription)
+        return
+      }
+      settle(page, nil)
+    }
+    page.navigationDelegate = delegate
+    page.load(URLRequest(url: url))
+    // A load that never settles would leak the page and hang the Dart future.
+    DispatchQueue.main.asyncAfter(deadline: .now() + 10) {
+      guard !settled else { return }
+      page.stopLoading()
+      page.navigationDelegate = nil
+      delegate = nil
+      settle(nil, "Timed out loading \(origin)")
+    }
+  }
+
+  /// Deletes [area] of [origin] (every area when null) from the profile.
+  func deleteOriginStorage(
+    webView: WKWebView, origin: String, area: String?,
+    result: @escaping FlutterResult
+  ) {
+    // The live page's session area is per-page: a foreign origin cannot be
+    // cleared from here, so refuse instead of reporting a no-op as success.
+    if area == "session", self.origin(of: webView) != origin {
+      DispatchQueue.main.async {
+        result([
+          "ok": false, "code": "storage",
+          "message":
+            "Session storage is only deletable from the view's current origin",
+        ])
+      }
+      return
+    }
+    let store = webView.configuration.websiteDataStore
+    var types = Set<String>()
+    if area == nil || area == "local" {
+      types.insert(WKWebsiteDataTypeLocalStorage)
+    }
+    if area == nil || area == "session" {
+      types.insert(WKWebsiteDataTypeSessionStorage)
+    }
+    store.fetchDataRecords(ofTypes: types) { records in
+      let matching = records.filter {
+        Self.storageOrigin($0) == origin && !$0.dataTypes.isDisjoint(with: types)
+      }
+      store.removeData(ofTypes: types, for: matching) {
+        // Session storage of a live view is not a data record: clear it there.
+        if (area == nil || area == "session"), self.origin(of: webView) == origin {
+          webView.evaluateJavaScript("sessionStorage.clear()") { _, _ in
+            DispatchQueue.main.async { result(["ok": true, "value": NSNull()]) }
+          }
+        } else {
+          DispatchQueue.main.async { result(["ok": true, "value": NSNull()]) }
+        }
+      }
+    }
+  }
+
+  /// Deletes every storage origin of the view's profile.
+  func deleteAllStorage(webView: WKWebView, result: @escaping FlutterResult) {
+    let store = webView.configuration.websiteDataStore
+    let types: Set<String> = [
+      WKWebsiteDataTypeLocalStorage, WKWebsiteDataTypeSessionStorage,
+    ]
+    store.removeData(ofTypes: types, modifiedSince: .distantPast) {
+      webView.evaluateJavaScript("localStorage.clear(); sessionStorage.clear()") {
+        _, _ in
+        DispatchQueue.main.async { result(["ok": true, "value": NSNull()]) }
+      }
+    }
+  }
+
+  // MARK: Content blockers
+
+  /// The Keychain query of one credential, keyed `realm@host`.
+  private static func credentialQuery(_ key: String) -> [String: Any] {
+    [
+      kSecClass as String: kSecClassInternetPassword,
+      kSecAttrServer as String: key,
+      kSecAttrAccount as String: credentialKeychainService,
+    ]
+  }
+
+  /// Loads the credentials index from defaults and each secret from Keychain.
+  func loadCredentials() {
+    let keys =
+      UserDefaults.standard.stringArray(forKey: Self.credentialKeysDefaultsKey)
+      ?? []
+    for key in keys {
+      var query = Self.credentialQuery(key)
+      query[kSecReturnData as String] = true
+      query[kSecMatchLimit as String] = kSecMatchLimitOne
+      var item: CFTypeRef?
+      guard SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess,
+        let data = item as? Data,
+        let object = try? JSONSerialization.jsonObject(with: data),
+        let entry = object as? [String: String]
+      else { continue }
+      credentialStore[key] = entry
+    }
+  }
+
+  /// Writes one credential to Keychain (or removes it when [entry] is nil) and
+  /// keeps only its key in defaults.
+  private func persistCredential(_ entry: [String: String]?, key: String) {
+    var keys = Set(
+      UserDefaults.standard.stringArray(forKey: Self.credentialKeysDefaultsKey)
+        ?? [])
+    SecItemDelete(Self.credentialQuery(key) as CFDictionary)
+    if let entry = entry,
+      let data = try? JSONSerialization.data(withJSONObject: entry)
+    {
+      var add = Self.credentialQuery(key)
+      add[kSecValueData as String] = data
+      if SecItemAdd(add as CFDictionary, nil) == errSecSuccess {
+        keys.insert(key)
+      }
+    } else {
+      keys.remove(key)
+    }
+    UserDefaults.standard.set(
+      Array(keys), forKey: Self.credentialKeysDefaultsKey)
+  }
+
+  /// Applies [settings] (or clears the proxy when nil) to every live view.
+  ///
+  /// `WKWebsiteDataStore.proxyConfigurations` is the process-wide WebKit proxy
+  /// API and needs iOS 17; older systems keep the stored configuration only.
+  /// WebKit's `ProxyConfiguration` carries only the CONNECT endpoint, so a
+  /// username, password or bypass list is kept for `readProxy` but cannot be
+  /// honored by the engine.
+  func applyProxy(_ settings: [String: Any]?) {
+    guard #available(iOS 17.0, *) else { return }
+    let configurations = proxyConfigurations(settings)
+    for webView in webViews.values {
+      webView.configuration.websiteDataStore.proxyConfigurations = configurations
+    }
+  }
+
+  /// Applies the currently stored proxy to a data store created after the last
+  /// `setProxy` call (a new view or profile).
+  func applyProxy(to store: WKWebsiteDataStore) {
+    guard #available(iOS 17.0, *) else { return }
+    store.proxyConfigurations = proxyConfigurations(proxySettings)
+  }
+
+  @available(iOS 17.0, *)
+  private func proxyConfigurations(
+    _ settings: [String: Any]?
+  ) -> [ProxyConfiguration] {
+    var configurations: [ProxyConfiguration] = []
+    if let settings = settings,
+      let host = settings["host"] as? String,
+      let port = settings["port"] as? Int,
+      let rawPort = UInt16(exactly: port)
+    {
+      let endpoint = NWEndpoint.hostPort(
+        host: NWEndpoint.Host(host), port: NWEndpoint.Port(rawValue: rawPort)!)
+      configurations = [ProxyConfiguration(httpCONNECTProxy: endpoint)]
+    }
+    return configurations
+  }
+}
