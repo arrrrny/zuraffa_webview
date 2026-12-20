@@ -13,6 +13,10 @@ extension _HostWebViewServices on HostWebViewAdapter {
     }
     final problem = _proxyProblem(intent.host, intent.port);
     if (problem != null) return Result.err(problem);
+    final refused = _darwinRefusedProxy(intent);
+    if (refused.isNotEmpty) {
+      return Result.err(_unsupportedFailure('proxy ${refused.join(', ')}'));
+    }
     final result = await _host.setProxy(<String, Object?>{
       'host': intent.host,
       'port': intent.port,
@@ -324,6 +328,30 @@ extension _HostWebViewServices on HostWebViewAdapter {
       return _invalidRequest('A proxy port must be 1..65535');
     }
     return null;
+  }
+
+  /// The proxy features the Darwin WebKit proxy cannot honor (issue 181).
+  ///
+  /// `WKWebsiteDataStore.proxyConfigurations` is process-wide and WebKit's
+  /// `ProxyConfiguration` carries only a plaintext CONNECT endpoint: it has
+  /// no field for proxy credentials, a bypass list or a TLS proxy leg.
+  /// Reporting such a configuration as applied would be a silent lie, so the
+  /// Darwin boundary refuses it with `webview.unsupported` instead. A
+  /// URL-shaped host is refused too: the port takes a bare host, so its
+  /// scheme (TLS) and userinfo (credentials) cannot cross the boundary.
+  List<String> _darwinRefusedProxy(SetProxyIntent intent) {
+    const darwinPlatforms = <String>{'macos', 'ios'};
+    if (!darwinPlatforms.contains(_host.capabilities.platform)) {
+      return const <String>[];
+    }
+    return <String>{
+      if ((intent.username ?? '').isNotEmpty ||
+          (intent.password ?? '').isNotEmpty ||
+          intent.host.contains('@'))
+        'credentials',
+      if (intent.bypassList.isNotEmpty) 'bypassList',
+      if (intent.host.contains('://')) 'tls',
+    }.toList()..sort();
   }
 
   AppFailure? _credentialsProblem(String host, String realm, String? username) {

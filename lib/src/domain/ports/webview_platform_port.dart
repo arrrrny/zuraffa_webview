@@ -475,6 +475,17 @@ abstract interface class WebViewPlatformPort {
   ///
   /// A missing host clears the proxy; an out-of-range port is a typed
   /// validation failure (FR-001, FR-009).
+  ///
+  /// The proxy is process-wide, never per-profile: there is no per-profile
+  /// route registry, so one call affects every profile in the process.
+  ///
+  /// The Darwin hosts (macOS, iOS) honor only a plaintext HTTP CONNECT
+  /// endpoint described by a bare [SetProxyIntent.host] and port. WebKit's
+  /// `ProxyConfiguration` carries no proxy credentials, bypass list or TLS
+  /// proxy leg, so a configuration carrying any of those (or a URL-shaped
+  /// host with a scheme or userinfo) is refused with a typed
+  /// `webview.unsupported` failure instead of being silently applied as a
+  /// different route. Route such traffic through your own loopback proxy.
   Future<Result<ProxySettings, AppFailure>> setProxy(
     SetProxyIntent intent, {
     required String requestId,
@@ -482,6 +493,9 @@ abstract interface class WebViewPlatformPort {
   });
 
   /// Reads the process-wide proxy configuration (FR-001).
+  ///
+  /// It never reports a configuration the engine could not honor: an
+  /// unhonorable [setProxy] was refused, not stored.
   Future<Result<ProxySettings, AppFailure>> readProxy(
     ReadProxyIntent intent, {
     required String requestId,
