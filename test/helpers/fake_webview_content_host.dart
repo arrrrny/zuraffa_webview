@@ -913,6 +913,10 @@ final class FakeWebViewContentHost implements WebViewContentHost {
   );
   final List<List<String>> sweptActiveProfileIds = <List<String>>[];
   final Map<String, Object?> appliedProxy = <String, Object?>{};
+  final Map<String, Map<String, Object?>> appliedProxyByProfile =
+      <String, Map<String, Object?>>{};
+  final List<String?> proxyReadProfileIds = <String?>[];
+  final List<String?> proxyClearedProfileIds = <String?>[];
   int clearProxyCalls = 0;
   final List<Map<String, Object?>> storedCredentials = <Map<String, Object?>>[];
   final List<(String, String)> readCredentialQueries = <(String, String)>[];
@@ -945,18 +949,26 @@ final class FakeWebViewContentHost implements WebViewContentHost {
     appliedProxy
       ..clear()
       ..addAll(settings);
+    final profileId = settings['profileId'];
+    appliedProxyByProfile[profileId is String ? profileId : 'default'] =
+        Map<String, Object?>.of(settings);
     return serviceVoidResult;
   }
 
   @override
-  Future<Result<void, AppFailure>> clearProxy() async {
+  Future<Result<void, AppFailure>> clearProxy({String? profileId}) async {
     clearProxyCalls++;
+    proxyClearedProfileIds.add(profileId);
     appliedProxy.clear();
+    appliedProxyByProfile.remove(profileId ?? 'default');
     return serviceVoidResult;
   }
 
   @override
-  Future<Result<Object?, AppFailure>> readProxy() async => serviceReadResult;
+  Future<Result<Object?, AppFailure>> readProxy({String? profileId}) async {
+    proxyReadProfileIds.add(profileId);
+    return serviceReadResult;
+  }
 
   @override
   Future<Result<Object?, AppFailure>> sweepOrphanedStores(

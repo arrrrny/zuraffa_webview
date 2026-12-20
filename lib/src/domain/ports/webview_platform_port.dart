@@ -471,13 +471,18 @@ abstract interface class WebViewPlatformPort {
     required ZfaContext context,
   });
 
-  /// Sets the process-wide proxy from [SetProxyIntent] and returns it.
+  /// Sets the proxy route of the profile named by
+  /// [SetProxyIntent.profileId] (the process default profile when null) and
+  /// returns it.
   ///
-  /// A missing host clears the proxy; an out-of-range port is a typed
-  /// validation failure (FR-001, FR-009).
+  /// A missing host clears that profile's proxy; an out-of-range port is a
+  /// typed validation failure (FR-001, FR-009).
   ///
-  /// The proxy is process-wide, never per-profile: there is no per-profile
-  /// route registry, so one call affects every profile in the process.
+  /// Routes are kept per profile: setting one profile's route never
+  /// overwrites another profile's route, and a tab created for a background
+  /// profile receives that profile's route. A host that cannot keep routes
+  /// apart answers with a typed `webview.unsupported` failure instead of
+  /// reporting a route as applied.
   ///
   /// The Darwin hosts (macOS, iOS) honor only a plaintext HTTP CONNECT
   /// endpoint described by a bare [SetProxyIntent.host] and port. WebKit's
@@ -492,7 +497,8 @@ abstract interface class WebViewPlatformPort {
     required ZfaContext context,
   });
 
-  /// Reads the process-wide proxy configuration (FR-001).
+  /// Reads the proxy configuration of [ReadProxyIntent.profileId] (the
+  /// process default profile when null) (FR-001).
   ///
   /// It never reports a configuration the engine could not honor: an
   /// unhonorable [setProxy] was refused, not stored.
@@ -502,8 +508,8 @@ abstract interface class WebViewPlatformPort {
     required ZfaContext context,
   });
 
-  /// Clears the process-wide proxy and returns the empty configuration
-  /// (FR-001).
+  /// Clears the proxy of [ClearProxyIntent.profileId] (the process default
+  /// profile when null) and returns the empty configuration (FR-001).
   Future<Result<ProxySettings, AppFailure>> clearProxy(
     ClearProxyIntent intent, {
     required String requestId,

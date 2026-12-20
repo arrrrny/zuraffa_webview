@@ -2,6 +2,15 @@
 part of 'clear_proxy_intent.dart';
 
 // ignore_for_file: type=lint
+final class _ZorphyCopyWithSentinel {
+  const _ZorphyCopyWithSentinel();
+}
+
+const Object _sentinel = _ZorphyCopyWithSentinel();
+bool _zorphyCopyWithIdentical(Object? a, Object? b) {
+  return identical(a, b);
+}
+
 String _boundaryDescribe(Object? value) {
   if (value == null) {
     return 'null';
@@ -11,15 +20,55 @@ String _boundaryDescribe(Object? value) {
   return '${value.runtimeType} ("$clipped")';
 }
 
+T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
+  if (value is T) {
+    return value;
+  }
+  violations.add(
+    FieldViolation(
+      path: path,
+      expected: '$T',
+      actual: _boundaryDescribe(value),
+    ),
+  );
+  return null;
+}
+
+/// Typed lenses over [ClearProxyIntent] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `ClearProxyIntent.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class ClearProxyIntentLenses {
+  const ClearProxyIntentLenses();
+
+  ZorphyLens<ClearProxyIntent, String?> get profileId =>
+      const ZorphyLens<ClearProxyIntent, String?>(
+        path: ClearProxyIntent.profileIdPointer,
+        get: _getProfileId,
+        set: _setProfileId,
+      );
+
+  static String? _getProfileId(ClearProxyIntent root) => root.profileId;
+
+  static ClearProxyIntent _setProfileId(ClearProxyIntent root, String? value) =>
+      root.copyWith(profileId: value);
+}
+
 final class ClearProxyIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
         ZorphyIntentDigestible {
-  ClearProxyIntent();
+  ClearProxyIntent({this.profileId});
+
+  final String? profileId;
 
   static const ZorphyIntentDescriptor<ClearProxyIntent> descriptor =
       _ClearProxyIntentDescriptor._();
+
+  static const ClearProxyIntentLenses lenses = ClearProxyIntentLenses();
+
+  static const String profileIdPointer = '/profileId';
 
   static ZorphyBoundaryResult<ClearProxyIntent> fromWire(
     Map<String, Object?> raw, {
@@ -77,7 +126,7 @@ final class ClearProxyIntent
     }
     if (mode == ZorphyWireMode.strict) {
       for (final key in rawMap.keys) {
-        if (!<String>{'kind'}.contains(key)) {
+        if (!<String>{'profileId', 'kind'}.contains(key)) {
           violations.add(
             FieldViolation(
               path: '/${ZorphyPatchWire.pointerToken(key)}',
@@ -89,13 +138,20 @@ final class ClearProxyIntent
         }
       }
     }
+    final Object? raw_profileId = rawMap['profileId'];
+    String? _profileId;
+    if (raw_profileId != null) {
+      _profileId = _boundaryAs<String>(raw_profileId, '/profileId', violations);
+    }
     if (violations.isNotEmpty) {
       return BoundaryErr<ClearProxyIntent>(
         targetType: 'ClearProxyIntent',
         violations: violations,
       );
     }
-    return BoundaryOk<ClearProxyIntent>(ClearProxyIntent());
+    return BoundaryOk<ClearProxyIntent>(
+      ClearProxyIntent(profileId: _profileId),
+    );
   }
 
   String get intentName => r'ClearProxyIntent';
@@ -108,21 +164,32 @@ final class ClearProxyIntent
         'max_depth_exceeded: depth $depth > maxDepth $maxDepth while encoding $intentName',
       );
     }
-    return <String, Object?>{'kind': 'clear_proxy_intent'};
+    return <String, Object?>{
+      'kind': 'clear_proxy_intent',
+      'profileId': (() {
+        final _profileId = this.profileId;
+        return _profileId == null ? null : _profileId;
+      })(),
+    };
   }
 
-  String intentDigest() => ZorphyIntentDigest.compute(intentName, {});
+  String intentDigest() => ZorphyIntentDigest.compute(intentName, {
+    'profileId': (() {
+      final _profileId = this.profileId;
+      return _profileId == null ? null : _profileId;
+    })(),
+  });
 
   ClearProxyIntentCopyWith get copyWith => _ClearProxyIntentCopyWith(this);
 
   @override
   bool operator ==(Object other) {
     if (_zorphyIntentIdentical(this, other)) return true;
-    return other is ClearProxyIntent;
+    return other is ClearProxyIntent && this.profileId == other.profileId;
   }
 
   @override
-  int get hashCode => runtimeType.hashCode;
+  int get hashCode => Object.hashAll([profileId]);
 
   /// Resolves a JSON Pointer into a [ZorphyLens] over [ClearProxyIntent].
   ///
@@ -132,13 +199,18 @@ final class ClearProxyIntent
   /// A pointer this node does not carry answers `null`.
   static ZorphyLens<ClearProxyIntent, Object?>? resolvePath(String pointer) {
     return switch (pointer) {
+      profileIdPointer => ZorphyLens<ClearProxyIntent, Object?>(
+        path: profileIdPointer,
+        get: (root) => root.profileId,
+        set: (root, value) => root.copyWith(profileId: value as String?),
+      ),
       _ => null,
     };
   }
 }
 
 abstract interface class ClearProxyIntentCopyWith {
-  ClearProxyIntent call();
+  ClearProxyIntent call({String? profileId});
 }
 
 final class _ClearProxyIntentCopyWith implements ClearProxyIntentCopyWith {
@@ -147,9 +219,13 @@ final class _ClearProxyIntentCopyWith implements ClearProxyIntentCopyWith {
   final ClearProxyIntent _value;
 
   @override
-  ClearProxyIntent call() {
+  ClearProxyIntent call({Object? profileId = _sentinel}) {
     _value;
-    return ClearProxyIntent();
+    return ClearProxyIntent(
+      profileId: _zorphyCopyWithIdentical(profileId, _sentinel)
+          ? _value.profileId
+          : profileId as String?,
+    );
   }
 }
 
@@ -183,7 +259,7 @@ class ClearProxyIntentMockData {
   ClearProxyIntentMockData._();
 
   static ClearProxyIntent single({int seed = 0, int depth = 0}) {
-    return ClearProxyIntent();
+    return ClearProxyIntent(profileId: 'profileid-${seed}');
   }
 
   static ClearProxyIntent? maybeSingle({int seed = 0, int depth = 0}) {
@@ -210,7 +286,9 @@ class ClearProxyIntentWireFixtures {
   }
 
   static List<Map<String, Object?>> corruptMaps() {
+    final base = validMap();
     final maps = <Map<String, Object?>>[];
+    maps.add(Map<String, Object?>.of(base)..['profileId'] = 12345);
     return maps;
   }
 }

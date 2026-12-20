@@ -62,6 +62,18 @@ List<Object?>? _boundaryList(
 final class SetProxyIntentLenses {
   const SetProxyIntentLenses();
 
+  ZorphyLens<SetProxyIntent, String?> get profileId =>
+      const ZorphyLens<SetProxyIntent, String?>(
+        path: SetProxyIntent.profileIdPointer,
+        get: _getProfileId,
+        set: _setProfileId,
+      );
+
+  static String? _getProfileId(SetProxyIntent root) => root.profileId;
+
+  static SetProxyIntent _setProfileId(SetProxyIntent root, String? value) =>
+      root.copyWith(profileId: value);
+
   ZorphyLens<SetProxyIntent, String> get host =>
       const ZorphyLens<SetProxyIntent, String>(
         path: SetProxyIntent.hostPointer,
@@ -131,12 +143,15 @@ final class SetProxyIntent
         ZorphyBoundedWireEncodable,
         ZorphyIntentDigestible {
   SetProxyIntent({
+    this.profileId,
     required this.host,
     required this.port,
     this.username,
     this.password,
     required this.bypassList,
   });
+
+  final String? profileId;
 
   final String host;
 
@@ -152,6 +167,8 @@ final class SetProxyIntent
       _SetProxyIntentDescriptor._();
 
   static const SetProxyIntentLenses lenses = SetProxyIntentLenses();
+
+  static const String profileIdPointer = '/profileId';
 
   static const String hostPointer = '/host';
 
@@ -220,6 +237,7 @@ final class SetProxyIntent
     if (mode == ZorphyWireMode.strict) {
       for (final key in rawMap.keys) {
         if (!<String>{
+          'profileId',
           'host',
           'port',
           'username',
@@ -237,6 +255,11 @@ final class SetProxyIntent
           );
         }
       }
+    }
+    final Object? raw_profileId = rawMap['profileId'];
+    String? _profileId;
+    if (raw_profileId != null) {
+      _profileId = _boundaryAs<String>(raw_profileId, '/profileId', violations);
     }
     final Object? raw_host = rawMap['host'];
     final String? _host = _boundaryAs<String>(raw_host, '/host', violations);
@@ -282,6 +305,7 @@ final class SetProxyIntent
     }
     return BoundaryOk<SetProxyIntent>(
       SetProxyIntent(
+        profileId: _profileId,
         host: _host!,
         port: _port!,
         username: _username,
@@ -303,6 +327,10 @@ final class SetProxyIntent
     }
     return <String, Object?>{
       'kind': 'set_proxy_intent',
+      'profileId': (() {
+        final _profileId = this.profileId;
+        return _profileId == null ? null : _profileId;
+      })(),
       'host': this.host,
       'port': this.port,
       'username': (() {
@@ -318,6 +346,10 @@ final class SetProxyIntent
   }
 
   String intentDigest() => ZorphyIntentDigest.compute(intentName, {
+    'profileId': (() {
+      final _profileId = this.profileId;
+      return _profileId == null ? null : _profileId;
+    })(),
     'host': this.host,
     'port': this.port,
     'username': (() {
@@ -337,6 +369,7 @@ final class SetProxyIntent
   bool operator ==(Object other) {
     if (_zorphyIntentIdentical(this, other)) return true;
     return other is SetProxyIntent &&
+        this.profileId == other.profileId &&
         this.host == other.host &&
         this.port == other.port &&
         this.username == other.username &&
@@ -346,6 +379,7 @@ final class SetProxyIntent
 
   @override
   int get hashCode => Object.hashAll([
+    profileId,
     host,
     port,
     username,
@@ -361,6 +395,11 @@ final class SetProxyIntent
   /// A pointer this node does not carry answers `null`.
   static ZorphyLens<SetProxyIntent, Object?>? resolvePath(String pointer) {
     return switch (pointer) {
+      profileIdPointer => ZorphyLens<SetProxyIntent, Object?>(
+        path: profileIdPointer,
+        get: (root) => root.profileId,
+        set: (root, value) => root.copyWith(profileId: value as String?),
+      ),
       hostPointer => ZorphyLens<SetProxyIntent, Object?>(
         path: hostPointer,
         get: (root) => root.host,
@@ -393,6 +432,7 @@ final class SetProxyIntent
 
 abstract interface class SetProxyIntentCopyWith {
   SetProxyIntent call({
+    String? profileId,
     String? host,
     int? port,
     String? username,
@@ -408,6 +448,7 @@ final class _SetProxyIntentCopyWith implements SetProxyIntentCopyWith {
 
   @override
   SetProxyIntent call({
+    Object? profileId = _sentinel,
     Object? host,
     Object? port,
     Object? username = _sentinel,
@@ -416,6 +457,9 @@ final class _SetProxyIntentCopyWith implements SetProxyIntentCopyWith {
   }) {
     _value;
     return SetProxyIntent(
+      profileId: _zorphyCopyWithIdentical(profileId, _sentinel)
+          ? _value.profileId
+          : profileId as String?,
       host: host == null ? _value.host : host as String,
       port: port == null ? _value.port : port as int,
       username: _zorphyCopyWithIdentical(username, _sentinel)
@@ -462,6 +506,7 @@ class SetProxyIntentMockData {
 
   static SetProxyIntent single({int seed = 0, int depth = 0}) {
     return SetProxyIntent(
+      profileId: 'profileid-${seed}',
       host: 'host-${seed}',
       port: seed % 97 + 913,
       username: 'username-${seed}',
@@ -493,6 +538,7 @@ class SetProxyIntentWireFixtures {
   static List<Map<String, Object?>> corruptMaps() {
     final base = validMap();
     final maps = <Map<String, Object?>>[];
+    maps.add(Map<String, Object?>.of(base)..['profileId'] = 12345);
     maps.add(Map<String, Object?>.of(base)..remove('host'));
     maps.add(Map<String, Object?>.of(base)..['host'] = 12345);
     maps.add(Map<String, Object?>.of(base)..remove('port'));

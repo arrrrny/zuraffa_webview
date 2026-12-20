@@ -100,6 +100,25 @@ void main() {
     expect((credentials['payload'] as Map)['realm'], 'realm');
   });
 
+  test('proxy operations carry the profile id across the channel', () async {
+    final payloads = <String, Map<Object?, Object?>>{};
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      final args = (call.arguments as Map).cast<String, Object?>();
+      payloads[args['op'] as String] = (args['payload'] as Map)
+          .cast<Object?, Object?>();
+      return {'ok': true, 'value': null};
+    });
+    final service = host();
+
+    await service.setProxy({'profileId': 'work', 'host': 'h', 'port': 1});
+    await service.clearProxy(profileId: 'home');
+    await service.readProxy(profileId: 'work');
+
+    expect(payloads['setProxy']?['profileId'], 'work');
+    expect(payloads['clearProxy']?['profileId'], 'home');
+    expect(payloads['readProxy']?['profileId'], 'work');
+  });
+
   test(
     'an error envelope becomes a typed failure for a void operation',
     () async {

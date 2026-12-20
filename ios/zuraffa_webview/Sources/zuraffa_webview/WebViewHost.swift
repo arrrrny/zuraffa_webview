@@ -414,8 +414,10 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
   /// Files dropped on each view, drained by `takeDroppedFiles`.
   var droppedFiles: [String: [URL]] = [:]
 
-  /// The proxy configuration last applied through the process-wide WebKit API.
-  var proxySettings: [String: Any] = [:]
+  /// The proxy route of each profile, keyed like [dataStores].
+  var proxySettings: [String: [String: Any]] = [:]
+  /// The profile each live view belongs to.
+  var viewProfiles: [String: String] = [:]
   /// Stored auth credentials keyed `realm@host`.
   var credentialStore: [String: [String: String]] = [:]
   /// The localhost static-file server, while one is running.
@@ -461,9 +463,12 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
   private func createView(payload: [String: Any], result: @escaping FlutterResult) {
     let id = "ios-\(nextId)"
     nextId += 1
+    let profileId = payload["profileId"] as? String ?? "default"
     let configuration = WKWebViewConfiguration()
-    configuration.websiteDataStore = dataStore(
-      for: payload["profileId"] as? String ?? "default")
+    configuration.websiteDataStore = dataStore(for: profileId)
+    // A view created after setProxy must receive its own profile's route,
+    // never the route of whichever profile was set last.
+    applyProxy(to: configuration.websiteDataStore, profileId: profileId)
     let settingsData = Data((payload["settingsJson"] as? String ?? "{}").utf8)
     let settings =
       (try? JSONSerialization.jsonObject(with: settingsData)) as? [String: Any] ?? [:]
@@ -494,6 +499,7 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     webView.uiDelegate = self
     webView.addInteraction(UIDropInteraction(delegate: self))
     webViews[id] = webView
+    viewProfiles[id] = profileId
     progressObservers[id] = webView.observe(\.estimatedProgress, options: [.new]) {
       [weak self] view, _ in
       self?.emit(
@@ -523,6 +529,7 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
       return
     }
     progressObservers.removeValue(forKey: id)?.invalidate()
+    viewProfiles.removeValue(forKey: id)
     userScripts.removeValue(forKey: id)
     bridgeEnabledViews.remove(id)
     effectiveSettings.removeValue(forKey: id)
@@ -789,10 +796,12 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     case "setProxy", "takeDroppedFiles":
       handleCaptureOp(op, payload: payload, result: result)
     case "readProxy":
-      result(Self.ok(proxySettings))
+      let profileKey = proxyKey(payload["profileId"] as? String)
+      result(Self.ok(proxySettings[profileKey] ?? [String: Any]()))
     case "clearProxy":
-      proxySettings = [:]
-      applyProxy(nil)
+      let profileId = payload["profileId"] as? String
+      proxySettings.removeValue(forKey: proxyKey(profileId))
+      applyProxy(nil, profileId: profileId)
       result(Self.ok(["bypassList": [String]()]))
     case "storeCredentials", "readCredentials", "deleteCredentials":
       handleCredentialOp(op, payload: payload, result: result)
