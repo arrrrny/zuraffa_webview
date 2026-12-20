@@ -71,6 +71,7 @@ final class HeadlessViewPool implements HeadlessViewPoolPort {
   int get liveCount => _live.length;
 
   /// Number of instances waiting for a live slot.
+  @override
   int get queuedCount => _queued.length;
 
   /// Live ids, oldest admission first.
