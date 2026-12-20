@@ -82,7 +82,7 @@ void main() {
     );
     expect(
       hooks['iOS'],
-      contains('WKOpenPanelParameters'),
+      contains('allowsDirectories'),
       reason: 'the limitation must be documented at the hook',
     );
   });
