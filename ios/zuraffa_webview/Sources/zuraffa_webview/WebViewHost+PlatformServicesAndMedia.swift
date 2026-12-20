@@ -145,7 +145,22 @@ extension WebViewHost {
         configuration.allowTransparentBackground =
           (options?["background"] as? Bool) == false
       }
-      webView.evaluateJavaScript(Self.pageStyle(options)) { _, _ in
+      // A caller-supplied rect wins; otherwise export the whole document.
+      // WKPDFConfiguration defaults to the visible bounds, which drops
+      // everything below the fold.
+      if let rect = Self.pdfRect(options?["rect"]) {
+        configuration.rect = rect
+      }
+      webView.evaluateJavaScript(Self.pageStyle(options)) { value, _ in
+        if (configuration.rect ?? .zero).isEmpty,
+          let size = value as? [String: Any],
+          let width = (size["width"] as? NSNumber)?.doubleValue,
+          let height = (size["height"] as? NSNumber)?.doubleValue,
+          width > 0, height > 0
+        {
+          configuration.rect = CGRect(
+            x: 0, y: 0, width: width, height: height)
+        }
         webView.createPDF(configuration: configuration) { pdfResult in
           webView.evaluateJavaScript(
             "document.getElementById('zuraffa-pdf-page')?.remove();"
@@ -158,9 +173,11 @@ extension WebViewHost {
                 "pageCount": Self.pdfPageCount(data),
               ]))
           case .failure(let error):
+            let nsError = error as NSError
             result([
-              "ok": false, "code": "unknown",
-              "message": error.localizedDescription,
+              "ok": false, "code": "pdfExportFailed",
+              "message":
+                "\(nsError.localizedDescription) [\(nsError.domain) \(nsError.code)]",
             ])
           }
         }

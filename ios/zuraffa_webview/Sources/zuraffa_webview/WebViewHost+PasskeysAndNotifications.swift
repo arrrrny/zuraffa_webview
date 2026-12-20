@@ -24,6 +24,11 @@ extension WebViewHost {
         style.textContent = '@page { size: \(width)pt \(height)pt; \
         margin: \(top)pt \(right)pt \(bottom)pt \(left)pt; }';
         document.head.appendChild(style);
+        var root = document.documentElement, body = document.body;
+        return {
+          width: Math.max(root.scrollWidth, body ? body.scrollWidth : 0),
+          height: Math.max(root.scrollHeight, body ? body.scrollHeight : 0),
+        };
       })();
       """
   }
@@ -37,6 +42,19 @@ extension WebViewHost {
       1,
       pattern.numberOfMatches(
         in: text, range: NSRange(text.startIndex..., in: text)))
+  }
+
+  /// A caller-supplied PDF rect, when the options carry one.
+  static func pdfRect(_ raw: Any?) -> CGRect? {
+    guard let map = raw as? [String: Any],
+      let width = (map["width"] as? NSNumber)?.doubleValue,
+      let height = (map["height"] as? NSNumber)?.doubleValue,
+      width > 0, height > 0
+    else { return nil }
+    return CGRect(
+      x: (map["x"] as? NSNumber)?.doubleValue ?? 0,
+      y: (map["y"] as? NSNumber)?.doubleValue ?? 0,
+      width: width, height: height)
   }
 
   /// Runs one find-session step in the page and returns its state.
@@ -542,14 +560,19 @@ extension WebViewHost {
     guard let webView = interaction.view as? WKWebView,
       let viewId = id(of: webView)
     else { return }
+    let point = session.location(in: webView)
+    let group = DispatchGroup()
+    let box = DroppedPayloadBox()
     for item in session.items {
       let provider = item.itemProvider
       let typeIdentifier =
         provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier)
         ? UTType.fileURL.identifier : UTType.item.identifier
+      group.enter()
       provider.loadFileRepresentation(
         forTypeIdentifier: typeIdentifier
       ) { url, _ in
+        defer { group.leave() }
         guard let url = url else { return }
         // The provider's URL is valid only during this completion: keep a copy.
         let destination = FileManager.default.temporaryDirectory
@@ -560,10 +583,24 @@ extension WebViewHost {
         } catch {
           return
         }
+        let data = (try? Data(contentsOf: destination)) ?? Data()
+        let mime =
+          provider.registeredTypeIdentifiers
+            .compactMap { UTType($0)?.preferredMIMEType }.first
+          ?? UTType(filenameExtension: url.pathExtension)?.preferredMIMEType
+          ?? "application/octet-stream"
+        box.append([
+          "name": url.lastPathComponent, "mime": mime,
+          "data": data.base64EncodedString(),
+        ], byteCount: data.count)
         DispatchQueue.main.async {
           self.droppedFiles[viewId, default: []].append(destination)
         }
       }
+    }
+    group.notify(queue: .main) { [weak self, weak webView] in
+      guard let self = self, let webView = webView else { return }
+      self.deliverDrop(box.files, at: point, in: webView)
     }
   }
 
@@ -586,4 +623,91 @@ extension WebViewHost {
       return {camera: camera, microphone: microphone};
     })();
     """
+
+  /// The total file bytes one drop forwards to the page.
+  ///
+  /// The files cross into JavaScript as base64 strings, so an unbounded drop
+  /// would trade a page's drop gesture for the whole process's memory. Files
+  /// past the ceiling stay in the `takeDroppedFiles` buffer, drained by the
+  /// app, and are not delivered to the page.
+  static let maxDropDeliveryBytes = 64 * 1024 * 1024
+
+  /// Forwards a file drop to the page the way a real drag would.
+  ///
+  /// Every file becomes a File in one DataTransfer; the events are dispatched
+  /// at the drop point so a page's own drag handlers see the trusted shape.
+  /// When the point lands on, or the page carries, a file input, the files
+  /// are assigned there and its `input`/`change` events fire instead.
+  func deliverDrop(
+    _ files: [[String: Any]], at point: CGPoint, in webView: WKWebView
+  ) {
+    guard !files.isEmpty,
+      let json = try? JSONSerialization.data(withJSONObject: files),
+      let filesJson = String(data: json, encoding: .utf8)
+    else { return }
+    let script = """
+      (function () {
+        var files = \(filesJson);
+        function bytes(b64) {
+          var raw = atob(b64), out = new Uint8Array(raw.length);
+          for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+          return out;
+        }
+        var transfer = new DataTransfer();
+        files.forEach(function (f) {
+          transfer.items.add(new File([bytes(f.data)], f.name, {type: f.mime}));
+        });
+        var x = \(point.x), y = \(point.y);
+        var target = document.elementFromPoint(x, y) || document.body;
+        var input = target.closest ? target.closest('input[type=file]') : null;
+        if (!input) input = document.querySelector('input[type=file]');
+        if (input) {
+          input.files = transfer.files;
+          input.dispatchEvent(new Event('input', {bubbles: true}));
+          input.dispatchEvent(new Event('change', {bubbles: true}));
+          return 'input';
+        }
+        ['dragenter', 'dragover', 'drop'].forEach(function (type) {
+          var event;
+          try {
+            event = new DragEvent(type, {
+              bubbles: true, cancelable: true, clientX: x, clientY: y,
+              dataTransfer: transfer,
+            });
+          } catch (error) {
+            event = new Event(type, {bubbles: true, cancelable: true});
+            Object.defineProperty(event, 'clientX', {value: x});
+            Object.defineProperty(event, 'clientY', {value: y});
+            Object.defineProperty(event, 'dataTransfer', {value: transfer});
+          }
+          target.dispatchEvent(event);
+        });
+        return 'page';
+      })();
+      """
+    webView.evaluateJavaScript(script, completionHandler: nil)
+  }
+}
+
+/// The files one drop collected, shared across its asynchronous providers.
+final class DroppedPayloadBox {
+  private let lock = NSLock()
+  private var stored: [[String: Any]] = []
+  private var bytes = 0
+
+  /// The files collected under the delivery ceiling.
+  var files: [[String: Any]] {
+    lock.lock()
+    defer { lock.unlock() }
+    return stored
+  }
+
+  /// Keeps one file when the drop stays under the delivery ceiling.
+  func append(_ file: [String: Any], byteCount: Int) {
+    lock.lock()
+    defer { lock.unlock() }
+    guard bytes + byteCount <= WebViewHost.maxDropDeliveryBytes else { return }
+    bytes += byteCount
+    stored.append(file)
+  }
 }

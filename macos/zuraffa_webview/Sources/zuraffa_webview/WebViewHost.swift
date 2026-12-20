@@ -470,10 +470,18 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
   func fail(_ webView: WKWebView, _ error: Error) {
     guard let id = id(of: webView) else { return }
     let nsError = error as NSError
+    // A main-frame failure names the URL the main frame was loading (the
+    // tracked request) or the committed document; a subresource/iframe
+    // failure names its own URL instead.
+    let failingURL = Self.failingUrl(error)
+    let isMainFrame =
+      failingURL == nil || failingURL == webView.url
+      || failingURL == lastRequests[id]?.url
     emit(
       id: id, type: "loadFailed",
       payload: [
         "code": "\(nsError.code)", "message": nsError.localizedDescription,
+        "isMainFrame": isMainFrame,
       ])
     emit(
       id: id, type: "networkError",

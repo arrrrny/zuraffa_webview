@@ -131,6 +131,11 @@ final class WebViewFailureMapper {
           message: detail,
           code: 'webview.storageUnavailable',
         );
+      case 'pdfexportfailed':
+        return AppFailure.unexpected(
+          message: detail,
+          code: 'webview.pdfExportFailed',
+        );
     }
 
     diagnostics?.call(

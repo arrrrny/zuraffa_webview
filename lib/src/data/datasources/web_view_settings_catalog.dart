@@ -177,6 +177,7 @@ abstract final class WebViewSettingsCatalog {
     'bridgeEnabled',
     'limitsNavigationsToAppBoundDomains',
     'isTextInteractionEnabled',
+    'isElementFullscreenEnabled',
     'upgradeKnownHostsToHTTPS',
     'shouldPrintBackgrounds',
   };
@@ -198,15 +199,13 @@ abstract final class WebViewSettingsCatalog {
   ///   immediately;
   /// - `persistentStoreIdentifier` duplicates the create `profileId`, which
   ///   already selects the `WKWebsiteDataStore`;
-  /// - `isFindInteractionEnabled`, `isElementFullscreenEnabled`,
-  ///   `consoleLogEnabled` and `webAuthenticationSupport` have no host
-  ///   mapping at all (`findInPage` and `startWebAuthSession` are operations,
-  ///   not settings).
+  /// - `isFindInteractionEnabled`, `consoleLogEnabled` and
+  ///   `webAuthenticationSupport` have no host mapping at all (`findInPage`
+  ///   and `startWebAuthSession` are operations, not settings).
   static const Set<String> darwinRefusedSettings = <String>{
     'contentBlockers',
     'persistentStoreIdentifier',
     'isFindInteractionEnabled',
-    'isElementFullscreenEnabled',
     'consoleLogEnabled',
     'webAuthenticationSupport',
   };

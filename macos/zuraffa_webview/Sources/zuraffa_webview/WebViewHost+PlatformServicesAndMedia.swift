@@ -198,6 +198,11 @@ extension WebViewHost {
         style.textContent = '@page { size: \(width)pt \(height)pt; \
         margin: \(top)pt \(right)pt \(bottom)pt \(left)pt; }';
         document.head.appendChild(style);
+        var root = document.documentElement, body = document.body;
+        return {
+          width: Math.max(root.scrollWidth, body ? body.scrollWidth : 0),
+          height: Math.max(root.scrollHeight, body ? body.scrollHeight : 0),
+        };
       })();
       """
   }
@@ -211,6 +216,19 @@ extension WebViewHost {
       1,
       pattern.numberOfMatches(
         in: text, range: NSRange(text.startIndex..., in: text)))
+  }
+
+  /// A caller-supplied PDF rect, when the options carry one.
+  static func pdfRect(_ raw: Any?) -> CGRect? {
+    guard let map = raw as? [String: Any],
+      let width = (map["width"] as? NSNumber)?.doubleValue,
+      let height = (map["height"] as? NSNumber)?.doubleValue,
+      width > 0, height > 0
+    else { return nil }
+    return CGRect(
+      x: (map["x"] as? NSNumber)?.doubleValue ?? 0,
+      y: (map["y"] as? NSNumber)?.doubleValue ?? 0,
+      width: width, height: height)
   }
 
   /// Runs one find-session step in the page and returns its state.

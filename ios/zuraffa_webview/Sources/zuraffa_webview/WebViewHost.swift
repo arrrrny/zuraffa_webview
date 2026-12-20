@@ -370,6 +370,9 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
   /// (`useShouldOverrideUrlLoading`). Everything else keeps WebKit's own
   /// decision, which is today's behavior.
   var navigationPolicyViews: Set<String> = []
+  /// The latest main-frame navigation target of each view, so a load
+  /// failure can tell a main-document failure from a subresource one.
+  var mainFrameTargets: [String: URL] = [:]
   /// File choosers waiting for the app: request id -> the completion.
   var pendingFileChoosers: [String: ([URL]?) -> Void] = [:]
   var fileChooserViews: [String: String] = [:]
@@ -468,6 +471,12 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     let settings =
       (try? JSONSerialization.jsonObject(with: settingsData)) as? [String: Any] ?? [:]
     var applied: [String] = []
+    if #available(iOS 15.4, *) {
+      if let fullscreen = settings["isElementFullscreenEnabled"] as? Bool {
+        configuration.preferences.isElementFullscreenEnabled = fullscreen
+        applied.append("isElementFullscreenEnabled")
+      }
+    }
     if let override = settings["useShouldOverrideUrlLoading"] as? Bool {
       if override { navigationPolicyViews.insert(id) }
       applied.append("useShouldOverrideUrlLoading")
@@ -660,11 +669,29 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
   func fail(_ webView: WKWebView, _ error: Error) {
     guard let id = id(of: webView) else { return }
     let nsError = error as NSError
+    // A main-frame failure names the URL the main frame was loading (the
+    // tracked request) or the committed document; a subresource/iframe
+    // failure names its own URL instead.
+    let failingURL = Self.failingUrl(error)
+    let isMainFrame =
+      failingURL == nil || failingURL == webView.url
+      || failingURL == mainFrameTargets[id]
     emit(
       id: id, type: "loadFailed",
       payload: [
         "code": "\(nsError.code)", "message": nsError.localizedDescription,
+        "isMainFrame": isMainFrame,
       ])
+  }
+
+  /// The navigation URL a failed load reports, when it carries one.
+  static func failingUrl(_ error: Error) -> URL? {
+    let userInfo = (error as NSError).userInfo
+    if let url = userInfo[NSURLErrorFailingURLErrorKey] as? URL { return url }
+    if let raw = userInfo[NSURLErrorFailingURLStringErrorKey] as? String {
+      return URL(string: raw)
+    }
+    return nil
   }
 
   func webView(_ webView: WKWebView, didFinish: WKNavigation!) {

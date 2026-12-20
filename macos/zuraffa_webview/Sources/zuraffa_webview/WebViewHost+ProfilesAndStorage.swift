@@ -153,6 +153,12 @@ extension WebViewHost {
         applied.append("limitsNavigationsToAppBoundDomains")
       }
     }
+    if #available(macOS 12.3, *) {
+      if let v = s["isElementFullscreenEnabled"] as? Bool {
+        configuration.preferences.isElementFullscreenEnabled = v
+        applied.append("isElementFullscreenEnabled")
+      }
+    }
     if #available(macOS 13.3, *) {
       if let v = s["isTextInteractionEnabled"] as? Bool {
         configuration.preferences.isTextInteractionEnabled = v

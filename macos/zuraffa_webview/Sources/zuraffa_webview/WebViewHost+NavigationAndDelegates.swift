@@ -293,7 +293,7 @@ extension WebViewHost {
   ]
 
   /// The navigation URL a failed load reports, when it carries one.
-  private static func failingUrl(_ error: Error) -> URL? {
+  static func failingUrl(_ error: Error) -> URL? {
     let userInfo = (error as NSError).userInfo
     if let url = userInfo[NSURLErrorFailingURLErrorKey] as? URL { return url }
     if let raw = userInfo[NSURLErrorFailingURLStringErrorKey] as? String {

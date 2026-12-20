@@ -75,6 +75,18 @@ void main() {
       expect(seen.single, contains('-4242'));
     });
 
+    test('a PDF export failure keeps its native detail', () {
+      const mapper = WebViewFailureMapper();
+
+      final failure = mapper.map(
+        platformCode: 'pdfExportFailed',
+        message: 'The operation could not be completed [WebKitErrorDomain 102]',
+      );
+
+      expect(failure.code, 'webview.pdfExportFailed');
+      expect(failure.message, contains('WebKitErrorDomain 102'));
+    });
+
     test('a network failure carries its reason and vendor code', () {
       const mapper = WebViewFailureMapper();
 
