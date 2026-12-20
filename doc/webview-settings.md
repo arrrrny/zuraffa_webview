@@ -108,8 +108,17 @@ The model is platform-neutral (FR-015): the macOS columns are the one platform m
 | `insetsForWebContentToIgnore` | stringList | platform default | — | unsupported |
 | `debuggingEnabled` | boolean | `false` | — | unsupported |
 | `bridgeEnabled` | boolean | `false` | — | creation-only |
-| `bridgeAllowedOrigins` | stringList | `[]` | — | unsupported |
+| `bridgeAllowedOrigins` | stringList | `[]` | exact origin, `*` glob, or `*` | unsupported |
 | `captureEnabled` | boolean | `false` | — | unsupported |
+
+> **`bridgeAllowedOrigins` matching is literal.** Entries are compared
+> case-sensitively against the normalized page origin, so `https://*.Example.com`
+> never matches (origins arrive lowercase) and silently denies. Wildcard globs
+> are anchored end to end, so a non-default port must be spelled out:
+> `https://*.example.com` does **not** serve `https://idp.example.com:8443`.
+> `*` also serves opaque origin strings such as `null`, and a subdomain glob
+> trusts **every** matching subdomain, including user-content subdomains an
+> attacker may control.
 
 ## security
 
