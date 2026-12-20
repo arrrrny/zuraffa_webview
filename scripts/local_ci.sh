@@ -1,4 +1,5 @@
 #!/bin/sh
+# gate-timeout: 3600
 # local_ci.sh — this repo's CI gate adapter. The engine is zuraffa_ci; this
 # script only makes sure it is installed, then hands every argument and the
 # exit code straight to it (0 pass, 1 failed, 2 config, 3 inconclusive, 4 hung).
