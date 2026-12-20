@@ -13,7 +13,8 @@ const Map<String, String> _sources = {
   'iOS': 'ios/zuraffa_webview/Sources/zuraffa_webview/WebViewHost.swift',
   'macOS':
       'macos/zuraffa_webview/Sources/zuraffa_webview/LocalhostServer.swift',
-  'Android': 'android/src/main/kotlin/dev/zuraffa/zuraffa_webview/ZuraffaWebviewPlugin.kt',
+  'Android':
+      'android/src/main/kotlin/dev/zuraffa/zuraffa_webview/AndroidLocalhostServer.kt',
 };
 
 const List<String> _swiftHosts = ['iOS', 'macOS'];
@@ -201,17 +202,30 @@ void main() {
     });
 
     test('keeps the java imports sorted', () {
-      final source = sources['Android']!;
-      final url = source.indexOf('import java.net.URL');
-      final keyStore = source.indexOf('import java.security.KeyStore');
-      final concurrent = source.indexOf(
-        'import java.util.concurrent.ArrayBlockingQueue',
+      // The Android host is split across files (issue #118), so each import
+      // lives in the file that owns its code and the ordering rule is
+      // checked per file: every import block stays ASCII-sorted.
+      final directory = Directory(
+        'android/src/main/kotlin/dev/zuraffa/zuraffa_webview',
       );
-      final cipher = source.indexOf('import javax.crypto.Cipher');
-      expect(url, greaterThanOrEqualTo(0));
-      expect(keyStore, greaterThan(url));
-      expect(concurrent, greaterThan(keyStore));
-      expect(cipher, greaterThan(concurrent));
+      final files = directory
+          .listSync()
+          .whereType<File>()
+          .where((file) => file.path.endsWith('.kt'))
+          .toList()
+        ..sort((a, b) => a.path.compareTo(b.path));
+      expect(files, isNotEmpty);
+      for (final file in files) {
+        final imports = file
+            .readAsLinesSync()
+            .where((line) => line.startsWith('import '))
+            .toList();
+        expect(
+          imports,
+          orderedEquals(imports.toList()..sort()),
+          reason: '${file.path} has an unsorted import block',
+        );
+      }
     });
   });
 }
