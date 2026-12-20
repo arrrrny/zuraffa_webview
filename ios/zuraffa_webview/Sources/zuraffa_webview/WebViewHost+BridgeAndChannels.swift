@@ -378,8 +378,17 @@ extension WebViewHost {
     }
 
     function post(message) {
-      var answer =
-        window.webkit.messageHandlers.zuraffaPasskey.postMessage(message);
+      var handlers = window.webkit && window.webkit.messageHandlers;
+      var handler = handlers && handlers.zuraffaPasskey;
+      if (!handler) {
+        return Promise.reject(new Error('The passkey bridge is not available'));
+      }
+      var answer;
+      try {
+        answer = handler.postMessage(message);
+      } catch (error) {
+        return Promise.reject(error);
+      }
       return answer && typeof answer.then === 'function'
         ? answer
         : Promise.reject(new Error('The passkey bridge is not available'));
@@ -416,7 +425,7 @@ extension WebViewHost {
           challenge: toBase64(publicKey.challenge),
           userJson: user ? JSON.stringify(encode(user)) : null,
           optionsJson: JSON.stringify(encode(publicKey))
-        }).then(credential);
+        }).then(function (answer) { return credential(answer, kind); });
       };
     }
 
@@ -441,8 +450,9 @@ extension WebViewHost {
       };
     }
 
-    function credential(answer) {
-      if (!answer || answer.status === 'cancelled') {
+    function credential(answer, kind) {
+      if (!answer || answer.status === 'cancelled' ||
+          answer.code === 'cancelled') {
         throw new DOMException('The user cancelled', 'AbortError');
       }
       if (answer.status !== 'credential') {
@@ -460,18 +470,21 @@ extension WebViewHost {
         authenticatorAttachment: raw.authenticatorAttachment || 'platform',
         getClientExtensionResults: function () { return {}; }
       };
-      if (response.attestationObject) {
+      if (kind === 'create') {
+        if (!response.attestationObject) {
+          throw new DOMException(
+            'The registration returned no attestation', 'NotAllowedError');
+        }
+        // Only helpers the native reply can back are exposed: the
+        // authenticator data lives inside the attestation object and the
+        // public key is not parsed here, so neither is advertised.
         result.response = {
           clientDataJSON: fromBase64(response.clientDataJSON || ''),
-          attestationObject: fromBase64(response.attestationObject || ''),
+          attestationObject: fromBase64(response.attestationObject),
           transports: response.transports || [],
           getTransports: function () { return response.transports || []; },
-          getPublicKey: function () { return null; },
           getPublicKeyAlgorithm: function () {
             return response.publicKeyAlgorithm || -7;
-          },
-          getAuthenticatorData: function () {
-            return fromBase64(response.authenticatorData || '');
           }
         };
       } else {

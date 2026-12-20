@@ -435,6 +435,23 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     bridgeEnabledViews.remove(id)
     messageHandlerViews.remove(id)
     passkeyViews.remove(id)
+    // A popup that closed itself owns in-flight passkey work exactly like a
+    // disposed view: its ceremony is ended and its pending replies settle,
+    // instead of keeping the system sheet and the reply closures alive.
+    for requestId in Array(pendingPasskeys.filter { $0.value == id }.keys) {
+      if let ceremony = passkeyCeremonies.removeValue(forKey: requestId) {
+        ceremony.cancel(
+          PasskeyCeremonyFailure(
+            code: "webview.disposed", message: "The popup was closed"))
+      } else {
+        settlePasskey(
+          requestId: requestId,
+          result: [
+            "status": "failed", "code": "webview.disposed",
+            "message": "The popup was closed",
+          ])
+      }
+    }
     webAuthModes.removeValue(forKey: id)
   }
 

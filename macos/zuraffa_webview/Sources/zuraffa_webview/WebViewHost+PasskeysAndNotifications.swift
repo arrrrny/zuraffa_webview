@@ -76,13 +76,30 @@ extension WebViewHost {
         ], nil)
       return
     }
+    // The ceremony is gated on the requesting frame's origin: a frame may only
+    // name a relying party it is equal to or a subdomain of. WebKit's own
+    // WebAuthn origin check never runs behind the shim (FR-003).
+    let originHost = message.frameInfo.securityOrigin.host.lowercased()
+    let relyingPartyHost = relyingParty.lowercased()
+    guard !originHost.isEmpty,
+      originHost == relyingPartyHost
+        || originHost.hasSuffix("." + relyingPartyHost)
+    else {
+      reply(
+        [
+          "status": "failed", "code": "invalidRequest",
+          "message":
+            "The relying party does not match the requesting frame's origin",
+        ], nil)
+      return
+    }
     pendingPasskeys[requestId] = viewId
     passkeyReplies[requestId] = reply
     if webAuthModes[viewId] == "FOR_BROWSER" {
       beginNativeCeremony(
         requestId: requestId, webView: webView, ceremony: ceremony,
         relyingParty: relyingParty, challenge: challenge,
-        userJson: body["userJson"] as? String)
+        userJson: body["userJson"] as? String, optionsJson: optionsJson)
       return
     }
     emit(
@@ -101,7 +118,8 @@ extension WebViewHost {
   /// view cannot present one.
   private func beginNativeCeremony(
     requestId: String, webView: WKWebView, ceremony: String,
-    relyingParty: String, challenge: String, userJson: String?
+    relyingParty: String, challenge: String, userJson: String?,
+    optionsJson: String
   ) {
     guard let anchor = webView.window,
       PasskeyPlatform.canPresentCeremony(anchor: anchor)
@@ -117,7 +135,7 @@ extension WebViewHost {
     }
     let native = PasskeyCeremony(
       kind: ceremony, relyingParty: relyingParty, challenge: challenge,
-      userJson: userJson, anchor: anchor
+      userJson: userJson, optionsJson: optionsJson, anchor: anchor
     ) { [weak self] result in
       guard let self = self else { return }
       self.passkeyCeremonies.removeValue(forKey: requestId)

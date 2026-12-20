@@ -63,6 +63,7 @@ final class PasskeyCeremony: NSObject, ASAuthorizationControllerDelegate,
   private let relyingParty: String
   private let challenge: String
   private let userJson: String?
+  private let optionsJson: String?
   private let anchor: ASPresentationAnchor
   private let completion: Completion
   private var controller: ASAuthorizationController?
@@ -71,12 +72,14 @@ final class PasskeyCeremony: NSObject, ASAuthorizationControllerDelegate,
 
   init(
     kind: String, relyingParty: String, challenge: String, userJson: String?,
-    anchor: ASPresentationAnchor, completion: @escaping Completion
+    optionsJson: String?, anchor: ASPresentationAnchor,
+    completion: @escaping Completion
   ) {
     self.kind = kind
     self.relyingParty = relyingParty
     self.challenge = challenge
     self.userJson = userJson
+    self.optionsJson = optionsJson
     self.anchor = anchor
     self.completion = completion
   }
@@ -97,21 +100,44 @@ final class PasskeyCeremony: NSObject, ASAuthorizationControllerDelegate,
       relyingPartyIdentifier: relyingParty)
     let request: ASAuthorizationRequest
     if kind == "create" {
-      guard let user = Self.user(userJson), !user.id.isEmpty else {
+      // Apple documents userID as 1-64 bytes: a longer page-supplied id is
+      // refused before it reaches the initializer.
+      guard let user = Self.user(userJson), !user.id.isEmpty,
+        user.id.count <= 64
+      else {
         finish(
           .failure(
             PasskeyCeremonyFailure(
               code: "invalidRequest", message: "The user is malformed")))
         return
       }
-      request = provider.createCredentialRegistrationRequest(
+      let registration = provider.createCredentialRegistrationRequest(
         challenge: challengeData, name: user.name, userID: user.id)
+      if !user.displayName.isEmpty {
+        registration.displayName = user.displayName
+      }
+      if let verification = Self.userVerification(optionsJson) {
+        registration.userVerificationPreference = verification
+      }
+      request = registration
     } else {
       // The assertion request carries the relying party; registration derives
       // it from the host app's associated domains, which WebKit validates.
       let assertion = provider.createCredentialAssertionRequest(
         challenge: challengeData)
       assertion.relyingPartyIdentifier = relyingParty
+      // A site that narrows its credentials gets exactly those, never any
+      // platform credential the relying party happens to have.
+      let allowed = Self.credentialIds(optionsJson, key: "allowCredentials")
+      if !allowed.isEmpty {
+        assertion.allowedCredentials = allowed.map {
+          ASAuthorizationPlatformPublicKeyCredentialDescriptor(
+            credentialID: $0)
+        }
+      }
+      if let verification = Self.userVerification(optionsJson) {
+        assertion.userVerificationPreference = verification
+      }
       request = assertion
     }
     let controller = ASAuthorizationController(
@@ -234,15 +260,19 @@ final class PasskeyCeremony: NSObject, ASAuthorizationControllerDelegate,
   private static func registrationJson(
     _ registration: ASAuthorizationPlatformPublicKeyCredentialRegistration
   ) -> String? {
+    // A registration without its attestation object is not a registration:
+    // the page tells create from get by that field, so delivering it empty
+    // would arrive assertion-shaped. The nil becomes a typed failure.
+    guard let attestation = registration.rawAttestationObject else {
+      return nil
+    }
     let credentialId = base64URL(registration.credentialID)
-    var response: [String: Any] = [
+    let response: [String: Any] = [
       "clientDataJSON": base64URL(registration.rawClientDataJSON),
+      "attestationObject": base64URL(attestation),
       "transports": ["internal"],
       "publicKeyAlgorithm": -7,
     ]
-    if let attestation = registration.rawAttestationObject {
-      response["attestationObject"] = base64URL(attestation)
-    }
     return credentialJson([
       "id": credentialId,
       "rawId": credentialId,
@@ -279,6 +309,39 @@ final class PasskeyCeremony: NSObject, ASAuthorizationControllerDelegate,
       let text = String(data: data, encoding: .utf8)
     else { return nil }
     return text
+  }
+
+  /// One field of the page's parsed options object.
+  private static func option(_ json: String?, _ key: String) -> Any? {
+    guard let text = json, let data = text.data(using: .utf8),
+      let object = (try? JSONSerialization.jsonObject(with: data))
+        as? [String: Any]
+    else { return nil }
+    return object[key]
+  }
+
+  /// The credential ids of one descriptor list (`allowCredentials`),
+  /// decoded from the shim's buffer encoding.
+  private static func credentialIds(_ json: String?, key: String) -> [Data] {
+    guard let list = option(json, key) as? [[String: Any]] else { return [] }
+    return list.compactMap { entry in
+      guard let id = entry["id"] as? [String: Any],
+        let encoded = id["__buffer"] as? String
+      else { return nil }
+      return data(base64URL: encoded)
+    }
+  }
+
+  /// The page's user-verification preference, or nil for the platform default.
+  private static func userVerification(
+    _ json: String?
+  ) -> ASAuthorizationPublicKeyCredentialUserVerificationPreference? {
+    switch option(json, "userVerification") as? String {
+    case "required": return .required
+    case "discouraged": return .discouraged
+    case "preferred": return .preferred
+    default: return nil
+    }
   }
 
   private static func user(_ json: String?) -> User? {

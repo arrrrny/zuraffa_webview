@@ -49,5 +49,9 @@ that sent the request. A nested iframe is therefore served by the same
 implementation as the main frame. An allowed popup inherits the opener's
 passkey records, and the shim it shares answers its own requests.
 
-Cross-origin WebAuthn still follows the page's own permissions policy
-(`publickey-credentials-create` / `publickey-credentials-get`).
+Every ceremony request is gated on the requesting frame's origin: the relying
+party must equal that origin's host or be a parent domain of it (the WebAuthn
+RP-ID rule), so a cross-origin iframe cannot drive a ceremony for the
+embedding site's relying party. The host enforces this because the shim
+replaces `navigator.credentials`, where WebKit would otherwise run its own
+origin and permissions-policy check.
