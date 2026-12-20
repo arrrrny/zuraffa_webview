@@ -145,21 +145,19 @@ extension WebViewHost {
         configuration.allowTransparentBackground =
           (options?["background"] as? Bool) == false
       }
-      // A caller-supplied rect wins; otherwise export the whole document.
-      // WKPDFConfiguration defaults to the visible bounds, which drops
-      // everything below the fold.
-      if let rect = Self.pdfRect(options?["rect"]) {
-        configuration.rect = rect
-      }
+      // Export the whole document: WKPDFConfiguration defaults to the
+      // visible bounds, which drops everything below the fold.
       webView.evaluateJavaScript(Self.pageStyle(options)) { value, _ in
-        if (configuration.rect ?? .zero).isEmpty,
-          let size = value as? [String: Any],
+        if let size = value as? [String: Any],
           let width = (size["width"] as? NSNumber)?.doubleValue,
           let height = (size["height"] as? NSNumber)?.doubleValue,
           width > 0, height > 0
         {
+          // The page reports CSS pixels while the PDF rect is in points:
+          // scale by the page zoom.
+          let zoom = webView.pageZoom > 0 ? webView.pageZoom : 1
           configuration.rect = CGRect(
-            x: 0, y: 0, width: width, height: height)
+            x: 0, y: 0, width: width * zoom, height: height * zoom)
         }
         webView.createPDF(configuration: configuration) { pdfResult in
           webView.evaluateJavaScript(

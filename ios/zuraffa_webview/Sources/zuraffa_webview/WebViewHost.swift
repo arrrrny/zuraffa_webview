@@ -531,6 +531,7 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
       result(Self.ok(NSNull()))
       return
     }
+    mainFrameTargets.removeValue(forKey: id)
     progressObservers.removeValue(forKey: id)?.invalidate()
     userScripts.removeValue(forKey: id)
     bridgeEnabledViews.remove(id)
@@ -659,6 +660,7 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
 
   /// Drops the records of a popup that closed itself (`window.close`).
   func retirePopupRecords(_ id: String) {
+    mainFrameTargets.removeValue(forKey: id)
     progressObservers.removeValue(forKey: id)?.invalidate()
     effectiveSettings.removeValue(forKey: id)
     settingsReports.removeValue(forKey: id)
@@ -673,15 +675,17 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     // tracked request) or the committed document; a subresource/iframe
     // failure names its own URL instead.
     let failingURL = Self.failingUrl(error)
-    let isMainFrame =
-      failingURL == nil || failingURL == webView.url
-      || failingURL == mainFrameTargets[id]
-    emit(
-      id: id, type: "loadFailed",
-      payload: [
-        "code": "\(nsError.code)", "message": nsError.localizedDescription,
-        "isMainFrame": isMainFrame,
-      ])
+    // Only a URL matching the committed document or the tracked main-frame
+    // target proves a main-frame failure. An unattributable failure leaves
+    // the flag absent (unknown) instead of guessing `true` (FR-005).
+    let isMainFrame = failingURL.map {
+      $0 == webView.url || $0 == mainFrameTargets[id]
+    }
+    var payload: [String: Any] = [
+      "code": "\(nsError.code)", "message": nsError.localizedDescription,
+    ]
+    if let isMainFrame = isMainFrame { payload["isMainFrame"] = isMainFrame }
+    emit(id: id, type: "loadFailed", payload: payload)
   }
 
   /// The navigation URL a failed load reports, when it carries one.

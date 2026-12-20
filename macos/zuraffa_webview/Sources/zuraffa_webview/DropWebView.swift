@@ -80,29 +80,48 @@ final class DropWebView: WKWebView {
   /// page carries, a file input, the files are assigned there and its
   /// `input`/`change` events fire instead.
   private func deliverDrop(_ urls: [URL], at point: CGPoint) {
-    var files: [[String: Any]] = []
-    var total = 0
-    for url in urls {
-      guard let data = try? Data(contentsOf: url) else { continue }
-      if total + data.count > Self.maxDropDeliveryBytes { continue }
-      total += data.count
-      let type =
-        (try? url.resourceValues(forKeys: [.contentTypeKey]).contentType)
-        ?? UTType(filenameExtension: url.pathExtension)
-      files.append([
-        "name": url.lastPathComponent,
-        "mime": type?.preferredMIMEType ?? "application/octet-stream",
-        "data": data.base64EncodedString(),
-      ])
+    // Reading the files can stall and allocate, so size-check and read them
+    // off the main thread, then come back to dispatch the script.
+    DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+      var files: [[String: Any]] = []
+      var total = 0
+      for url in urls {
+        // Check the size before reading: a file past the ceiling is skipped
+        // without ever being loaded into memory.
+        let size =
+          (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+        if total + size > Self.maxDropDeliveryBytes { continue }
+        guard let data = try? Data(contentsOf: url) else { continue }
+        if total + data.count > Self.maxDropDeliveryBytes { continue }
+        total += data.count
+        let type =
+          (try? url.resourceValues(forKeys: [.contentTypeKey]).contentType)
+          ?? UTType(filenameExtension: url.pathExtension)
+        files.append([
+          "name": url.lastPathComponent,
+          "mime": type?.preferredMIMEType ?? "application/octet-stream",
+          "data": data.base64EncodedString(),
+        ])
+      }
+      guard !files.isEmpty,
+        let json = try? JSONSerialization.data(withJSONObject: files),
+        let filesJson = String(data: json, encoding: .utf8)
+      else { return }
+      DispatchQueue.main.async {
+        self?.dispatchDrop(filesJson, at: point)
+      }
     }
-    guard !files.isEmpty,
-      let json = try? JSONSerialization.data(withJSONObject: files),
-      let filesJson = String(data: json, encoding: .utf8)
-    else { return }
+  }
+
+  /// Runs the drop script: viewport geometry and JavaScript are main-thread.
+  private func dispatchDrop(_ filesJson: String, at point: CGPoint) {
+    // The page's viewport is measured in CSS pixels while the drop point is
+    // in view points: undo the page zoom before interpolating.
+    let zoom = pageZoom > 0 ? pageZoom : 1
     // The page's viewport has a top-left origin; an unflipped view measures
     // from the bottom.
-    let x = point.x
-    let y = isFlipped ? point.y : bounds.height - point.y
+    let x = point.x / zoom
+    let y = (isFlipped ? point.y : bounds.height - point.y) / zoom
     let script = """
       (function () {
         var files = \(filesJson);
@@ -120,10 +139,15 @@ final class DropWebView: WKWebView {
         var input = target.closest ? target.closest('input[type=file]') : null;
         if (!input) input = document.querySelector('input[type=file]');
         if (input) {
-          input.files = transfer.files;
-          input.dispatchEvent(new Event('input', {bubbles: true}));
-          input.dispatchEvent(new Event('change', {bubbles: true}));
-          return 'input';
+          try {
+            input.files = transfer.files;
+            input.dispatchEvent(new Event('input', {bubbles: true}));
+            input.dispatchEvent(new Event('change', {bubbles: true}));
+            return 'input';
+          } catch (error) {
+            // A non-mutable input refuses the assignment: fall through to
+            // the drag events instead of losing the drop.
+          }
         }
         ['dragenter', 'dragover', 'drop'].forEach(function (type) {
           var event;

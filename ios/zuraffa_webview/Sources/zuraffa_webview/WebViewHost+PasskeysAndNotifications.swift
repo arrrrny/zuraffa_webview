@@ -44,19 +44,6 @@ extension WebViewHost {
         in: text, range: NSRange(text.startIndex..., in: text)))
   }
 
-  /// A caller-supplied PDF rect, when the options carry one.
-  static func pdfRect(_ raw: Any?) -> CGRect? {
-    guard let map = raw as? [String: Any],
-      let width = (map["width"] as? NSNumber)?.doubleValue,
-      let height = (map["height"] as? NSNumber)?.doubleValue,
-      width > 0, height > 0
-    else { return nil }
-    return CGRect(
-      x: (map["x"] as? NSNumber)?.doubleValue ?? 0,
-      y: (map["y"] as? NSNumber)?.doubleValue ?? 0,
-      width: width, height: height)
-  }
-
   /// Runs one find-session step in the page and returns its state.
   func runFind(
     _ webView: WKWebView, query: String? = nil, action: String = "find",
@@ -583,6 +570,15 @@ extension WebViewHost {
         } catch {
           return
         }
+        DispatchQueue.main.async {
+          self.droppedFiles[viewId, default: []].append(destination)
+        }
+        // Check the size before reading: a file past the remaining ceiling
+        // is never loaded into memory (append still enforces the ceiling).
+        let size =
+          (try? destination.resourceValues(forKeys: [.fileSizeKey]).fileSize)
+          ?? 0
+        guard box.wouldAccept(size) else { return }
         let data = (try? Data(contentsOf: destination)) ?? Data()
         let mime =
           provider.registeredTypeIdentifiers
@@ -593,9 +589,6 @@ extension WebViewHost {
           "name": url.lastPathComponent, "mime": mime,
           "data": data.base64EncodedString(),
         ], byteCount: data.count)
-        DispatchQueue.main.async {
-          self.droppedFiles[viewId, default: []].append(destination)
-        }
       }
     }
     group.notify(queue: .main) { [weak self, weak webView] in
@@ -645,6 +638,11 @@ extension WebViewHost {
       let json = try? JSONSerialization.data(withJSONObject: files),
       let filesJson = String(data: json, encoding: .utf8)
     else { return }
+    // The page's viewport is measured in CSS pixels while the drop point is
+    // in view points: undo the page zoom before interpolating.
+    let zoom = webView.pageZoom > 0 ? webView.pageZoom : 1
+    let x = point.x / zoom
+    let y = point.y / zoom
     let script = """
       (function () {
         var files = \(filesJson);
@@ -657,15 +655,20 @@ extension WebViewHost {
         files.forEach(function (f) {
           transfer.items.add(new File([bytes(f.data)], f.name, {type: f.mime}));
         });
-        var x = \(point.x), y = \(point.y);
+        var x = \(x), y = \(y);
         var target = document.elementFromPoint(x, y) || document.body;
         var input = target.closest ? target.closest('input[type=file]') : null;
         if (!input) input = document.querySelector('input[type=file]');
         if (input) {
-          input.files = transfer.files;
-          input.dispatchEvent(new Event('input', {bubbles: true}));
-          input.dispatchEvent(new Event('change', {bubbles: true}));
-          return 'input';
+          try {
+            input.files = transfer.files;
+            input.dispatchEvent(new Event('input', {bubbles: true}));
+            input.dispatchEvent(new Event('change', {bubbles: true}));
+            return 'input';
+          } catch (error) {
+            // A non-mutable input refuses the assignment: fall through to
+            // the drag events instead of losing the drop.
+          }
         }
         ['dragenter', 'dragover', 'drop'].forEach(function (type) {
           var event;
@@ -700,6 +703,16 @@ final class DroppedPayloadBox {
     lock.lock()
     defer { lock.unlock() }
     return stored
+  }
+
+  /// Whether one more file of [byteCount] still fits under the ceiling.
+  ///
+  /// The answer is advisory: [append] re-checks under the same lock, so a
+  /// concurrent provider can only cause a wasted read, never an overrun.
+  func wouldAccept(_ byteCount: Int) -> Bool {
+    lock.lock()
+    defer { lock.unlock() }
+    return bytes + byteCount <= WebViewHost.maxDropDeliveryBytes
   }
 
   /// Keeps one file when the drop stays under the delivery ceiling.

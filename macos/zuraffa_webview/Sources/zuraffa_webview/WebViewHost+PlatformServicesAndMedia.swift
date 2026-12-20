@@ -218,19 +218,6 @@ extension WebViewHost {
         in: text, range: NSRange(text.startIndex..., in: text)))
   }
 
-  /// A caller-supplied PDF rect, when the options carry one.
-  static func pdfRect(_ raw: Any?) -> CGRect? {
-    guard let map = raw as? [String: Any],
-      let width = (map["width"] as? NSNumber)?.doubleValue,
-      let height = (map["height"] as? NSNumber)?.doubleValue,
-      width > 0, height > 0
-    else { return nil }
-    return CGRect(
-      x: (map["x"] as? NSNumber)?.doubleValue ?? 0,
-      y: (map["y"] as? NSNumber)?.doubleValue ?? 0,
-      width: width, height: height)
-  }
-
   /// Runs one find-session step in the page and returns its state.
   func runFind(
     _ webView: WKWebView, query: String? = nil, action: String = "find",

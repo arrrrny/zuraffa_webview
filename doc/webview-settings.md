@@ -209,7 +209,7 @@ The model is platform-neutral (FR-015): the macOS columns are the one platform m
 | `disableLongPressContextMenuOnLinks` | boolean | `false` | — | unsupported |
 | `underPageBackgroundColor` | integer | platform default | — | runtime-mutable |
 | `isTextInteractionEnabled` | boolean | `true` | — | creation-only |
-| `isElementFullscreenEnabled` | boolean | `true` | — | unsupported |
+| `isElementFullscreenEnabled` | boolean | `true` | — | creation-only (macOS 12.3 / iOS 15.4) |
 | `shouldPrintBackgrounds` | boolean | `false` | — | creation-only |
 | `backgroundColor` | integer | `0` | — | unsupported |
 | `dataDetectorTypes` | stringList | `[NONE]` | NONE, PHONE_NUMBER, LINK, ADDRESS, CALENDAR_EVENT, TRACKING_NUMBER, LOOKUP_SUGGESTION, ALL | unsupported |

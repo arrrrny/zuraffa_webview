@@ -44,10 +44,13 @@ void main() {
         (_, SettingMutability.runtime) => 'runtime-mutable',
         _ => 'creation-only',
       };
+      final macosWithFloor = field.darwinMinimumOs == null
+          ? macos
+          : '$macos (${field.darwinMinimumOs})';
       buffer.writeln(
         '| `${field.name}` | ${field.kind.name} | '
         '${field.defaultValue == null ? 'platform default' : '`${field.defaultValue}`'} | '
-        '${bounds.isEmpty ? '—' : bounds} | $macos |',
+        '${bounds.isEmpty ? '—' : bounds} | $macosWithFloor |',
       );
     }
     buffer.writeln();
