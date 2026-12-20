@@ -31,6 +31,10 @@ internal class WebViewHost {
     internal val bridgeEnabled = mutableSetOf<String>()
     internal val bridgeInterfaces = mutableSetOf<String>()
     internal val bridgeNonces = mutableMapOf<String, String>()
+    /** Views carrying the evaluation result endpoint. */
+    internal val evaluationInterfaces = mutableSetOf<String>()
+    /** Evaluations waiting for the page promise: id -> owner and result. */
+    internal val pendingEvaluations = mutableMapOf<String, PendingEvaluation>()
     internal var nextId = 0
     internal var nextRequestId = 0
     /** Views carrying the passkey/notification page shim. */
@@ -203,6 +207,8 @@ internal class WebViewHost {
                 bridgeEnabled.remove(id)
                 bridgeInterfaces.remove(id)
                 bridgeNonces.remove(id)
+                evaluationInterfaces.remove(id)
+                clearPendingEvaluations(id)
                 pullToRefresh.remove(id)
                 finishArchive(webView, id)
                 synchronized(contentBlockers) { contentBlockers.remove(id) }
@@ -517,6 +523,8 @@ internal fun WebViewHost.disposeAll() {
         bridgeEnabled.clear()
         bridgeInterfaces.clear()
         bridgeNonces.clear()
+        evaluationInterfaces.clear()
+        pendingEvaluations.clear()
         messageChannels.clear()
         findQueries.clear()
         findCounts.clear()
