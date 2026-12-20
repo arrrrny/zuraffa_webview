@@ -615,7 +615,7 @@ final class DomWebViewContentHost implements WebViewContentHost {
   ) async => Result.err(_unsupported('respondToPermission'));
 
   @override
-  Future<Result<void, AppFailure>> respondToWindow(
+  Future<Result<String?, AppFailure>> respondToWindow(
     String webViewId,
     String requestId,
     bool allow,

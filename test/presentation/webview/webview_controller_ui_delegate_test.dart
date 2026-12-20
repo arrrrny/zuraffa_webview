@@ -62,6 +62,37 @@ void main() {
       await controller.dispose();
     });
 
+    test('an allowed window returns a controller for the child view', () async {
+      final port = RecordingWebViewPort()..windowChildViewId = 'window-1';
+      final controller = await liveController(port);
+
+      final result = await controller.respondToWindow(
+        requestId: 'n1',
+        allow: true,
+      );
+
+      expect(result.isOk, isTrue, reason: '${result.errorOrNull}');
+      final child = result.valueOrNull;
+      expect(child, isNotNull);
+      expect(child!.handle.id, 'window-1');
+      await child.dispose();
+      await controller.dispose();
+    });
+
+    test('a denied window returns no child controller', () async {
+      final port = RecordingWebViewPort()..windowChildViewId = 'window-1';
+      final controller = await liveController(port);
+
+      final result = await controller.respondToWindow(
+        requestId: 'n1',
+        allow: false,
+      );
+
+      expect(result.isOk, isTrue);
+      expect(result.valueOrNull, isNull);
+      await controller.dispose();
+    });
+
     test(
       'UI delegate events are observed without changing controller state',
       () async {

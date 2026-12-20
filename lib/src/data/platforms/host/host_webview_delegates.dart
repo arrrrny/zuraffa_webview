@@ -246,12 +246,12 @@ extension _HostWebViewDelegates on HostWebViewAdapter {
   }
 
   /// Answers one pending request of [webViewId] exactly once (FR-013).
-  Future<Result<void, AppFailure>> _respondToEvent(
+  Future<Result<T, AppFailure>> _respondToEvent<T>(
     String webViewId,
     String requestId,
     String capability,
     String kind,
-    Future<Result<void, AppFailure>> Function() send,
+    Future<Result<T, AppFailure>> Function() send,
   ) async {
     if (!_supports(capability)) {
       return Result.err(_unsupportedFailure(capability));
@@ -294,17 +294,38 @@ extension _HostWebViewDelegates on HostWebViewAdapter {
     () => _host.respondToPermission(webViewId, requestId, granted),
   );
 
-  Future<Result<void, AppFailure>> _respondToWindowImpl(
+  Future<Result<WebViewHandle?, AppFailure>> _respondToWindowImpl(
     String webViewId,
     String requestId,
     bool allow,
-  ) => _respondToEvent(
-    webViewId,
-    requestId,
-    'respondToWindow',
-    _pendingWindow,
-    () => _host.respondToWindow(webViewId, requestId, allow),
-  );
+  ) async {
+    final answered = await _respondToEvent<String?>(
+      webViewId,
+      requestId,
+      'respondToWindow',
+      _pendingWindow,
+      () => _host.respondToWindow(webViewId, requestId, allow),
+    );
+    if (answered.isErr) return Result.err(answered.errorOrNull!);
+    final childId = answered.valueOrNull;
+    if (childId == null || childId.isEmpty) return Result.ok(null);
+    // The host created a child view for the allowed window: it is live from
+    // now on, and its created event replays to the controller the app builds
+    // from the returned handle.
+    _live.add(childId);
+    // The popup shares the opener's native configuration, so it carries the
+    // opener's settings record and page bridge under its own id.
+    final openerSettings = _settingsById[webViewId] ?? '{}';
+    _settingsById[childId] = openerSettings;
+    _attachBridge(childId, openerSettings);
+    _eventStream(childId).inject(Created.fromTrusted(webViewId: childId));
+    return Result.ok(
+      WebViewHandle.fromTrusted(
+        id: childId,
+        settingsReport: _settingsReportById[webViewId],
+      ),
+    );
+  }
 
   Future<Result<void, AppFailure>> _respondToNavigationImpl(
     String webViewId,

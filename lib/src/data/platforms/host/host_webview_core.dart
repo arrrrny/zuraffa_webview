@@ -66,6 +66,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   final Map<String, Map<String, UserScript>> _userScripts =
       <String, Map<String, UserScript>>{};
   final Map<String, String> _settingsById = <String, String>{};
+  final Map<String, SettingsReport> _settingsReportById =
+      <String, SettingsReport>{};
   final Map<String, InterceptionEvaluator> _interceptors =
       <String, InterceptionEvaluator>{};
   final Map<String, String> _notificationPermissions = <String, String>{};
@@ -218,7 +220,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     bool granted,
   ) => _respondToPermissionImpl(webViewId, requestId, granted);
   @override
-  Future<Result<void, AppFailure>> respondToWindow(
+  Future<Result<WebViewHandle?, AppFailure>> respondToWindow(
     String webViewId,
     String requestId,
     bool allow,

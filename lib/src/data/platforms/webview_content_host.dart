@@ -226,7 +226,10 @@ abstract interface class WebViewContentHost {
   );
 
   /// Answers new-window request [requestId] with [allow].
-  Future<Result<void, AppFailure>> respondToWindow(
+  ///
+  /// The value is the child view id an allowed window was registered under,
+  /// or null when the platform has no child view to host.
+  Future<Result<String?, AppFailure>> respondToWindow(
     String webViewId,
     String requestId,
     bool allow,

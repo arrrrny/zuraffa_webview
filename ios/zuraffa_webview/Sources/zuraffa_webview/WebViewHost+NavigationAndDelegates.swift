@@ -127,10 +127,25 @@ extension WebViewHost: ASWebAuthenticationPresentationContextProviding {
         ])
         return
       }
-      if payload["allow"] as? Bool == true, let webView = webViews[pending.0] {
-        webView.load(URLRequest(url: pending.1))
+      if payload["allow"] as? Bool == true {
+        // The allowed popup becomes a hostable view under its child id; the
+        // app builds a controller from the id this call returns.
+        webViews[pending.childViewId] = pending.child
+        inheritPopupRecords(
+          from: pending.openerViewId, to: pending.childViewId,
+          webView: pending.child)
+        // Its first request was cancelled until the app answered: load it
+        // now that the window is allowed.
+        pending.child.load(URLRequest(url: pending.url))
+        result(Self.ok(pending.childViewId))
+      } else {
+        // Denied: blank the popup and detach it from the host.
+        pending.child.stopLoading()
+        pending.child.load(URLRequest(url: URL(string: "about:blank")!))
+        pending.child.navigationDelegate = nil
+        pending.child.uiDelegate = nil
+        result(Self.ok(NSNull()))
       }
-      result(Self.ok(NSNull()))
     case "respondToNavigation":
       guard let requestId = payload["requestId"] as? String,
         let pending = pendingNavigations[requestId]
@@ -459,7 +474,20 @@ extension WebViewHost: ASWebAuthenticationPresentationContextProviding {
     else { return nil }
     nextRequestId += 1
     let requestId = "window-\(nextRequestId)"
-    pendingWindows[requestId] = (viewId, url)
+    // Return a real child so WebKit keeps the opener relationship
+    // (`window.opener`, `postMessage`, `popup.closed`). The passed
+    // configuration already carries the opener's process pool and data
+    // store; the child becomes a registered, hostable view only when the
+    // app allows the request.
+    let child = WKWebView(frame: .zero, configuration: configuration)
+    child.navigationDelegate = self
+    child.uiDelegate = self
+    pendingWindows[requestId] = PendingWindow(
+      openerViewId: viewId,
+      url: url,
+      childViewId: requestId,
+      child: child,
+    )
     emit(
       id: viewId, type: "windowRequested",
       payload: [
@@ -467,9 +495,20 @@ extension WebViewHost: ASWebAuthenticationPresentationContextProviding {
         "targetUrl": url.absoluteString,
         "windowFeaturesJson": Self.windowFeaturesJson(windowFeatures),
       ])
-    // The host opens nothing by itself: an allowed window loads in the
-    // requesting view (the documented fallback).
-    return nil
+    return child
+  }
+
+  /// The popup closed itself (`window.close`): retire its view and any
+  /// pending request that still points at it.
+  func webViewDidClose(_ webView: WKWebView) {
+    for (requestId, pending) in Array(pendingWindows)
+    where pending.child === webView {
+      pendingWindows.removeValue(forKey: requestId)
+    }
+    guard let viewId = id(of: webView) else { return }
+    webViews.removeValue(forKey: viewId)
+    retirePopupRecords(viewId)
+    emit(id: viewId, type: "disposed", payload: [:])
   }
 
   /// iOS 18.4 added the open-panel hook; older systems keep WebKit's own
@@ -594,6 +633,14 @@ extension WebViewHost: ASWebAuthenticationPresentationContextProviding {
   ) {
     let engineDecision: WKNavigationActionPolicy =
       navigationAction.shouldPerformDownload ? .download : .allow
+    // WebKit loads the navigation request in the child returned from
+    // createWebViewWith before the app has answered. Cancel it: the allow
+    // branch of respondToWindow loads the pending url, and a denied popup
+    // must make no request at all.
+    if pendingWindows.values.contains(where: { $0.child === webView }) {
+      decisionHandler(.cancel)
+      return
+    }
     // Only a main-frame navigation is held: a subframe keeps WebKit's
     // decision so an opted-in page cannot stall its own resources.
     guard let id = id(of: webView),

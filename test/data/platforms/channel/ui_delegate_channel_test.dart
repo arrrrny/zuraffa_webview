@@ -46,6 +46,30 @@ void main() {
 
   tearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
+  test('a window answer decodes the child view id', () async {
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      return {'ok': true, 'value': 'window-1'};
+    });
+    final h = host();
+
+    final result = await h.respondToWindow('w1', 'n1', true);
+
+    expect(result.isOk, isTrue);
+    expect(result.valueOrNull, 'window-1');
+  });
+
+  test('a window answer without a child decodes null', () async {
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      return {'ok': true, 'value': null};
+    });
+    final h = host();
+
+    final result = await h.respondToWindow('w1', 'n1', false);
+
+    expect(result.isOk, isTrue);
+    expect(result.valueOrNull, isNull);
+  });
+
   test('every UI delegate command sends its operation and payload', () async {
     final received = <Map<String, Object?>>[];
     messenger.setMockMethodCallHandler(channel, (call) async {
