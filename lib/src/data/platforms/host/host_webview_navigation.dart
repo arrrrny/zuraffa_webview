@@ -49,9 +49,9 @@ extension _HostWebViewNavigation on HostWebViewAdapter {
   /// The Darwin-refused settings carrying a non-default value (#172).
   ///
   /// The Darwin Swift hosts accept these catalog keys but never read them, so
-  /// creating the view would be a silent no-op. The value is read from the
-  /// effective profile: an omitted key equals its documented default and is not
-  /// refused.
+  /// creating the view or applying them to it would be a silent no-op. Both
+  /// paths share this predicate. The value is read from the effective profile:
+  /// an omitted key equals its documented default and is not refused.
   List<String> _darwinRefused(SettingsPlan settings) {
     const darwinPlatforms = <String>{'macos', 'ios'};
     if (!darwinPlatforms.contains(_host.capabilities.platform)) {

@@ -482,6 +482,12 @@ extension _HostWebViewStorage on HostWebViewAdapter {
       );
       if (plan.isErr) return Result.err(plan.errorOrNull!);
       final settings = plan.valueOrNull!;
+      final refused = _darwinRefused(settings);
+      if (refused.isNotEmpty) {
+        return Result.err(
+          _unsupportedFailure('settings ${refused.join(', ')}'),
+        );
+      }
       if (settings.appliedSettings.isNotEmpty) {
         final applied = await _host.applySettings(
           intent.webViewId,
