@@ -19,59 +19,31 @@ import '../base_href.dart';
 import '../webview_content_host.dart';
 import 'webview2_scripts.dart';
 
-/// What the WebView2 host serves.
-///
-/// Every declared operation is implemented below; an operation the wrapper
-/// cannot serve is absent and the adapter answers `webview.unsupported`.
-PlatformCapabilities windowsWebViewCapabilities() =>
-    PlatformCapabilities.fromTrusted(
-      platform: 'windows',
-      supportedOperations: const [
-        'createView',
-        'disposeView',
-        'readNavigationState',
-        'loadRequest',
-        'reload',
-        'stopLoading',
-        'goBack',
-        'goForward',
-        'evaluateJavaScript',
-        'writeStorage',
-        'readStorage',
-        'clearStorage',
-        'clearCookies',
-        'openBrowser',
-        'closeBrowser',
-        'applySettings',
-        'addUserScript',
-        'removeUserScript',
-        'sendBridgeMessage',
-        'goToHistoryEntry',
-        'readWebHistory',
-        'readPageInfo',
-      ],
-      supportsEmbedded: true,
-      supportsHeadless: false,
-      supportsBrowser: true,
-      supportsBridge: false,
-      supportsCapture: false,
-      supportsInterception: false,
-      supportsFileAccess: false,
-      notes:
-          'Cookie reads and writes are not exposed by the WebView2 wrapper; '
-          'only clearing is. History is recorded from the navigation stream, '
-          'so repeated URLs resolve to the nearest entry. Page progress is '
-          'derived (1 loaded, 0 loading). Storage is served through script '
-          'evaluation.',
-    );
+part 'webview_windows_capabilities.dart';
+part 'webview_windows_unsupported.dart';
+part 'webview_windows_view.dart';
 
 /// The real WebView2-backed [WebViewContentHost] for Windows.
 ///
 /// It owns one `webview_windows` controller per view and translates that
 /// package's streams into typed events. Anything the package cannot do is a
 /// typed unsupported failure, never a silent no-op.
-final class WebviewWindowsContentHost implements WebViewContentHost {
-  WebviewWindowsContentHost();
+final class WebviewWindowsContentHost
+    with _WindowsUnsupportedOperations
+    implements WebViewContentHost {
+  WebviewWindowsContentHost({
+    ww.WebviewController Function()? controllerFactory,
+    Future<String?> Function()? runtimeVersion,
+  }) : _controllerFactory = controllerFactory ?? ww.WebviewController.new,
+       _runtimeVersion =
+           runtimeVersion ?? ww.WebviewController.getWebViewVersion;
+
+  /// Builds the WebView2 controller; overridden in tests, which cannot open a
+  /// real WebView2 engine off Windows.
+  final ww.WebviewController Function() _controllerFactory;
+
+  /// Reads the installed WebView2 Runtime version, `null` when it is absent.
+  final Future<String?> Function() _runtimeVersion;
 
   final Map<String, _WindowsView> _views = <String, _WindowsView>{};
   int _nextId = 0;
@@ -95,10 +67,12 @@ final class WebviewWindowsContentHost implements WebViewContentHost {
     required String settingsJson,
     String profileId = 'default',
   }) async {
+    _WindowsView? view;
+    String? id;
     try {
       // WebView2 is a system component on Windows: a missing runtime would
       // otherwise surface as an opaque platform exception (FR-004).
-      final runtimeVersion = await ww.WebviewController.getWebViewVersion();
+      final runtimeVersion = await _runtimeVersion();
       if (runtimeVersion == null) {
         return Result.err(
           AppFailure.unexpected(
@@ -111,10 +85,10 @@ final class WebviewWindowsContentHost implements WebViewContentHost {
           ),
         );
       }
-      final controller = ww.WebviewController();
+      final controller = _controllerFactory();
+      view = _WindowsView(controller);
       await controller.initialize();
-      final id = 'windows-${_nextId++}';
-      final view = _WindowsView(controller);
+      id = 'windows-${_nextId++}';
       _views[id] = view;
       _liveControllers[id] = controller;
       _listen(view, id);
@@ -122,6 +96,22 @@ final class WebviewWindowsContentHost implements WebViewContentHost {
       _emit(view, Created.fromTrusted(webViewId: id));
       return Result.ok(id);
     } on Object catch (error, stackTrace) {
+      // A failed initial navigation must not leave the view registered, its
+      // five subscriptions live, or the controller undisposed: the maps are
+      // the only handles to any of them.
+      if (id != null) {
+        _views.remove(id);
+        _liveControllers.remove(id);
+      }
+      final failedView = view;
+      if (failedView != null) {
+        try {
+          await failedView.dispose();
+        } on Object {
+          // The navigation failure is the cause worth reporting; a failure
+          // while releasing the half-built view must not mask it.
+        }
+      }
       return Result.err(AppFailure.from(error, stackTrace));
     }
   }
@@ -224,7 +214,7 @@ final class WebviewWindowsContentHost implements WebViewContentHost {
   }) => _run(
     webViewId,
     (view) => view.controller.loadStringContent(
-      baseUri == null ? html : '${baseHrefTag(baseUri)}$html',
+      baseUri == null ? html : _withBaseHref(html, baseUri),
     ),
   );
 
@@ -337,30 +327,6 @@ final class WebviewWindowsContentHost implements WebViewContentHost {
     webViewId,
     (view) => view.controller.executeScript('${_store(area)}.clear();'),
   );
-
-  @override
-  Future<Result<Object?, AppFailure>> listStorageOrigins(
-    String webViewId,
-    String? area,
-  ) async => Result.err(_unsupported('listStorageOrigins'));
-
-  @override
-  Future<Result<Object?, AppFailure>> readOriginStorage(
-    String webViewId,
-    String origin,
-    String area,
-  ) async => Result.err(_unsupported('readOriginStorage'));
-
-  @override
-  Future<Result<void, AppFailure>> deleteOriginStorage(
-    String webViewId,
-    String origin,
-    String? area,
-  ) async => Result.err(_unsupported('deleteOriginStorage'));
-
-  @override
-  Future<Result<void, AppFailure>> deleteAllStorage(String webViewId) async =>
-      Result.err(_unsupported('deleteAllStorage'));
 
   @override
   Future<Result<void, AppFailure>> applySettings(
@@ -483,92 +449,6 @@ final class WebviewWindowsContentHost implements WebViewContentHost {
   }
 
   @override
-  Future<Result<void, AppFailure>> setPullToRefresh(
-    String webViewId,
-    bool enabled,
-  ) async => Result.err(_unsupported('setPullToRefresh'));
-
-  @override
-  Future<Result<List<DroppedFile>, AppFailure>> takeDroppedFiles(
-    String webViewId,
-  ) async => Result.err(_unsupported('takeDroppedFiles'));
-
-  @override
-  Future<Result<void, AppFailure>> setContextMenuEntries(
-    String webViewId,
-    List<ContextMenuEntry> entries,
-  ) async => Result.err(_unsupported('setContextMenuEntries'));
-
-  @override
-  Future<Result<void, AppFailure>> reportViewSize(
-    String webViewId,
-    EmbeddedViewSize size,
-  ) async => Result.err(_unsupported('reportViewSize'));
-
-  @override
-  Future<Result<void, AppFailure>> insertText(
-    String webViewId,
-    String text,
-  ) async => Result.err(_unsupported('insertText'));
-
-  @override
-  Future<Result<Object?, AppFailure>> printPage(
-    String webViewId,
-    String jobName,
-    String? frameName,
-    String settingsJson,
-  ) async => Result.err(_unsupported('printPage'));
-
-  @override
-  Future<Result<Object?, AppFailure>> createPdf(
-    String webViewId,
-    String optionsJson,
-  ) async => Result.err(_unsupported('createPdf'));
-
-  @override
-  Future<Result<Object?, AppFailure>> captureScreenshot(
-    String webViewId, {
-    int? x,
-    int? y,
-    int? width,
-    int? height,
-  }) async => Result.err(_unsupported('captureScreenshot'));
-
-  @override
-  Future<Result<Object?, AppFailure>> saveWebArchive(String webViewId) async =>
-      Result.err(_unsupported('saveWebArchive'));
-
-  @override
-  Future<Result<void, AppFailure>> openWebArchive(
-    String webViewId,
-    String base64Data,
-    String mimeType,
-  ) async => Result.err(_unsupported('openWebArchive'));
-
-  @override
-  Future<Result<Object?, AppFailure>> findInPage(
-    String webViewId,
-    String query,
-  ) async => Result.err(_unsupported('findInPage'));
-
-  @override
-  Future<Result<Object?, AppFailure>> findNext(String webViewId) async =>
-      Result.err(_unsupported('findNext'));
-
-  @override
-  Future<Result<Object?, AppFailure>> findPrevious(String webViewId) async =>
-      Result.err(_unsupported('findPrevious'));
-
-  @override
-  Future<Result<Object?, AppFailure>> clearFind(String webViewId) async =>
-      Result.err(_unsupported('clearFind'));
-
-  @override
-  Future<Result<Object?, AppFailure>> stopMediaCapture(
-    String webViewId,
-  ) async => Result.err(_unsupported('stopMediaCapture'));
-
-  @override
   Stream<WebViewEvent> eventsOf(String webViewId) =>
       _views[webViewId]?.events.stream ?? const Stream<WebViewEvent>.empty();
 
@@ -588,9 +468,6 @@ final class WebviewWindowsContentHost implements WebViewContentHost {
 
   static String _store(String area) =>
       area == 'session' ? 'sessionStorage' : 'localStorage';
-
-  static AppFailure _gone() =>
-      AppFailure.notFound(message: 'Unknown WebView', code: 'webview.disposed');
 
   @override
   Future<Result<void, AppFailure>> goToHistoryEntry(
@@ -642,12 +519,6 @@ final class WebviewWindowsContentHost implements WebViewContentHost {
   }
 
   @override
-  Future<Result<void, AppFailure>> reloadFromOrigin(String webViewId) =>
-      // WebView2's wrapper exposes no cache-bypassing reload, so the
-      // operation is not declared and the adapter refuses it.
-      Future.value(Result.err(_unsupported('reloadFromOrigin')));
-
-  @override
   Future<Result<Object?, AppFailure>> readPageInfo(String webViewId) async {
     final view = _views[webViewId];
     if (view == null) return Result.err(_gone());
@@ -660,258 +531,8 @@ final class WebviewWindowsContentHost implements WebViewContentHost {
   }
 
   @override
-  Future<Result<void, AppFailure>> respondToPasskey(
-    String webViewId,
-    String requestId,
-    Map<String, Object?> result,
-  ) => Future.value(Result.err(_unsupported('respondToPasskey')));
-
-  @override
-  Future<Result<void, AppFailure>> respondToNotificationPermission(
-    String webViewId,
-    String requestId,
-    String permission,
-  ) =>
-      Future.value(Result.err(_unsupported('respondToNotificationPermission')));
-
-  @override
-  Future<Result<void, AppFailure>> respondToJavaScriptDialog(
-    String webViewId,
-    String requestId,
-    JavaScriptDialogResponse response,
-  ) => Future.value(Result.err(_unsupported('respondToJavaScriptDialog')));
-
-  @override
-  Future<Result<void, AppFailure>> respondToPermission(
-    String webViewId,
-    String requestId,
-    bool granted,
-  ) => Future.value(Result.err(_unsupported('respondToPermission')));
-
-  @override
-  Future<Result<String?, AppFailure>> respondToWindow(
-    String webViewId,
-    String requestId,
-    bool allow,
-  ) => Future.value(Result.err(_unsupported('respondToWindow')));
-
-  @override
-  Future<Result<void, AppFailure>> respondToNavigation(
-    String webViewId,
-    String requestId,
-    bool allow, {
-    bool download = false,
-  }) => Future.value(Result.err(_unsupported('respondToNavigation')));
-
-  @override
-  Future<Result<void, AppFailure>> respondToFileChooser(
-    String webViewId,
-    String requestId,
-    List<String> paths,
-  ) => Future.value(Result.err(_unsupported('respondToFileChooser')));
-
-  @override
-  Future<Result<void, AppFailure>> respondToDownload(
-    String webViewId,
-    String requestId,
-    bool allow,
-    String? destinationPath,
-  ) => Future.value(Result.err(_unsupported('respondToDownload')));
-
-  @override
-  Future<Result<void, AppFailure>> respondToContextMenu(
-    String webViewId,
-    String requestId,
-  ) => Future.value(Result.err(_unsupported('respondToContextMenu')));
-
-  @override
-  Future<Result<void, AppFailure>> addContentBlockerRules(
-    String webViewId,
-    List<ContentBlockerRule> rules,
-  ) => Future.value(Result.err(_unsupported('addContentBlockerRules')));
-
-  @override
-  Future<Result<void, AppFailure>> removeContentBlockerRules(
-    String webViewId,
-    List<String> identifiers,
-  ) => Future.value(Result.err(_unsupported('removeContentBlockerRules')));
-
-  @override
-  Future<Result<void, AppFailure>> showNotification(
-    String webViewId,
-    WebNotification notification,
-  ) => Future.value(Result.err(_unsupported('showNotification')));
-
-  @override
-  Future<Result<void, AppFailure>> respondToAuthChallenge(
-    String webViewId,
-    String challengeId,
-    Map<String, Object?> response,
-  ) => Future.value(Result.err(_unsupported('respondToAuthChallenge')));
-
-  @override
-  Future<Result<Object?, AppFailure>> readEffectiveSettings(String webViewId) =>
-      Future.value(Result.err(_unsupported('readEffectiveSettings')));
-
-  static AppFailure _unsupported(String operation) => AppFailure.unexpected(
-    message: 'The Windows host does not support $operation',
-    code: 'webview.unsupported',
-  );
-
-  @override
   Stream<TraceEvent> get traceEvents => const Stream<TraceEvent>.empty();
-
-  @override
-  Future<Result<void, AppFailure>> setProxy(Map<String, Object?> settings) =>
-      Future.value(Result.err(_unsupported('setProxy')));
-
-  @override
-  Future<Result<void, AppFailure>> clearProxy({String? profileId}) =>
-      Future.value(Result.err(_unsupported('clearProxy')));
-
-  @override
-  Future<Result<Object?, AppFailure>> readProxy({String? profileId}) =>
-      Future.value(Result.err(_unsupported('readProxy')));
-
-  @override
-  Future<Result<Object?, AppFailure>> storeCredentials(
-    Map<String, Object?> credentials,
-  ) => Future.value(Result.err(_unsupported('storeCredentials')));
-
-  @override
-  Future<Result<Object?, AppFailure>> readCredentials(
-    String host,
-    String realm,
-  ) => Future.value(Result.err(_unsupported('readCredentials')));
-
-  @override
-  Future<Result<void, AppFailure>> deleteCredentials(
-    String host,
-    String realm,
-  ) => Future.value(Result.err(_unsupported('deleteCredentials')));
-
-  @override
-  Future<Result<Object?, AppFailure>> startLocalhostServer(
-    String root,
-    int port,
-  ) => Future.value(Result.err(_unsupported('startLocalhostServer')));
-
-  @override
-  Future<Result<Object?, AppFailure>> stopLocalhostServer() =>
-      Future.value(Result.err(_unsupported('stopLocalhostServer')));
-
-  @override
-  Future<Result<Object?, AppFailure>> listServiceWorkers() =>
-      Future.value(Result.err(_unsupported('listServiceWorkers')));
-
-  @override
-  Future<Result<Object?, AppFailure>> unregisterServiceWorker(String scope) =>
-      Future.value(Result.err(_unsupported('unregisterServiceWorker')));
-
-  @override
-  Future<Result<void, AppFailure>> configureTracing(
-    Map<String, Object?> settings,
-  ) => Future.value(Result.err(_unsupported('configureTracing')));
-
-  @override
-  Future<Result<Object?, AppFailure>> startTracing() =>
-      Future.value(Result.err(_unsupported('startTracing')));
-
-  @override
-  Future<Result<Object?, AppFailure>> stopTracing() =>
-      Future.value(Result.err(_unsupported('stopTracing')));
-
-  @override
-  Future<Result<Object?, AppFailure>> startWebAuthSession(
-    String url,
-    String callbackScheme,
-  ) => Future.value(Result.err(_unsupported('startWebAuthSession')));
-
-  @override
-  Future<Result<Object?, AppFailure>> listPrintJobs() =>
-      Future.value(Result.err(_unsupported('listPrintJobs')));
-
-  @override
-  Future<Result<Object?, AppFailure>> cancelPrintJob(String jobId) =>
-      Future.value(Result.err(_unsupported('cancelPrintJob')));
-
-  @override
-  Future<Result<Object?, AppFailure>> sweepOrphanedStores(
-    List<String> activeProfileIds,
-  ) => Future.value(Result.err(_unsupported('sweepOrphanedStores')));
 }
 
-final class _WindowsView {
-  _WindowsView(this.controller);
-
-  final ww.WebviewController controller;
-  final StreamController<WebViewEvent> events =
-      StreamController<WebViewEvent>.broadcast();
-  final List<StreamSubscription<Object?>> subscriptions =
-      <StreamSubscription<Object?>>[];
-  final Map<String, ww.ScriptID> scripts = <String, ww.ScriptID>{};
-
-  Future<void> dispose() async {
-    for (final subscription in subscriptions) {
-      await subscription.cancel();
-    }
-    await controller.dispose();
-    await events.close();
-  }
-
-  /// The navigation history recorded from the engine's URL stream.
-  final List<_HistoryEntry> history = <_HistoryEntry>[];
-  int historyIndex = -1;
-  Uri? url;
-  String title = '';
-  bool isLoading = false;
-  bool canGoBack = false;
-  bool canGoForward = false;
-
-  /// Records [uri] as a history entry, or moves to the existing one.
-  ///
-  /// The wrapper reports URL changes only, not the back-forward index, so a
-  /// URL already in the recorded history resolves to its nearest entry and a
-  /// new URL truncates the forward entries, exactly like a fresh push.
-  void record(Uri? uri, String title) {
-    if (uri == null) return;
-    final current = historyIndex >= 0 && historyIndex < history.length
-        ? history[historyIndex].url
-        : null;
-    if (current == uri) {
-      updateCurrentTitle(title);
-      return;
-    }
-    var nearest = -1;
-    var distance = history.length;
-    for (var index = 0; index < history.length; index++) {
-      final candidateDistance = (index - historyIndex).abs();
-      if (history[index].url == uri && candidateDistance < distance) {
-        nearest = index;
-        distance = candidateDistance;
-      }
-    }
-    if (nearest >= 0) {
-      historyIndex = nearest;
-      updateCurrentTitle(title);
-      return;
-    }
-    if (historyIndex < history.length - 1) {
-      history.removeRange(historyIndex + 1, history.length);
-    }
-    history.add(_HistoryEntry(uri, title));
-    historyIndex = history.length - 1;
-  }
-
-  void updateCurrentTitle(String value) {
-    if (historyIndex < 0 || historyIndex >= history.length) return;
-    history[historyIndex] = _HistoryEntry(history[historyIndex].url, value);
-  }
-}
-
-final class _HistoryEntry {
-  _HistoryEntry(this.url, this.title);
-
-  final Uri? url;
-  final String title;
-}
+AppFailure _gone() =>
+    AppFailure.notFound(message: 'Unknown WebView', code: 'webview.disposed');
