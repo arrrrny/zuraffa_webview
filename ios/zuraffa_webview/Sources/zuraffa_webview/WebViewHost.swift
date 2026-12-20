@@ -601,6 +601,39 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
       "event", arguments: ["webViewId": id, "type": type, "payload": payload])
   }
 
+  /// Records a popup inherits from its opener once the app allows it: the
+  /// child shares the opener's configuration, so the opener's settings,
+  /// bridge flags and progress observer apply under the child's own id.
+  func inheritPopupRecords(
+    from openerId: String, to id: String, webView: WKWebView
+  ) {
+    if let settings = effectiveSettings[openerId] {
+      effectiveSettings[id] = settings
+    }
+    if let report = settingsReports[openerId] {
+      settingsReports[id] = report
+    }
+    if bridgeEnabledViews.contains(openerId) {
+      bridgeEnabledViews.insert(id)
+      messageHandlerViews.insert(id)
+    }
+    progressObservers[id] = webView.observe(\.estimatedProgress, options: [.new]) {
+      [weak self] view, _ in
+      self?.emit(
+        id: id, type: "progressChanged",
+        payload: ["progress": view.estimatedProgress])
+    }
+  }
+
+  /// Drops the records of a popup that closed itself (`window.close`).
+  func retirePopupRecords(_ id: String) {
+    progressObservers.removeValue(forKey: id)?.invalidate()
+    effectiveSettings.removeValue(forKey: id)
+    settingsReports.removeValue(forKey: id)
+    bridgeEnabledViews.remove(id)
+    messageHandlerViews.remove(id)
+  }
+
   func fail(_ webView: WKWebView, _ error: Error) {
     guard let id = id(of: webView) else { return }
     let nsError = error as NSError

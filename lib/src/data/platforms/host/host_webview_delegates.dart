@@ -293,8 +293,18 @@ extension _HostWebViewDelegates on HostWebViewAdapter {
     // now on, and its created event replays to the controller the app builds
     // from the returned handle.
     _live.add(childId);
+    // The popup shares the opener's native configuration, so it carries the
+    // opener's settings record and page bridge under its own id.
+    final openerSettings = _settingsById[webViewId] ?? '{}';
+    _settingsById[childId] = openerSettings;
+    _attachBridge(childId, openerSettings);
     _eventStream(childId).inject(Created.fromTrusted(webViewId: childId));
-    return Result.ok(WebViewHandle.fromTrusted(id: childId));
+    return Result.ok(
+      WebViewHandle.fromTrusted(
+        id: childId,
+        settingsReport: _settingsReportById[webViewId],
+      ),
+    );
   }
 
   Future<Result<void, AppFailure>> _respondToFileChooserImpl(

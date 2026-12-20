@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
@@ -381,6 +382,53 @@ void main() {
         expect(host.calls, contains('dispose(window-1)'));
       },
     );
+
+    test('an allowed window inherits the opener settings and bridge', () async {
+      final host = FakeWebViewContentHost();
+      host.capabilities = uiCapabilities();
+      final adapter = HostWebViewAdapter(host);
+      final created = await adapter.createView(
+        CreateWebViewIntent(
+          profileId: 'default',
+          initialUrl: 'about:blank',
+          settingsJson: jsonEncode({
+            'bridgeEnabled': true,
+            'bridgeAllowedOrigins': ['https://a.test'],
+          }),
+        ),
+        requestId: 'create',
+        context: context,
+      );
+      expect(created.isOk, isTrue, reason: '${created.errorOrNull}');
+      host.pendingEventRequests['window'] = <String>{'n1'};
+      host.windowChildViewId = 'window-1';
+      host.emit(window());
+      await settle();
+
+      final result = await adapter.respondToWindow('w1', 'n1', true);
+
+      expect(result.isOk, isTrue);
+      expect(result.valueOrNull?.id, 'window-1');
+      // The popup shares the opener's configuration, so its handle carries
+      // the opener's settings record instead of an empty one.
+      expect(
+        result.valueOrNull?.settingsReport,
+        created.valueOrNull?.settingsReport,
+      );
+      // And its page bridge answers under the child id.
+      host.emit(
+        BridgeMessageReceived.fromTrusted(
+          webViewId: 'window-1',
+          messageId: 'm1',
+          handler: 'geo.lookup',
+          payloadJson: '{}',
+          origin: 'https://a.test',
+        ),
+      );
+      await settle();
+      await settle();
+      expect(host.bridgeMessages.map((m) => m.$1), contains('window-1'));
+    });
 
     test('a denied window surfaces no child handle', () async {
       final host = FakeWebViewContentHost();

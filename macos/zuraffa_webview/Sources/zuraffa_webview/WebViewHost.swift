@@ -348,6 +348,43 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
       "event", arguments: ["webViewId": id, "type": type, "payload": payload])
   }
 
+  /// Records a popup inherits from its opener once the app allows it: the
+  /// child shares the opener's configuration, so the opener's settings,
+  /// bridge flags and progress observer apply under the child's own id.
+  func inheritPopupRecords(
+    from openerId: String, to id: String, webView: WKWebView
+  ) {
+    if let settings = effectiveSettings[openerId] {
+      effectiveSettings[id] = settings
+    }
+    if let report = settingsReports[openerId] {
+      settingsReports[id] = report
+    }
+    if let creation = creationSettings[openerId] {
+      creationSettings[id] = creation
+    }
+    if bridgeEnabledViews.contains(openerId) {
+      bridgeEnabledViews.insert(id)
+      messageHandlerViews.insert(id)
+    }
+    progressObservers[id] = webView.observe(\.estimatedProgress, options: [.new]) {
+      [weak self] view, _ in
+      self?.emit(
+        id: id, type: "progressChanged",
+        payload: ["progress": view.estimatedProgress])
+    }
+  }
+
+  /// Drops the records of a popup that closed itself (`window.close`).
+  func retirePopupRecords(_ id: String) {
+    progressObservers.removeValue(forKey: id)?.invalidate()
+    effectiveSettings.removeValue(forKey: id)
+    settingsReports.removeValue(forKey: id)
+    creationSettings.removeValue(forKey: id)
+    bridgeEnabledViews.remove(id)
+    messageHandlerViews.remove(id)
+  }
+
   /// Parses a JSON object payload, or `nil` when it is absent or malformed.
   static func json(_ raw: Any?) -> [String: Any]? {
     guard let text = raw as? String, let data = text.data(using: .utf8),

@@ -131,6 +131,12 @@ extension WebViewHost: ASWebAuthenticationPresentationContextProviding {
         // The allowed popup becomes a hostable view under its child id; the
         // app builds a controller from the id this call returns.
         webViews[pending.childViewId] = pending.child
+        inheritPopupRecords(
+          from: pending.openerViewId, to: pending.childViewId,
+          webView: pending.child)
+        // Its first request was cancelled until the app answered: load it
+        // now that the window is allowed.
+        pending.child.load(URLRequest(url: pending.url))
         result(Self.ok(pending.childViewId))
       } else {
         // Denied: blank the popup and detach it from the host.
@@ -472,6 +478,7 @@ extension WebViewHost: ASWebAuthenticationPresentationContextProviding {
     }
     guard let viewId = id(of: webView) else { return }
     webViews.removeValue(forKey: viewId)
+    retirePopupRecords(viewId)
     emit(id: viewId, type: "disposed", payload: [:])
   }
 
@@ -572,6 +579,14 @@ extension WebViewHost: ASWebAuthenticationPresentationContextProviding {
     decidePolicyFor navigationAction: WKNavigationAction,
     decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
   ) {
+    // WebKit loads the navigation request in the child returned from
+    // createWebViewWith before the app has answered. Cancel it: the allow
+    // branch of respondToWindow loads the pending url, and a denied popup
+    // must make no request at all.
+    if pendingWindows.values.contains(where: { $0.child === webView }) {
+      decisionHandler(.cancel)
+      return
+    }
     decisionHandler(navigationAction.shouldPerformDownload ? .download : .allow)
   }
 
