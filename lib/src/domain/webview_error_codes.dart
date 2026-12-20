@@ -84,6 +84,9 @@ abstract final class WebViewErrorCodes {
   /// The platform host's reply could not be read as the expected shape.
   static const String platformFailure = 'webview.platformFailure';
 
+  /// A PDF export failed in the platform host.
+  static const String pdfExportFailed = 'webview.pdfExportFailed';
+
   /// The headless view is queued until a live slot frees.
   static const String queued = 'webview.queued';
 
@@ -139,6 +142,7 @@ abstract final class WebViewErrorCodes {
     notificationDenied,
     originMismatch,
     platformFailure,
+    pdfExportFailed,
     queued,
     resultTooLarge,
     schemeDenied,

@@ -590,7 +590,11 @@ void main() {
     await send('created');
     await send('loadStarted', {'url': 'https://a.test/'});
     await send('loadStopped', {'url': 'https://a.test/', 'title': 'A'});
-    await send('loadFailed', {'code': 'x', 'message': 'm'});
+    await send('loadFailed', {
+      'code': 'x',
+      'message': 'm',
+      'isMainFrame': false,
+    });
     await send('bridgeMessage', {'handler': 'h'});
     await send('webMessage', {
       'channelId': 'c1',
@@ -629,6 +633,8 @@ void main() {
     expect(malformed.message.sourceFrameId, 'main');
     expect((events[6] as LoadStopped).title, isNull);
     expect((events[7] as LoadFailed).statusCode, isNull);
+    expect((events[3] as LoadFailed).isMainFrame, isFalse);
+    expect((events[7] as LoadFailed).isMainFrame, isNull);
   });
 
   test(

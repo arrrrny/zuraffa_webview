@@ -370,6 +370,9 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
   /// (`useShouldOverrideUrlLoading`). Everything else keeps WebKit's own
   /// decision, which is today's behavior.
   var navigationPolicyViews: Set<String> = []
+  /// The latest main-frame navigation target of each view, so a load
+  /// failure can tell a main-document failure from a subresource one.
+  var mainFrameTargets: [String: URL] = [:]
   /// File choosers waiting for the app: request id -> the completion.
   var pendingFileChoosers: [String: ([URL]?) -> Void] = [:]
   var fileChooserViews: [String: String] = [:]
@@ -473,6 +476,12 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     let settings =
       (try? JSONSerialization.jsonObject(with: settingsData)) as? [String: Any] ?? [:]
     var applied: [String] = []
+    if #available(iOS 15.4, *) {
+      if let fullscreen = settings["isElementFullscreenEnabled"] as? Bool {
+        configuration.preferences.isElementFullscreenEnabled = fullscreen
+        applied.append("isElementFullscreenEnabled")
+      }
+    }
     if let override = settings["useShouldOverrideUrlLoading"] as? Bool {
       if override { navigationPolicyViews.insert(id) }
       applied.append("useShouldOverrideUrlLoading")
@@ -528,6 +537,7 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
       result(Self.ok(NSNull()))
       return
     }
+    mainFrameTargets.removeValue(forKey: id)
     progressObservers.removeValue(forKey: id)?.invalidate()
     viewProfiles.removeValue(forKey: id)
     userScripts.removeValue(forKey: id)
@@ -657,6 +667,7 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
 
   /// Drops the records of a popup that closed itself (`window.close`).
   func retirePopupRecords(_ id: String) {
+    mainFrameTargets.removeValue(forKey: id)
     progressObservers.removeValue(forKey: id)?.invalidate()
     effectiveSettings.removeValue(forKey: id)
     settingsReports.removeValue(forKey: id)
@@ -667,11 +678,31 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
   func fail(_ webView: WKWebView, _ error: Error) {
     guard let id = id(of: webView) else { return }
     let nsError = error as NSError
-    emit(
-      id: id, type: "loadFailed",
-      payload: [
-        "code": "\(nsError.code)", "message": nsError.localizedDescription,
-      ])
+    // A main-frame failure names the URL the main frame was loading (the
+    // tracked request) or the committed document; a subresource/iframe
+    // failure names its own URL instead.
+    let failingURL = Self.failingUrl(error)
+    // Only a URL matching the committed document or the tracked main-frame
+    // target proves a main-frame failure. An unattributable failure leaves
+    // the flag absent (unknown) instead of guessing `true` (FR-005).
+    let isMainFrame = failingURL.map {
+      $0 == webView.url || $0 == mainFrameTargets[id]
+    }
+    var payload: [String: Any] = [
+      "code": "\(nsError.code)", "message": nsError.localizedDescription,
+    ]
+    if let isMainFrame = isMainFrame { payload["isMainFrame"] = isMainFrame }
+    emit(id: id, type: "loadFailed", payload: payload)
+  }
+
+  /// The navigation URL a failed load reports, when it carries one.
+  static func failingUrl(_ error: Error) -> URL? {
+    let userInfo = (error as NSError).userInfo
+    if let url = userInfo[NSURLErrorFailingURLErrorKey] as? URL { return url }
+    if let raw = userInfo[NSURLErrorFailingURLStringErrorKey] as? String {
+      return URL(string: raw)
+    }
+    return nil
   }
 
   func webView(_ webView: WKWebView, didFinish: WKNavigation!) {

@@ -41,6 +41,7 @@ abstract class $LoadFailed implements $WebViewEvent {
   String get code;
   String get message;
   int? get statusCode;
+  bool? get isMainFrame;
 }
 
 @ZorphyUnion()

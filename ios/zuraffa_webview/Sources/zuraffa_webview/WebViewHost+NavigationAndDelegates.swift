@@ -643,6 +643,12 @@ extension WebViewHost: ASWebAuthenticationPresentationContextProviding {
       decisionHandler(.cancel)
       return
     }
+    // A load failure compares against this to name its frame.
+    if navigationAction.targetFrame?.isMainFrame == true,
+      let id = id(of: webView)
+    {
+      mainFrameTargets[id] = navigationAction.request.url
+    }
     // Only a main-frame navigation is held: a subframe keeps WebKit's
     // decision so an opted-in page cannot stall its own resources.
     guard let id = id(of: webView),

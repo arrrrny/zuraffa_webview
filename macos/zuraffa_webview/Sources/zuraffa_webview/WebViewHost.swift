@@ -476,11 +476,21 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
   func fail(_ webView: WKWebView, _ error: Error) {
     guard let id = id(of: webView) else { return }
     let nsError = error as NSError
-    emit(
-      id: id, type: "loadFailed",
-      payload: [
-        "code": "\(nsError.code)", "message": nsError.localizedDescription,
-      ])
+    // A main-frame failure names the URL the main frame was loading (the
+    // tracked request) or the committed document; a subresource/iframe
+    // failure names its own URL instead.
+    let failingURL = Self.failingUrl(error)
+    // Only a URL matching the committed document or the tracked main-frame
+    // request proves a main-frame failure. An unattributable failure leaves
+    // the flag absent (unknown) instead of guessing `true` (FR-005).
+    let isMainFrame = failingURL.map {
+      $0 == webView.url || $0 == lastRequests[id]?.url
+    }
+    var payload: [String: Any] = [
+      "code": "\(nsError.code)", "message": nsError.localizedDescription,
+    ]
+    if let isMainFrame = isMainFrame { payload["isMainFrame"] = isMainFrame }
+    emit(id: id, type: "loadFailed", payload: payload)
     emit(
       id: id, type: "networkError",
       payload: [

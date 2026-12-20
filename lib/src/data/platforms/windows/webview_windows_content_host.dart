@@ -175,6 +175,7 @@ final class WebviewWindowsContentHost implements WebViewContentHost {
               webViewId: id,
               code: error.name,
               message: error.name,
+              isMainFrame: true,
             ),
           );
         }),

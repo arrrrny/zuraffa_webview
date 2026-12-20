@@ -81,6 +81,7 @@ final class DomWebViewContentHost implements WebViewContentHost {
             code: failure.code ?? 'webview.unknown',
             message: failure.message,
             statusCode: null,
+            isMainFrame: true,
           ),
         );
       }

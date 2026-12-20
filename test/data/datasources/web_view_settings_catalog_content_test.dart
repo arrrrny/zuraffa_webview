@@ -87,7 +87,7 @@ const List<String> _pinnedDescriptors = <String>[
   'insetsForWebContentToIgnore|stringList|platform|null|||||null|unsupported|creationOnly',
   'interceptOnlyAsyncAjaxRequests|boolean|contentBlockers|true|||||null|unsupported|creationOnly',
   'isDirectionalLockEnabled|boolean|scrolling|false|||||null|unsupported|creationOnly',
-  'isElementFullscreenEnabled|boolean|appearance|true|||||null|unsupported|creationOnly',
+  'isElementFullscreenEnabled|boolean|appearance|true|||||null|honored|creationOnly|macOS 12.3 / iOS 15.4',
   'isFindInteractionEnabled|boolean|appearance|false|||||null|unsupported|creationOnly',
   'isFraudulentWebsiteWarningEnabled|boolean|security|true|||||null|unsupported|creationOnly',
   'isInspectable|boolean|appearance|false|||||null|honored|runtime',
@@ -189,6 +189,7 @@ void main() {
             jsonEncode(field.dominatesWhen),
             field.support.name,
             field.mutability.name,
+            if (field.darwinMinimumOs != null) field.darwinMinimumOs,
           ].join('|'),
       ]..sort();
 
