@@ -262,7 +262,9 @@ extension WebViewHost {
     let requestId = "fileChooser-\(nextRequestId)"
     pendingFileChoosers[requestId] = completionHandler
     fileChooserViews[requestId] = viewId
-    let acceptTypes: [String] = []
+    // The page's `accept` attribute, as Uniform Type Identifiers: the JSON
+    // contract is documented in doc/architecture.md.
+    let acceptTypes = parameters.allowedContentTypes.map(\.identifier)
     let acceptTypesJson =
       (try? JSONSerialization.data(withJSONObject: acceptTypes))
       .flatMap { String(data: $0, encoding: .utf8) } ?? "[]"

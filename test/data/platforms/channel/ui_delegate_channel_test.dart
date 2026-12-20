@@ -256,6 +256,17 @@ void main() {
           .having((e) => e.acceptTypesJson, 'acceptTypes', '["text/plain"]')
           .having((e) => e.allowsMultiple, 'allowsMultiple', true),
       {
+        'type': 'fileChooserRequested',
+        'payload': {
+          'requestId': 'f2',
+          'acceptTypesJson': 'null',
+          'allowsMultiple': false,
+        },
+      }: (event) => isA<FileChooserRequested>()
+          .having((e) => e.requestId, 'requestId', 'f2')
+          .having((e) => e.acceptTypesJson, 'acceptTypes', 'null')
+          .having((e) => e.allowsMultiple, 'allowsMultiple', false),
+      {
         'type': 'fullscreenChanged',
         'payload': {'isFullscreen': true},
       }: (event) =>
