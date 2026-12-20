@@ -78,6 +78,7 @@ PlatformCapabilities iosWebViewCapabilities() =>
         'respondToJavaScriptDialog',
         'respondToPermission',
         'respondToWindow',
+        'respondToNavigation',
         'respondToFileChooser',
         'respondToDownload',
         'addContentBlockerRules',

@@ -363,6 +363,13 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     let childViewId: String
     let child: WKWebView
   }
+  /// Navigation decisions waiting for the app: request id -> (view, held
+  /// WebKit decision).
+  var pendingNavigations: [String: (String, PendingNavigationDecision)] = [:]
+  /// Views whose owner asked to decide navigations
+  /// (`useShouldOverrideUrlLoading`). Everything else keeps WebKit's own
+  /// decision, which is today's behavior.
+  var navigationPolicyViews: Set<String> = []
   /// File choosers waiting for the app: request id -> the completion.
   var pendingFileChoosers: [String: ([URL]?) -> Void] = [:]
   var fileChooserViews: [String: String] = [:]
@@ -461,6 +468,10 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     let settings =
       (try? JSONSerialization.jsonObject(with: settingsData)) as? [String: Any] ?? [:]
     var applied: [String] = []
+    if let override = settings["useShouldOverrideUrlLoading"] as? Bool {
+      if override { navigationPolicyViews.insert(id) }
+      applied.append("useShouldOverrideUrlLoading")
+    }
     if settings["bridgeEnabled"] as? Bool == true {
       applied.append("bridgeEnabled")
       bridgeEnabledViews.insert(id)
@@ -542,6 +553,18 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
       pending.child.navigationDelegate = nil
       pending.child.uiDelegate = nil
     }
+    // A held navigation decision is answered with allow before the engine
+    // goes away, exactly like the other pending requests.
+    for requestId in pendingNavigations
+      .filter({ $0.value.0 == id }).map({ $0.key }) {
+      guard let pending = pendingNavigations.removeValue(forKey: requestId)
+      else { continue }
+      switch pending.1 {
+      case .action(let handler): handler(.allow)
+      case .response(let handler): handler(.allow)
+      }
+    }
+    navigationPolicyViews.remove(id)
     for requestId in downloadViews.filter({ $0.value == id }).map({ $0.key }) {
       downloadViews.removeValue(forKey: requestId)
       downloadObservers.removeValue(forKey: requestId)?.invalidate()
@@ -732,7 +755,7 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     case "readPageInfo":
       guard let webView = view(payload, result) else { return }
       result(Self.ok(Self.pageInfo(webView)))
-    case "respondToJavaScriptDialog", "respondToPermission", "respondToWindow", "respondToFileChooser", "setContextMenuEntries":
+    case "respondToJavaScriptDialog", "respondToPermission", "respondToWindow", "respondToNavigation", "respondToFileChooser", "setContextMenuEntries":
       handleInteractiveOp(op, payload: payload, result: result)
     case "listStorageOrigins":
       guard let webView = view(payload, result) else { return }

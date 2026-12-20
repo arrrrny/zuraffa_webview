@@ -155,6 +155,7 @@ abstract final class WebViewSettingsCatalog {
     'pageZoom',
     'mediaType',
     'isInspectable',
+    'useShouldOverrideUrlLoading',
   };
 
   /// The settings the macOS host applies only while creating the view.

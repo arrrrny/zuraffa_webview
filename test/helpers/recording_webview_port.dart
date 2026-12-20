@@ -1256,6 +1256,15 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
   }
 
   @override
+  Future<Result<void, AppFailure>> respondToNavigation(
+    String webViewId,
+    String requestId,
+    bool allow, {
+    bool download = false,
+  }) =>
+      _recordUiResponse(webViewId, requestId, 'navigation', (allow, download));
+
+  @override
   Future<Result<void, AppFailure>> respondToFileChooser(
     String webViewId,
     String requestId,

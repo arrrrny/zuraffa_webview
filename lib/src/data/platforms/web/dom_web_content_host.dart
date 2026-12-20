@@ -622,6 +622,14 @@ final class DomWebViewContentHost implements WebViewContentHost {
   ) async => Result.err(_unsupported('respondToWindow'));
 
   @override
+  Future<Result<void, AppFailure>> respondToNavigation(
+    String webViewId,
+    String requestId,
+    bool allow, {
+    bool download = false,
+  }) async => Result.err(_unsupported('respondToNavigation'));
+
+  @override
   Future<Result<void, AppFailure>> respondToFileChooser(
     String webViewId,
     String requestId,

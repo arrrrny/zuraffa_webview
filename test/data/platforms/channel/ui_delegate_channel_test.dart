@@ -96,6 +96,8 @@ void main() {
       ),
     ]);
     await h.removeContentBlockerRules('w1', const ['ads']);
+    await h.respondToNavigation('w1', 'nav1', true);
+    await h.respondToNavigation('w1', 'nav2', false, download: true);
 
     expect(received.map((envelope) => envelope['op']), [
       'respondToJavaScriptDialog',
@@ -106,6 +108,8 @@ void main() {
       'respondToContextMenu',
       'addContentBlockerRules',
       'removeContentBlockerRules',
+      'respondToNavigation',
+      'respondToNavigation',
     ]);
     final dialog = (received[0]['payload'] as Map).cast<String, Object?>();
     expect(dialog['webViewId'], 'w1');
@@ -125,6 +129,16 @@ void main() {
     });
     final removal = (received[7]['payload'] as Map).cast<String, Object?>();
     expect(removal['identifiers'], ['ads']);
+    final navigation = (received[8]['payload'] as Map).cast<String, Object?>();
+    expect(navigation['webViewId'], 'w1');
+    expect(navigation['requestId'], 'nav1');
+    expect(navigation['allow'], isTrue);
+    expect(navigation['download'], isFalse);
+    final navigationDownload = (received[9]['payload'] as Map)
+        .cast<String, Object?>();
+    expect(navigationDownload['requestId'], 'nav2');
+    expect(navigationDownload['allow'], isFalse);
+    expect(navigationDownload['download'], isTrue);
   });
 
   Future<List<WebViewEvent>> decode(Map<String, Object?> event) async {
@@ -205,6 +219,31 @@ void main() {
           .having((e) => e.requestId, 'requestId', 'n1')
           .having((e) => e.targetUrl, 'targetUrl', 'https://a.test/popup')
           .having((e) => e.windowFeaturesJson, 'features', '{"width":1}'),
+      {
+        'type': 'navigationRequested',
+        'payload': {
+          'requestId': 'nav1',
+          'url': 'https://a.test/next',
+          'isMainFrame': true,
+          'navigationType': 'linkActivated',
+          'isResponse': false,
+          'mimeType': 'text/html',
+          'canShowMIMEType': true,
+          'shouldPerformDownload': false,
+        },
+      }: (event) => isA<NavigationRequested>()
+          .having((e) => e.requestId, 'requestId', 'nav1')
+          .having((e) => e.url, 'url', 'https://a.test/next')
+          .having((e) => e.isMainFrame, 'isMainFrame', true)
+          .having((e) => e.navigationType, 'navigationType', 'linkActivated')
+          .having((e) => e.isResponse, 'isResponse', false)
+          .having((e) => e.mimeType, 'mimeType', 'text/html')
+          .having((e) => e.canShowMIMEType, 'canShowMIMEType', true)
+          .having(
+            (e) => e.shouldPerformDownload,
+            'shouldPerformDownload',
+            false,
+          ),
       {
         'type': 'fileChooserRequested',
         'payload': {
@@ -291,6 +330,7 @@ void main() {
       'javaScriptDialog',
       'permissionRequested',
       'windowRequested',
+      'navigationRequested',
       'fileChooserRequested',
       'downloadRequested',
       'contextMenuRequested',

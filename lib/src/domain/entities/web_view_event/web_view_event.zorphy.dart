@@ -73,13 +73,23 @@ sealed class WebViewEvent
 
   static const String windowFeaturesJsonPointer = '/windowFeaturesJson';
 
+  static const String isMainFramePointer = '/isMainFrame';
+
+  static const String navigationTypePointer = '/navigationType';
+
+  static const String isResponsePointer = '/isResponse';
+
+  static const String mimeTypePointer = '/mimeType';
+
+  static const String canShowMIMETypePointer = '/canShowMIMEType';
+
+  static const String shouldPerformDownloadPointer = '/shouldPerformDownload';
+
   static const String acceptTypesJsonPointer = '/acceptTypesJson';
 
   static const String allowsMultiplePointer = '/allowsMultiple';
 
   static const String isFullscreenPointer = '/isFullscreen';
-
-  static const String mimeTypePointer = '/mimeType';
 
   static const String filenamePointer = '/filename';
 
@@ -473,6 +483,19 @@ sealed class WebViewEvent
               violations: error.violations,
             ),
           );
+        case 'navigation_requested':
+          return NavigationRequested.fromWire(
+            raw,
+            mode: mode,
+            depth: depth,
+            maxDepth: maxDepth,
+          ).fold<ZorphyBoundaryResult<WebViewEvent>>(
+            (value) => BoundaryOk<WebViewEvent>(value),
+            (error) => BoundaryErr<WebViewEvent>(
+              targetType: error.targetType,
+              violations: error.violations,
+            ),
+          );
         case 'file_chooser_requested':
           return FileChooserRequested.fromWire(
             raw,
@@ -623,7 +646,7 @@ sealed class WebViewEvent
       violations: <FieldViolation>[
         FieldViolation(
           path: '/kind',
-          expected: 'String (one of: created, load_started, progress_changed, load_stopped, load_failed, navigation_state_changed, bridge_message_received, capture_recorded, disposed, page_title_changed, page_url_changed, history_changed, web_message_received, print_job_state_changed, media_capture_state_changed, passkey_requested, notification_permission_requested, notification_clicked, java_script_dialog_requested, console_message_logged, http_error_received, network_error_received, process_terminated, process_unresponsive, permission_requested, window_requested, file_chooser_requested, fullscreen_changed, download_requested, download_progress_changed, context_menu_requested, context_menu_entry_selected, http_auth_requested, client_cert_requested, server_trust_requested, ssl_error_occurred, safe_browsing_hit_occurred)',
+          expected: 'String (one of: created, load_started, progress_changed, load_stopped, load_failed, navigation_state_changed, bridge_message_received, capture_recorded, disposed, page_title_changed, page_url_changed, history_changed, web_message_received, print_job_state_changed, media_capture_state_changed, passkey_requested, notification_permission_requested, notification_clicked, java_script_dialog_requested, console_message_logged, http_error_received, network_error_received, process_terminated, process_unresponsive, permission_requested, window_requested, navigation_requested, file_chooser_requested, fullscreen_changed, download_requested, download_progress_changed, context_menu_requested, context_menu_entry_selected, http_auth_requested, client_cert_requested, server_trust_requested, ssl_error_occurred, safe_browsing_hit_occurred)',
           actual: _boundaryDescribe(tag),
         ),
       ],
@@ -678,6 +701,7 @@ sealed class WebViewEvent
           ProcessUnresponsive _node => _node.webViewId,
           PermissionRequested _node => _node.webViewId,
           WindowRequested _node => _node.webViewId,
+          NavigationRequested _node => _node.webViewId,
           FileChooserRequested _node => _node.webViewId,
           FullscreenChanged _node => _node.webViewId,
           DownloadRequested _node => _node.webViewId,
@@ -741,6 +765,9 @@ sealed class WebViewEvent
             webViewId: value as String,
           ),
           WindowRequested _node => _node.copyWith(webViewId: value as String),
+          NavigationRequested _node => _node.copyWith(
+            webViewId: value as String,
+          ),
           FileChooserRequested _node => _node.copyWith(
             webViewId: value as String,
           ),
@@ -776,6 +803,7 @@ sealed class WebViewEvent
           PageUrlChanged _node => _node.url,
           HttpErrorReceived _node => _node.url,
           NetworkErrorReceived _node => _node.url,
+          NavigationRequested _node => _node.url,
           DownloadRequested _node => _node.url,
           SslErrorOccurred _node => _node.url,
           _ => null,
@@ -786,6 +814,7 @@ sealed class WebViewEvent
           PageUrlChanged _node => _node.copyWith(url: value as Uri),
           HttpErrorReceived _node => _node.copyWith(url: value as Uri),
           NetworkErrorReceived _node => _node.copyWith(url: value as Uri?),
+          NavigationRequested _node => _node.copyWith(url: value as String),
           DownloadRequested _node => _node.copyWith(url: value as String),
           SslErrorOccurred _node => _node.copyWith(url: value as String),
           _ => root,
@@ -999,6 +1028,7 @@ sealed class WebViewEvent
           JavaScriptDialogRequested _node => _node.requestId,
           PermissionRequested _node => _node.requestId,
           WindowRequested _node => _node.requestId,
+          NavigationRequested _node => _node.requestId,
           FileChooserRequested _node => _node.requestId,
           DownloadRequested _node => _node.requestId,
           ContextMenuRequested _node => _node.requestId,
@@ -1015,6 +1045,9 @@ sealed class WebViewEvent
             requestId: value as String,
           ),
           WindowRequested _node => _node.copyWith(requestId: value as String),
+          NavigationRequested _node => _node.copyWith(
+            requestId: value as String,
+          ),
           FileChooserRequested _node => _node.copyWith(
             requestId: value as String,
           ),
@@ -1158,6 +1191,86 @@ sealed class WebViewEvent
           _ => root,
         },
       ),
+      isMainFramePointer => ZorphyLens<WebViewEvent, Object?>(
+        path: isMainFramePointer,
+        get: (root) => switch (root) {
+          NavigationRequested _node => _node.isMainFrame,
+          _ => null,
+        },
+        set: (root, value) => switch (root) {
+          NavigationRequested _node => _node.copyWith(
+            isMainFrame: value as bool,
+          ),
+          _ => root,
+        },
+      ),
+      navigationTypePointer => ZorphyLens<WebViewEvent, Object?>(
+        path: navigationTypePointer,
+        get: (root) => switch (root) {
+          NavigationRequested _node => _node.navigationType,
+          _ => null,
+        },
+        set: (root, value) => switch (root) {
+          NavigationRequested _node => _node.copyWith(
+            navigationType: value as String,
+          ),
+          _ => root,
+        },
+      ),
+      isResponsePointer => ZorphyLens<WebViewEvent, Object?>(
+        path: isResponsePointer,
+        get: (root) => switch (root) {
+          NavigationRequested _node => _node.isResponse,
+          _ => null,
+        },
+        set: (root, value) => switch (root) {
+          NavigationRequested _node => _node.copyWith(
+            isResponse: value as bool,
+          ),
+          _ => root,
+        },
+      ),
+      mimeTypePointer => ZorphyLens<WebViewEvent, Object?>(
+        path: mimeTypePointer,
+        get: (root) => switch (root) {
+          NavigationRequested _node => _node.mimeType,
+          DownloadRequested _node => _node.mimeType,
+          _ => null,
+        },
+        set: (root, value) => switch (root) {
+          NavigationRequested _node => _node.copyWith(
+            mimeType: value as String,
+          ),
+          DownloadRequested _node => _node.copyWith(mimeType: value as String),
+          _ => root,
+        },
+      ),
+      canShowMIMETypePointer => ZorphyLens<WebViewEvent, Object?>(
+        path: canShowMIMETypePointer,
+        get: (root) => switch (root) {
+          NavigationRequested _node => _node.canShowMIMEType,
+          _ => null,
+        },
+        set: (root, value) => switch (root) {
+          NavigationRequested _node => _node.copyWith(
+            canShowMIMEType: value as bool,
+          ),
+          _ => root,
+        },
+      ),
+      shouldPerformDownloadPointer => ZorphyLens<WebViewEvent, Object?>(
+        path: shouldPerformDownloadPointer,
+        get: (root) => switch (root) {
+          NavigationRequested _node => _node.shouldPerformDownload,
+          _ => null,
+        },
+        set: (root, value) => switch (root) {
+          NavigationRequested _node => _node.copyWith(
+            shouldPerformDownload: value as bool,
+          ),
+          _ => root,
+        },
+      ),
       acceptTypesJsonPointer => ZorphyLens<WebViewEvent, Object?>(
         path: acceptTypesJsonPointer,
         get: (root) => switch (root) {
@@ -1194,17 +1307,6 @@ sealed class WebViewEvent
           FullscreenChanged _node => _node.copyWith(
             isFullscreen: value as bool,
           ),
-          _ => root,
-        },
-      ),
-      mimeTypePointer => ZorphyLens<WebViewEvent, Object?>(
-        path: mimeTypePointer,
-        get: (root) => switch (root) {
-          DownloadRequested _node => _node.mimeType,
-          _ => null,
-        },
-        set: (root, value) => switch (root) {
-          DownloadRequested _node => _node.copyWith(mimeType: value as String),
           _ => root,
         },
       ),
@@ -6887,6 +6989,376 @@ final class _WindowRequestedCopyWith implements WindowRequestedCopyWith {
   }
 }
 
+final class NavigationRequested extends WebViewEvent
+    implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
+  const NavigationRequested.fromTrusted({
+    required this.webViewId,
+    required this.requestId,
+    required this.url,
+    required this.isMainFrame,
+    required this.navigationType,
+    required this.isResponse,
+    required this.mimeType,
+    required this.canShowMIMEType,
+    required this.shouldPerformDownload,
+  });
+
+  final String webViewId;
+
+  final String requestId;
+
+  final String url;
+
+  final bool isMainFrame;
+
+  final String navigationType;
+
+  final bool isResponse;
+
+  final String mimeType;
+
+  final bool canShowMIMEType;
+
+  final bool shouldPerformDownload;
+
+  static const NavigationRequestedLenses lenses = NavigationRequestedLenses();
+
+  static const String webViewIdPointer = '/webViewId';
+
+  static const String requestIdPointer = '/requestId';
+
+  static const String urlPointer = '/url';
+
+  static const String isMainFramePointer = '/isMainFrame';
+
+  static const String navigationTypePointer = '/navigationType';
+
+  static const String isResponsePointer = '/isResponse';
+
+  static const String mimeTypePointer = '/mimeType';
+
+  static const String canShowMIMETypePointer = '/canShowMIMEType';
+
+  static const String shouldPerformDownloadPointer = '/shouldPerformDownload';
+
+  NavigationRequestedCopyWith get copyWith =>
+      _NavigationRequestedCopyWith(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is NavigationRequested &&
+        this.webViewId == other.webViewId &&
+        this.requestId == other.requestId &&
+        this.url == other.url &&
+        this.isMainFrame == other.isMainFrame &&
+        this.navigationType == other.navigationType &&
+        this.isResponse == other.isResponse &&
+        this.mimeType == other.mimeType &&
+        this.canShowMIMEType == other.canShowMIMEType &&
+        this.shouldPerformDownload == other.shouldPerformDownload;
+  }
+
+  @override
+  int get hashCode => Object.hashAll([
+    webViewId,
+    requestId,
+    url,
+    isMainFrame,
+    navigationType,
+    isResponse,
+    mimeType,
+    canShowMIMEType,
+    shouldPerformDownload,
+  ]);
+
+  @override
+  String toString() =>
+      'NavigationRequested(webViewId: ${webViewId}, requestId: ${requestId}, url: ${url}, isMainFrame: ${isMainFrame}, navigationType: ${navigationType}, isResponse: ${isResponse}, mimeType: ${mimeType}, canShowMIMEType: ${canShowMIMEType}, shouldPerformDownload: ${shouldPerformDownload})';
+
+  static ZorphyBoundaryResult<NavigationRequested> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+    int depth = 0,
+    int maxDepth = 64,
+  }) {
+    final violations = <FieldViolation>[];
+    var rawMap = raw;
+    final persistedVersion = rawMap['schemaVersion'] ?? 1;
+    if (persistedVersion is! int) {
+      violations.add(
+        FieldViolation(
+          path: '/schemaVersion',
+          expected: 'int',
+          actual: _boundaryDescribe(persistedVersion),
+        ),
+      );
+    } else if (persistedVersion > 1) {
+      violations.add(
+        FieldViolation(
+          path: '/schemaVersion',
+          expected: 'int <= 1',
+          actual: _boundaryDescribe(persistedVersion),
+        ),
+      );
+    } else if (persistedVersion < 1) {
+      rawMap = rawMap;
+    }
+    if (rawMap.containsKey('schemaVersion')) {
+      rawMap = Map<String, Object?>.of(rawMap)..remove('schemaVersion');
+    }
+    if (depth > maxDepth) {
+      return BoundaryErr<NavigationRequested>(
+        targetType: 'NavigationRequested',
+        violations: <FieldViolation>[
+          FieldViolation(
+            path: '',
+            expected: 'depth <= $maxDepth',
+            actual: 'depth $depth',
+            code: 'max_depth_exceeded',
+          ),
+        ],
+      );
+    }
+    if (mode == ZorphyWireMode.strict) {
+      for (final key in rawMap.keys) {
+        if (!<String>{
+          'webViewId',
+          'requestId',
+          'url',
+          'isMainFrame',
+          'navigationType',
+          'isResponse',
+          'mimeType',
+          'canShowMIMEType',
+          'shouldPerformDownload',
+          'kind',
+        }.contains(key)) {
+          violations.add(
+            FieldViolation(
+              path: '/${ZorphyPatchWire.pointerToken(key)}',
+              expected: 'a declared field',
+              actual: 'unknown key',
+              code: 'unknown_field',
+            ),
+          );
+        }
+      }
+    }
+    final Object? raw_webViewId = rawMap['webViewId'];
+    final String? _webViewId = _boundaryAs<String>(
+      raw_webViewId,
+      webViewIdPointer,
+      violations,
+    );
+    final Object? raw_requestId = rawMap['requestId'];
+    final String? _requestId = _boundaryAs<String>(
+      raw_requestId,
+      requestIdPointer,
+      violations,
+    );
+    final Object? raw_url = rawMap['url'];
+    final String? _url = _boundaryAs<String>(raw_url, urlPointer, violations);
+    final Object? raw_isMainFrame = rawMap['isMainFrame'];
+    final bool? _isMainFrame = _boundaryAs<bool>(
+      raw_isMainFrame,
+      isMainFramePointer,
+      violations,
+    );
+    final Object? raw_navigationType = rawMap['navigationType'];
+    final String? _navigationType = _boundaryAs<String>(
+      raw_navigationType,
+      navigationTypePointer,
+      violations,
+    );
+    final Object? raw_isResponse = rawMap['isResponse'];
+    final bool? _isResponse = _boundaryAs<bool>(
+      raw_isResponse,
+      isResponsePointer,
+      violations,
+    );
+    final Object? raw_mimeType = rawMap['mimeType'];
+    final String? _mimeType = _boundaryAs<String>(
+      raw_mimeType,
+      mimeTypePointer,
+      violations,
+    );
+    final Object? raw_canShowMIMEType = rawMap['canShowMIMEType'];
+    final bool? _canShowMIMEType = _boundaryAs<bool>(
+      raw_canShowMIMEType,
+      canShowMIMETypePointer,
+      violations,
+    );
+    final Object? raw_shouldPerformDownload = rawMap['shouldPerformDownload'];
+    final bool? _shouldPerformDownload = _boundaryAs<bool>(
+      raw_shouldPerformDownload,
+      shouldPerformDownloadPointer,
+      violations,
+    );
+    if (violations.isNotEmpty) {
+      return BoundaryErr<NavigationRequested>(
+        targetType: 'NavigationRequested',
+        violations: violations,
+      );
+    }
+    return BoundaryOk<NavigationRequested>(
+      NavigationRequested.fromTrusted(
+        webViewId: _webViewId!,
+        requestId: _requestId!,
+        url: _url!,
+        isMainFrame: _isMainFrame!,
+        navigationType: _navigationType!,
+        isResponse: _isResponse!,
+        mimeType: _mimeType!,
+        canShowMIMEType: _canShowMIMEType!,
+        shouldPerformDownload: _shouldPerformDownload!,
+      ),
+    );
+  }
+
+  Map<String, Object?> toWire({int depth = 0, int maxDepth = 64}) {
+    if (depth > maxDepth) {
+      throw StateError(
+        'max_depth_exceeded: depth $depth > maxDepth $maxDepth while encoding NavigationRequested',
+      );
+    }
+    final map = <String, Object?>{'kind': 'navigation_requested'};
+    map['webViewId'] = this.webViewId;
+    map['requestId'] = this.requestId;
+    map['url'] = this.url;
+    map['isMainFrame'] = this.isMainFrame;
+    map['navigationType'] = this.navigationType;
+    map['isResponse'] = this.isResponse;
+    map['mimeType'] = this.mimeType;
+    map['canShowMIMEType'] = this.canShowMIMEType;
+    map['shouldPerformDownload'] = this.shouldPerformDownload;
+    return map;
+  }
+
+  static ZorphyBoundaryResult<NavigationRequested> fromJson(
+    Map<String, dynamic> json,
+  ) {
+    return NavigationRequested.fromWire(json);
+  }
+
+  Map<String, dynamic> toJson() {
+    return toWire();
+  }
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [NavigationRequested].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<NavigationRequested, Object?>? resolvePath(String pointer) {
+    return switch (pointer) {
+      webViewIdPointer => ZorphyLens<NavigationRequested, Object?>(
+        path: webViewIdPointer,
+        get: (root) => root.webViewId,
+        set: (root, value) => root.copyWith(webViewId: value as String),
+      ),
+      requestIdPointer => ZorphyLens<NavigationRequested, Object?>(
+        path: requestIdPointer,
+        get: (root) => root.requestId,
+        set: (root, value) => root.copyWith(requestId: value as String),
+      ),
+      urlPointer => ZorphyLens<NavigationRequested, Object?>(
+        path: urlPointer,
+        get: (root) => root.url,
+        set: (root, value) => root.copyWith(url: value as String),
+      ),
+      isMainFramePointer => ZorphyLens<NavigationRequested, Object?>(
+        path: isMainFramePointer,
+        get: (root) => root.isMainFrame,
+        set: (root, value) => root.copyWith(isMainFrame: value as bool),
+      ),
+      navigationTypePointer => ZorphyLens<NavigationRequested, Object?>(
+        path: navigationTypePointer,
+        get: (root) => root.navigationType,
+        set: (root, value) => root.copyWith(navigationType: value as String),
+      ),
+      isResponsePointer => ZorphyLens<NavigationRequested, Object?>(
+        path: isResponsePointer,
+        get: (root) => root.isResponse,
+        set: (root, value) => root.copyWith(isResponse: value as bool),
+      ),
+      mimeTypePointer => ZorphyLens<NavigationRequested, Object?>(
+        path: mimeTypePointer,
+        get: (root) => root.mimeType,
+        set: (root, value) => root.copyWith(mimeType: value as String),
+      ),
+      canShowMIMETypePointer => ZorphyLens<NavigationRequested, Object?>(
+        path: canShowMIMETypePointer,
+        get: (root) => root.canShowMIMEType,
+        set: (root, value) => root.copyWith(canShowMIMEType: value as bool),
+      ),
+      shouldPerformDownloadPointer => ZorphyLens<NavigationRequested, Object?>(
+        path: shouldPerformDownloadPointer,
+        get: (root) => root.shouldPerformDownload,
+        set: (root, value) =>
+            root.copyWith(shouldPerformDownload: value as bool),
+      ),
+      _ => null,
+    };
+  }
+}
+
+abstract interface class NavigationRequestedCopyWith {
+  NavigationRequested call({
+    String? webViewId,
+    String? requestId,
+    String? url,
+    bool? isMainFrame,
+    String? navigationType,
+    bool? isResponse,
+    String? mimeType,
+    bool? canShowMIMEType,
+    bool? shouldPerformDownload,
+  });
+}
+
+final class _NavigationRequestedCopyWith
+    implements NavigationRequestedCopyWith {
+  const _NavigationRequestedCopyWith(this._value);
+
+  final NavigationRequested _value;
+
+  @override
+  NavigationRequested call({
+    Object? webViewId,
+    Object? requestId,
+    Object? url,
+    Object? isMainFrame,
+    Object? navigationType,
+    Object? isResponse,
+    Object? mimeType,
+    Object? canShowMIMEType,
+    Object? shouldPerformDownload,
+  }) {
+    _value;
+    return NavigationRequested.fromTrusted(
+      webViewId: webViewId == null ? _value.webViewId : webViewId as String,
+      requestId: requestId == null ? _value.requestId : requestId as String,
+      url: url == null ? _value.url : url as String,
+      isMainFrame: isMainFrame == null
+          ? _value.isMainFrame
+          : isMainFrame as bool,
+      navigationType: navigationType == null
+          ? _value.navigationType
+          : navigationType as String,
+      isResponse: isResponse == null ? _value.isResponse : isResponse as bool,
+      mimeType: mimeType == null ? _value.mimeType : mimeType as String,
+      canShowMIMEType: canShowMIMEType == null
+          ? _value.canShowMIMEType
+          : canShowMIMEType as bool,
+      shouldPerformDownload: shouldPerformDownload == null
+          ? _value.shouldPerformDownload
+          : shouldPerformDownload as bool,
+    );
+  }
+}
+
 final class FileChooserRequested extends WebViewEvent
     implements ZorphyUnionBase, ZorphyBoundedWireEncodable {
   const FileChooserRequested.fromTrusted({
@@ -9670,7 +10142,7 @@ class WebViewEventMockData {
   WebViewEventMockData._();
 
   static WebViewEvent single({int seed = 0, int depth = 0}) {
-    return switch (seed % 37) {
+    return switch (seed % 38) {
       0 => CreatedMockData.single(seed: seed, depth: depth),
       1 => LoadStartedMockData.single(seed: seed, depth: depth),
       2 => ProgressChangedMockData.single(seed: seed, depth: depth),
@@ -9700,17 +10172,18 @@ class WebViewEventMockData {
       23 => ProcessUnresponsiveMockData.single(seed: seed, depth: depth),
       24 => PermissionRequestedMockData.single(seed: seed, depth: depth),
       25 => WindowRequestedMockData.single(seed: seed, depth: depth),
-      26 => FileChooserRequestedMockData.single(seed: seed, depth: depth),
-      27 => FullscreenChangedMockData.single(seed: seed, depth: depth),
-      28 => DownloadRequestedMockData.single(seed: seed, depth: depth),
-      29 => DownloadProgressChangedMockData.single(seed: seed, depth: depth),
-      30 => ContextMenuRequestedMockData.single(seed: seed, depth: depth),
-      31 => ContextMenuEntrySelectedMockData.single(seed: seed, depth: depth),
-      32 => HttpAuthRequestedMockData.single(seed: seed, depth: depth),
-      33 => ClientCertRequestedMockData.single(seed: seed, depth: depth),
-      34 => ServerTrustRequestedMockData.single(seed: seed, depth: depth),
-      35 => SslErrorOccurredMockData.single(seed: seed, depth: depth),
-      36 => SafeBrowsingHitOccurredMockData.single(seed: seed, depth: depth),
+      26 => NavigationRequestedMockData.single(seed: seed, depth: depth),
+      27 => FileChooserRequestedMockData.single(seed: seed, depth: depth),
+      28 => FullscreenChangedMockData.single(seed: seed, depth: depth),
+      29 => DownloadRequestedMockData.single(seed: seed, depth: depth),
+      30 => DownloadProgressChangedMockData.single(seed: seed, depth: depth),
+      31 => ContextMenuRequestedMockData.single(seed: seed, depth: depth),
+      32 => ContextMenuEntrySelectedMockData.single(seed: seed, depth: depth),
+      33 => HttpAuthRequestedMockData.single(seed: seed, depth: depth),
+      34 => ClientCertRequestedMockData.single(seed: seed, depth: depth),
+      35 => ServerTrustRequestedMockData.single(seed: seed, depth: depth),
+      36 => SslErrorOccurredMockData.single(seed: seed, depth: depth),
+      37 => SafeBrowsingHitOccurredMockData.single(seed: seed, depth: depth),
       _ => throw StateError('seed outside the rotation'),
     };
   }
@@ -10424,6 +10897,39 @@ class WindowRequestedMockData {
 
   static List<WindowRequested> list({int count = 10}) {
     return List<WindowRequested>.generate(
+      count,
+      (index) => single(seed: index),
+    );
+  }
+}
+
+class NavigationRequestedMockData {
+  NavigationRequestedMockData._();
+
+  static NavigationRequested single({int seed = 0, int depth = 0}) {
+    return NavigationRequested.fromTrusted(
+      webViewId: 'webviewid-${seed}',
+      requestId: 'requestid-${seed}',
+      url: 'url-${seed}',
+      isMainFrame: seed.isEven,
+      navigationType: 'navigationtype-${seed}',
+      isResponse: (seed + 947) % 2 == 0,
+      mimeType: 'mimetype-${seed}',
+      canShowMIMEType: (seed + 187) % 2 == 0,
+      shouldPerformDownload: seed.isEven,
+    );
+  }
+
+  static NavigationRequested? maybeSingle({int seed = 0, int depth = 0}) {
+    try {
+      return single(seed: seed, depth: depth);
+    } on UnsupportedError {
+      return null;
+    }
+  }
+
+  static List<NavigationRequested> list({int count = 10}) {
+    return List<NavigationRequested>.generate(
       count,
       (index) => single(seed: index),
     );
@@ -11957,6 +12463,141 @@ final class WindowRequestedLenses {
     WindowRequested root,
     String value,
   ) => root.copyWith(windowFeaturesJson: value);
+}
+
+/// Typed lenses over [NavigationRequested] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `NavigationRequested.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class NavigationRequestedLenses {
+  const NavigationRequestedLenses();
+
+  ZorphyLens<NavigationRequested, String> get webViewId =>
+      const ZorphyLens<NavigationRequested, String>(
+        path: NavigationRequested.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static String _getWebViewId(NavigationRequested root) => root.webViewId;
+
+  static NavigationRequested _setWebViewId(
+    NavigationRequested root,
+    String value,
+  ) => root.copyWith(webViewId: value);
+
+  ZorphyLens<NavigationRequested, String> get requestId =>
+      const ZorphyLens<NavigationRequested, String>(
+        path: NavigationRequested.requestIdPointer,
+        get: _getRequestId,
+        set: _setRequestId,
+      );
+
+  static String _getRequestId(NavigationRequested root) => root.requestId;
+
+  static NavigationRequested _setRequestId(
+    NavigationRequested root,
+    String value,
+  ) => root.copyWith(requestId: value);
+
+  ZorphyLens<NavigationRequested, String> get url =>
+      const ZorphyLens<NavigationRequested, String>(
+        path: NavigationRequested.urlPointer,
+        get: _getUrl,
+        set: _setUrl,
+      );
+
+  static String _getUrl(NavigationRequested root) => root.url;
+
+  static NavigationRequested _setUrl(NavigationRequested root, String value) =>
+      root.copyWith(url: value);
+
+  ZorphyLens<NavigationRequested, bool> get isMainFrame =>
+      const ZorphyLens<NavigationRequested, bool>(
+        path: NavigationRequested.isMainFramePointer,
+        get: _getIsMainFrame,
+        set: _setIsMainFrame,
+      );
+
+  static bool _getIsMainFrame(NavigationRequested root) => root.isMainFrame;
+
+  static NavigationRequested _setIsMainFrame(
+    NavigationRequested root,
+    bool value,
+  ) => root.copyWith(isMainFrame: value);
+
+  ZorphyLens<NavigationRequested, String> get navigationType =>
+      const ZorphyLens<NavigationRequested, String>(
+        path: NavigationRequested.navigationTypePointer,
+        get: _getNavigationType,
+        set: _setNavigationType,
+      );
+
+  static String _getNavigationType(NavigationRequested root) =>
+      root.navigationType;
+
+  static NavigationRequested _setNavigationType(
+    NavigationRequested root,
+    String value,
+  ) => root.copyWith(navigationType: value);
+
+  ZorphyLens<NavigationRequested, bool> get isResponse =>
+      const ZorphyLens<NavigationRequested, bool>(
+        path: NavigationRequested.isResponsePointer,
+        get: _getIsResponse,
+        set: _setIsResponse,
+      );
+
+  static bool _getIsResponse(NavigationRequested root) => root.isResponse;
+
+  static NavigationRequested _setIsResponse(
+    NavigationRequested root,
+    bool value,
+  ) => root.copyWith(isResponse: value);
+
+  ZorphyLens<NavigationRequested, String> get mimeType =>
+      const ZorphyLens<NavigationRequested, String>(
+        path: NavigationRequested.mimeTypePointer,
+        get: _getMimeType,
+        set: _setMimeType,
+      );
+
+  static String _getMimeType(NavigationRequested root) => root.mimeType;
+
+  static NavigationRequested _setMimeType(
+    NavigationRequested root,
+    String value,
+  ) => root.copyWith(mimeType: value);
+
+  ZorphyLens<NavigationRequested, bool> get canShowMIMEType =>
+      const ZorphyLens<NavigationRequested, bool>(
+        path: NavigationRequested.canShowMIMETypePointer,
+        get: _getCanShowMIMEType,
+        set: _setCanShowMIMEType,
+      );
+
+  static bool _getCanShowMIMEType(NavigationRequested root) =>
+      root.canShowMIMEType;
+
+  static NavigationRequested _setCanShowMIMEType(
+    NavigationRequested root,
+    bool value,
+  ) => root.copyWith(canShowMIMEType: value);
+
+  ZorphyLens<NavigationRequested, bool> get shouldPerformDownload =>
+      const ZorphyLens<NavigationRequested, bool>(
+        path: NavigationRequested.shouldPerformDownloadPointer,
+        get: _getShouldPerformDownload,
+        set: _setShouldPerformDownload,
+      );
+
+  static bool _getShouldPerformDownload(NavigationRequested root) =>
+      root.shouldPerformDownload;
+
+  static NavigationRequested _setShouldPerformDownload(
+    NavigationRequested root,
+    bool value,
+  ) => root.copyWith(shouldPerformDownload: value);
 }
 
 /// Typed lenses over [FileChooserRequested] — one per writable field.
@@ -14129,6 +14770,173 @@ abstract final class WindowRequestedFields {
   ) => root.copyWith(windowFeaturesJson: value);
 }
 
+/// Typed field descriptors over [NavigationRequested] — one
+/// `ZorphyField` per payload field, inherited fields
+/// included (issue #247).
+///
+/// Query with the predicate methods, sort with `asc` /
+/// `desc`, resolve wire pointers through
+/// `NavigationRequestedFields.all`.
+abstract final class NavigationRequestedFields {
+  static const ZorphyField<NavigationRequested, String> webViewId =
+      ZorphyField<NavigationRequested, String>(
+        name: 'webViewId',
+        jsonKey: 'webViewId',
+        pointer: NavigationRequested.webViewIdPointer,
+        get: _getWebViewId,
+        set: _setWebViewId,
+      );
+
+  static const ZorphyField<NavigationRequested, String> requestId =
+      ZorphyField<NavigationRequested, String>(
+        name: 'requestId',
+        jsonKey: 'requestId',
+        pointer: NavigationRequested.requestIdPointer,
+        get: _getRequestId,
+        set: _setRequestId,
+      );
+
+  static const ZorphyField<NavigationRequested, String> url =
+      ZorphyField<NavigationRequested, String>(
+        name: 'url',
+        jsonKey: 'url',
+        pointer: NavigationRequested.urlPointer,
+        get: _getUrl,
+        set: _setUrl,
+      );
+
+  static const ZorphyField<NavigationRequested, bool> isMainFrame =
+      ZorphyField<NavigationRequested, bool>(
+        name: 'isMainFrame',
+        jsonKey: 'isMainFrame',
+        pointer: NavigationRequested.isMainFramePointer,
+        get: _getIsMainFrame,
+        set: _setIsMainFrame,
+      );
+
+  static const ZorphyField<NavigationRequested, String> navigationType =
+      ZorphyField<NavigationRequested, String>(
+        name: 'navigationType',
+        jsonKey: 'navigationType',
+        pointer: NavigationRequested.navigationTypePointer,
+        get: _getNavigationType,
+        set: _setNavigationType,
+      );
+
+  static const ZorphyField<NavigationRequested, bool> isResponse =
+      ZorphyField<NavigationRequested, bool>(
+        name: 'isResponse',
+        jsonKey: 'isResponse',
+        pointer: NavigationRequested.isResponsePointer,
+        get: _getIsResponse,
+        set: _setIsResponse,
+      );
+
+  static const ZorphyField<NavigationRequested, String> mimeType =
+      ZorphyField<NavigationRequested, String>(
+        name: 'mimeType',
+        jsonKey: 'mimeType',
+        pointer: NavigationRequested.mimeTypePointer,
+        get: _getMimeType,
+        set: _setMimeType,
+      );
+
+  static const ZorphyField<NavigationRequested, bool> canShowMIMEType =
+      ZorphyField<NavigationRequested, bool>(
+        name: 'canShowMIMEType',
+        jsonKey: 'canShowMIMEType',
+        pointer: NavigationRequested.canShowMIMETypePointer,
+        get: _getCanShowMIMEType,
+        set: _setCanShowMIMEType,
+      );
+
+  static const ZorphyField<NavigationRequested, bool> shouldPerformDownload =
+      ZorphyField<NavigationRequested, bool>(
+        name: 'shouldPerformDownload',
+        jsonKey: 'shouldPerformDownload',
+        pointer: NavigationRequested.shouldPerformDownloadPointer,
+        get: _getShouldPerformDownload,
+        set: _setShouldPerformDownload,
+      );
+
+  static final List<ZorphyField<NavigationRequested, Object?>> all =
+      List.unmodifiable([
+        webViewId.asObject,
+        requestId.asObject,
+        url.asObject,
+        isMainFrame.asObject,
+        navigationType.asObject,
+        isResponse.asObject,
+        mimeType.asObject,
+        canShowMIMEType.asObject,
+        shouldPerformDownload.asObject,
+      ]);
+
+  static String _getWebViewId(NavigationRequested root) => root.webViewId;
+
+  static NavigationRequested _setWebViewId(
+    NavigationRequested root,
+    String value,
+  ) => root.copyWith(webViewId: value);
+
+  static String _getRequestId(NavigationRequested root) => root.requestId;
+
+  static NavigationRequested _setRequestId(
+    NavigationRequested root,
+    String value,
+  ) => root.copyWith(requestId: value);
+
+  static String _getUrl(NavigationRequested root) => root.url;
+
+  static NavigationRequested _setUrl(NavigationRequested root, String value) =>
+      root.copyWith(url: value);
+
+  static bool _getIsMainFrame(NavigationRequested root) => root.isMainFrame;
+
+  static NavigationRequested _setIsMainFrame(
+    NavigationRequested root,
+    bool value,
+  ) => root.copyWith(isMainFrame: value);
+
+  static String _getNavigationType(NavigationRequested root) =>
+      root.navigationType;
+
+  static NavigationRequested _setNavigationType(
+    NavigationRequested root,
+    String value,
+  ) => root.copyWith(navigationType: value);
+
+  static bool _getIsResponse(NavigationRequested root) => root.isResponse;
+
+  static NavigationRequested _setIsResponse(
+    NavigationRequested root,
+    bool value,
+  ) => root.copyWith(isResponse: value);
+
+  static String _getMimeType(NavigationRequested root) => root.mimeType;
+
+  static NavigationRequested _setMimeType(
+    NavigationRequested root,
+    String value,
+  ) => root.copyWith(mimeType: value);
+
+  static bool _getCanShowMIMEType(NavigationRequested root) =>
+      root.canShowMIMEType;
+
+  static NavigationRequested _setCanShowMIMEType(
+    NavigationRequested root,
+    bool value,
+  ) => root.copyWith(canShowMIMEType: value);
+
+  static bool _getShouldPerformDownload(NavigationRequested root) =>
+      root.shouldPerformDownload;
+
+  static NavigationRequested _setShouldPerformDownload(
+    NavigationRequested root,
+    bool value,
+  ) => root.copyWith(shouldPerformDownload: value);
+}
+
 /// Typed field descriptors over [FileChooserRequested] — one
 /// `ZorphyField` per payload field, inherited fields
 /// included (issue #247).
@@ -15107,6 +15915,7 @@ extension WebViewEventWhenE on WebViewEvent {
     required T Function(ProcessUnresponsive) processUnresponsive,
     required T Function(PermissionRequested) permissionRequested,
     required T Function(WindowRequested) windowRequested,
+    required T Function(NavigationRequested) navigationRequested,
     required T Function(FileChooserRequested) fileChooserRequested,
     required T Function(FullscreenChanged) fullscreenChanged,
     required T Function(DownloadRequested) downloadRequested,
@@ -15148,6 +15957,7 @@ extension WebViewEventWhenE on WebViewEvent {
       ProcessUnresponsive value => processUnresponsive(value),
       PermissionRequested value => permissionRequested(value),
       WindowRequested value => windowRequested(value),
+      NavigationRequested value => navigationRequested(value),
       FileChooserRequested value => fileChooserRequested(value),
       FullscreenChanged value => fullscreenChanged(value),
       DownloadRequested value => downloadRequested(value),
@@ -15190,6 +16000,7 @@ extension WebViewEventWhenE on WebViewEvent {
     T Function(ProcessUnresponsive)? processUnresponsive,
     T Function(PermissionRequested)? permissionRequested,
     T Function(WindowRequested)? windowRequested,
+    T Function(NavigationRequested)? navigationRequested,
     T Function(FileChooserRequested)? fileChooserRequested,
     T Function(FullscreenChanged)? fullscreenChanged,
     T Function(DownloadRequested)? downloadRequested,
@@ -15306,6 +16117,10 @@ extension WebViewEventWhenE on WebViewEvent {
     }
     if (self is WindowRequested) {
       final callback = windowRequested;
+      return callback == null ? orElse() : callback(self);
+    }
+    if (self is NavigationRequested) {
+      final callback = navigationRequested;
       return callback == null ? orElse() : callback(self);
     }
     if (self is FileChooserRequested) {
@@ -15575,6 +16390,29 @@ extension CreatedMorphing on Created {
       requestId: requestId,
       targetUrl: targetUrl,
       windowFeaturesJson: windowFeaturesJson,
+    );
+  }
+
+  NavigationRequested changeToNavigationRequested({
+    required String requestId,
+    required String url,
+    required bool isMainFrame,
+    required String navigationType,
+    required bool isResponse,
+    required String mimeType,
+    required bool canShowMIMEType,
+    required bool shouldPerformDownload,
+  }) {
+    return NavigationRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      url: url,
+      isMainFrame: isMainFrame,
+      navigationType: navigationType,
+      isResponse: isResponse,
+      mimeType: mimeType,
+      canShowMIMEType: canShowMIMEType,
+      shouldPerformDownload: shouldPerformDownload,
     );
   }
 
@@ -15947,6 +16785,29 @@ extension LoadStartedMorphing on LoadStarted {
     );
   }
 
+  NavigationRequested changeToNavigationRequested({
+    required String requestId,
+    required String url,
+    required bool isMainFrame,
+    required String navigationType,
+    required bool isResponse,
+    required String mimeType,
+    required bool canShowMIMEType,
+    required bool shouldPerformDownload,
+  }) {
+    return NavigationRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      url: url,
+      isMainFrame: isMainFrame,
+      navigationType: navigationType,
+      isResponse: isResponse,
+      mimeType: mimeType,
+      canShowMIMEType: canShowMIMEType,
+      shouldPerformDownload: shouldPerformDownload,
+    );
+  }
+
   FileChooserRequested changeToFileChooserRequested({
     required String requestId,
     required String acceptTypesJson,
@@ -16313,6 +17174,29 @@ extension ProgressChangedMorphing on ProgressChanged {
       requestId: requestId,
       targetUrl: targetUrl,
       windowFeaturesJson: windowFeaturesJson,
+    );
+  }
+
+  NavigationRequested changeToNavigationRequested({
+    required String requestId,
+    required String url,
+    required bool isMainFrame,
+    required String navigationType,
+    required bool isResponse,
+    required String mimeType,
+    required bool canShowMIMEType,
+    required bool shouldPerformDownload,
+  }) {
+    return NavigationRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      url: url,
+      isMainFrame: isMainFrame,
+      navigationType: navigationType,
+      isResponse: isResponse,
+      mimeType: mimeType,
+      canShowMIMEType: canShowMIMEType,
+      shouldPerformDownload: shouldPerformDownload,
     );
   }
 
@@ -16684,6 +17568,29 @@ extension LoadStoppedMorphing on LoadStopped {
     );
   }
 
+  NavigationRequested changeToNavigationRequested({
+    required String requestId,
+    required String url,
+    required bool isMainFrame,
+    required String navigationType,
+    required bool isResponse,
+    required String mimeType,
+    required bool canShowMIMEType,
+    required bool shouldPerformDownload,
+  }) {
+    return NavigationRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      url: url,
+      isMainFrame: isMainFrame,
+      navigationType: navigationType,
+      isResponse: isResponse,
+      mimeType: mimeType,
+      canShowMIMEType: canShowMIMEType,
+      shouldPerformDownload: shouldPerformDownload,
+    );
+  }
+
   FileChooserRequested changeToFileChooserRequested({
     required String requestId,
     required String acceptTypesJson,
@@ -17042,6 +17949,29 @@ extension LoadFailedMorphing on LoadFailed {
       requestId: requestId,
       targetUrl: targetUrl,
       windowFeaturesJson: windowFeaturesJson,
+    );
+  }
+
+  NavigationRequested changeToNavigationRequested({
+    required String requestId,
+    required String url,
+    required bool isMainFrame,
+    required String navigationType,
+    required bool isResponse,
+    required String mimeType,
+    required bool canShowMIMEType,
+    required bool shouldPerformDownload,
+  }) {
+    return NavigationRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      url: url,
+      isMainFrame: isMainFrame,
+      navigationType: navigationType,
+      isResponse: isResponse,
+      mimeType: mimeType,
+      canShowMIMEType: canShowMIMEType,
+      shouldPerformDownload: shouldPerformDownload,
     );
   }
 
@@ -17412,6 +18342,29 @@ extension NavigationStateChangedMorphing on NavigationStateChanged {
     );
   }
 
+  NavigationRequested changeToNavigationRequested({
+    required String requestId,
+    required String url,
+    required bool isMainFrame,
+    required String navigationType,
+    required bool isResponse,
+    required String mimeType,
+    required bool canShowMIMEType,
+    required bool shouldPerformDownload,
+  }) {
+    return NavigationRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      url: url,
+      isMainFrame: isMainFrame,
+      navigationType: navigationType,
+      isResponse: isResponse,
+      mimeType: mimeType,
+      canShowMIMEType: canShowMIMEType,
+      shouldPerformDownload: shouldPerformDownload,
+    );
+  }
+
   FileChooserRequested changeToFileChooserRequested({
     required String requestId,
     required String acceptTypesJson,
@@ -17769,6 +18722,29 @@ extension BridgeMessageReceivedMorphing on BridgeMessageReceived {
       requestId: requestId,
       targetUrl: targetUrl,
       windowFeaturesJson: windowFeaturesJson,
+    );
+  }
+
+  NavigationRequested changeToNavigationRequested({
+    required String requestId,
+    required String url,
+    required bool isMainFrame,
+    required String navigationType,
+    required bool isResponse,
+    required String mimeType,
+    required bool canShowMIMEType,
+    required bool shouldPerformDownload,
+  }) {
+    return NavigationRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      url: url,
+      isMainFrame: isMainFrame,
+      navigationType: navigationType,
+      isResponse: isResponse,
+      mimeType: mimeType,
+      canShowMIMEType: canShowMIMEType,
+      shouldPerformDownload: shouldPerformDownload,
     );
   }
 
@@ -18138,6 +19114,29 @@ extension CaptureRecordedMorphing on CaptureRecorded {
       requestId: requestId,
       targetUrl: targetUrl,
       windowFeaturesJson: windowFeaturesJson,
+    );
+  }
+
+  NavigationRequested changeToNavigationRequested({
+    required String requestId,
+    required String url,
+    required bool isMainFrame,
+    required String navigationType,
+    required bool isResponse,
+    required String mimeType,
+    required bool canShowMIMEType,
+    required bool shouldPerformDownload,
+  }) {
+    return NavigationRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      url: url,
+      isMainFrame: isMainFrame,
+      navigationType: navigationType,
+      isResponse: isResponse,
+      mimeType: mimeType,
+      canShowMIMEType: canShowMIMEType,
+      shouldPerformDownload: shouldPerformDownload,
     );
   }
 
@@ -18513,6 +19512,29 @@ extension DisposedMorphing on Disposed {
     );
   }
 
+  NavigationRequested changeToNavigationRequested({
+    required String requestId,
+    required String url,
+    required bool isMainFrame,
+    required String navigationType,
+    required bool isResponse,
+    required String mimeType,
+    required bool canShowMIMEType,
+    required bool shouldPerformDownload,
+  }) {
+    return NavigationRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      url: url,
+      isMainFrame: isMainFrame,
+      navigationType: navigationType,
+      isResponse: isResponse,
+      mimeType: mimeType,
+      canShowMIMEType: canShowMIMEType,
+      shouldPerformDownload: shouldPerformDownload,
+    );
+  }
+
   FileChooserRequested changeToFileChooserRequested({
     required String requestId,
     required String acceptTypesJson,
@@ -18885,6 +19907,29 @@ extension PageTitleChangedMorphing on PageTitleChanged {
     );
   }
 
+  NavigationRequested changeToNavigationRequested({
+    required String requestId,
+    required String url,
+    required bool isMainFrame,
+    required String navigationType,
+    required bool isResponse,
+    required String mimeType,
+    required bool canShowMIMEType,
+    required bool shouldPerformDownload,
+  }) {
+    return NavigationRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      url: url,
+      isMainFrame: isMainFrame,
+      navigationType: navigationType,
+      isResponse: isResponse,
+      mimeType: mimeType,
+      canShowMIMEType: canShowMIMEType,
+      shouldPerformDownload: shouldPerformDownload,
+    );
+  }
+
   FileChooserRequested changeToFileChooserRequested({
     required String requestId,
     required String acceptTypesJson,
@@ -19254,6 +20299,29 @@ extension PageUrlChangedMorphing on PageUrlChanged {
     );
   }
 
+  NavigationRequested changeToNavigationRequested({
+    required String requestId,
+    required String url,
+    required bool isMainFrame,
+    required String navigationType,
+    required bool isResponse,
+    required String mimeType,
+    required bool canShowMIMEType,
+    required bool shouldPerformDownload,
+  }) {
+    return NavigationRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      url: url,
+      isMainFrame: isMainFrame,
+      navigationType: navigationType,
+      isResponse: isResponse,
+      mimeType: mimeType,
+      canShowMIMEType: canShowMIMEType,
+      shouldPerformDownload: shouldPerformDownload,
+    );
+  }
+
   FileChooserRequested changeToFileChooserRequested({
     required String requestId,
     required String acceptTypesJson,
@@ -19616,6 +20684,29 @@ extension HistoryChangedMorphing on HistoryChanged {
       requestId: requestId,
       targetUrl: targetUrl,
       windowFeaturesJson: windowFeaturesJson,
+    );
+  }
+
+  NavigationRequested changeToNavigationRequested({
+    required String requestId,
+    required String url,
+    required bool isMainFrame,
+    required String navigationType,
+    required bool isResponse,
+    required String mimeType,
+    required bool canShowMIMEType,
+    required bool shouldPerformDownload,
+  }) {
+    return NavigationRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      url: url,
+      isMainFrame: isMainFrame,
+      navigationType: navigationType,
+      isResponse: isResponse,
+      mimeType: mimeType,
+      canShowMIMEType: canShowMIMEType,
+      shouldPerformDownload: shouldPerformDownload,
     );
   }
 
@@ -19988,6 +21079,29 @@ extension WebMessageReceivedMorphing on WebMessageReceived {
     );
   }
 
+  NavigationRequested changeToNavigationRequested({
+    required String requestId,
+    required String url,
+    required bool isMainFrame,
+    required String navigationType,
+    required bool isResponse,
+    required String mimeType,
+    required bool canShowMIMEType,
+    required bool shouldPerformDownload,
+  }) {
+    return NavigationRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      url: url,
+      isMainFrame: isMainFrame,
+      navigationType: navigationType,
+      isResponse: isResponse,
+      mimeType: mimeType,
+      canShowMIMEType: canShowMIMEType,
+      shouldPerformDownload: shouldPerformDownload,
+    );
+  }
+
   FileChooserRequested changeToFileChooserRequested({
     required String requestId,
     required String acceptTypesJson,
@@ -20350,6 +21464,29 @@ extension PrintJobStateChangedMorphing on PrintJobStateChanged {
       requestId: requestId,
       targetUrl: targetUrl,
       windowFeaturesJson: windowFeaturesJson,
+    );
+  }
+
+  NavigationRequested changeToNavigationRequested({
+    required String requestId,
+    required String url,
+    required bool isMainFrame,
+    required String navigationType,
+    required bool isResponse,
+    required String mimeType,
+    required bool canShowMIMEType,
+    required bool shouldPerformDownload,
+  }) {
+    return NavigationRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      url: url,
+      isMainFrame: isMainFrame,
+      navigationType: navigationType,
+      isResponse: isResponse,
+      mimeType: mimeType,
+      canShowMIMEType: canShowMIMEType,
+      shouldPerformDownload: shouldPerformDownload,
     );
   }
 
@@ -20717,6 +21854,29 @@ extension MediaCaptureStateChangedMorphing on MediaCaptureStateChanged {
       requestId: requestId,
       targetUrl: targetUrl,
       windowFeaturesJson: windowFeaturesJson,
+    );
+  }
+
+  NavigationRequested changeToNavigationRequested({
+    required String requestId,
+    required String url,
+    required bool isMainFrame,
+    required String navigationType,
+    required bool isResponse,
+    required String mimeType,
+    required bool canShowMIMEType,
+    required bool shouldPerformDownload,
+  }) {
+    return NavigationRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      url: url,
+      isMainFrame: isMainFrame,
+      navigationType: navigationType,
+      isResponse: isResponse,
+      mimeType: mimeType,
+      canShowMIMEType: canShowMIMEType,
+      shouldPerformDownload: shouldPerformDownload,
     );
   }
 
@@ -21092,6 +22252,29 @@ extension PasskeyRequestedMorphing on PasskeyRequested {
     );
   }
 
+  NavigationRequested changeToNavigationRequested({
+    required String requestId,
+    required String url,
+    required bool isMainFrame,
+    required String navigationType,
+    required bool isResponse,
+    required String mimeType,
+    required bool canShowMIMEType,
+    required bool shouldPerformDownload,
+  }) {
+    return NavigationRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      url: url,
+      isMainFrame: isMainFrame,
+      navigationType: navigationType,
+      isResponse: isResponse,
+      mimeType: mimeType,
+      canShowMIMEType: canShowMIMEType,
+      shouldPerformDownload: shouldPerformDownload,
+    );
+  }
+
   FileChooserRequested changeToFileChooserRequested({
     required String requestId,
     required String acceptTypesJson,
@@ -21454,6 +22637,28 @@ extension NotificationPermissionRequestedMorphing
       requestId: requestId,
       targetUrl: targetUrl,
       windowFeaturesJson: windowFeaturesJson,
+    );
+  }
+
+  NavigationRequested changeToNavigationRequested({
+    required String url,
+    required bool isMainFrame,
+    required String navigationType,
+    required bool isResponse,
+    required String mimeType,
+    required bool canShowMIMEType,
+    required bool shouldPerformDownload,
+  }) {
+    return NavigationRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      url: url,
+      isMainFrame: isMainFrame,
+      navigationType: navigationType,
+      isResponse: isResponse,
+      mimeType: mimeType,
+      canShowMIMEType: canShowMIMEType,
+      shouldPerformDownload: shouldPerformDownload,
     );
   }
 
@@ -21821,6 +23026,29 @@ extension NotificationClickedMorphing on NotificationClicked {
     );
   }
 
+  NavigationRequested changeToNavigationRequested({
+    required String requestId,
+    required String url,
+    required bool isMainFrame,
+    required String navigationType,
+    required bool isResponse,
+    required String mimeType,
+    required bool canShowMIMEType,
+    required bool shouldPerformDownload,
+  }) {
+    return NavigationRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      url: url,
+      isMainFrame: isMainFrame,
+      navigationType: navigationType,
+      isResponse: isResponse,
+      mimeType: mimeType,
+      canShowMIMEType: canShowMIMEType,
+      shouldPerformDownload: shouldPerformDownload,
+    );
+  }
+
   FileChooserRequested changeToFileChooserRequested({
     required String requestId,
     required String acceptTypesJson,
@@ -22171,6 +23399,28 @@ extension JavaScriptDialogRequestedMorphing on JavaScriptDialogRequested {
       requestId: requestId,
       targetUrl: targetUrl,
       windowFeaturesJson: windowFeaturesJson,
+    );
+  }
+
+  NavigationRequested changeToNavigationRequested({
+    required String url,
+    required bool isMainFrame,
+    required String navigationType,
+    required bool isResponse,
+    required String mimeType,
+    required bool canShowMIMEType,
+    required bool shouldPerformDownload,
+  }) {
+    return NavigationRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      url: url,
+      isMainFrame: isMainFrame,
+      navigationType: navigationType,
+      isResponse: isResponse,
+      mimeType: mimeType,
+      canShowMIMEType: canShowMIMEType,
+      shouldPerformDownload: shouldPerformDownload,
     );
   }
 
@@ -22531,6 +23781,29 @@ extension ConsoleMessageLoggedMorphing on ConsoleMessageLogged {
       requestId: requestId,
       targetUrl: targetUrl,
       windowFeaturesJson: windowFeaturesJson,
+    );
+  }
+
+  NavigationRequested changeToNavigationRequested({
+    required String requestId,
+    required String url,
+    required bool isMainFrame,
+    required String navigationType,
+    required bool isResponse,
+    required String mimeType,
+    required bool canShowMIMEType,
+    required bool shouldPerformDownload,
+  }) {
+    return NavigationRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      url: url,
+      isMainFrame: isMainFrame,
+      navigationType: navigationType,
+      isResponse: isResponse,
+      mimeType: mimeType,
+      canShowMIMEType: canShowMIMEType,
+      shouldPerformDownload: shouldPerformDownload,
     );
   }
 
@@ -22899,6 +24172,29 @@ extension HttpErrorReceivedMorphing on HttpErrorReceived {
     );
   }
 
+  NavigationRequested changeToNavigationRequested({
+    required String requestId,
+    required String url,
+    required bool isMainFrame,
+    required String navigationType,
+    required bool isResponse,
+    required String mimeType,
+    required bool canShowMIMEType,
+    required bool shouldPerformDownload,
+  }) {
+    return NavigationRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      url: url,
+      isMainFrame: isMainFrame,
+      navigationType: navigationType,
+      isResponse: isResponse,
+      mimeType: mimeType,
+      canShowMIMEType: canShowMIMEType,
+      shouldPerformDownload: shouldPerformDownload,
+    );
+  }
+
   FileChooserRequested changeToFileChooserRequested({
     required String requestId,
     required String acceptTypesJson,
@@ -23255,6 +24551,29 @@ extension NetworkErrorReceivedMorphing on NetworkErrorReceived {
       requestId: requestId,
       targetUrl: targetUrl,
       windowFeaturesJson: windowFeaturesJson,
+    );
+  }
+
+  NavigationRequested changeToNavigationRequested({
+    required String requestId,
+    required String url,
+    required bool isMainFrame,
+    required String navigationType,
+    required bool isResponse,
+    required String mimeType,
+    required bool canShowMIMEType,
+    required bool shouldPerformDownload,
+  }) {
+    return NavigationRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      url: url,
+      isMainFrame: isMainFrame,
+      navigationType: navigationType,
+      isResponse: isResponse,
+      mimeType: mimeType,
+      canShowMIMEType: canShowMIMEType,
+      shouldPerformDownload: shouldPerformDownload,
     );
   }
 
@@ -23630,6 +24949,29 @@ extension ProcessTerminatedMorphing on ProcessTerminated {
     );
   }
 
+  NavigationRequested changeToNavigationRequested({
+    required String requestId,
+    required String url,
+    required bool isMainFrame,
+    required String navigationType,
+    required bool isResponse,
+    required String mimeType,
+    required bool canShowMIMEType,
+    required bool shouldPerformDownload,
+  }) {
+    return NavigationRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      url: url,
+      isMainFrame: isMainFrame,
+      navigationType: navigationType,
+      isResponse: isResponse,
+      mimeType: mimeType,
+      canShowMIMEType: canShowMIMEType,
+      shouldPerformDownload: shouldPerformDownload,
+    );
+  }
+
   FileChooserRequested changeToFileChooserRequested({
     required String requestId,
     required String acceptTypesJson,
@@ -24002,6 +25344,29 @@ extension ProcessUnresponsiveMorphing on ProcessUnresponsive {
     );
   }
 
+  NavigationRequested changeToNavigationRequested({
+    required String requestId,
+    required String url,
+    required bool isMainFrame,
+    required String navigationType,
+    required bool isResponse,
+    required String mimeType,
+    required bool canShowMIMEType,
+    required bool shouldPerformDownload,
+  }) {
+    return NavigationRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      url: url,
+      isMainFrame: isMainFrame,
+      navigationType: navigationType,
+      isResponse: isResponse,
+      mimeType: mimeType,
+      canShowMIMEType: canShowMIMEType,
+      shouldPerformDownload: shouldPerformDownload,
+    );
+  }
+
   FileChooserRequested changeToFileChooserRequested({
     required String requestId,
     required String acceptTypesJson,
@@ -24357,6 +25722,28 @@ extension PermissionRequestedMorphing on PermissionRequested {
       requestId: requestId,
       targetUrl: targetUrl,
       windowFeaturesJson: windowFeaturesJson,
+    );
+  }
+
+  NavigationRequested changeToNavigationRequested({
+    required String url,
+    required bool isMainFrame,
+    required String navigationType,
+    required bool isResponse,
+    required String mimeType,
+    required bool canShowMIMEType,
+    required bool shouldPerformDownload,
+  }) {
+    return NavigationRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      url: url,
+      isMainFrame: isMainFrame,
+      navigationType: navigationType,
+      isResponse: isResponse,
+      mimeType: mimeType,
+      canShowMIMEType: canShowMIMEType,
+      shouldPerformDownload: shouldPerformDownload,
     );
   }
 
@@ -24716,6 +26103,28 @@ extension WindowRequestedMorphing on WindowRequested {
     );
   }
 
+  NavigationRequested changeToNavigationRequested({
+    required String url,
+    required bool isMainFrame,
+    required String navigationType,
+    required bool isResponse,
+    required String mimeType,
+    required bool canShowMIMEType,
+    required bool shouldPerformDownload,
+  }) {
+    return NavigationRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      url: url,
+      isMainFrame: isMainFrame,
+      navigationType: navigationType,
+      isResponse: isResponse,
+      mimeType: mimeType,
+      canShowMIMEType: canShowMIMEType,
+      shouldPerformDownload: shouldPerformDownload,
+    );
+  }
+
   FileChooserRequested changeToFileChooserRequested({
     required String acceptTypesJson,
     required bool allowsMultiple,
@@ -24839,6 +26248,371 @@ extension WindowRequestedMorphing on WindowRequested {
   SslErrorOccurred changeToSslErrorOccurred({
     required String challengeId,
     required String url,
+    required String certificateJson,
+  }) {
+    return SslErrorOccurred.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      url: url,
+      certificateJson: certificateJson,
+    );
+  }
+
+  SafeBrowsingHitOccurred changeToSafeBrowsingHitOccurred({
+    required String challengeId,
+    required String threatenedUrl,
+    required String threatType,
+  }) {
+    return SafeBrowsingHitOccurred.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      threatenedUrl: threatenedUrl,
+      threatType: threatType,
+    );
+  }
+}
+
+extension NavigationRequestedMorphing on NavigationRequested {
+  Created changeToCreated() {
+    return Created.fromTrusted(webViewId: webViewId);
+  }
+
+  LoadStarted changeToLoadStarted({required Uri url}) {
+    return LoadStarted.fromTrusted(webViewId: webViewId, url: url);
+  }
+
+  ProgressChanged changeToProgressChanged({required double progress}) {
+    return ProgressChanged.fromTrusted(
+      webViewId: webViewId,
+      progress: progress,
+    );
+  }
+
+  LoadStopped changeToLoadStopped({Uri? url, String? title}) {
+    return LoadStopped.fromTrusted(
+      webViewId: webViewId,
+      url: url,
+      title: title,
+    );
+  }
+
+  LoadFailed changeToLoadFailed({
+    required String code,
+    required String message,
+    int? statusCode,
+  }) {
+    return LoadFailed.fromTrusted(
+      webViewId: webViewId,
+      code: code,
+      message: message,
+      statusCode: statusCode,
+    );
+  }
+
+  NavigationStateChanged changeToNavigationStateChanged({
+    required NavigationState state,
+  }) {
+    return NavigationStateChanged.fromTrusted(
+      webViewId: webViewId,
+      state: state,
+    );
+  }
+
+  BridgeMessageReceived changeToBridgeMessageReceived({
+    required String messageId,
+    required String handler,
+    required String payloadJson,
+    required String origin,
+  }) {
+    return BridgeMessageReceived.fromTrusted(
+      webViewId: webViewId,
+      messageId: messageId,
+      handler: handler,
+      payloadJson: payloadJson,
+      origin: origin,
+    );
+  }
+
+  CaptureRecorded changeToCaptureRecorded({required String exchangeId}) {
+    return CaptureRecorded.fromTrusted(
+      webViewId: webViewId,
+      exchangeId: exchangeId,
+    );
+  }
+
+  Disposed changeToDisposed() {
+    return Disposed.fromTrusted(webViewId: webViewId);
+  }
+
+  PageTitleChanged changeToPageTitleChanged({required String title}) {
+    return PageTitleChanged.fromTrusted(webViewId: webViewId, title: title);
+  }
+
+  PageUrlChanged changeToPageUrlChanged({required Uri url}) {
+    return PageUrlChanged.fromTrusted(webViewId: webViewId, url: url);
+  }
+
+  HistoryChanged changeToHistoryChanged({
+    required bool canGoBack,
+    required bool canGoForward,
+  }) {
+    return HistoryChanged.fromTrusted(
+      webViewId: webViewId,
+      canGoBack: canGoBack,
+      canGoForward: canGoForward,
+    );
+  }
+
+  WebMessageReceived changeToWebMessageReceived({required WebMessage message}) {
+    return WebMessageReceived.fromTrusted(
+      webViewId: webViewId,
+      message: message,
+    );
+  }
+
+  PrintJobStateChanged changeToPrintJobStateChanged({
+    required String jobId,
+    required PrintJobState state,
+  }) {
+    return PrintJobStateChanged.fromTrusted(
+      webViewId: webViewId,
+      jobId: jobId,
+      state: state,
+    );
+  }
+
+  MediaCaptureStateChanged changeToMediaCaptureStateChanged({
+    required MediaCaptureState state,
+  }) {
+    return MediaCaptureStateChanged.fromTrusted(
+      webViewId: webViewId,
+      state: state,
+    );
+  }
+
+  PasskeyRequested changeToPasskeyRequested({required PasskeyRequest request}) {
+    return PasskeyRequested.fromTrusted(webViewId: webViewId, request: request);
+  }
+
+  NotificationPermissionRequested changeToNotificationPermissionRequested() {
+    return NotificationPermissionRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+    );
+  }
+
+  NotificationClicked changeToNotificationClicked({
+    required WebNotification notification,
+  }) {
+    return NotificationClicked.fromTrusted(
+      webViewId: webViewId,
+      notification: notification,
+    );
+  }
+
+  JavaScriptDialogRequested changeToJavaScriptDialogRequested({
+    required String dialogKind,
+    required String message,
+    required String defaultText,
+  }) {
+    return JavaScriptDialogRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      dialogKind: dialogKind,
+      message: message,
+      defaultText: defaultText,
+    );
+  }
+
+  ConsoleMessageLogged changeToConsoleMessageLogged({
+    required String level,
+    required String text,
+    required String source,
+  }) {
+    return ConsoleMessageLogged.fromTrusted(
+      webViewId: webViewId,
+      level: level,
+      text: text,
+      source: source,
+    );
+  }
+
+  HttpErrorReceived changeToHttpErrorReceived({
+    required Uri url,
+    required int statusCode,
+  }) {
+    return HttpErrorReceived.fromTrusted(
+      webViewId: webViewId,
+      url: url,
+      statusCode: statusCode,
+    );
+  }
+
+  NetworkErrorReceived changeToNetworkErrorReceived({
+    Uri? url,
+    required String code,
+    required String description,
+  }) {
+    return NetworkErrorReceived.fromTrusted(
+      webViewId: webViewId,
+      url: url,
+      code: code,
+      description: description,
+    );
+  }
+
+  ProcessTerminated changeToProcessTerminated({required String reason}) {
+    return ProcessTerminated.fromTrusted(webViewId: webViewId, reason: reason);
+  }
+
+  ProcessUnresponsive changeToProcessUnresponsive() {
+    return ProcessUnresponsive.fromTrusted(webViewId: webViewId);
+  }
+
+  PermissionRequested changeToPermissionRequested({
+    required String resource,
+    required String origin,
+  }) {
+    return PermissionRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      resource: resource,
+      origin: origin,
+    );
+  }
+
+  WindowRequested changeToWindowRequested({
+    required String targetUrl,
+    required String windowFeaturesJson,
+  }) {
+    return WindowRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      targetUrl: targetUrl,
+      windowFeaturesJson: windowFeaturesJson,
+    );
+  }
+
+  FileChooserRequested changeToFileChooserRequested({
+    required String acceptTypesJson,
+    required bool allowsMultiple,
+  }) {
+    return FileChooserRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      acceptTypesJson: acceptTypesJson,
+      allowsMultiple: allowsMultiple,
+    );
+  }
+
+  FullscreenChanged changeToFullscreenChanged({required bool isFullscreen}) {
+    return FullscreenChanged.fromTrusted(
+      webViewId: webViewId,
+      isFullscreen: isFullscreen,
+    );
+  }
+
+  DownloadRequested changeToDownloadRequested({
+    required String filename,
+    required String disposition,
+  }) {
+    return DownloadRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      url: url,
+      mimeType: mimeType,
+      filename: filename,
+      disposition: disposition,
+    );
+  }
+
+  DownloadProgressChanged changeToDownloadProgressChanged({
+    required String downloadId,
+    required int receivedBytes,
+    required int totalBytes,
+    required bool done,
+  }) {
+    return DownloadProgressChanged.fromTrusted(
+      webViewId: webViewId,
+      downloadId: downloadId,
+      receivedBytes: receivedBytes,
+      totalBytes: totalBytes,
+      done: done,
+    );
+  }
+
+  ContextMenuRequested changeToContextMenuRequested({
+    required String linkUrl,
+    required String imageUrl,
+    required String selectionText,
+    required bool isEditable,
+    required String pageUrl,
+  }) {
+    return ContextMenuRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      linkUrl: linkUrl,
+      imageUrl: imageUrl,
+      selectionText: selectionText,
+      isEditable: isEditable,
+      pageUrl: pageUrl,
+    );
+  }
+
+  ContextMenuEntrySelected changeToContextMenuEntrySelected({
+    required String entryId,
+  }) {
+    return ContextMenuEntrySelected.fromTrusted(
+      webViewId: webViewId,
+      entryId: entryId,
+    );
+  }
+
+  HttpAuthRequested changeToHttpAuthRequested({
+    required String challengeId,
+    required String host,
+    required String realm,
+    required String scheme,
+    required bool previousFailure,
+  }) {
+    return HttpAuthRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      host: host,
+      realm: realm,
+      scheme: scheme,
+      previousFailure: previousFailure,
+    );
+  }
+
+  ClientCertRequested changeToClientCertRequested({
+    required String challengeId,
+    required String protectedSpace,
+    required String certificateAuthoritiesJson,
+  }) {
+    return ClientCertRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      protectedSpace: protectedSpace,
+      certificateAuthoritiesJson: certificateAuthoritiesJson,
+    );
+  }
+
+  ServerTrustRequested changeToServerTrustRequested({
+    required String challengeId,
+    required String protectedSpace,
+    required String certificateJson,
+  }) {
+    return ServerTrustRequested.fromTrusted(
+      webViewId: webViewId,
+      challengeId: challengeId,
+      protectedSpace: protectedSpace,
+      certificateJson: certificateJson,
+    );
+  }
+
+  SslErrorOccurred changeToSslErrorOccurred({
+    required String challengeId,
     required String certificateJson,
   }) {
     return SslErrorOccurred.fromTrusted(
@@ -25081,6 +26855,28 @@ extension FileChooserRequestedMorphing on FileChooserRequested {
       requestId: requestId,
       targetUrl: targetUrl,
       windowFeaturesJson: windowFeaturesJson,
+    );
+  }
+
+  NavigationRequested changeToNavigationRequested({
+    required String url,
+    required bool isMainFrame,
+    required String navigationType,
+    required bool isResponse,
+    required String mimeType,
+    required bool canShowMIMEType,
+    required bool shouldPerformDownload,
+  }) {
+    return NavigationRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      url: url,
+      isMainFrame: isMainFrame,
+      navigationType: navigationType,
+      isResponse: isResponse,
+      mimeType: mimeType,
+      canShowMIMEType: canShowMIMEType,
+      shouldPerformDownload: shouldPerformDownload,
     );
   }
 
@@ -25442,6 +27238,29 @@ extension FullscreenChangedMorphing on FullscreenChanged {
       requestId: requestId,
       targetUrl: targetUrl,
       windowFeaturesJson: windowFeaturesJson,
+    );
+  }
+
+  NavigationRequested changeToNavigationRequested({
+    required String requestId,
+    required String url,
+    required bool isMainFrame,
+    required String navigationType,
+    required bool isResponse,
+    required String mimeType,
+    required bool canShowMIMEType,
+    required bool shouldPerformDownload,
+  }) {
+    return NavigationRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      url: url,
+      isMainFrame: isMainFrame,
+      navigationType: navigationType,
+      isResponse: isResponse,
+      mimeType: mimeType,
+      canShowMIMEType: canShowMIMEType,
+      shouldPerformDownload: shouldPerformDownload,
     );
   }
 
@@ -25809,6 +27628,26 @@ extension DownloadRequestedMorphing on DownloadRequested {
     );
   }
 
+  NavigationRequested changeToNavigationRequested({
+    required bool isMainFrame,
+    required String navigationType,
+    required bool isResponse,
+    required bool canShowMIMEType,
+    required bool shouldPerformDownload,
+  }) {
+    return NavigationRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      url: url,
+      isMainFrame: isMainFrame,
+      navigationType: navigationType,
+      isResponse: isResponse,
+      mimeType: mimeType,
+      canShowMIMEType: canShowMIMEType,
+      shouldPerformDownload: shouldPerformDownload,
+    );
+  }
+
   FileChooserRequested changeToFileChooserRequested({
     required String acceptTypesJson,
     required bool allowsMultiple,
@@ -26162,6 +28001,29 @@ extension DownloadProgressChangedMorphing on DownloadProgressChanged {
       requestId: requestId,
       targetUrl: targetUrl,
       windowFeaturesJson: windowFeaturesJson,
+    );
+  }
+
+  NavigationRequested changeToNavigationRequested({
+    required String requestId,
+    required String url,
+    required bool isMainFrame,
+    required String navigationType,
+    required bool isResponse,
+    required String mimeType,
+    required bool canShowMIMEType,
+    required bool shouldPerformDownload,
+  }) {
+    return NavigationRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      url: url,
+      isMainFrame: isMainFrame,
+      navigationType: navigationType,
+      isResponse: isResponse,
+      mimeType: mimeType,
+      canShowMIMEType: canShowMIMEType,
+      shouldPerformDownload: shouldPerformDownload,
     );
   }
 
@@ -26521,6 +28383,28 @@ extension ContextMenuRequestedMorphing on ContextMenuRequested {
     );
   }
 
+  NavigationRequested changeToNavigationRequested({
+    required String url,
+    required bool isMainFrame,
+    required String navigationType,
+    required bool isResponse,
+    required String mimeType,
+    required bool canShowMIMEType,
+    required bool shouldPerformDownload,
+  }) {
+    return NavigationRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      url: url,
+      isMainFrame: isMainFrame,
+      navigationType: navigationType,
+      isResponse: isResponse,
+      mimeType: mimeType,
+      canShowMIMEType: canShowMIMEType,
+      shouldPerformDownload: shouldPerformDownload,
+    );
+  }
+
   FileChooserRequested changeToFileChooserRequested({
     required String acceptTypesJson,
     required bool allowsMultiple,
@@ -26873,6 +28757,29 @@ extension ContextMenuEntrySelectedMorphing on ContextMenuEntrySelected {
       requestId: requestId,
       targetUrl: targetUrl,
       windowFeaturesJson: windowFeaturesJson,
+    );
+  }
+
+  NavigationRequested changeToNavigationRequested({
+    required String requestId,
+    required String url,
+    required bool isMainFrame,
+    required String navigationType,
+    required bool isResponse,
+    required String mimeType,
+    required bool canShowMIMEType,
+    required bool shouldPerformDownload,
+  }) {
+    return NavigationRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      url: url,
+      isMainFrame: isMainFrame,
+      navigationType: navigationType,
+      isResponse: isResponse,
+      mimeType: mimeType,
+      canShowMIMEType: canShowMIMEType,
+      shouldPerformDownload: shouldPerformDownload,
     );
   }
 
@@ -27243,6 +29150,29 @@ extension HttpAuthRequestedMorphing on HttpAuthRequested {
     );
   }
 
+  NavigationRequested changeToNavigationRequested({
+    required String requestId,
+    required String url,
+    required bool isMainFrame,
+    required String navigationType,
+    required bool isResponse,
+    required String mimeType,
+    required bool canShowMIMEType,
+    required bool shouldPerformDownload,
+  }) {
+    return NavigationRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      url: url,
+      isMainFrame: isMainFrame,
+      navigationType: navigationType,
+      isResponse: isResponse,
+      mimeType: mimeType,
+      canShowMIMEType: canShowMIMEType,
+      shouldPerformDownload: shouldPerformDownload,
+    );
+  }
+
   FileChooserRequested changeToFileChooserRequested({
     required String requestId,
     required String acceptTypesJson,
@@ -27595,6 +29525,29 @@ extension ClientCertRequestedMorphing on ClientCertRequested {
       requestId: requestId,
       targetUrl: targetUrl,
       windowFeaturesJson: windowFeaturesJson,
+    );
+  }
+
+  NavigationRequested changeToNavigationRequested({
+    required String requestId,
+    required String url,
+    required bool isMainFrame,
+    required String navigationType,
+    required bool isResponse,
+    required String mimeType,
+    required bool canShowMIMEType,
+    required bool shouldPerformDownload,
+  }) {
+    return NavigationRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      url: url,
+      isMainFrame: isMainFrame,
+      navigationType: navigationType,
+      isResponse: isResponse,
+      mimeType: mimeType,
+      canShowMIMEType: canShowMIMEType,
+      shouldPerformDownload: shouldPerformDownload,
     );
   }
 
@@ -27956,6 +29909,29 @@ extension ServerTrustRequestedMorphing on ServerTrustRequested {
     );
   }
 
+  NavigationRequested changeToNavigationRequested({
+    required String requestId,
+    required String url,
+    required bool isMainFrame,
+    required String navigationType,
+    required bool isResponse,
+    required String mimeType,
+    required bool canShowMIMEType,
+    required bool shouldPerformDownload,
+  }) {
+    return NavigationRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      url: url,
+      isMainFrame: isMainFrame,
+      navigationType: navigationType,
+      isResponse: isResponse,
+      mimeType: mimeType,
+      canShowMIMEType: canShowMIMEType,
+      shouldPerformDownload: shouldPerformDownload,
+    );
+  }
+
   FileChooserRequested changeToFileChooserRequested({
     required String requestId,
     required String acceptTypesJson,
@@ -28308,6 +30284,28 @@ extension SslErrorOccurredMorphing on SslErrorOccurred {
       requestId: requestId,
       targetUrl: targetUrl,
       windowFeaturesJson: windowFeaturesJson,
+    );
+  }
+
+  NavigationRequested changeToNavigationRequested({
+    required String requestId,
+    required bool isMainFrame,
+    required String navigationType,
+    required bool isResponse,
+    required String mimeType,
+    required bool canShowMIMEType,
+    required bool shouldPerformDownload,
+  }) {
+    return NavigationRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      url: url,
+      isMainFrame: isMainFrame,
+      navigationType: navigationType,
+      isResponse: isResponse,
+      mimeType: mimeType,
+      canShowMIMEType: canShowMIMEType,
+      shouldPerformDownload: shouldPerformDownload,
     );
   }
 
@@ -28665,6 +30663,29 @@ extension SafeBrowsingHitOccurredMorphing on SafeBrowsingHitOccurred {
       requestId: requestId,
       targetUrl: targetUrl,
       windowFeaturesJson: windowFeaturesJson,
+    );
+  }
+
+  NavigationRequested changeToNavigationRequested({
+    required String requestId,
+    required String url,
+    required bool isMainFrame,
+    required String navigationType,
+    required bool isResponse,
+    required String mimeType,
+    required bool canShowMIMEType,
+    required bool shouldPerformDownload,
+  }) {
+    return NavigationRequested.fromTrusted(
+      webViewId: webViewId,
+      requestId: requestId,
+      url: url,
+      isMainFrame: isMainFrame,
+      navigationType: navigationType,
+      isResponse: isResponse,
+      mimeType: mimeType,
+      canShowMIMEType: canShowMIMEType,
+      shouldPerformDownload: shouldPerformDownload,
     );
   }
 

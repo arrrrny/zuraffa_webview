@@ -31,6 +31,7 @@ String describe(WebViewEvent event) => switch (event) {
   ProcessUnresponsive() => 'processUnresponsive',
   PermissionRequested() => 'permissionRequested',
   WindowRequested() => 'windowRequested',
+  NavigationRequested() => 'navigationRequested',
   FileChooserRequested() => 'fileChooserRequested',
   FullscreenChanged() => 'fullscreenChanged',
   DownloadRequested() => 'downloadRequested',

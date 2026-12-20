@@ -433,6 +433,7 @@ extension WebViewHost {
     case "setContextMenuEntries": opSetContextMenuEntries(payload: payload, id: id, result: result)
     case "respondToPermission": opRespondToPermission(payload: payload, id: id, result: result)
     case "respondToWindow": opRespondToWindow(payload: payload, id: id, result: result)
+    case "respondToNavigation": opRespondToNavigation(payload: payload, id: id, result: result)
     case "respondToFileChooser": opRespondToFileChooser(payload: payload, id: id, result: result)
     case "respondToDownload": opRespondToDownload(payload: payload, id: id, result: result)
     case "respondToContextMenu": opRespondToContextMenu(payload: payload, id: id, result: result)

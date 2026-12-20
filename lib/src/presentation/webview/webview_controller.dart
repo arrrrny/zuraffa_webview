@@ -446,6 +446,7 @@ final class WebViewController
           ProcessUnresponsive() ||
           PermissionRequested() ||
           WindowRequested() ||
+          NavigationRequested() ||
           FileChooserRequested() ||
           FullscreenChanged() ||
           DownloadRequested() ||

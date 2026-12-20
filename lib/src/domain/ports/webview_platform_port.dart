@@ -655,6 +655,18 @@ abstract interface class WebViewPlatformPort {
     bool allow,
   );
 
+  /// Answers the navigation decision [requestId] of [webViewId].
+  ///
+  /// [allow] keeps the navigation and cancels it otherwise; [download] saves
+  /// the content instead of loading it. A request that was never delivered,
+  /// or was already answered, is refused typed.
+  Future<Result<void, AppFailure>> respondToNavigation(
+    String webViewId,
+    String requestId,
+    bool allow, {
+    bool download = false,
+  });
+
   /// Answers the file-chooser request [requestId] of [webViewId] (FR-008).
   ///
   /// An empty [paths] list cancels the chooser.

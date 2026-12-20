@@ -695,6 +695,14 @@ final class WebviewWindowsContentHost implements WebViewContentHost {
   ) => Future.value(Result.err(_unsupported('respondToWindow')));
 
   @override
+  Future<Result<void, AppFailure>> respondToNavigation(
+    String webViewId,
+    String requestId,
+    bool allow, {
+    bool download = false,
+  }) => Future.value(Result.err(_unsupported('respondToNavigation')));
+
+  @override
   Future<Result<void, AppFailure>> respondToFileChooser(
     String webViewId,
     String requestId,

@@ -234,6 +234,20 @@ mixin _ChannelNativeEventDecoder on _MethodChannelHostCore {
           targetUrl: stringOf(payload['targetUrl']) ?? '',
           windowFeaturesJson: stringOf(payload['windowFeaturesJson']) ?? '{}',
         );
+      case 'navigationRequested':
+        final requestId = payload['requestId'];
+        if (requestId is! String) return null;
+        return NavigationRequested.fromTrusted(
+          webViewId: webViewId,
+          requestId: requestId,
+          url: stringOf(payload['url']) ?? '',
+          isMainFrame: payload['isMainFrame'] == true,
+          navigationType: stringOf(payload['navigationType']) ?? '',
+          isResponse: payload['isResponse'] == true,
+          mimeType: stringOf(payload['mimeType']) ?? '',
+          canShowMIMEType: payload['canShowMIMEType'] == true,
+          shouldPerformDownload: payload['shouldPerformDownload'] == true,
+        );
       case 'fileChooserRequested':
         final requestId = payload['requestId'];
         if (requestId is! String) return null;

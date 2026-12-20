@@ -77,6 +77,7 @@ const List<String> portOperations = [
   'respondToJavaScriptDialog',
   'respondToPermission',
   'respondToWindow',
+  'respondToNavigation',
   'respondToFileChooser',
   'respondToDownload',
   'respondToContextMenu',
