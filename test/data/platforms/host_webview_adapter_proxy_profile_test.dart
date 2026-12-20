@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/src/data/platforms/host_webview_adapter.dart';
+import 'package:zuraffa_webview/src/data/platforms/ios/ios_webview_adapter.dart';
 import 'package:zuraffa_webview/src/data/platforms/macos/macos_webview_adapter.dart';
 import 'package:zuraffa_webview/src/domain/entities/platform_capabilities/platform_capabilities.dart';
 import 'package:zuraffa_webview/src/domain/intents/clear_proxy_intent/clear_proxy_intent.dart';
@@ -14,6 +15,7 @@ void main() {
 
   final darwinHosts = <(String, PlatformCapabilities)>[
     ('macos', macosWebViewCapabilities()),
+    ('ios', iosWebViewCapabilities()),
   ];
 
   group('proxy routing carries profile identity (issue 187)', () {

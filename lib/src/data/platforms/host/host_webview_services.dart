@@ -333,13 +333,12 @@ extension _HostWebViewServices on HostWebViewAdapter {
 
   /// The proxy features the Darwin WebKit proxy cannot honor (issue 181).
   ///
-  /// `WKWebsiteDataStore.proxyConfigurations` is process-wide and WebKit's
-  /// `ProxyConfiguration` carries only a plaintext CONNECT endpoint: it has
-  /// no field for proxy credentials, a bypass list or a TLS proxy leg.
-  /// Reporting such a configuration as applied would be a silent lie, so the
-  /// Darwin boundary refuses it with `webview.unsupported` instead. A
-  /// URL-shaped host is refused too: the port takes a bare host, so its
-  /// scheme (TLS) and userinfo (credentials) cannot cross the boundary.
+  /// WebKit's `ProxyConfiguration` carries only a plaintext CONNECT
+  /// endpoint: it has no field for proxy credentials, a bypass list or a TLS
+  /// proxy leg. Reporting such a configuration as applied would be a silent
+  /// lie, so the Darwin boundary refuses it with `webview.unsupported`
+  /// instead. A URL-shaped host is refused too: the port takes a bare host,
+  /// so its scheme (TLS) and userinfo (credentials) cannot cross the boundary.
   List<String> _darwinRefusedProxy(SetProxyIntent intent) {
     const darwinPlatforms = <String>{'macos', 'ios'};
     if (!darwinPlatforms.contains(_host.capabilities.platform)) {
