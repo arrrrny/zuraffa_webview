@@ -108,7 +108,7 @@ The model is platform-neutral (FR-015): the macOS columns are the one platform m
 | `insetsForWebContentToIgnore` | stringList | platform default | — | unsupported |
 | `debuggingEnabled` | boolean | `false` | — | unsupported |
 | `bridgeEnabled` | boolean | `false` | — | creation-only |
-| `bridgeAllowedOrigins` | stringList | `[]` | — | unsupported |
+| `bridgeAllowedOrigins` | stringList | `[]` | exact origin, `*` glob, or `*` | unsupported |
 | `captureEnabled` | boolean | `false` | — | unsupported |
 
 ## security

@@ -24,10 +24,24 @@ final class BridgeProtocol {
         'must be positive',
       );
     }
+    for (final entry in this.allowedOrigins) {
+      if (entry.contains('*')) {
+        _wildcardPatterns.add(
+          RegExp('^${entry.split('*').map(RegExp.escape).join('.*')}\$'),
+        );
+      }
+    }
   }
 
-  /// Origins permitted to call the bridge (exact scheme/host/port match).
+  /// Origins permitted to call the bridge.
+  ///
+  /// An entry is an exact origin (`scheme://host[:port]`), a glob where `*`
+  /// matches any run of characters (`https://*.example.com` serves its
+  /// subdomains), or the single entry `*` for every origin. The list is empty
+  /// by default, so the bridge stays deny-by-default.
   final List<String> allowedOrigins;
+
+  final List<RegExp> _wildcardPatterns = <RegExp>[];
 
   /// Maximum JSON payload size in UTF-8 bytes, inclusive.
   final int maxPayloadBytes;
@@ -108,7 +122,7 @@ final class BridgeProtocol {
     if (allowedOrigins.isEmpty) {
       return Future.value(Result.err(_disabled()));
     }
-    if (!allowedOrigins.contains(request.origin)) {
+    if (!_originAllowed(request.origin)) {
       return Future.value(
         Result.err(
           AppFailure.policyDenied(
@@ -255,6 +269,20 @@ final class BridgeProtocol {
     } on FormatException {
       return false;
     }
+  }
+
+  /// Whether [origin] is served by [allowedOrigins].
+  ///
+  /// An empty origin is never served, an exact entry matches only itself, and
+  /// a wildcard entry matches the compiled glob. An empty allowlist serves
+  /// nothing.
+  bool _originAllowed(String origin) {
+    if (origin.isEmpty) return false;
+    if (allowedOrigins.contains(origin)) return true;
+    for (final pattern in _wildcardPatterns) {
+      if (pattern.hasMatch(origin)) return true;
+    }
+    return false;
   }
 
   AppFailure get _disposedFailure => AppFailure.conflict(

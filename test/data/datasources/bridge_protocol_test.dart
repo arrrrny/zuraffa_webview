@@ -318,4 +318,72 @@ void main() {
 
     expect(result.isErr, isTrue);
   });
+
+  group('BridgeProtocol wildcard origins (issue 185)', () {
+    test(
+      'a `*` entry serves every origin and the default denies all',
+      () async {
+        final wildcard = protocol(origins: const ['*'])
+          ..registerHandler('geo.lookup', (_) async => 'ok');
+
+        for (final origin in [
+          'https://example.com',
+          'https://idp.test',
+          'http://legacy.test:8080',
+        ]) {
+          final result = await wildcard.handlePageRequest(
+            request(origin: origin),
+          );
+          expect(result.isOk, isTrue, reason: origin);
+        }
+
+        final empty = protocol(origins: const [])
+          ..registerHandler('geo.lookup', (_) async => 'ok');
+        final denied = await empty.handlePageRequest(request());
+        expect(denied.isErr, isTrue);
+        expect(denied.errorOrNull?.code, 'webview.bridgeDisabled');
+      },
+    );
+
+    test('a subdomain wildcard matches subdomains only', () async {
+      final p = protocol(origins: const ['https://*.example.com'])
+        ..registerHandler('geo.lookup', (_) async => 'ok');
+
+      for (final (origin, allowed) in [
+        ('https://idp.example.com', true),
+        ('https://a.b.example.com', true),
+        ('https://example.com', false),
+        ('https://example.com.evil.test', false),
+        ('http://idp.example.com', false),
+        ('https://evil.test', false),
+        ('', false),
+      ]) {
+        final result = await p.handlePageRequest(request(origin: origin));
+        expect(result.isOk, allowed, reason: origin);
+      }
+    });
+
+    test('an exact entry stays exact beside a wildcard entry', () async {
+      final p = protocol(origins: const ['https://a.test', 'https://*.b.test'])
+        ..registerHandler('geo.lookup', (_) async => 'ok');
+
+      expect(
+        (await p.handlePageRequest(request(origin: 'https://a.test'))).isOk,
+        isTrue,
+      );
+      expect(
+        (await p.handlePageRequest(request(origin: 'https://a.test.evil')))
+            .isErr,
+        isTrue,
+      );
+      expect(
+        (await p.handlePageRequest(request(origin: 'https://x.b.test'))).isOk,
+        isTrue,
+      );
+      expect(
+        (await p.handlePageRequest(request(origin: 'https://b.test'))).isErr,
+        isTrue,
+      );
+    });
+  });
 }
