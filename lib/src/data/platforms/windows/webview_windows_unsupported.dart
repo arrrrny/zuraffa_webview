@@ -7,8 +7,7 @@ AppFailure _unsupported(String operation) => AppFailure.unexpected(
 
 /// Every [WebViewContentHost] operation the WebView2 wrapper cannot serve.
 ///
-/// Each answers a typed `webview.unsupported` failure after the same
-/// unknown-view check every served operation performs, never a silent no-op.
+/// Each answers a typed `webview.unsupported` failure, never a silent no-op.
 mixin _WindowsUnsupportedOperations implements WebViewContentHost {
   @override
   Future<Result<Object?, AppFailure>> listStorageOrigins(

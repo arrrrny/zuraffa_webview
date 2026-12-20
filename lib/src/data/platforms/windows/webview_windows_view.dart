@@ -15,14 +15,27 @@ final class _WindowsView {
   final Map<String, ww.ScriptID> scripts = <String, ww.ScriptID>{};
 
   Future<void> dispose() async {
+    Object? cancelError;
+    StackTrace? cancelStackTrace;
     for (final subscription in subscriptions) {
-      await subscription.cancel();
+      try {
+        await subscription.cancel();
+      } on Object catch (error, stackTrace) {
+        // One broken subscription must not keep the others (or the
+        // controller and the event stream) alive; the first error is
+        // rethrown once everything is released.
+        cancelError ??= error;
+        cancelStackTrace ??= stackTrace;
+      }
     }
     subscriptions.clear();
     try {
       await controller.dispose();
     } finally {
       await events.close();
+    }
+    if (cancelError != null) {
+      Error.throwWithStackTrace(cancelError, cancelStackTrace!);
     }
   }
 
@@ -99,11 +112,14 @@ final class _HistoryEntry {
 /// The base tag belongs in `<head>`; when the document has no head the tag
 /// follows the doctype, so the doctype stays the leading declaration and the
 /// page renders in standards mode instead of quirks mode.
+///
+/// Raw-text elements are not parsed: a `<head>` literal inside a
+/// `<script>`/`<style>` block is still matched.
 String _withBaseHref(String html, Uri baseUri) {
   final tag = baseHrefTag(baseUri);
-  final head = RegExp(r'<head\b[^>]*>', caseSensitive: false).firstMatch(html);
-  if (head != null) {
-    return html.replaceRange(head.end, head.end, tag);
+  final headEnd = _headTagEnd(html);
+  if (headEnd != null) {
+    return html.replaceRange(headEnd, headEnd, tag);
   }
   final doctype = RegExp(
     r'^\s*<!doctype[^>]*>',
@@ -113,4 +129,31 @@ String _withBaseHref(String html, Uri baseUri) {
     return html.replaceRange(doctype.end, doctype.end, tag);
   }
   return '$tag$html';
+}
+
+/// The end offset of the document's first real `<head ...>` start tag.
+///
+/// The pattern is quote-aware, so a `>` inside a quoted attribute does not end
+/// the tag early, and a match that starts inside an HTML comment is skipped.
+int? _headTagEnd(String html) {
+  final pattern = RegExp(
+    r'''<head\b(?:[^>"']|"[^"]*"|'[^']*')*>''',
+    caseSensitive: false,
+  );
+  for (final match in pattern.allMatches(html)) {
+    if (!_insideComment(html, match.start)) return match.end;
+  }
+  return null;
+}
+
+/// Whether [index] falls inside an `<!-- ... -->` comment.
+bool _insideComment(String html, int index) {
+  var from = 0;
+  while (true) {
+    final open = html.indexOf('<!--', from);
+    if (open < 0 || open >= index) return false;
+    final close = html.indexOf('-->', open + 4);
+    if (close < 0 || close + 3 > index) return true;
+    from = close + 3;
+  }
 }

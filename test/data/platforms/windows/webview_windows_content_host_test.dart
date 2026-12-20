@@ -11,12 +11,20 @@ import 'package:zuraffa_webview/src/data/platforms/windows/webview_windows_conte
 /// registration, subscription lifetime, history, HTML composition) is
 /// testable anywhere. Unused members fall through to [noSuchMethod].
 final class _FakeController implements ww.WebviewController {
-  _FakeController({this.failLoadUrl = false, this.throwOnDispose = false});
+  _FakeController({
+    this.failLoadUrl = false,
+    this.throwOnDispose = false,
+    bool throwOnCancel = false,
+  }) : urlController = StreamController<String>(
+         onCancel: throwOnCancel
+             ? () => throw StateError('cancel failed')
+             : null,
+       );
 
   final bool failLoadUrl;
   final bool throwOnDispose;
 
-  final StreamController<String> urlController = StreamController<String>();
+  final StreamController<String> urlController;
   final StreamController<String> titleController = StreamController<String>();
   final StreamController<ww.LoadingState> loadingStateController =
       StreamController<ww.LoadingState>();
@@ -85,10 +93,12 @@ final class _FakeController implements ww.WebviewController {
 (_FakeController, WebviewWindowsContentHost) _hostWith({
   bool failLoadUrl = false,
   bool throwOnDispose = false,
+  bool throwOnCancel = false,
 }) {
   final controller = _FakeController(
     failLoadUrl: failLoadUrl,
     throwOnDispose: throwOnDispose,
+    throwOnCancel: throwOnCancel,
   );
   addTearDown(controller.closeStreams);
   final host = WebviewWindowsContentHost(
@@ -147,6 +157,24 @@ void main() {
       expect(controller.disposed, isTrue);
       expect(await events, isEmpty);
     });
+
+    test('still releases everything when a cancel throws', () async {
+      final (controller, host) = _hostWith(throwOnCancel: true);
+      final id = await _create(host);
+      final events = host
+          .eventsOf(id)
+          .toList()
+          .timeout(const Duration(seconds: 2));
+
+      await expectLater(host.disposeView(id), throwsA(isA<StateError>()));
+
+      expect(controller.disposed, isTrue);
+      expect(await events, isEmpty);
+      expect(controller.titleController.hasListener, isFalse);
+      expect(controller.loadingStateController.hasListener, isFalse);
+      expect(controller.historyChangedController.hasListener, isFalse);
+      expect(controller.onLoadErrorController.hasListener, isFalse);
+    });
   });
 
   group('loadHtml', () {
@@ -187,6 +215,56 @@ void main() {
         );
       },
     );
+    test('matches the whole head tag when an attribute quotes a >', () async {
+      final (controller, host) = _hostWith();
+      final id = await _create(host);
+
+      await host.loadHtml(
+        id,
+        '<!DOCTYPE html><html><head data-x="a>b"><title>t</title></head></html>',
+        baseUri: Uri.parse('https://a.test/base/'),
+      );
+
+      expect(
+        controller.loadedStringContent,
+        contains('<head data-x="a>b"><base href="https://a.test/base/">'),
+      );
+    });
+
+    test('ignores a head tag inside a comment', () async {
+      final (controller, host) = _hostWith();
+      final id = await _create(host);
+
+      await host.loadHtml(
+        id,
+        '<!DOCTYPE html><!-- <head> --><html><head><title>t</title></head></html>',
+        baseUri: Uri.parse('https://a.test/base/'),
+      );
+
+      final content = controller.loadedStringContent!;
+      expect(content, contains('<!-- <head> -->'));
+      expect(
+        content,
+        contains('<html><head><base href="https://a.test/base/">'),
+      );
+    });
+
+    test('a commented-out head does not capture the base tag', () async {
+      final (controller, host) = _hostWith();
+      final id = await _create(host);
+
+      await host.loadHtml(
+        id,
+        '<!DOCTYPE html><!-- <head> --><html><body></body></html>',
+        baseUri: Uri.parse('https://a.test/base/'),
+      );
+
+      expect(
+        controller.loadedStringContent,
+        '<!DOCTYPE html><base href="https://a.test/base/">'
+        '<!-- <head> --><html><body></body></html>',
+      );
+    });
   });
 
   group('history', () {
