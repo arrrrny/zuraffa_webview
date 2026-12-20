@@ -479,6 +479,17 @@ package:zuraffa_webview/zuraffa_webview.dart:
     microphone (getter: bool)
   $MixedContentMode (class extends Object, abstract):
     new (constructor: $MixedContentMode Function())
+  $NavigationRequested (class extends Object implements $WebViewEvent, abstract):
+    new (constructor: $NavigationRequested Function())
+    canShowMIMEType (getter: bool)
+    isMainFrame (getter: bool)
+    isResponse (getter: bool)
+    mimeType (getter: String)
+    navigationType (getter: String)
+    requestId (getter: String)
+    shouldPerformDownload (getter: bool)
+    url (getter: String)
+    webViewId (getter: String)
   $NavigationState (class extends Object, abstract):
     new (constructor: $NavigationState Function())
     canGoBack (getter: bool)
@@ -3599,7 +3610,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     single (static method: HistoryChanged Function({int depth = 0, int seed = 0}))
   HostWebViewAdapter (class extends Object implements WebViewPlatformPort, final):
     maxJavaScriptResultBytes (static const getter: int = 1048576)
-    new (constructor: HostWebViewAdapter Function(WebViewContentHost, {DateTime Function()? clock, CredentialChallengeRegistry? credentialChallenges, Duration defaultResponseTimeout = Duration(minutes: 5), HeadlessViewPool? headless, InjectionContentResolver? injectionResolver, Timer Function(Duration, void Function())? timerFactory}))
+    new (constructor: HostWebViewAdapter Function(WebViewContentHost, {DateTime Function()? clock, CredentialChallengeRegistry? credentialChallenges, Duration defaultResponseTimeout = Duration(minutes: 5), HeadlessViewPool? headless, InjectionContentResolver? injectionResolver, Duration navigationTimeout = Duration(seconds: 30), Timer Function(Duration, void Function())? timerFactory}))
     capabilities (getter: PlatformCapabilities)
     headlessResumed (getter: Stream<String>)
     platform (getter: String)
