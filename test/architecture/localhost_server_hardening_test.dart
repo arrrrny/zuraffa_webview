@@ -13,8 +13,7 @@ const Map<String, String> _sources = {
   'iOS': 'ios/zuraffa_webview/Sources/zuraffa_webview/WebViewHost.swift',
   'macOS':
       'macos/zuraffa_webview/Sources/zuraffa_webview/LocalhostServer.swift',
-  'Android':
-      'android/src/main/kotlin/dev/zuraffa/zuraffa_webview/AndroidLocalhostServer.kt',
+  'Android': 'android/src/main/kotlin/dev/zuraffa/zuraffa_webview/AndroidLocalhostServer.kt',
 };
 
 const List<String> _swiftHosts = ['iOS', 'macOS'];
@@ -208,12 +207,13 @@ void main() {
       final directory = Directory(
         'android/src/main/kotlin/dev/zuraffa/zuraffa_webview',
       );
-      final files = directory
-          .listSync()
-          .whereType<File>()
-          .where((file) => file.path.endsWith('.kt'))
-          .toList()
-        ..sort((a, b) => a.path.compareTo(b.path));
+      final files =
+          directory
+              .listSync()
+              .whereType<File>()
+              .where((file) => file.path.endsWith('.kt'))
+              .toList()
+            ..sort((a, b) => a.path.compareTo(b.path));
       expect(files, isNotEmpty);
       for (final file in files) {
         final imports = file
