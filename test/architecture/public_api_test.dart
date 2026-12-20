@@ -1,7 +1,16 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zuraffa/zuraffa.dart';
 import 'package:zuraffa_webview/zuraffa_webview.dart';
 
+import '../helpers/recording_webview_port.dart';
+
 void main() {
+  test('the DI module is nameable from the barrel', () {
+    final ZfaModule module = WebViewModule(port: RecordingWebViewPort());
+
+    expect(module.id, 'zuraffa_webview');
+  });
+
   test('the controller result types are nameable from the barrel', () {
     final PageInfo page = PageInfo.fromTrusted(
       progress: 0,
