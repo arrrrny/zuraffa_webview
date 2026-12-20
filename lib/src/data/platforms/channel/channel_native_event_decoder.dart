@@ -8,7 +8,7 @@ mixin _ChannelNativeEventDecoder on _MethodChannelHostCore {
     final map = arguments.cast<Object?, Object?>();
     if (map['type'] == 'traceEvent') {
       final trace = _decodeTraceEvent(map['payload']);
-      if (trace != null && !_traceEvents.isClosed) _traceEvents.add(trace);
+      if (trace != null) _traceEvents.add(trace);
       return;
     }
     final webViewId = map['webViewId'];
