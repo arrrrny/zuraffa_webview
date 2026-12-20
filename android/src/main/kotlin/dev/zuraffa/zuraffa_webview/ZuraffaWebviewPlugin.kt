@@ -294,7 +294,7 @@ private class WebViewHost {
                             result.success(ok(null))
                         }
                         method == "POST" && headers.isEmpty() && !body.isNullOrEmpty() -> {
-                            webView.postUrl(uri, (body ?: "").toByteArray(Charsets.UTF_8))
+                            webView.postUrl(uri, body.toByteArray(Charsets.UTF_8))
                             result.success(ok(null))
                         }
                         else ->
@@ -1614,7 +1614,7 @@ private class WebViewHost {
                     ) {
                         // A failed archive load never reaches onPageFinished.
                         if (request?.isForMainFrame == true) {
-                            finishArchive(view, id, request?.url?.toString())
+                            finishArchive(view, id, request.url.toString())
                         }
                         emit(id, "loadFailed", mapOf(
                             "code" to error?.errorCode?.toString(),
