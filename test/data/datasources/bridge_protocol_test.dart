@@ -72,6 +72,17 @@ void main() {
       },
     );
 
+    test('a parseable http origin is normalized before matching', () async {
+      final p = protocol(origins: const ['http://a.test']);
+      p.registerHandler('geo.lookup', (_) async => '{"ok":true}');
+
+      final result = await p.handlePageRequest(
+        request(origin: 'http://a.test/deep/path?q=1'),
+      );
+
+      expect(result.isOk, isTrue);
+    });
+
     test('the payload cap is inclusive and non-JSON is refused', () async {
       final p = protocol(cap: 8);
       p.registerHandler('h', (_) async => 'ok');
