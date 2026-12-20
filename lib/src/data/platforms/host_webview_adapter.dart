@@ -130,6 +130,7 @@ import '../datasources/interception_evaluator.dart';
 import '../datasources/javascript_evaluation.dart';
 import '../datasources/javascript_result_mapper.dart';
 import '../datasources/navigation_scheme_policy.dart';
+import '../datasources/web_view_settings_catalog.dart';
 import '../datasources/web_view_settings_policy.dart';
 import '../datasources/webview_event_stream.dart';
 import 'webview_content_host.dart';

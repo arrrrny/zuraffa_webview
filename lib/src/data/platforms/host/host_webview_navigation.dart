@@ -18,6 +18,10 @@ extension _HostWebViewNavigation on HostWebViewAdapter {
     );
     if (plan.isErr) return Result.err(plan.errorOrNull!);
     final settings = plan.valueOrNull!;
+    final refused = _darwinRefused(settings);
+    if (refused.isNotEmpty) {
+      return Result.err(_unsupportedFailure('settings ${refused.join(', ')}'));
+    }
     final created = await _host.createView(
       initialUrl: intent.initialUrl ?? 'about:blank',
       settingsJson: jsonEncode(settings.appliedSettings),
@@ -40,6 +44,25 @@ extension _HostWebViewNavigation on HostWebViewAdapter {
     return Result.ok(
       WebViewHandle.fromTrusted(id: id, settingsReport: settings.toReport()),
     );
+  }
+
+  /// The Darwin-refused settings carrying a non-default value (#172).
+  ///
+  /// The Darwin Swift hosts accept these catalog keys but never read them, so
+  /// creating the view would be a silent no-op. The value is read from the
+  /// effective profile: an omitted key equals its documented default and is not
+  /// refused.
+  List<String> _darwinRefused(SettingsPlan settings) {
+    const darwinPlatforms = <String>{'macos', 'ios'};
+    if (!darwinPlatforms.contains(_host.capabilities.platform)) {
+      return const <String>[];
+    }
+    return <String>[
+      for (final name in WebViewSettingsCatalog.darwinRefusedSettings)
+        if (jsonEncode(settings.effective[name]) !=
+            jsonEncode(WebViewSettingsCatalog.byName[name]!.defaultValue))
+          name,
+    ]..sort();
   }
 
   Future<Result<WebViewHandle, AppFailure>> _createHeadlessViewImpl(
