@@ -124,7 +124,7 @@ extension WebViewHost {
         controller.addUserScript(
           WKUserScript(
             source: Self.passkeyShim, injectionTime: .atDocumentStart,
-            forMainFrameOnly: true))
+            forMainFrameOnly: false))
       }
       for script in (userScripts[viewId] ?? [:]).values {
         controller.addUserScript(script)

@@ -15,7 +15,8 @@ import UniformTypeIdentifiers
 /// without any UI; embedding is a presentation concern added later. Every
 /// failure crosses the channel as a typed envelope, never as a raw error.
 final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
-  UNUserNotificationCenterDelegate, WKUIDelegate, WKDownloadDelegate
+  WKScriptMessageHandlerWithReply, UNUserNotificationCenterDelegate, WKUIDelegate,
+  WKDownloadDelegate
 {
   let channel: FlutterMethodChannel
   var webViews: [String: WKWebView] = [:]
@@ -49,6 +50,13 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
   var passkeyViews: Set<String> = []
   /// Passkey ceremonies waiting for the app's answer: request id -> view id.
   var pendingPasskeys: [String: String] = [:]
+  /// The page reply of each outstanding passkey request: request id -> reply.
+  var passkeyReplies: [String: (Any?, String?) -> Void] = [:]
+  /// The native ceremonies in flight, by request id.
+  var passkeyCeremonies: [String: PasskeyCeremony] = [:]
+  /// The passkey owner of each view: `NONE`/`FOR_APP` delegate to the app,
+  /// `FOR_BROWSER` runs the native ceremony.
+  var webAuthModes: [String: String] = [:]
   /// Notification permission requests waiting for the app: request id -> view.
   var pendingPermissions: [String: String] = [:]
   /// The session permission decision of a view (`granted`/`denied`/`default`).
@@ -183,7 +191,12 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
         on: configuration.userContentController, viewId: id)
     }
     installPasskeyShim(
-      on: configuration.userContentController, viewId: id)
+      on: configuration.userContentController, viewId: id,
+      webAuthenticationSupport: settings["webAuthenticationSupport"] as? String
+        ?? "NONE")
+    if settings["webAuthenticationSupport"] != nil {
+      creationApplied.append("webAuthenticationSupport")
+    }
     // Injected per document, so the shim survives every navigation instead of
     // living only in the first document.
     configuration.userContentController.addUserScript(
@@ -266,7 +279,21 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     messageHandlerViews.remove(id)
     messageChannels.removeValue(forKey: id)
     passkeyViews.remove(id)
-    pendingPasskeys = pendingPasskeys.filter { $0.value != id }
+    for requestId in Array(pendingPasskeys.filter { $0.value == id }.keys) {
+      if let ceremony = passkeyCeremonies.removeValue(forKey: requestId) {
+        ceremony.cancel(
+          PasskeyCeremonyFailure(
+            code: "webview.disposed", message: "The web view was disposed"))
+      } else {
+        settlePasskey(
+          requestId: requestId,
+          result: [
+            "status": "failed", "code": "webview.disposed",
+            "message": "The web view was disposed",
+          ])
+      }
+    }
+    webAuthModes.removeValue(forKey: id)
     pendingPermissions = pendingPermissions.filter { $0.value != id }
     notificationPermissions.removeValue(forKey: id)
     for key in notificationPayloads.filter({ $0.value["webViewId"] == id }).keys {
@@ -384,6 +411,13 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
       bridgeEnabledViews.insert(id)
       messageHandlerViews.insert(id)
     }
+    if passkeyViews.contains(openerId) {
+      // The popup shares the opener's user content controller, so it already
+      // carries the shim and the message handler: only the per-view records
+      // are inherited.
+      passkeyViews.insert(id)
+      webAuthModes[id] = webAuthModes[openerId] ?? "NONE"
+    }
     progressObservers[id] = webView.observe(\.estimatedProgress, options: [.new]) {
       [weak self] view, _ in
       self?.emit(
@@ -400,6 +434,8 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     creationSettings.removeValue(forKey: id)
     bridgeEnabledViews.remove(id)
     messageHandlerViews.remove(id)
+    passkeyViews.remove(id)
+    webAuthModes.removeValue(forKey: id)
   }
 
   /// Parses a JSON object payload, or `nil` when it is absent or malformed.

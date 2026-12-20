@@ -139,7 +139,6 @@ extension WebViewHost {
       if (window.__zuraffaPasskeyBridge) return;
       window.__zuraffaPasskeyBridge = true;
   
-      var passkeys = {};
       var permissionRequests = {};
       var shownNotifications = {};
       var notificationObjects = {};
@@ -188,7 +187,11 @@ extension WebViewHost {
       }
   
       function post(message) {
-        window.webkit.messageHandlers.zuraffaPasskey.postMessage(message);
+        var answer =
+          window.webkit.messageHandlers.zuraffaPasskey.postMessage(message);
+        return answer && typeof answer.then === 'function'
+          ? answer
+          : Promise.reject(new Error('The passkey bridge is not available'));
       }
   
       function postNotification(message) {
@@ -197,36 +200,32 @@ extension WebViewHost {
   
       function ceremony(kind) {
         return function (options) {
-          return new Promise(function (resolve, reject) {
-            var publicKey = options && options.publicKey;
-            try {
-              if (!publicKey || typeof publicKey !== 'object') {
-                throw new TypeError('The options are malformed');
-              }
-              if (!publicKey.challenge) throw new TypeError('The challenge is missing');
-              if (kind === 'create' && (!publicKey.rp || !publicKey.user)) {
-                throw new TypeError('The relying party or user is missing');
-              }
-            } catch (error) {
-              reject(error);
-              return;
-            }
-            var requestId = newId('pk');
-            passkeys[requestId] = { resolve: resolve, reject: reject };
-            var relyingParty =
-              (publicKey.rp && publicKey.rp.id) || publicKey.rpId ||
-              window.location.hostname;
-            var user = kind === 'create' ? publicKey.user : null;
-            post({
-              kind: 'passkey',
-              ceremony: kind,
-              requestId: requestId,
-              relyingParty: relyingParty,
-              challenge: toBase64(publicKey.challenge),
-              userJson: user ? JSON.stringify(encode(user)) : null,
-              optionsJson: JSON.stringify(encode(publicKey))
-            });
-          });
+          var publicKey = options && options.publicKey;
+          if (!publicKey || typeof publicKey !== 'object') {
+            return Promise.reject(new TypeError('The options are malformed'));
+          }
+          if (!publicKey.challenge) {
+            return Promise.reject(new TypeError('The challenge is missing'));
+          }
+          if (kind === 'create' && (!publicKey.rp || !publicKey.user)) {
+            return Promise.reject(
+              new TypeError('The relying party or user is missing'));
+          }
+          var relyingParty =
+            (publicKey.rp && publicKey.rp.id) || publicKey.rpId ||
+            window.location.hostname;
+          var user = kind === 'create' ? publicKey.user : null;
+          // The reply answers THIS frame, so a nested iframe and a popup are
+          // served by the same implementation as the main frame.
+          return post({
+            kind: 'passkey',
+            ceremony: kind,
+            requestId: newId('pk'),
+            relyingParty: relyingParty,
+            challenge: toBase64(publicKey.challenge),
+            userJson: user ? JSON.stringify(encode(user)) : null,
+            optionsJson: JSON.stringify(encode(publicKey))
+          }).then(credential);
         };
       }
   
@@ -251,59 +250,61 @@ extension WebViewHost {
         };
       }
   
-      window.__zuraffaPasskeyResolve = function (requestId, credentialJson) {
-        var entry = passkeys[requestId];
-        if (!entry) return;
-        delete passkeys[requestId];
-        try {
-          var raw =
-            typeof credentialJson === 'string'
-              ? JSON.parse(credentialJson) : credentialJson;
-          var response = raw.response || {};
-          var credential = {
-            id: raw.id || '',
-            rawId: fromBase64(raw.rawId || raw.id || ''),
-            type: raw.type || 'public-key',
-            authenticatorAttachment: raw.authenticatorAttachment || 'platform',
-            getClientExtensionResults: function () { return {}; }
-          };
-          if (response.attestationObject) {
-            credential.response = {
-              clientDataJSON: fromBase64(response.clientDataJSON || ''),
-              attestationObject: fromBase64(response.attestationObject || ''),
-              transports: response.transports || [],
-              getTransports: function () { return response.transports || []; },
-              getPublicKey: function () { return null; },
-              getPublicKeyAlgorithm: function () {
-                return response.publicKeyAlgorithm || -7;
-              },
-              getAuthenticatorData: function () {
-                return fromBase64(response.authenticatorData || '');
-              }
-            };
-          } else {
-            credential.response = {
-              clientDataJSON: fromBase64(response.clientDataJSON || ''),
-              authenticatorData: fromBase64(response.authenticatorData || ''),
-              signature: fromBase64(response.signature || ''),
-              userHandle: response.userHandle
-                ? fromBase64(response.userHandle) : null
-            };
-          }
-          entry.resolve(credential);
-        } catch (error) {
-          entry.reject(error);
+      function credential(answer) {
+        if (!answer || answer.status === 'cancelled') {
+          throw new DOMException('The user cancelled', 'AbortError');
         }
+        if (answer.status !== 'credential') {
+          throw new DOMException(
+            answer.message || 'The passkey ceremony failed', 'NotAllowedError');
+        }
+        var raw =
+          typeof answer.credentialJson === 'string'
+            ? JSON.parse(answer.credentialJson) : (answer.credentialJson || {});
+        var response = raw.response || {};
+        var result = {
+          id: raw.id || '',
+          rawId: fromBase64(raw.rawId || raw.id || ''),
+          type: raw.type || 'public-key',
+          authenticatorAttachment: raw.authenticatorAttachment || 'platform',
+          getClientExtensionResults: function () { return {}; }
+        };
+        if (response.attestationObject) {
+          result.response = {
+            clientDataJSON: fromBase64(response.clientDataJSON || ''),
+            attestationObject: fromBase64(response.attestationObject || ''),
+            transports: response.transports || [],
+            getTransports: function () { return response.transports || []; },
+            getPublicKey: function () { return null; },
+            getPublicKeyAlgorithm: function () {
+              return response.publicKeyAlgorithm || -7;
+            },
+            getAuthenticatorData: function () {
+              return fromBase64(response.authenticatorData || '');
+            }
+          };
+        } else {
+          result.response = {
+            clientDataJSON: fromBase64(response.clientDataJSON || ''),
+            authenticatorData: fromBase64(response.authenticatorData || ''),
+            signature: fromBase64(response.signature || ''),
+            userHandle: response.userHandle
+              ? fromBase64(response.userHandle) : null
+          };
+        }
+        return result;
       };
   
-      window.__zuraffaPasskeyReject = function (requestId, code, message) {
-        var entry = passkeys[requestId];
-        if (!entry) return;
-        delete passkeys[requestId];
-        var name = code === 'cancelled' ? 'AbortError' : 'NotAllowedError';
-        entry.reject(
-          new DOMException(message || code || 'The passkey ceremony failed', name));
-      };
+      if (window.PublicKeyCredential) {
+        // Platform capability, answered by the host from the device's
+        // authentication hardware: never from the presence of a window.
+        PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable =
+          function () {
+            return post({ kind: 'availability' }).then(
+              function (available) { return !!available; },
+              function () { return false; });
+          };
+      }
   
       window.__zuraffaSeedNotificationPermission = function (status) {
         sessionPermission = status || 'default';

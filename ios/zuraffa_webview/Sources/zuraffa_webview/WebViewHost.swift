@@ -323,8 +323,8 @@ final class LocalhostServer {
 /// Views are created headless so automation works without any UI; embedding is a
 /// presentation concern. Every failure crosses the channel as a typed envelope.
 final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
-  WKUIDelegate, WKDownloadDelegate, UNUserNotificationCenterDelegate,
-  UIDropInteractionDelegate
+  WKScriptMessageHandlerWithReply, WKUIDelegate, WKDownloadDelegate,
+  UNUserNotificationCenterDelegate, UIDropInteractionDelegate
 {
   let channel: FlutterMethodChannel
   var webViews: [String: WKWebView] = [:]
@@ -402,6 +402,13 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
   var passkeyViews: Set<String> = []
   /// Passkey ceremonies waiting for the app's answer: request id -> view id.
   var pendingPasskeys: [String: String] = [:]
+  /// The page reply of each outstanding passkey request: request id -> reply.
+  var passkeyReplies: [String: (Any?, String?) -> Void] = [:]
+  /// The native ceremonies in flight, by request id.
+  var passkeyCeremonies: [String: PasskeyCeremony] = [:]
+  /// The passkey owner of each view: `NONE`/`FOR_APP` delegate to the app,
+  /// `FOR_BROWSER` runs the native ceremony.
+  var webAuthModes: [String: String] = [:]
   /// Notification permission requests waiting for the app: request id -> view.
   var pendingPermissions: [String: String] = [:]
   /// The session permission decision of a view (`granted`/`denied`/`default`).
@@ -488,7 +495,12 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
         source: Self.pullToRefreshShim, injectionTime: .atDocumentStart,
         forMainFrameOnly: false))
     installPasskeyShim(
-      on: configuration.userContentController, viewId: id)
+      on: configuration.userContentController, viewId: id,
+      webAuthenticationSupport: settings["webAuthenticationSupport"] as? String
+        ?? "NONE")
+    if settings["webAuthenticationSupport"] != nil {
+      applied.append("webAuthenticationSupport")
+    }
     let webView = WKWebView(frame: .zero, configuration: configuration)
     webView.navigationDelegate = self
     webView.uiDelegate = self
@@ -578,11 +590,23 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     }
     passkeyViews.remove(id)
     notificationPermissions.removeValue(forKey: id)
+    for requestId in Array(pendingPasskeys.filter { $0.value == id }.keys) {
+      if let ceremony = passkeyCeremonies.removeValue(forKey: requestId) {
+        ceremony.cancel(
+          PasskeyCeremonyFailure(
+            code: "webview.disposed", message: "The web view was disposed"))
+      } else {
+        settlePasskey(
+          requestId: requestId,
+          result: [
+            "status": "failed", "code": "webview.disposed",
+            "message": "The web view was disposed",
+          ])
+      }
+    }
+    webAuthModes.removeValue(forKey: id)
     for key in notificationPayloads.filter({ $0.value["webViewId"] == id }).keys {
       notificationPayloads.removeValue(forKey: key)
-    }
-    for requestId in pendingPasskeys.filter({ $0.value == id }).map({ $0.key }) {
-      pendingPasskeys.removeValue(forKey: requestId)
     }
     for requestId in pendingPermissions
       .filter({ $0.value == id }).map({ $0.key }) {
@@ -640,6 +664,13 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
       bridgeEnabledViews.insert(id)
       messageHandlerViews.insert(id)
     }
+    if passkeyViews.contains(openerId) {
+      // The popup shares the opener's user content controller, so it already
+      // carries the shim and the message handler: only the per-view records
+      // are inherited.
+      passkeyViews.insert(id)
+      webAuthModes[id] = webAuthModes[openerId] ?? "NONE"
+    }
     progressObservers[id] = webView.observe(\.estimatedProgress, options: [.new]) {
       [weak self] view, _ in
       self?.emit(
@@ -655,6 +686,8 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     settingsReports.removeValue(forKey: id)
     bridgeEnabledViews.remove(id)
     messageHandlerViews.remove(id)
+    passkeyViews.remove(id)
+    webAuthModes.removeValue(forKey: id)
   }
 
   func fail(_ webView: WKWebView, _ error: Error) {
