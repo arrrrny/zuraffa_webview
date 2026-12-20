@@ -232,6 +232,15 @@ abstract interface class WebViewContentHost {
     bool allow,
   );
 
+  /// Answers navigation decision [requestId]: [allow] or cancel, and
+  /// [download] to save the content instead.
+  Future<Result<void, AppFailure>> respondToNavigation(
+    String webViewId,
+    String requestId,
+    bool allow, {
+    bool download,
+  });
+
   /// Answers file-chooser request [requestId] with [paths] (empty cancels).
   Future<Result<void, AppFailure>> respondToFileChooser(
     String webViewId,

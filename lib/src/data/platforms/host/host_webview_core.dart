@@ -214,6 +214,14 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     bool allow,
   ) => _respondToWindowImpl(webViewId, requestId, allow);
   @override
+  Future<Result<void, AppFailure>> respondToNavigation(
+    String webViewId,
+    String requestId,
+    bool allow, {
+    bool download = false,
+  }) =>
+      _respondToNavigationImpl(webViewId, requestId, allow, download: download);
+  @override
   Future<Result<void, AppFailure>> respondToFileChooser(
     String webViewId,
     String requestId,

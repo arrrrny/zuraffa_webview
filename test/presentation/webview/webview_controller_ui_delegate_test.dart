@@ -29,6 +29,11 @@ void main() {
       );
       await controller.respondToPermission(requestId: 'p1', granted: true);
       await controller.respondToWindow(requestId: 'n1', allow: false);
+      await controller.respondToNavigation(
+        requestId: 'nav1',
+        allow: true,
+        download: true,
+      );
       await controller.respondToFileChooser(
         requestId: 'f1',
         paths: const ['/tmp/a'],
@@ -48,6 +53,7 @@ void main() {
           'w1|d1|dialog|$dialog',
           'w1|p1|permission|true',
           'w1|n1|window|false',
+          'w1|nav1|navigation|(true, true)',
           'w1|f1|fileChooser|[/tmp/a]',
           'w1|dl1|download|(true, /tmp/file.zip)',
           'w1|c1|contextMenu|null',
@@ -169,6 +175,33 @@ void main() {
       },
     );
 
+    test('navigation requests are exposed as a typed stream', () async {
+      final port = RecordingWebViewPort();
+      final controller = await liveController(port);
+
+      final requests = <NavigationRequested>[];
+      final subscription = controller.navigationRequests.listen(requests.add);
+      port.emit(
+        NavigationRequested.fromTrusted(
+          webViewId: 'w1',
+          requestId: 'nav1',
+          url: 'https://example.com/doc',
+          isMainFrame: true,
+          navigationType: 'linkActivated',
+          isResponse: false,
+          mimeType: '',
+          canShowMIMEType: false,
+          shouldPerformDownload: false,
+        ),
+      );
+      port.emit(ProcessUnresponsive.fromTrusted(webViewId: 'w1'));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(requests.single.requestId, 'nav1');
+      await subscription.cancel();
+      await controller.dispose();
+    });
+
     test('a download without a destination forwards null', () async {
       final port = RecordingWebViewPort();
       final controller = await liveController(port);
@@ -232,6 +265,7 @@ void main() {
         ),
         await controller.respondToPermission(requestId: 'p1', granted: true),
         await controller.respondToWindow(requestId: 'n1', allow: true),
+        await controller.respondToNavigation(requestId: 'nav1', allow: true),
         await controller.respondToFileChooser(requestId: 'f1', paths: const []),
         await controller.respondToDownload(requestId: 'dl1', allow: true),
         await controller.respondToContextMenu(requestId: 'c1'),

@@ -56,6 +56,7 @@ void main() {
         'reloadFromOrigin',
         'respondToJavaScriptDialog',
         'respondToWindow',
+        'respondToNavigation',
         'respondToAuthChallenge',
         'respondToDownload',
         'respondToPermission',

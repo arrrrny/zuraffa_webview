@@ -135,6 +135,27 @@ base mixin _WebViewControllerDelegates {
     return _port.respondToWindow(handle.id, requestId, allow);
   }
 
+  /// The navigation decisions the page asked for, main frame or not.
+  Stream<NavigationRequested> get navigationRequests =>
+      events.where((event) => event is NavigationRequested).cast();
+
+  /// Answers the navigation decision [requestId]: keep it or cancel it, and
+  /// [download] to save the content instead of loading it.
+  Future<Result<void, AppFailure>> respondToNavigation({
+    required String requestId,
+    required bool allow,
+    bool download = false,
+  }) {
+    final refusal = _refuseIfDisposed<void>();
+    if (refusal != null) return Future.value(refusal);
+    return _port.respondToNavigation(
+      handle.id,
+      requestId,
+      allow,
+      download: download,
+    );
+  }
+
   /// Answers the file-chooser request [requestId]; empty [paths] cancels
   /// (FR-008).
   Future<Result<void, AppFailure>> respondToFileChooser({

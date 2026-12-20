@@ -161,7 +161,7 @@ const List<String> _pinnedDescriptors = <String>[
   'useShouldInterceptAjaxRequest|boolean|contentBlockers|false|||||null|unsupported|creationOnly',
   'useShouldInterceptFetchRequest|boolean|contentBlockers|false|||||null|unsupported|creationOnly',
   'useShouldInterceptRequest|boolean|contentBlockers|false|||||null|unsupported|creationOnly',
-  'useShouldOverrideUrlLoading|boolean|contentBlockers|false|||||null|unsupported|creationOnly',
+  'useShouldOverrideUrlLoading|boolean|contentBlockers|false|||||null|honored|runtime',
   'useWideViewPort|boolean|scrolling|false|||||null|unsupported|creationOnly',
   'userAgent|text|userAgent|null|||||null|honored|runtime',
   'verticalScrollBarEnabled|boolean|scrolling|true|||||null|unsupported|creationOnly',

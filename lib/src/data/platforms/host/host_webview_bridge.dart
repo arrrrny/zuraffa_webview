@@ -66,6 +66,23 @@ extension _HostWebViewBridge on HostWebViewAdapter {
         if (requestId.isEmpty) return null;
         _rememberEvent(webViewId, requestId, _pendingWindow);
         return event;
+      case NavigationRequested(
+        :final requestId,
+        :final isResponse,
+        :final canShowMIMEType,
+        :final shouldPerformDownload,
+      ):
+        if (requestId.isEmpty) return null;
+        _rememberEvent(
+          webViewId,
+          requestId,
+          _pendingNavigation,
+          allowDefault: isResponse ? canShowMIMEType : true,
+          downloadDefault: isResponse
+              ? !canShowMIMEType
+              : shouldPerformDownload,
+        );
+        return event;
       case FileChooserRequested(:final requestId):
         if (requestId.isEmpty) return null;
         _rememberEvent(webViewId, requestId, _pendingFileChooser);
@@ -184,6 +201,7 @@ extension _HostWebViewBridge on HostWebViewAdapter {
     ProcessUnresponsive(:final webViewId) => webViewId,
     PermissionRequested(:final webViewId) => webViewId,
     WindowRequested(:final webViewId) => webViewId,
+    NavigationRequested(:final webViewId) => webViewId,
     FileChooserRequested(:final webViewId) => webViewId,
     FullscreenChanged(:final webViewId) => webViewId,
     DownloadRequested(:final webViewId) => webViewId,

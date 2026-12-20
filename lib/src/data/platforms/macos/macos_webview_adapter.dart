@@ -81,6 +81,7 @@ PlatformCapabilities macosWebViewCapabilities() =>
         'respondToJavaScriptDialog',
         'respondToPermission',
         'respondToWindow',
+        'respondToNavigation',
         'respondToFileChooser',
         'respondToDownload',
         'respondToContextMenu',

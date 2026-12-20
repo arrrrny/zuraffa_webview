@@ -88,7 +88,30 @@ extension WebViewHost {
           ])
       }
     }
-    decisionHandler(navigationResponse.canShowMIMEType ? .allow : .download)
+    let engineDecision: WKNavigationResponsePolicy =
+      navigationResponse.canShowMIMEType ? .allow : .download
+    guard let id = id(of: webView),
+      navigationResponse.isForMainFrame,
+      navigationPolicyViews.contains(id)
+    else {
+      decisionHandler(engineDecision)
+      return
+    }
+    nextRequestId += 1
+    let requestId = "navigation-\(nextRequestId)"
+    pendingNavigations[requestId] = (id, .response(decisionHandler))
+    emit(
+      id: id, type: "navigationRequested",
+      payload: [
+        "requestId": requestId,
+        "url": navigationResponse.response.url?.absoluteString ?? "",
+        "isMainFrame": true,
+        "navigationType": "",
+        "isResponse": true,
+        "mimeType": navigationResponse.response.mimeType ?? "",
+        "canShowMIMEType": navigationResponse.canShowMIMEType,
+        "shouldPerformDownload": false,
+      ])
   }
 
   func webView(
@@ -103,7 +126,44 @@ extension WebViewHost {
     {
       lastRequests[id] = navigationAction.request
     }
-    decisionHandler(.allow)
+    // Only a main-frame navigation is held: a subframe keeps WebKit's
+    // decision so an opted-in page cannot stall its own resources.
+    guard let id = id(of: webView),
+      navigationAction.targetFrame?.isMainFrame == true,
+      navigationPolicyViews.contains(id)
+    else {
+      decisionHandler(.allow)
+      return
+    }
+    nextRequestId += 1
+    let requestId = "navigation-\(nextRequestId)"
+    pendingNavigations[requestId] = (id, .action(decisionHandler))
+    emit(
+      id: id, type: "navigationRequested",
+      payload: [
+        "requestId": requestId,
+        "url": navigationAction.request.url?.absoluteString ?? "",
+        "isMainFrame": true,
+        "navigationType": Self.navigationTypeName(
+          navigationAction.navigationType),
+        "isResponse": false,
+        "mimeType": "",
+        "canShowMIMEType": false,
+        "shouldPerformDownload": navigationAction.shouldPerformDownload,
+      ])
+  }
+
+  /// WebKit's navigation-type name, stable across the two Darwin hosts.
+  static func navigationTypeName(_ type: WKNavigationType) -> String {
+    switch type {
+    case .linkActivated: return "linkActivated"
+    case .formSubmitted: return "formSubmitted"
+    case .backForward: return "backForward"
+    case .reload: return "reload"
+    case .formResubmitted: return "formResubmitted"
+    case .other: return "other"
+    @unknown default: return "other"
+    }
   }
 
   func webView(_ webView: WKWebView, didStartProvisionalNavigation: WKNavigation!)
@@ -314,4 +374,40 @@ extension WebViewHost {
     }
   }
 
+  /// Answers one held navigation decision with the app's choice.
+  ///
+  /// The decision is removed before it is answered, so a repeated request is
+  /// refused instead of answering WebKit twice.
+  func opRespondToNavigation(
+    payload: [String: Any], id: String, result: @escaping FlutterResult
+  ) {
+    guard let requestId = payload["requestId"] as? String,
+      let pending = pendingNavigations[requestId]
+    else {
+      result(Self.invalid("Unknown navigation request"))
+      return
+    }
+    if let webViewId = payload["webViewId"] as? String,
+      pending.0 != webViewId
+    {
+      result(Self.invalid("Unknown navigation request"))
+      return
+    }
+    pendingNavigations.removeValue(forKey: requestId)
+    let allow = payload["allow"] as? Bool ?? true
+    let download = payload["download"] as? Bool ?? false
+    switch pending.1 {
+    case .action(let handler):
+      handler(download ? .download : (allow ? .allow : .cancel))
+    case .response(let handler):
+      handler(download ? .download : (allow ? .allow : .cancel))
+    }
+    result(Self.ok(NSNull()))
+  }
+}
+
+/// One held WebKit navigation decision, answered by the app.
+enum PendingNavigationDecision {
+  case action((WKNavigationActionPolicy) -> Void)
+  case response((WKNavigationResponsePolicy) -> Void)
 }

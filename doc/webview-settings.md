@@ -9,7 +9,7 @@ The model is platform-neutral (FR-015): the macOS columns are the one platform m
 
 | Setting | Kind | Default | Range / values | macOS |
 | --- | --- | --- | --- | --- |
-| `useShouldOverrideUrlLoading` | boolean | `false` | — | unsupported |
+| `useShouldOverrideUrlLoading` | boolean | `false` | — | runtime-mutable |
 | `useOnLoadResource` | boolean | `false` | — | unsupported |
 | `useOnDownloadStart` | boolean | `false` | — | unsupported |
 | `regexToCancelOverrideUrlLoading` | text | platform default | — | unsupported |

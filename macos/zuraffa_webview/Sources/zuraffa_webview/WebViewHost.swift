@@ -68,6 +68,13 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
   var permissionDecisionViews: [String: String] = [:]
   /// New-window requests waiting for the app: request id -> (view, url).
   var pendingWindows: [String: (String, URL)] = [:]
+  /// Navigation decisions waiting for the app: request id -> (view, held
+  /// WebKit decision).
+  var pendingNavigations: [String: (String, PendingNavigationDecision)] = [:]
+  /// Views whose owner asked to decide navigations
+  /// (`useShouldOverrideUrlLoading`). Everything else keeps WebKit's own
+  /// decision, which is today's behavior.
+  var navigationPolicyViews: Set<String> = []
   /// File choosers waiting for the app: request id -> the completion.
   var pendingFileChoosers: [String: ([URL]?) -> Void] = [:]
   var fileChooserViews: [String: String] = [:]
@@ -273,6 +280,16 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     for (requestId, pending) in Array(pendingWindows) where pending.0 == id {
       pendingWindows.removeValue(forKey: requestId)
     }
+    // A held navigation decision is answered with allow before the engine
+    // goes away, exactly like the other pending requests.
+    for (requestId, pending) in Array(pendingNavigations) where pending.0 == id {
+      pendingNavigations.removeValue(forKey: requestId)
+      switch pending.1 {
+      case .action(let handler): handler(.allow)
+      case .response(let handler): handler(.allow)
+      }
+    }
+    navigationPolicyViews.remove(id)
     for (requestId, owner) in Array(pendingContextMenus) where owner == id {
       pendingContextMenus.removeValue(forKey: requestId)
     }

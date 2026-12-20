@@ -58,6 +58,19 @@ mixin _ChannelDelegatesAndMedia on _MethodChannelHostCore {
   });
 
   @override
+  Future<Result<void, AppFailure>> respondToNavigation(
+    String webViewId,
+    String requestId,
+    bool allow, {
+    bool download = false,
+  }) => _void('respondToNavigation', {
+    'webViewId': webViewId,
+    'requestId': requestId,
+    'allow': allow,
+    'download': download,
+  });
+
+  @override
   Future<Result<void, AppFailure>> respondToFileChooser(
     String webViewId,
     String requestId,

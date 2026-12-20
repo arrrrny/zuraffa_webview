@@ -18,6 +18,7 @@ const allUiOperations = <String>[
   'respondToJavaScriptDialog',
   'respondToPermission',
   'respondToWindow',
+  'respondToNavigation',
   'respondToFileChooser',
   'respondToDownload',
   'respondToContextMenu',
@@ -131,6 +132,23 @@ WindowRequested window({String requestId = 'n1'}) =>
       windowFeaturesJson: '{}',
     );
 
+NavigationRequested navigation({
+  String requestId = 'nav1',
+  bool isResponse = false,
+  bool canShowMIMEType = true,
+  bool shouldPerformDownload = false,
+}) => NavigationRequested.fromTrusted(
+  webViewId: 'w1',
+  requestId: requestId,
+  url: 'https://a.test/doc',
+  isMainFrame: true,
+  navigationType: isResponse ? '' : 'linkActivated',
+  isResponse: isResponse,
+  mimeType: isResponse ? 'application/pdf' : '',
+  canShowMIMEType: canShowMIMEType,
+  shouldPerformDownload: shouldPerformDownload,
+);
+
 FileChooserRequested fileChooser({String requestId = 'f1'}) =>
     FileChooserRequested.fromTrusted(
       webViewId: 'w1',
@@ -229,6 +247,7 @@ void main() {
       host.emit(dialog(requestId: ''));
       host.emit(permission(requestId: ''));
       host.emit(window(requestId: ''));
+      host.emit(navigation(requestId: ''));
       host.emit(fileChooser(requestId: ''));
       host.emit(download(requestId: ''));
       host.emit(contextMenu(requestId: ''));
@@ -266,6 +285,7 @@ void main() {
         'dialog': 'd1',
         'permission': 'p1',
         'window': 'n1',
+        'navigation': 'nav1',
         'fileChooser': 'f1',
         'download': 'dl1',
         'contextMenu': 'c1',
@@ -276,6 +296,7 @@ void main() {
       host.emit(dialog(requestId: 'd1'));
       host.emit(permission(requestId: 'p1'));
       host.emit(window(requestId: 'n1'));
+      host.emit(navigation(requestId: 'nav1'));
       host.emit(fileChooser(requestId: 'f1'));
       host.emit(download(requestId: 'dl1'));
       host.emit(contextMenu(requestId: 'c1'));
@@ -289,6 +310,7 @@ void main() {
         ),
         'permission': adapter.respondToPermission('w1', 'p1', true),
         'window': adapter.respondToWindow('w1', 'n1', true),
+        'navigation': adapter.respondToNavigation('w1', 'nav1', true),
         'fileChooser': adapter.respondToFileChooser('w1', 'f1', const [
           '/tmp/a.txt',
         ]),
@@ -303,7 +325,7 @@ void main() {
           reason: '${entry.key}: ${result.errorOrNull}',
         );
       }
-      expect(host.eventResponses, hasLength(6));
+      expect(host.eventResponses, hasLength(7));
     });
   });
 
@@ -352,6 +374,24 @@ void main() {
 
       expect(result.isOk, isTrue);
       expect(host.eventResponses.single.$4, {'allow': true});
+    });
+
+    test('the navigation answer carries the allow and download', () async {
+      final host = FakeWebViewContentHost();
+      final adapter = await live(host: host);
+      host.pendingEventRequests['navigation'] = <String>{'nav1'};
+      host.emit(navigation());
+      await settle();
+
+      final result = await adapter.respondToNavigation(
+        'w1',
+        'nav1',
+        false,
+        download: true,
+      );
+
+      expect(result.isOk, isTrue);
+      expect(host.eventResponses.single.$4, {'allow': false, 'download': true});
     });
 
     test('the file chooser answer carries the paths', () async {
@@ -575,6 +615,12 @@ void main() {
           ),
           'permission': (permission(), 'permission', 'p1', {'granted': false}),
           'window': (window(), 'window', 'n1', {'allow': false}),
+          'navigation': (
+            navigation(),
+            'navigation',
+            'nav1',
+            {'allow': true, 'download': false},
+          ),
           'fileChooser': (
             fileChooser(),
             'fileChooser',
@@ -616,6 +662,40 @@ void main() {
       });
     }
 
+    test('an unanswered response keeps the engine MIME decision', () async {
+      final host = FakeWebViewContentHost();
+      final timers = FakeTimerFactory();
+      final adapter = await live(host: host, timers: timers);
+      adapter.eventsOf('w1').listen((_) {});
+      await settle();
+
+      host.pendingEventRequests['navigation'] = <String>{'nav1'};
+      host.emit(navigation(isResponse: true, canShowMIMEType: false));
+      await settle();
+
+      timers.fireLast();
+      await settle();
+
+      expect(host.eventResponses.single.$4, {'allow': false, 'download': true});
+    });
+
+    test('an unanswered download action keeps the engine download', () async {
+      final host = FakeWebViewContentHost();
+      final timers = FakeTimerFactory();
+      final adapter = await live(host: host, timers: timers);
+      adapter.eventsOf('w1').listen((_) {});
+      await settle();
+
+      host.pendingEventRequests['navigation'] = <String>{'nav1'};
+      host.emit(navigation(shouldPerformDownload: true));
+      await settle();
+
+      timers.fireLast();
+      await settle();
+
+      expect(host.eventResponses.single.$4, {'allow': true, 'download': true});
+    });
+
     test('a timer that fires after the answer does nothing', () async {
       final host = FakeWebViewContentHost();
       final timers = FakeTimerFactory();
@@ -639,6 +719,7 @@ void main() {
         'dialog': 'd1',
         'permission': 'p1',
         'window': 'n1',
+        'navigation': 'nav1',
         'fileChooser': 'f1',
         'download': 'dl1',
         'contextMenu': 'c1',
@@ -650,6 +731,7 @@ void main() {
         dialog(),
         permission(),
         window(),
+        navigation(),
         fileChooser(),
         download(),
         contextMenu(),
@@ -664,7 +746,7 @@ void main() {
         context: context,
       );
 
-      expect(host.eventResponses, hasLength(6));
+      expect(host.eventResponses, hasLength(7));
       expect(timers.created.every((timer) => !timer.isActive), isTrue);
     });
   });

@@ -175,6 +175,15 @@ extension WebViewHost {
   func applyLive(
     _ webView: WKWebView, _ s: [String: Any], applied: inout [String]
   ) {
+    if let v = s["useShouldOverrideUrlLoading"] as? Bool, let id = id(of: webView)
+    {
+      if v {
+        navigationPolicyViews.insert(id)
+      } else {
+        navigationPolicyViews.remove(id)
+      }
+      applied.append("useShouldOverrideUrlLoading")
+    }
     if let v = s["userAgent"] as? String, !v.isEmpty {
       webView.customUserAgent = v
       applied.append("userAgent")

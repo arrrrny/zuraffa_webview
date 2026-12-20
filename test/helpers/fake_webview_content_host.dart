@@ -590,6 +590,17 @@ final class FakeWebViewContentHost implements WebViewContentHost {
   });
 
   @override
+  Future<Result<void, AppFailure>> respondToNavigation(
+    String webViewId,
+    String requestId,
+    bool allow, {
+    bool download = false,
+  }) => _respondEvent(webViewId, requestId, 'navigation', <String, Object?>{
+    'allow': allow,
+    'download': download,
+  });
+
+  @override
   Future<Result<void, AppFailure>> respondToFileChooser(
     String webViewId,
     String requestId,

@@ -739,6 +739,10 @@ List<PortOperationCase> portOperationCases() => [
     (port, id, context) => port.respondToWindow(id, 'missing', false),
   ),
   PortOperationCase(
+    'respondToNavigation',
+    (port, id, context) => port.respondToNavigation(id, 'missing', false),
+  ),
+  PortOperationCase(
     'respondToFileChooser',
     (port, id, context) =>
         port.respondToFileChooser(id, 'missing', const <String>[]),
@@ -844,6 +848,8 @@ adapterServedOutcomes = {
   'respondToPermission': (result) =>
       result.errorOrNull?.code == 'webview.invalidRequest',
   'respondToWindow': (result) =>
+      result.errorOrNull?.code == 'webview.invalidRequest',
+  'respondToNavigation': (result) =>
       result.errorOrNull?.code == 'webview.invalidRequest',
   'respondToFileChooser': (result) =>
       result.errorOrNull?.code == 'webview.invalidRequest',

@@ -131,6 +131,35 @@ extension WebViewHost: ASWebAuthenticationPresentationContextProviding {
         webView.load(URLRequest(url: pending.1))
       }
       result(Self.ok(NSNull()))
+    case "respondToNavigation":
+      guard let requestId = payload["requestId"] as? String,
+        let pending = pendingNavigations[requestId]
+      else {
+        result([
+          "ok": false, "code": "invalidRequest",
+          "message": "Unknown navigation request",
+        ])
+        return
+      }
+      if let webViewId = payload["webViewId"] as? String,
+        pending.0 != webViewId
+      {
+        result([
+          "ok": false, "code": "invalidRequest",
+          "message": "Unknown navigation request",
+        ])
+        return
+      }
+      pendingNavigations.removeValue(forKey: requestId)
+      let allow = payload["allow"] as? Bool ?? true
+      let download = payload["download"] as? Bool ?? false
+      switch pending.1 {
+      case .action(let handler):
+        handler(download ? .download : (allow ? .allow : .cancel))
+      case .response(let handler):
+        handler(download ? .download : (allow ? .allow : .cancel))
+      }
+      result(Self.ok(NSNull()))
     case "respondToFileChooser":
       guard let requestId = payload["requestId"] as? String,
         let answer = pendingFileChoosers.removeValue(forKey: requestId)
@@ -532,7 +561,30 @@ extension WebViewHost: ASWebAuthenticationPresentationContextProviding {
           ])
       }
     }
-    decisionHandler(navigationResponse.canShowMIMEType ? .allow : .download)
+    let engineDecision: WKNavigationResponsePolicy =
+      navigationResponse.canShowMIMEType ? .allow : .download
+    guard let id = id(of: webView),
+      navigationResponse.isForMainFrame,
+      navigationPolicyViews.contains(id)
+    else {
+      decisionHandler(engineDecision)
+      return
+    }
+    nextRequestId += 1
+    let requestId = "navigation-\(nextRequestId)"
+    pendingNavigations[requestId] = (id, .response(decisionHandler))
+    emit(
+      id: id, type: "navigationRequested",
+      payload: [
+        "requestId": requestId,
+        "url": navigationResponse.response.url?.absoluteString ?? "",
+        "isMainFrame": true,
+        "navigationType": "",
+        "isResponse": true,
+        "mimeType": navigationResponse.response.mimeType ?? "",
+        "canShowMIMEType": navigationResponse.canShowMIMEType,
+        "shouldPerformDownload": false,
+      ])
   }
 
   func webView(
@@ -540,7 +592,46 @@ extension WebViewHost: ASWebAuthenticationPresentationContextProviding {
     decidePolicyFor navigationAction: WKNavigationAction,
     decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
   ) {
-    decisionHandler(navigationAction.shouldPerformDownload ? .download : .allow)
+    let engineDecision: WKNavigationActionPolicy =
+      navigationAction.shouldPerformDownload ? .download : .allow
+    // Only a main-frame navigation is held: a subframe keeps WebKit's
+    // decision so an opted-in page cannot stall its own resources.
+    guard let id = id(of: webView),
+      navigationAction.targetFrame?.isMainFrame == true,
+      navigationPolicyViews.contains(id)
+    else {
+      decisionHandler(engineDecision)
+      return
+    }
+    nextRequestId += 1
+    let requestId = "navigation-\(nextRequestId)"
+    pendingNavigations[requestId] = (id, .action(decisionHandler))
+    emit(
+      id: id, type: "navigationRequested",
+      payload: [
+        "requestId": requestId,
+        "url": navigationAction.request.url?.absoluteString ?? "",
+        "isMainFrame": true,
+        "navigationType": Self.navigationTypeName(
+          navigationAction.navigationType),
+        "isResponse": false,
+        "mimeType": "",
+        "canShowMIMEType": false,
+        "shouldPerformDownload": navigationAction.shouldPerformDownload,
+      ])
+  }
+
+  /// WebKit's navigation-type name, stable across the two Darwin hosts.
+  static func navigationTypeName(_ type: WKNavigationType) -> String {
+    switch type {
+    case .linkActivated: return "linkActivated"
+    case .formSubmitted: return "formSubmitted"
+    case .backForward: return "backForward"
+    case .reload: return "reload"
+    case .formResubmitted: return "formResubmitted"
+    case .other: return "other"
+    @unknown default: return "other"
+    }
   }
 
   // MARK: Authentication challenge
@@ -632,4 +723,10 @@ extension WebViewHost {
     }
     return headers
   }
+}
+
+/// One held WebKit navigation decision, answered by the app.
+enum PendingNavigationDecision {
+  case action((WKNavigationActionPolicy) -> Void)
+  case response((WKNavigationResponsePolicy) -> Void)
 }
