@@ -24,6 +24,10 @@ struct WebViewHost::View {
   std::string id;
   std::string original_url;
   WebKitWebView* web = nullptr;
+  /// Cancelled when the view is destroyed: in-flight async JS and cookie
+  /// operations see G_IO_ERROR_CANCELLED instead of calling back into a dead
+  /// view.
+  GCancellable* cancellable = nullptr;
   std::map<std::string, Script> scripts;
 };
 

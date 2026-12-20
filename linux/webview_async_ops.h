@@ -15,16 +15,18 @@ namespace zuraffa_webview {
 /// When [tagged] is true the result crosses as a tagged JSON string so
 /// containers keep their shape (`__zuraffaJson`).
 void EvaluateJs(WebViewHost* host, FlMethodCall* call, WebKitWebView* web,
-                const std::string& script, bool tagged);
+                GCancellable* cancellable, const std::string& script,
+                bool tagged);
 
 /// Serves one storage operation; false when [op] is not a storage operation.
 bool HandleStorageCall(WebViewHost* host, FlMethodCall* call,
-                       WebKitWebView* web, const std::string& op,
-                       FlValue* payload);
+                       WebKitWebView* web, GCancellable* cancellable,
+                       const std::string& op, FlValue* payload);
 
 /// Serves one cookie operation; false when [op] is not a cookie operation.
 bool HandleCookieCall(FlMethodCall* call, WebKitWebView* web,
-                      const std::string& op, FlValue* payload);
+                      GCancellable* cancellable, const std::string& op,
+                      FlValue* payload);
 
 }  // namespace zuraffa_webview
 
