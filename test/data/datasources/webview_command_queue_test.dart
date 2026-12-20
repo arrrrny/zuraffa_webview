@@ -85,6 +85,28 @@ void main() {
       },
     );
 
+    test('close rejects commands that are still queued', () async {
+      final queue = WebViewCommandQueue();
+      final gate = Completer<void>();
+      final running = queue.run(() async {
+        await gate.future;
+        return Result.ok('running');
+      });
+      var ranQueued = false;
+      final queued = queue.run(() async {
+        ranQueued = true;
+        return Result.ok('queued');
+      });
+      await Future<void>.delayed(Duration.zero);
+
+      queue.close();
+      gate.complete();
+
+      expect((await running).valueOrNull, 'running');
+      expect(ranQueued, isFalse);
+      expect((await queued).errorOrNull?.code, 'webview.disposed');
+    });
+
     test('close settles an in-flight navigation as disposed', () async {
       final queue = WebViewCommandQueue();
       final gate = Completer<void>();

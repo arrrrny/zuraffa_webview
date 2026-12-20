@@ -14,4 +14,7 @@ abstract interface class HeadlessViewPoolPort {
 
   /// The number of live headless views.
   int get liveCount;
+
+  /// The number of headless views waiting for a live slot.
+  int get queuedCount;
 }

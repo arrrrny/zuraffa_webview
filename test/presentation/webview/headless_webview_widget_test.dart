@@ -65,6 +65,21 @@ void main() {
     expect(settings.maxLiveInstances, 3);
   });
 
+  test('the settings cap changes only while no headless view is queued', () {
+    final pool = HeadlessViewPool(maxLiveInstances: 1);
+    final settings = HeadlessWebViewSettings(pool);
+
+    pool.acquire('a');
+    pool.acquire('b');
+    pool.release('a');
+
+    expect(pool.liveCount, 0);
+    expect(pool.queuedCount, 1);
+    final result = settings.setMaxLiveInstances(2);
+    expect(result.errorOrNull?.code, 'webview.conflict');
+    expect(settings.maxLiveInstances, 1);
+  });
+
   testWidgets('a controller swap resubscribes to the new controller', (
     tester,
   ) async {

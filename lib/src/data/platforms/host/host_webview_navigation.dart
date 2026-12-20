@@ -51,7 +51,7 @@ extension _HostWebViewNavigation on HostWebViewAdapter {
       return Result.err(_unsupportedFailure('createHeadlessView'));
     }
     final cap = intent.maxLiveInstances;
-    if (cap != null && _headless.liveCount == 0) {
+    if (cap != null && _headless.liveCount == 0 && _headless.queuedCount == 0) {
       if (cap < 1) {
         return Result.err(
           AppFailure.unexpected(

@@ -38,14 +38,7 @@ final class WebViewCommandQueue {
     ZfaContext? context,
   }) {
     if (_closed) {
-      return Future.value(
-        Result.err(
-          AppFailure.conflict(
-            message: 'The command queue is closed',
-            code: 'webview.disposed',
-          ),
-        ),
-      );
+      return Future.value(Result.err(_closedFailure));
     }
     final earlyAbort = context?.abortFailure;
     if (earlyAbort != null) {
@@ -65,6 +58,11 @@ final class WebViewCommandQueue {
     }
     _tail = _tail.then((_) async {
       if (completer.isCompleted) return;
+      // close() happened while this command waited: it never starts.
+      if (_closed) {
+        completer.complete(Result.err(_closedFailure));
+        return;
+      }
       final dispatchAbort = context?.abortFailure;
       if (dispatchAbort != null) {
         completer.complete(Result.err(dispatchAbort));
@@ -91,12 +89,12 @@ final class WebViewCommandQueue {
   /// Rejects every later command. Idempotent.
   void close() {
     _closed = true;
-    _supersedeCurrent?.call(
-      AppFailure.conflict(
-        message: 'The command queue is closed',
-        code: 'webview.disposed',
-      ),
-    );
+    _supersedeCurrent?.call(_closedFailure);
     _supersedeCurrent = null;
   }
+
+  static AppFailure get _closedFailure => AppFailure.conflict(
+    message: 'The command queue is closed',
+    code: 'webview.disposed',
+  );
 }
