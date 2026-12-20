@@ -34,10 +34,16 @@ import 'platform_port_contract.dart';
 /// API for them; those alone must answer `webview.unsupported` without
 /// touching the host. Every other operation must reach the host and decode a
 /// well-formed reply into its typed value.
+///
+/// [unsupportedProxyFeatures] names the proxy capabilities the platform's
+/// engine documents as unsupported (`credentials`, `bypassList`, `tls`): a
+/// `setProxy` carrying one must answer `webview.unsupported` before it
+/// reaches the host.
 void runPlatformServicesContract(
   String name,
   PortHarness Function() harnessFactory, {
   Set<String> platformRules = const <String>{},
+  Set<String> unsupportedProxyFeatures = const <String>{},
 }) {
   group('$name platform services contract', () {
     late PortHarness harness;
@@ -100,13 +106,16 @@ void runPlatformServicesContract(
     }
 
     test('proxy sets, reads and clears the configuration', () async {
+      final bypassList = unsupportedProxyFeatures.contains('bypassList')
+          ? const <String>[]
+          : const ['a.test'];
       final set = await call(
         'setProxy',
         () => harness.port.setProxy(
           SetProxyIntent(
             host: 'proxy.test',
             port: 3128,
-            bypassList: const ['a.test'],
+            bypassList: bypassList,
           ),
           requestId: 'set-proxy',
           context: context,
@@ -115,7 +124,7 @@ void runPlatformServicesContract(
       if (!platformRules.contains('setProxy')) {
         expect(set.valueOrNull!.host, 'proxy.test');
         expect(set.valueOrNull!.port, 3128);
-        expect(set.valueOrNull!.bypassList, ['a.test']);
+        expect(set.valueOrNull!.bypassList, bypassList);
       }
 
       final read = await call(
@@ -141,6 +150,50 @@ void runPlatformServicesContract(
       );
       if (!platformRules.contains('clearProxy')) {
         expect(cleared.valueOrNull!.host, isNull);
+      }
+    });
+
+    test('proxy refuses features the platform cannot honor', () async {
+      for (final feature in unsupportedProxyFeatures) {
+        final intent = switch (feature) {
+          'credentials' => SetProxyIntent(
+            host: 'proxy.test',
+            port: 3128,
+            username: 'user',
+            password: 'secret',
+            bypassList: const <String>[],
+          ),
+          'bypassList' => SetProxyIntent(
+            host: 'proxy.test',
+            port: 3128,
+            bypassList: const <String>['a.test'],
+          ),
+          'tls' => SetProxyIntent(
+            host: 'https://proxy.test',
+            port: 3128,
+            bypassList: const <String>[],
+          ),
+          _ => throw ArgumentError.value(feature, 'unsupportedProxyFeatures'),
+        };
+        final before = harness.platformCalls;
+        final result = await harness.port.setProxy(
+          intent,
+          requestId: 'refuse-$feature',
+          context: context,
+        );
+
+        expect(
+          result.errorOrNull?.code,
+          'webview.unsupported',
+          reason: feature,
+        );
+        if (before != null) {
+          expect(
+            harness.platformCalls,
+            before,
+            reason: '$feature is documented unsupported but reached the host',
+          );
+        }
       }
     });
 

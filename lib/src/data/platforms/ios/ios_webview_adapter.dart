@@ -9,6 +9,10 @@ import '../host_webview_adapter.dart';
 const String iosWebViewChannelName = 'dev.zuraffa.webview/ios';
 
 /// What the iOS `WKWebView` adapter supports.
+///
+/// The proxy is the process-wide WebKit CONNECT endpoint: proxy credentials,
+/// bypass lists, TLS proxy legs and per-profile routes cannot be honored and
+/// are refused with `webview.unsupported` (issue 181).
 PlatformCapabilities iosWebViewCapabilities() =>
     PlatformCapabilities.fromTrusted(
       platform: 'ios',

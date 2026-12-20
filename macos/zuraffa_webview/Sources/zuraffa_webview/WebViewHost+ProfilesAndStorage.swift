@@ -313,7 +313,8 @@ extension WebViewHost {
   /// API and needs macOS 14; older systems keep the stored configuration only.
   /// WebKit's `ProxyConfiguration` carries only the CONNECT endpoint, so a
   /// username, password or bypass list is kept for `readProxy` but cannot be
-  /// honored by the engine.
+  /// honored by the engine. The Dart boundary refuses such a configuration
+  /// with `webview.unsupported` before it reaches this host (issue 181).
   func applyProxy(_ settings: [String: Any]?) {
     guard #available(macOS 14.0, *) else { return }
     let configurations = proxyConfigurations(settings)
