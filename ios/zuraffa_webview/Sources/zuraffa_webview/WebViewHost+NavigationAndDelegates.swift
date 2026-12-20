@@ -528,10 +528,12 @@ extension WebViewHost: ASWebAuthenticationPresentationContextProviding {
     let requestId = "fileChooser-\(nextRequestId)"
     pendingFileChoosers[requestId] = completionHandler
     fileChooserViews[requestId] = viewId
-    let acceptTypes: [String] = []
-    let acceptTypesJson =
-      (try? JSONSerialization.data(withJSONObject: acceptTypes))
-      .flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
+    // WKOpenPanelParameters on iOS exposes only allowsMultipleSelection and
+    // allowsDirectories: WebKit never surfaces the page's accept list here.
+    // JSON null reports that limitation (an empty array would mean the page
+    // specified no accepted types); the contract is documented in
+    // doc/architecture.md.
+    let acceptTypesJson = "null"
     emit(
       id: viewId, type: "fileChooserRequested",
       payload: [
