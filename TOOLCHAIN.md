@@ -152,6 +152,37 @@ train no longer reproduces them:
 | zorphy#1040 mutable collection fields | closed | retired; U16 is DONE |
 | zuraffa#2454 dev.41 store decode | closed in dev.44 | retired; §5 resolved |
 
+## Held packages (declared ↔ resolved)
+
+`flutter pub outdated` on the 8.0.0-dev.52 train (issue #170). Every row is
+either resolvable and bumped, or held by an upstream pin named here with the
+exact constraint that holds it. No row is left unclassified, and no
+`dependency_overrides` entry is added to move one.
+
+| Package | Current | Latest | Class | Held by |
+| --- | --- | --- | --- | --- |
+| `zuraffa_core` | 8.0.0-dev.52 | 8.0.0-dev.52 | Resolvable | bumped in `pubspec.lock` (direct) |
+| `zuraffa_ci` | 1.5.0 | 1.5.0 | Resolvable | bumped in `pubspec.lock` (direct dev; `^1.4.0` allows it) |
+| `zuraffa_mutation_gate` | 0.17.0 | 0.18.0 | Latest-only (migration) | 0.18.0's gate runs `zuraffa_mutation_test` 2.0.0 as its engine; this repo depends on `mutation_test` 1.8.1, so the engine swap (plus the pinned reusable workflow commit) is the migration |
+| `test` | 1.32.0 | 1.34.0 | Latest-only | Flutter SDK 3.50.1: `flutter_test` pins `test_api 0.7.14` |
+| `test_api` | 0.7.14 | 0.7.16 | Latest-only | Flutter SDK 3.50.1: `packages/flutter_test/pubspec.yaml` pins `0.7.14` |
+| `test_core` | 0.6.20 | 0.6.22 | Latest-only | `test 1.32.0`, itself held by the SDK's `test_api` pin |
+| `material_color_utilities` | 0.13.0 | 0.13.1 | Latest-only | Flutter SDK 3.50.1: `packages/flutter/pubspec.yaml` pins `0.13.0` |
+| `nocterm` | 0.8.0 | 0.9.0 | Latest-only | `hooksman 3.3.1` (latest): `nocterm: ^0.8.0` |
+| `ansi_escape_codes` | 2.2.1 | 4.0.1 | Latest-only | `hooksman 3.3.1` → `nocterm 0.8.0` (`ansi_escape_codes: ^2.0.3`) |
+| `equatable` | 2.1.0 | 3.0.0 | Latest-only | `hooksman 3.3.1` (`^2.0.7`) and `nocterm 0.8.0` (`^2.0.3`) |
+| `scoped_deps` | 0.1.0+2 | 0.2.1 | Latest-only | `hooksman 3.3.1`: `scoped_deps: ^0.1.0+2` |
+
+Evidence: `flutter pub outdated` lists the current/latest columns above, and
+`flutter pub upgrade test` answers `No dependencies changed.` The mutation gate
+was evaluated with
+`dart run zuraffa_mutation_gate:zmutation_gate --measure-weights <file> --allow-dirty`
+(841 mutants across 36 scoped files) and a graded survey of
+`lib/src/data/datasources/navigation_scheme_policy.dart` (4 mutants, 0
+survivors, `mutation_gate: pass`). A row moves only when its holder moves (an
+SDK bump or a `hooksman` release), never by widening this repo's constraint
+around it.
+
 ## Rules that stay in force
 
 - Entities and value objects come only from the Zorphy 3.x generator.
