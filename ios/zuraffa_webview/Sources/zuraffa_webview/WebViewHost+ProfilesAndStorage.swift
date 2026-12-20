@@ -7,12 +7,16 @@ import WebKit
 extension WebViewHost {
   /// The data store of a profile: `default` is the app default, every other
   /// profile gets its own persistent store (non-persistent before iOS 17 /
-  /// macOS 14, which have no per-identifier store).
+  /// macOS 14, which have no per-identifier store). A key starting with
+  /// `incognito:` is a per-process ephemeral profile: it shares one
+  /// non-persistent store within the process and nothing survives a restart.
   func dataStore(for profileId: String) -> WKWebsiteDataStore {
     if profileId == "default" { return .default() }
     if let existing = dataStores[profileId] { return existing }
     let store: WKWebsiteDataStore
-    if #available(macOS 14.0, iOS 17.0, *) {
+    if profileId.hasPrefix("incognito:") {
+      store = .nonPersistent()
+    } else if #available(macOS 14.0, iOS 17.0, *) {
       store = WKWebsiteDataStore(forIdentifier: Self.identifier(for: profileId))
     } else {
       store = .nonPersistent()
