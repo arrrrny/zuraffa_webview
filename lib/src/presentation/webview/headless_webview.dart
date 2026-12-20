@@ -19,7 +19,7 @@ final class HeadlessWebViewSettings {
   /// The current live-instance cap.
   int get maxLiveInstances => _pool.maxLiveInstances;
 
-  /// Changes the cap when no headless view is live.
+  /// Changes the cap when no headless view is live or queued.
   Result<void, AppFailure> setMaxLiveInstances(int value) {
     if (value < 1) {
       return Result.err(
@@ -29,11 +29,12 @@ final class HeadlessWebViewSettings {
         ),
       );
     }
-    if (_pool.liveCount > 0) {
+    if (_pool.liveCount > 0 || _pool.queuedCount > 0) {
       return Result.err(
         AppFailure.conflict(
           message:
-              'maxLiveInstances cannot change while a headless view is live',
+              'maxLiveInstances cannot change while a headless view is live '
+              'or queued',
           code: 'webview.conflict',
         ),
       );

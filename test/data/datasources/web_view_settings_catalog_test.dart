@@ -109,13 +109,30 @@ void main() {
           reason: field.name,
         );
       }
-      // The macOS Swift host reads 14 keys in `configure`, 8 in `applyLive`
+      // The macOS Swift host reads 14 keys in `configure`, 9 in `applyLive`
       // and `bridgeEnabled` in `createView`: keep the mapping pinned so a
       // host edit must update it.
       expect(WebViewSettingsCatalog.macosCreationSettings, hasLength(15));
-      expect(runtime, hasLength(8));
-      expect(applied, hasLength(23));
+      expect(runtime, hasLength(9));
+      expect(applied, hasLength(24));
     });
+
+    test(
+      'the Darwin-refused keys are catalog settings macOS never applies',
+      () {
+        final refused = WebViewSettingsCatalog.darwinRefusedSettings;
+
+        expect(refused, hasLength(6));
+        expect(
+          refused.difference(WebViewSettingsCatalog.names.toSet()),
+          isEmpty,
+        );
+        expect(
+          refused.intersection(WebViewSettingsCatalog.macosAppliedSettings),
+          isEmpty,
+        );
+      },
+    );
 
     test('every precedence loser names a winner that declares its trigger', () {
       for (final field in WebViewSettingsCatalog.fields) {

@@ -71,7 +71,7 @@ void main() {
     await service.listPrintJobs();
     await service.cancelPrintJob('job-1');
 
-    expect(proxy.valueOrNull, isA<Map>());
+    expect(proxy.valueOrNull, isA<Map<Object?, Object?>>());
     expect(
       calls.map((call) {
         final args = (call.arguments as Map).cast<String, Object?>();
@@ -229,6 +229,43 @@ void main() {
 
       expect(firstDone, isFalse);
       expect(events.map((event) => event.name), ['before', 'late', 'after']);
+    });
+
+    test('the trace stream closes with its last listener', () async {
+      final service = host();
+      final stream = service.traceEvents;
+      final subscription = stream.listen((_) {});
+      await subscription.cancel();
+
+      var closed = false;
+      final late = stream.listen((_) {}, onDone: () => closed = true);
+      await pumpEventQueue();
+      await late.cancel();
+
+      expect(closed, isTrue);
+    });
+
+    test('a listener after the last one left gets a live stream', () async {
+      final service = host();
+      final first = service.traceEvents.listen((_) {});
+      await first.cancel();
+
+      final events = <TraceEvent>[];
+      final second = service.traceEvents.listen(events.add);
+      await messenger.handlePlatformMessage(
+        channelName,
+        const StandardMethodCodec().encodeMethodCall(
+          const MethodCall('event', {
+            'type': 'traceEvent',
+            'payload': {'name': 'after'},
+          }),
+        ),
+        (_) {},
+      );
+      await pumpEventQueue();
+      await second.cancel();
+
+      expect(events.single.name, 'after');
     });
   });
 }

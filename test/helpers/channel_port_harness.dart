@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -208,16 +209,18 @@ final class ChannelPortHarness implements PortHarness {
         'not emitted by this harness',
       ),
     };
-    _messenger.handlePlatformMessage(
-      _channel.name,
-      const StandardMethodCodec().encodeMethodCall(
-        MethodCall('event', {
-          'webViewId': webViewId,
-          'type': type,
-          'payload': payload,
-        }),
+    unawaited(
+      _messenger.handlePlatformMessage(
+        _channel.name,
+        const StandardMethodCodec().encodeMethodCall(
+          MethodCall('event', {
+            'webViewId': webViewId,
+            'type': type,
+            'payload': payload,
+          }),
+        ),
+        (_) {},
       ),
-      (_) {},
     );
   }
 

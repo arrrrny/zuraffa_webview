@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_core/runtime.dart';
 import 'package:zuraffa_webview/src/data/datasources/headless_view_pool.dart';
@@ -196,6 +198,91 @@ void main() {
       expect(underlying.isClosed, isFalse);
       await underlying.close();
       expect(underlying.isClosed, isTrue);
+    });
+
+    test('a saturated adopted pool queues instead of reporting live', () async {
+      final underlying = ZfaPool(1);
+      final pool = HeadlessViewPool(pool: underlying);
+      final external = Completer<void>();
+      final externalHold = underlying.withResource(() => external.future);
+
+      pool.acquire('a');
+
+      expect(pool.stateOf('a'), HeadlessViewState.queued);
+      expect(pool.liveCount, 0);
+
+      external.complete();
+      await externalHold;
+      await settle();
+
+      expect(pool.stateOf('a'), HeadlessViewState.live);
+      await pool.dispose();
+      await underlying.close();
+    });
+
+    test('an immediate release and reacquire of one id is kept', () async {
+      final pool = HeadlessViewPool(maxLiveInstances: 1);
+      pool.acquire('a');
+      await settle();
+
+      pool.release('a');
+      pool.acquire('a');
+      await settle();
+
+      expect(pool.stateOf('a'), HeadlessViewState.live);
+      expect(pool.liveCount, 1);
+    });
+
+    test(
+      'release then reacquire with a free slot goes straight live',
+      () async {
+        final pool = HeadlessViewPool(maxLiveInstances: 2);
+        pool.acquire('a');
+        await settle();
+
+        pool.release('a');
+        pool.acquire('a');
+        await settle();
+
+        expect(pool.stateOf('a'), HeadlessViewState.live);
+        expect(pool.liveIds, ['a']);
+      },
+    );
+
+    test(
+      'releasing a queued view frees its wait and never resumes it',
+      () async {
+        final pool = HeadlessViewPool(maxLiveInstances: 1);
+        pool.acquire('a');
+        pool.acquire('b');
+        await settle();
+        final resumed = <String>[];
+        final subscription = pool.resumed.listen(resumed.add);
+
+        pool.release('b');
+        expect(pool.queuedCount, 0);
+        pool.acquire('c');
+        pool.release('a');
+        await settle();
+
+        expect(resumed, ['c']);
+        expect(pool.stateOf('b'), isNull);
+        expect(pool.stateOf('c'), HeadlessViewState.live);
+        await subscription.cancel();
+      },
+    );
+
+    test('an abandoned stale wait never retires the reacquired id', () async {
+      final pool = HeadlessViewPool(maxLiveInstances: 2);
+      final token = CancellationToken();
+      pool.acquire('a', context: ZfaContext.root(cancellation: token));
+      pool.release('a');
+      pool.acquire('a');
+      token.cancel('the first wait is gone');
+      await settle();
+
+      expect(pool.stateOf('a'), HeadlessViewState.live);
+      expect(pool.liveCount, 1);
     });
 
     test(

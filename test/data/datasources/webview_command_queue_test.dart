@@ -53,7 +53,7 @@ void main() {
       final queue = WebViewCommandQueue();
 
       final failed = queue.run(
-        () async => Result.err(
+        () async => Result<void, AppFailure>.err(
           AppFailure.network(message: 'offline', code: 'webview.network'),
         ),
       );
@@ -84,6 +84,28 @@ void main() {
         expect((await after).valueOrNull, 2);
       },
     );
+
+    test('close rejects commands that are still queued', () async {
+      final queue = WebViewCommandQueue();
+      final gate = Completer<void>();
+      final running = queue.run(() async {
+        await gate.future;
+        return Result.ok('running');
+      });
+      var ranQueued = false;
+      final queued = queue.run(() async {
+        ranQueued = true;
+        return Result.ok('queued');
+      });
+      await Future<void>.delayed(Duration.zero);
+
+      queue.close();
+      gate.complete();
+
+      expect((await running).valueOrNull, 'running');
+      expect(ranQueued, isFalse);
+      expect((await queued).errorOrNull?.code, 'webview.disposed');
+    });
 
     test('close settles an in-flight navigation as disposed', () async {
       final queue = WebViewCommandQueue();
@@ -183,7 +205,9 @@ void main() {
       expect(result.valueOrNull, 7);
       expect(
         (await queue.run(
-          () async => Result.err(AppFailure.network(message: 'offline')),
+          () async => Result<void, AppFailure>.err(
+            AppFailure.network(message: 'offline'),
+          ),
           context: ZfaContext.root(),
         )).errorOrNull?.message,
         'offline',

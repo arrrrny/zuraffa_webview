@@ -530,6 +530,9 @@ final class FakeWebViewContentHost implements WebViewContentHost {
   /// Overrides the answer of every UI-delegate response, when set.
   Result<void, AppFailure> eventResponseResult = Result.ok(null);
 
+  /// The child view id an allowed window is answered with, when set.
+  String? windowChildViewId;
+
   /// Content blocker rules added per view.
   final List<(String, List<ContentBlockerRule>)> addedContentBlockers =
       <(String, List<ContentBlockerRule>)>[];
@@ -581,12 +584,30 @@ final class FakeWebViewContentHost implements WebViewContentHost {
   });
 
   @override
-  Future<Result<void, AppFailure>> respondToWindow(
+  Future<Result<String?, AppFailure>> respondToWindow(
     String webViewId,
     String requestId,
     bool allow,
-  ) => _respondEvent(webViewId, requestId, 'window', <String, Object?>{
+  ) async {
+    final result = await _respondEvent(
+      webViewId,
+      requestId,
+      'window',
+      <String, Object?>{'allow': allow},
+    );
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    return Result.ok(allow ? windowChildViewId : null);
+  }
+
+  @override
+  Future<Result<void, AppFailure>> respondToNavigation(
+    String webViewId,
+    String requestId,
+    bool allow, {
+    bool download = false,
+  }) => _respondEvent(webViewId, requestId, 'navigation', <String, Object?>{
     'allow': allow,
+    'download': download,
   });
 
   @override

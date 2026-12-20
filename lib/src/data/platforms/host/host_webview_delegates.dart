@@ -3,6 +3,7 @@ part of '../host_webview_adapter.dart';
 const String _pendingDialog = 'dialog';
 const String _pendingPermission = 'permission';
 const String _pendingWindow = 'window';
+const String _pendingNavigation = 'navigation';
 const String _pendingFileChooser = 'fileChooser';
 const String _pendingDownload = 'download';
 const String _pendingContextMenu = 'contextMenu';
@@ -40,31 +41,41 @@ extension _HostWebViewDelegates on HostWebViewAdapter {
   /// A request the app never answers is answered with the documented default
   /// when [_responseTimeout] elapses, so the page never hangs (FR-002,
   /// SC-002).
-  void _rememberEvent(String webViewId, String requestId, String kind) {
+  void _rememberEvent(
+    String webViewId,
+    String requestId,
+    String kind, {
+    bool allowDefault = true,
+    bool downloadDefault = false,
+    Duration? timeout,
+  }) {
     final pending = _pendingEvents[webViewId] ??= <String, _PendingEvent>{};
     // A duplicate request id replaces the entry: disarm the timer it would
     // otherwise leave armed for the full timeout.
     pending[requestId]?.timer?.cancel();
-    final entry = _PendingEvent(kind);
-    entry.timer = _timerFactory(_responseTimeout, () {
+    final entry = _PendingEvent(
+      kind,
+      allowDefault: allowDefault,
+      downloadDefault: downloadDefault,
+    );
+    entry.timer = _timerFactory(timeout ?? _responseTimeout, () {
       if (pending[requestId] != entry) return;
-      unawaited(_answerDefault(webViewId, requestId, kind));
+      unawaited(_answerDefault(webViewId, requestId, entry));
     });
     pending[requestId] = entry;
   }
 
-  /// Answers [requestId] with the documented default for [kind].
+  /// Answers [requestId] with the documented default of its pending entry.
   Future<void> _answerDefault(
     String webViewId,
     String requestId,
-    String kind,
+    _PendingEvent entry,
   ) async {
     final pending = _pendingEvents[webViewId];
-    final entry = pending?[requestId];
-    if (entry == null || entry.kind != kind) return;
+    if (pending?[requestId] != entry) return;
     entry.timer?.cancel();
     pending!.remove(requestId);
-    await _respondDefault(webViewId, requestId, kind);
+    await _respondDefault(webViewId, requestId, entry);
   }
 
   /// Answers every pending request of a disposing view with its default
@@ -77,7 +88,7 @@ extension _HostWebViewDelegates on HostWebViewAdapter {
       if (entry == null) continue;
       entry.timer?.cancel();
       pending.remove(requestId);
-      await _respondDefault(webViewId, requestId, entry.kind);
+      await _respondDefault(webViewId, requestId, entry);
     }
     _pendingEvents.remove(webViewId);
   }
@@ -86,9 +97,9 @@ extension _HostWebViewDelegates on HostWebViewAdapter {
   Future<void> _respondDefault(
     String webViewId,
     String requestId,
-    String kind,
+    _PendingEvent entry,
   ) async {
-    switch (kind) {
+    switch (entry.kind) {
       case _pendingDialog:
         await _host.respondToJavaScriptDialog(
           webViewId,
@@ -99,6 +110,15 @@ extension _HostWebViewDelegates on HostWebViewAdapter {
         await _host.respondToPermission(webViewId, requestId, false);
       case _pendingWindow:
         await _host.respondToWindow(webViewId, requestId, false);
+      case _pendingNavigation:
+        // The engine's own decision: a showable response loads, anything
+        // else downloads, and a download action stays a download.
+        await _host.respondToNavigation(
+          webViewId,
+          requestId,
+          entry.allowDefault,
+          download: entry.downloadDefault,
+        );
       case _pendingFileChooser:
         await _host.respondToFileChooser(
           webViewId,
@@ -226,12 +246,12 @@ extension _HostWebViewDelegates on HostWebViewAdapter {
   }
 
   /// Answers one pending request of [webViewId] exactly once (FR-013).
-  Future<Result<void, AppFailure>> _respondToEvent(
+  Future<Result<T, AppFailure>> _respondToEvent<T>(
     String webViewId,
     String requestId,
     String capability,
     String kind,
-    Future<Result<void, AppFailure>> Function() send,
+    Future<Result<T, AppFailure>> Function() send,
   ) async {
     if (!_supports(capability)) {
       return Result.err(_unsupportedFailure(capability));
@@ -274,16 +294,55 @@ extension _HostWebViewDelegates on HostWebViewAdapter {
     () => _host.respondToPermission(webViewId, requestId, granted),
   );
 
-  Future<Result<void, AppFailure>> _respondToWindowImpl(
+  Future<Result<WebViewHandle?, AppFailure>> _respondToWindowImpl(
     String webViewId,
     String requestId,
     bool allow,
-  ) => _respondToEvent(
+  ) async {
+    final answered = await _respondToEvent<String?>(
+      webViewId,
+      requestId,
+      'respondToWindow',
+      _pendingWindow,
+      () => _host.respondToWindow(webViewId, requestId, allow),
+    );
+    if (answered.isErr) return Result.err(answered.errorOrNull!);
+    final childId = answered.valueOrNull;
+    if (childId == null || childId.isEmpty) return Result.ok(null);
+    // The host created a child view for the allowed window: it is live from
+    // now on, and its created event replays to the controller the app builds
+    // from the returned handle.
+    _live.add(childId);
+    // The popup shares the opener's native configuration, so it carries the
+    // opener's settings record and page bridge under its own id.
+    final openerSettings = _settingsById[webViewId] ?? '{}';
+    _settingsById[childId] = openerSettings;
+    _attachBridge(childId, openerSettings);
+    _eventStream(childId).inject(Created.fromTrusted(webViewId: childId));
+    return Result.ok(
+      WebViewHandle.fromTrusted(
+        id: childId,
+        settingsReport: _settingsReportById[webViewId],
+      ),
+    );
+  }
+
+  Future<Result<void, AppFailure>> _respondToNavigationImpl(
+    String webViewId,
+    String requestId,
+    bool allow, {
+    bool download = false,
+  }) => _respondToEvent(
     webViewId,
     requestId,
-    'respondToWindow',
-    _pendingWindow,
-    () => _host.respondToWindow(webViewId, requestId, allow),
+    'respondToNavigation',
+    _pendingNavigation,
+    () => _host.respondToNavigation(
+      webViewId,
+      requestId,
+      allow,
+      download: download,
+    ),
   );
 
   Future<Result<void, AppFailure>> _respondToFileChooserImpl(
@@ -632,11 +691,20 @@ enum _AuthChallengeKind {
 /// documented default when the app stays silent (FR-002), and answer every
 /// outstanding request before a dispose (FR-014).
 final class _PendingEvent {
-  _PendingEvent(this.kind);
+  _PendingEvent(
+    this.kind, {
+    this.allowDefault = true,
+    this.downloadDefault = false,
+  });
 
-  /// The documented kind: `dialog`, `permission`, `window`, `fileChooser`,
-  /// `download` or `contextMenu`.
+  /// The documented kind: `dialog`, `permission`, `window`, `navigation`,
+  /// `fileChooser`, `download` or `contextMenu`.
   final String kind;
+
+  /// The navigation default: keep the navigation unless the engine could not
+  /// show the response, and download when it could not.
+  final bool allowDefault;
+  final bool downloadDefault;
 
   /// The default-answer timer, armed when the event is accepted.
   Timer? timer;

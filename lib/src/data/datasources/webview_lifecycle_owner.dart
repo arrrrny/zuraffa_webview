@@ -51,20 +51,22 @@ final class WebViewLifecycleOwner {
     }
 
     _settlePending.add(settle);
-    operation()
-        .then(
-          (result) {
-            if (!completer.isCompleted) completer.complete(result);
-          },
-          onError: (Object error, StackTrace stackTrace) {
-            if (!completer.isCompleted) {
-              completer.complete(
-                Result.err(AppFailure.from(error, stackTrace)),
-              );
-            }
-          },
-        )
-        .whenComplete(() => _settlePending.remove(settle));
+    unawaited(
+      operation()
+          .then(
+            (result) {
+              if (!completer.isCompleted) completer.complete(result);
+            },
+            onError: (Object error, StackTrace stackTrace) {
+              if (!completer.isCompleted) {
+                completer.complete(
+                  Result.err(AppFailure.from(error, stackTrace)),
+                );
+              }
+            },
+          )
+          .whenComplete(() => _settlePending.remove(settle)),
+    );
     return completer.future;
   }
 

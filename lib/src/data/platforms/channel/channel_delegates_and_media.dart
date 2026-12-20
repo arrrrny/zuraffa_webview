@@ -47,14 +47,32 @@ mixin _ChannelDelegatesAndMedia on _MethodChannelHostCore {
   });
 
   @override
-  Future<Result<void, AppFailure>> respondToWindow(
+  Future<Result<String?, AppFailure>> respondToWindow(
     String webViewId,
     String requestId,
     bool allow,
-  ) => _void('respondToWindow', {
+  ) async {
+    final result = await _invoke('respondToWindow', {
+      'webViewId': webViewId,
+      'requestId': requestId,
+      'allow': allow,
+    });
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    final value = result.valueOrNull;
+    return Result.ok(value is String && value.isNotEmpty ? value : null);
+  }
+
+  @override
+  Future<Result<void, AppFailure>> respondToNavigation(
+    String webViewId,
+    String requestId,
+    bool allow, {
+    bool download = false,
+  }) => _void('respondToNavigation', {
     'webViewId': webViewId,
     'requestId': requestId,
     'allow': allow,
+    'download': download,
   });
 
   @override

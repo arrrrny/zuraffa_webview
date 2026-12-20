@@ -91,8 +91,7 @@ abstract class _MethodChannelHostCore implements WebViewContentHost {
 
   final Map<String, StreamController<WebViewEvent>> _events =
       <String, StreamController<WebViewEvent>>{};
-  final StreamController<TraceEvent> _traceEvents =
-      StreamController<TraceEvent>.broadcast();
+  final _TraceEventFanout _traceEvents = _TraceEventFanout();
   int _nextCommandId = 0;
 
   @override
@@ -136,11 +135,14 @@ abstract class _MethodChannelHostCore implements WebViewContentHost {
         );
       }
       if (reply['ok'] == true) return Result.ok(reply['value']);
+      final code = reply['code'];
+      final message = reply['message'];
+      final statusCode = reply['statusCode'];
       return Result.err(
         _mapper.map(
-          platformCode: reply['code'] as String?,
-          message: reply['message'] as String?,
-          statusCode: reply['statusCode'] as int?,
+          platformCode: code is String ? code : null,
+          message: message is String ? message : null,
+          statusCode: statusCode is int ? statusCode : null,
         ),
       );
     } on MissingPluginException {
@@ -159,5 +161,31 @@ abstract class _MethodChannelHostCore implements WebViewContentHost {
     } on Object catch (error) {
       return Result.err(AppFailure.from(error));
     }
+  }
+}
+
+/// A broadcast fan-out whose controller lives exactly as long as it has a
+/// listener.
+///
+/// The host has no teardown hook of its own, so the trace stream owns its
+/// controller instead of the host: it opens on first subscription and closes
+/// when the last subscription cancels. Trace events arriving while nobody
+/// listens are dropped, like any broadcast stream without a listener.
+final class _TraceEventFanout {
+  StreamController<TraceEvent>? _controller;
+
+  Stream<TraceEvent> get stream =>
+      (_controller ??= StreamController<TraceEvent>.broadcast(
+        onCancel: _release,
+      )).stream;
+
+  void add(TraceEvent event) {
+    final controller = _controller;
+    if (controller != null && !controller.isClosed) controller.add(event);
+  }
+
+  void _release() {
+    unawaited(_controller?.close());
+    _controller = null;
   }
 }

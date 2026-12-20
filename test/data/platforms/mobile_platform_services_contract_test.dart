@@ -14,8 +14,10 @@ void main() {
       channelName: iosWebViewChannelName,
       create: createIosWebViewAdapter,
     ),
-    // iOS exposes no API to enumerate or cancel the OS print queue.
+    // iOS exposes no API to enumerate or cancel the OS print queue, and the
+    // WebKit proxy carries only a plaintext CONNECT endpoint.
     platformRules: const {'listPrintJobs', 'cancelPrintJob'},
+    unsupportedProxyFeatures: const {'credentials', 'bypassList', 'tls'},
   );
 
   runPlatformServicesContract(
@@ -40,5 +42,6 @@ void main() {
       channelName: macosWebViewChannelName,
       create: createMacosWebViewAdapter,
     ),
+    unsupportedProxyFeatures: const {'credentials', 'bypassList', 'tls'},
   );
 }

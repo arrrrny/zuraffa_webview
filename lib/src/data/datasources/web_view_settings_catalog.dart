@@ -155,6 +155,7 @@ abstract final class WebViewSettingsCatalog {
     'pageZoom',
     'mediaType',
     'isInspectable',
+    'useShouldOverrideUrlLoading',
   };
 
   /// The settings the macOS host applies only while creating the view.
@@ -184,6 +185,30 @@ abstract final class WebViewSettingsCatalog {
   static Set<String> get macosAppliedSettings => <String>{
     ...macosCreationSettings,
     ...macosRuntimeSettings,
+  };
+
+  /// The catalog settings the Darwin hosts accept but never read (#172).
+  ///
+  /// A create carrying one of them with a non-default value is refused with
+  /// `webview.unsupported` instead of being silently dropped. Each key has a
+  /// real capability elsewhere, but no route from a settings payload:
+  ///
+  /// - `contentBlockers` is served by `addContentBlockerRules`, which must
+  ///   run before the first load, while `createView` loads `initialUrl`
+  ///   immediately;
+  /// - `persistentStoreIdentifier` duplicates the create `profileId`, which
+  ///   already selects the `WKWebsiteDataStore`;
+  /// - `isFindInteractionEnabled`, `isElementFullscreenEnabled`,
+  ///   `consoleLogEnabled` and `webAuthenticationSupport` have no host
+  ///   mapping at all (`findInPage` and `startWebAuthSession` are operations,
+  ///   not settings).
+  static const Set<String> darwinRefusedSettings = <String>{
+    'contentBlockers',
+    'persistentStoreIdentifier',
+    'isFindInteractionEnabled',
+    'isElementFullscreenEnabled',
+    'consoleLogEnabled',
+    'webAuthenticationSupport',
   };
 
   /// The names the legacy 11-field [WebViewSettings] carries (FR-011).

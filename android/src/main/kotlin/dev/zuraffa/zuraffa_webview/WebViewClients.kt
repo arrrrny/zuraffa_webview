@@ -218,7 +218,7 @@ internal fun WebViewHost.configureWebViewClients(webView: ZuraffaWebView, id: St
         ) {
             // A failed archive load never reaches onPageFinished.
             if (request?.isForMainFrame == true) {
-                finishArchive(view, id, request?.url?.toString())
+                finishArchive(view, id, request.url.toString())
             }
             emit(id, "loadFailed", mapOf(
                 "code" to error?.errorCode?.toString(),

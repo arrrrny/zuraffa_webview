@@ -98,4 +98,21 @@ struct RunnerTests {
     #expect(!after.contains(orphanId))
   }
 
+  /// An `incognito:` profile key is a per-process ephemeral profile: its store
+  /// is non-persistent, so private-browsing data never reaches disk, and every
+  /// view of one profile shares that one store.
+  @Test @MainActor func incognitoProfileGetsOneNonPersistentStore() {
+    let plugin = ZuraffaWebviewPlugin(
+      channel: FlutterMethodChannel(
+        name: "zuraffa_webview.itest",
+        binaryMessenger: NullBinaryMessenger()
+      ))
+    let key = "incognito:itest:\(UUID().uuidString)"
+
+    let store = plugin.host.dataStore(for: key)
+
+    #expect(!store.isPersistent)
+    #expect(plugin.host.dataStore(for: key) === store)
+  }
+
 }

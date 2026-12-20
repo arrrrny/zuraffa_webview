@@ -202,7 +202,20 @@ extension WebViewHost {
     else { return nil }
     nextRequestId += 1
     let requestId = "window-\(nextRequestId)"
-    pendingWindows[requestId] = (viewId, url)
+    // Return a real child so WebKit keeps the opener relationship
+    // (`window.opener`, `postMessage`, `popup.closed`). The passed
+    // configuration already carries the opener's process pool and data
+    // store; the child becomes a registered, hostable view only when the
+    // app allows the request.
+    let child = WKWebView(frame: .zero, configuration: configuration)
+    child.navigationDelegate = self
+    child.uiDelegate = self
+    pendingWindows[requestId] = PendingWindow(
+      openerViewId: viewId,
+      url: url,
+      childViewId: requestId,
+      child: child,
+    )
     emit(
       id: viewId, type: "windowRequested",
       payload: [
@@ -210,9 +223,7 @@ extension WebViewHost {
         "targetUrl": url.absoluteString,
         "windowFeaturesJson": Self.windowFeaturesJson(windowFeatures),
       ])
-    // The host opens nothing by itself: an allowed window loads in the
-    // requesting view (the documented fallback).
-    return nil
+    return child
   }
 
   private static func windowFeaturesJson(_ features: WKWindowFeatures) -> String {
@@ -251,7 +262,9 @@ extension WebViewHost {
     let requestId = "fileChooser-\(nextRequestId)"
     pendingFileChoosers[requestId] = completionHandler
     fileChooserViews[requestId] = viewId
-    let acceptTypes: [String] = []
+    // The page's `accept` attribute, as Uniform Type Identifiers: the JSON
+    // contract is documented in doc/architecture.md.
+    let acceptTypes = parameters.allowedContentTypes.map(\.identifier)
     let acceptTypesJson =
       (try? JSONSerialization.data(withJSONObject: acceptTypes))
       .flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
@@ -422,6 +435,7 @@ extension WebViewHost {
     case "setContextMenuEntries": opSetContextMenuEntries(payload: payload, id: id, result: result)
     case "respondToPermission": opRespondToPermission(payload: payload, id: id, result: result)
     case "respondToWindow": opRespondToWindow(payload: payload, id: id, result: result)
+    case "respondToNavigation": opRespondToNavigation(payload: payload, id: id, result: result)
     case "respondToFileChooser": opRespondToFileChooser(payload: payload, id: id, result: result)
     case "respondToDownload": opRespondToDownload(payload: payload, id: id, result: result)
     case "respondToContextMenu": opRespondToContextMenu(payload: payload, id: id, result: result)
@@ -510,12 +524,38 @@ extension WebViewHost {
         result(Self.invalid("Unknown window request"))
         return
       }
-      if payload["allow"] as? Bool == true, let webView = webViews[pending.0] {
-        // Documented fallback: the app allowed the window and the target
-        // opens in the requesting view.
-        webView.load(URLRequest(url: pending.1))
+      if payload["allow"] as? Bool == true {
+        // The allowed popup becomes a hostable view under its child id; the
+        // app builds a controller from the id this call returns.
+        webViews[pending.childViewId] = pending.child
+        inheritPopupRecords(
+          from: pending.openerViewId, to: pending.childViewId,
+          webView: pending.child)
+        // Its first request was cancelled until the app answered: load it
+        // now that the window is allowed.
+        pending.child.load(URLRequest(url: pending.url))
+        result(Self.ok(pending.childViewId))
+      } else {
+        // Denied: blank the popup and detach it from the host.
+        pending.child.stopLoading()
+        pending.child.load(URLRequest(url: URL(string: "about:blank")!))
+        pending.child.navigationDelegate = nil
+        pending.child.uiDelegate = nil
+        result(Self.ok(NSNull()))
       }
-      result(Self.ok(NSNull()))
+  }
+
+  /// The popup closed itself (`window.close`): retire its view and any
+  /// pending request that still points at it.
+  func webViewDidClose(_ webView: WKWebView) {
+    for (requestId, pending) in Array(pendingWindows)
+    where pending.child === webView {
+      pendingWindows.removeValue(forKey: requestId)
+    }
+    guard let viewId = id(of: webView) else { return }
+    webViews.removeValue(forKey: viewId)
+    retirePopupRecords(viewId)
+    emit(id: viewId, type: "disposed", payload: [:])
   }
 
   func opRespondToFileChooser(payload: [String: Any], id: String, result: @escaping FlutterResult) {

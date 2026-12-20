@@ -349,8 +349,27 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
   /// Media-capture permission decisions waiting for the app.
   var pendingPermissionDecisions: [String: (WKPermissionDecision) -> Void] = [:]
   var permissionDecisionViews: [String: String] = [:]
-  /// New-window requests waiting for the app: request id -> (view, url).
-  var pendingWindows: [String: (String, URL)] = [:]
+  /// New-window requests waiting for the app, keyed by request id.
+  var pendingWindows: [String: PendingWindow] = [:]
+
+  /// One popup held until the app answers its window request.
+  ///
+  /// The child is created and returned to WebKit synchronously: only a
+  /// returned view keeps `window.opener`, `postMessage` and `popup.closed`
+  /// working. It joins the host's registered views when the app allows it.
+  struct PendingWindow {
+    let openerViewId: String
+    let url: URL
+    let childViewId: String
+    let child: WKWebView
+  }
+  /// Navigation decisions waiting for the app: request id -> (view, held
+  /// WebKit decision).
+  var pendingNavigations: [String: (String, PendingNavigationDecision)] = [:]
+  /// Views whose owner asked to decide navigations
+  /// (`useShouldOverrideUrlLoading`). Everything else keeps WebKit's own
+  /// decision, which is today's behavior.
+  var navigationPolicyViews: Set<String> = []
   /// File choosers waiting for the app: request id -> the completion.
   var pendingFileChoosers: [String: ([URL]?) -> Void] = [:]
   var fileChooserViews: [String: String] = [:]
@@ -449,6 +468,10 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     let settings =
       (try? JSONSerialization.jsonObject(with: settingsData)) as? [String: Any] ?? [:]
     var applied: [String] = []
+    if let override = settings["useShouldOverrideUrlLoading"] as? Bool {
+      if override { navigationPolicyViews.insert(id) }
+      applied.append("useShouldOverrideUrlLoading")
+    }
     if settings["bridgeEnabled"] as? Bool == true {
       applied.append("bridgeEnabled")
       bridgeEnabledViews.insert(id)
@@ -523,10 +546,25 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
       fileChooserViews.removeValue(forKey: requestId)
       pendingFileChoosers.removeValue(forKey: requestId)
     }
-    for requestId in pendingWindows
-      .filter({ $0.value.0 == id }).map({ $0.key }) {
+    for (requestId, pending) in Array(pendingWindows)
+    where pending.openerViewId == id {
       pendingWindows.removeValue(forKey: requestId)
+      pending.child.stopLoading()
+      pending.child.navigationDelegate = nil
+      pending.child.uiDelegate = nil
     }
+    // A held navigation decision is answered with allow before the engine
+    // goes away, exactly like the other pending requests.
+    for requestId in pendingNavigations
+      .filter({ $0.value.0 == id }).map({ $0.key }) {
+      guard let pending = pendingNavigations.removeValue(forKey: requestId)
+      else { continue }
+      switch pending.1 {
+      case .action(let handler): handler(.allow)
+      case .response(let handler): handler(.allow)
+      }
+    }
+    navigationPolicyViews.remove(id)
     for requestId in downloadViews.filter({ $0.value == id }).map({ $0.key }) {
       downloadViews.removeValue(forKey: requestId)
       downloadObservers.removeValue(forKey: requestId)?.invalidate()
@@ -584,6 +622,39 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
   func emit(id: String, type: String, payload: [String: Any]) {
     channel.invokeMethod(
       "event", arguments: ["webViewId": id, "type": type, "payload": payload])
+  }
+
+  /// Records a popup inherits from its opener once the app allows it: the
+  /// child shares the opener's configuration, so the opener's settings,
+  /// bridge flags and progress observer apply under the child's own id.
+  func inheritPopupRecords(
+    from openerId: String, to id: String, webView: WKWebView
+  ) {
+    if let settings = effectiveSettings[openerId] {
+      effectiveSettings[id] = settings
+    }
+    if let report = settingsReports[openerId] {
+      settingsReports[id] = report
+    }
+    if bridgeEnabledViews.contains(openerId) {
+      bridgeEnabledViews.insert(id)
+      messageHandlerViews.insert(id)
+    }
+    progressObservers[id] = webView.observe(\.estimatedProgress, options: [.new]) {
+      [weak self] view, _ in
+      self?.emit(
+        id: id, type: "progressChanged",
+        payload: ["progress": view.estimatedProgress])
+    }
+  }
+
+  /// Drops the records of a popup that closed itself (`window.close`).
+  func retirePopupRecords(_ id: String) {
+    progressObservers.removeValue(forKey: id)?.invalidate()
+    effectiveSettings.removeValue(forKey: id)
+    settingsReports.removeValue(forKey: id)
+    bridgeEnabledViews.remove(id)
+    messageHandlerViews.remove(id)
   }
 
   func fail(_ webView: WKWebView, _ error: Error) {
@@ -684,7 +755,7 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     case "readPageInfo":
       guard let webView = view(payload, result) else { return }
       result(Self.ok(Self.pageInfo(webView)))
-    case "respondToJavaScriptDialog", "respondToPermission", "respondToWindow", "respondToFileChooser", "setContextMenuEntries":
+    case "respondToJavaScriptDialog", "respondToPermission", "respondToWindow", "respondToNavigation", "respondToFileChooser", "setContextMenuEntries":
       handleInteractiveOp(op, payload: payload, result: result)
     case "listStorageOrigins":
       guard let webView = view(payload, result) else { return }

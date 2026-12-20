@@ -226,11 +226,23 @@ abstract interface class WebViewContentHost {
   );
 
   /// Answers new-window request [requestId] with [allow].
-  Future<Result<void, AppFailure>> respondToWindow(
+  ///
+  /// The value is the child view id an allowed window was registered under,
+  /// or null when the platform has no child view to host.
+  Future<Result<String?, AppFailure>> respondToWindow(
     String webViewId,
     String requestId,
     bool allow,
   );
+
+  /// Answers navigation decision [requestId]: [allow] or cancel, and
+  /// [download] to save the content instead.
+  Future<Result<void, AppFailure>> respondToNavigation(
+    String webViewId,
+    String requestId,
+    bool allow, {
+    bool download,
+  });
 
   /// Answers file-chooser request [requestId] with [paths] (empty cancels).
   Future<Result<void, AppFailure>> respondToFileChooser(

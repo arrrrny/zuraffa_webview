@@ -66,8 +66,27 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
   /// Media-capture permission decisions waiting for the app.
   var pendingPermissionDecisions: [String: (WKPermissionDecision) -> Void] = [:]
   var permissionDecisionViews: [String: String] = [:]
-  /// New-window requests waiting for the app: request id -> (view, url).
-  var pendingWindows: [String: (String, URL)] = [:]
+  /// New-window requests waiting for the app, keyed by request id.
+  var pendingWindows: [String: PendingWindow] = [:]
+
+  /// One popup held until the app answers its window request.
+  ///
+  /// The child is created and returned to WebKit synchronously: only a
+  /// returned view keeps `window.opener`, `postMessage` and `popup.closed`
+  /// working. It joins the host's registered views when the app allows it.
+  struct PendingWindow {
+    let openerViewId: String
+    let url: URL
+    let childViewId: String
+    let child: WKWebView
+  }
+  /// Navigation decisions waiting for the app: request id -> (view, held
+  /// WebKit decision).
+  var pendingNavigations: [String: (String, PendingNavigationDecision)] = [:]
+  /// Views whose owner asked to decide navigations
+  /// (`useShouldOverrideUrlLoading`). Everything else keeps WebKit's own
+  /// decision, which is today's behavior.
+  var navigationPolicyViews: Set<String> = []
   /// File choosers waiting for the app: request id -> the completion.
   var pendingFileChoosers: [String: ([URL]?) -> Void] = [:]
   var fileChooserViews: [String: String] = [:]
@@ -270,9 +289,23 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
       pendingFileChoosers.removeValue(forKey: requestId)?(nil)
       fileChooserViews.removeValue(forKey: requestId)
     }
-    for (requestId, pending) in Array(pendingWindows) where pending.0 == id {
+    for (requestId, pending) in Array(pendingWindows)
+    where pending.openerViewId == id {
       pendingWindows.removeValue(forKey: requestId)
+      pending.child.stopLoading()
+      pending.child.navigationDelegate = nil
+      pending.child.uiDelegate = nil
     }
+    // A held navigation decision is answered with allow before the engine
+    // goes away, exactly like the other pending requests.
+    for (requestId, pending) in Array(pendingNavigations) where pending.0 == id {
+      pendingNavigations.removeValue(forKey: requestId)
+      switch pending.1 {
+      case .action(let handler): handler(.allow)
+      case .response(let handler): handler(.allow)
+      }
+    }
+    navigationPolicyViews.remove(id)
     for (requestId, owner) in Array(pendingContextMenus) where owner == id {
       pendingContextMenus.removeValue(forKey: requestId)
     }
@@ -330,6 +363,43 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
   func emit(id: String, type: String, payload: [String: Any]) {
     channel.invokeMethod(
       "event", arguments: ["webViewId": id, "type": type, "payload": payload])
+  }
+
+  /// Records a popup inherits from its opener once the app allows it: the
+  /// child shares the opener's configuration, so the opener's settings,
+  /// bridge flags and progress observer apply under the child's own id.
+  func inheritPopupRecords(
+    from openerId: String, to id: String, webView: WKWebView
+  ) {
+    if let settings = effectiveSettings[openerId] {
+      effectiveSettings[id] = settings
+    }
+    if let report = settingsReports[openerId] {
+      settingsReports[id] = report
+    }
+    if let creation = creationSettings[openerId] {
+      creationSettings[id] = creation
+    }
+    if bridgeEnabledViews.contains(openerId) {
+      bridgeEnabledViews.insert(id)
+      messageHandlerViews.insert(id)
+    }
+    progressObservers[id] = webView.observe(\.estimatedProgress, options: [.new]) {
+      [weak self] view, _ in
+      self?.emit(
+        id: id, type: "progressChanged",
+        payload: ["progress": view.estimatedProgress])
+    }
+  }
+
+  /// Drops the records of a popup that closed itself (`window.close`).
+  func retirePopupRecords(_ id: String) {
+    progressObservers.removeValue(forKey: id)?.invalidate()
+    effectiveSettings.removeValue(forKey: id)
+    settingsReports.removeValue(forKey: id)
+    creationSettings.removeValue(forKey: id)
+    bridgeEnabledViews.remove(id)
+    messageHandlerViews.remove(id)
   }
 
   /// Parses a JSON object payload, or `nil` when it is absent or malformed.
@@ -460,9 +530,10 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
   static func certificateJson(_ error: Error) -> String {
     let nsError = error as NSError
     if let raw = nsError.userInfo[NSURLErrorFailingURLPeerTrustErrorKey],
-      CFGetTypeID(raw as CFTypeRef) == SecTrustGetTypeID()
+      CFGetTypeID(raw as CFTypeRef) == SecTrustGetTypeID(),
+      let trust = raw as? SecTrust
     {
-      return certificateJson(raw as! SecTrust)
+      return certificateJson(trust)
     }
     return jsonString([
       "code": nsError.code,
@@ -529,7 +600,7 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     }
     for item in imported
     where CFGetTypeID(item as CFTypeRef) == SecIdentityGetTypeID() {
-      return (item as! SecIdentity)
+      if let identity = item as? SecIdentity { return identity }
     }
     return nil
   }

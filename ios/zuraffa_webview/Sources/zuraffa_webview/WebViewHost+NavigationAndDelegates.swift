@@ -127,8 +127,52 @@ extension WebViewHost: ASWebAuthenticationPresentationContextProviding {
         ])
         return
       }
-      if payload["allow"] as? Bool == true, let webView = webViews[pending.0] {
-        webView.load(URLRequest(url: pending.1))
+      if payload["allow"] as? Bool == true {
+        // The allowed popup becomes a hostable view under its child id; the
+        // app builds a controller from the id this call returns.
+        webViews[pending.childViewId] = pending.child
+        inheritPopupRecords(
+          from: pending.openerViewId, to: pending.childViewId,
+          webView: pending.child)
+        // Its first request was cancelled until the app answered: load it
+        // now that the window is allowed.
+        pending.child.load(URLRequest(url: pending.url))
+        result(Self.ok(pending.childViewId))
+      } else {
+        // Denied: blank the popup and detach it from the host.
+        pending.child.stopLoading()
+        pending.child.load(URLRequest(url: URL(string: "about:blank")!))
+        pending.child.navigationDelegate = nil
+        pending.child.uiDelegate = nil
+        result(Self.ok(NSNull()))
+      }
+    case "respondToNavigation":
+      guard let requestId = payload["requestId"] as? String,
+        let pending = pendingNavigations[requestId]
+      else {
+        result([
+          "ok": false, "code": "invalidRequest",
+          "message": "Unknown navigation request",
+        ])
+        return
+      }
+      if let webViewId = payload["webViewId"] as? String,
+        pending.0 != webViewId
+      {
+        result([
+          "ok": false, "code": "invalidRequest",
+          "message": "Unknown navigation request",
+        ])
+        return
+      }
+      pendingNavigations.removeValue(forKey: requestId)
+      let allow = payload["allow"] as? Bool ?? true
+      let download = payload["download"] as? Bool ?? false
+      switch pending.1 {
+      case .action(let handler):
+        handler(download ? .download : (allow ? .allow : .cancel))
+      case .response(let handler):
+        handler(download ? .download : (allow ? .allow : .cancel))
       }
       result(Self.ok(NSNull()))
     case "respondToFileChooser":
@@ -430,7 +474,20 @@ extension WebViewHost: ASWebAuthenticationPresentationContextProviding {
     else { return nil }
     nextRequestId += 1
     let requestId = "window-\(nextRequestId)"
-    pendingWindows[requestId] = (viewId, url)
+    // Return a real child so WebKit keeps the opener relationship
+    // (`window.opener`, `postMessage`, `popup.closed`). The passed
+    // configuration already carries the opener's process pool and data
+    // store; the child becomes a registered, hostable view only when the
+    // app allows the request.
+    let child = WKWebView(frame: .zero, configuration: configuration)
+    child.navigationDelegate = self
+    child.uiDelegate = self
+    pendingWindows[requestId] = PendingWindow(
+      openerViewId: viewId,
+      url: url,
+      childViewId: requestId,
+      child: child,
+    )
     emit(
       id: viewId, type: "windowRequested",
       payload: [
@@ -438,9 +495,20 @@ extension WebViewHost: ASWebAuthenticationPresentationContextProviding {
         "targetUrl": url.absoluteString,
         "windowFeaturesJson": Self.windowFeaturesJson(windowFeatures),
       ])
-    // The host opens nothing by itself: an allowed window loads in the
-    // requesting view (the documented fallback).
-    return nil
+    return child
+  }
+
+  /// The popup closed itself (`window.close`): retire its view and any
+  /// pending request that still points at it.
+  func webViewDidClose(_ webView: WKWebView) {
+    for (requestId, pending) in Array(pendingWindows)
+    where pending.child === webView {
+      pendingWindows.removeValue(forKey: requestId)
+    }
+    guard let viewId = id(of: webView) else { return }
+    webViews.removeValue(forKey: viewId)
+    retirePopupRecords(viewId)
+    emit(id: viewId, type: "disposed", payload: [:])
   }
 
   /// iOS 18.4 added the open-panel hook; older systems keep WebKit's own
@@ -460,10 +528,12 @@ extension WebViewHost: ASWebAuthenticationPresentationContextProviding {
     let requestId = "fileChooser-\(nextRequestId)"
     pendingFileChoosers[requestId] = completionHandler
     fileChooserViews[requestId] = viewId
-    let acceptTypes: [String] = []
-    let acceptTypesJson =
-      (try? JSONSerialization.data(withJSONObject: acceptTypes))
-      .flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
+    // WKOpenPanelParameters on iOS exposes only allowsMultipleSelection and
+    // allowsDirectories: WebKit never surfaces the page's accept list here.
+    // JSON null reports that limitation (an empty array would mean the page
+    // specified no accepted types); the contract is documented in
+    // doc/architecture.md.
+    let acceptTypesJson = "null"
     emit(
       id: viewId, type: "fileChooserRequested",
       payload: [
@@ -532,7 +602,30 @@ extension WebViewHost: ASWebAuthenticationPresentationContextProviding {
           ])
       }
     }
-    decisionHandler(navigationResponse.canShowMIMEType ? .allow : .download)
+    let engineDecision: WKNavigationResponsePolicy =
+      navigationResponse.canShowMIMEType ? .allow : .download
+    guard let id = id(of: webView),
+      navigationResponse.isForMainFrame,
+      navigationPolicyViews.contains(id)
+    else {
+      decisionHandler(engineDecision)
+      return
+    }
+    nextRequestId += 1
+    let requestId = "navigation-\(nextRequestId)"
+    pendingNavigations[requestId] = (id, .response(decisionHandler))
+    emit(
+      id: id, type: "navigationRequested",
+      payload: [
+        "requestId": requestId,
+        "url": navigationResponse.response.url?.absoluteString ?? "",
+        "isMainFrame": true,
+        "navigationType": "",
+        "isResponse": true,
+        "mimeType": navigationResponse.response.mimeType ?? "",
+        "canShowMIMEType": navigationResponse.canShowMIMEType,
+        "shouldPerformDownload": false,
+      ])
   }
 
   func webView(
@@ -540,7 +633,54 @@ extension WebViewHost: ASWebAuthenticationPresentationContextProviding {
     decidePolicyFor navigationAction: WKNavigationAction,
     decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
   ) {
-    decisionHandler(navigationAction.shouldPerformDownload ? .download : .allow)
+    let engineDecision: WKNavigationActionPolicy =
+      navigationAction.shouldPerformDownload ? .download : .allow
+    // WebKit loads the navigation request in the child returned from
+    // createWebViewWith before the app has answered. Cancel it: the allow
+    // branch of respondToWindow loads the pending url, and a denied popup
+    // must make no request at all.
+    if pendingWindows.values.contains(where: { $0.child === webView }) {
+      decisionHandler(.cancel)
+      return
+    }
+    // Only a main-frame navigation is held: a subframe keeps WebKit's
+    // decision so an opted-in page cannot stall its own resources.
+    guard let id = id(of: webView),
+      navigationAction.targetFrame?.isMainFrame == true,
+      navigationPolicyViews.contains(id)
+    else {
+      decisionHandler(engineDecision)
+      return
+    }
+    nextRequestId += 1
+    let requestId = "navigation-\(nextRequestId)"
+    pendingNavigations[requestId] = (id, .action(decisionHandler))
+    emit(
+      id: id, type: "navigationRequested",
+      payload: [
+        "requestId": requestId,
+        "url": navigationAction.request.url?.absoluteString ?? "",
+        "isMainFrame": true,
+        "navigationType": Self.navigationTypeName(
+          navigationAction.navigationType),
+        "isResponse": false,
+        "mimeType": "",
+        "canShowMIMEType": false,
+        "shouldPerformDownload": navigationAction.shouldPerformDownload,
+      ])
+  }
+
+  /// WebKit's navigation-type name, stable across the two Darwin hosts.
+  static func navigationTypeName(_ type: WKNavigationType) -> String {
+    switch type {
+    case .linkActivated: return "linkActivated"
+    case .formSubmitted: return "formSubmitted"
+    case .backForward: return "backForward"
+    case .reload: return "reload"
+    case .formResubmitted: return "formResubmitted"
+    case .other: return "other"
+    @unknown default: return "other"
+    }
   }
 
   // MARK: Authentication challenge
@@ -632,4 +772,10 @@ extension WebViewHost {
     }
     return headers
   }
+}
+
+/// One held WebKit navigation decision, answered by the app.
+enum PendingNavigationDecision {
+  case action((WKNavigationActionPolicy) -> Void)
+  case response((WKNavigationResponsePolicy) -> Void)
 }

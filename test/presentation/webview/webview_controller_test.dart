@@ -792,6 +792,38 @@ void main() {
         expect(read.errorOrNull?.code, 'webview.disposed');
       },
     );
+
+    test('dispose reaches the port when its context is cancelled', () async {
+      final port = RecordingWebViewPort();
+      final token = CancellationToken();
+      final controller = (await WebViewController.create(
+        port: port,
+        context: ZfaContext.root(cancellation: token),
+      )).valueOrNull!;
+      token.cancel('cleanup runs in a finally');
+
+      final result = await controller.dispose();
+
+      expect(result.isOk, isTrue);
+      expect(port.disposeCalls, 1);
+    });
+
+    test('dispose reaches the port past the context deadline', () async {
+      final port = RecordingWebViewPort();
+      final created = await WebViewController.create(port: port);
+      final expired = WebViewController(
+        handle: created.valueOrNull!.handle,
+        port: port,
+        context: ZfaContext.root(
+          deadline: DateTime.now().subtract(const Duration(seconds: 1)),
+        ),
+      );
+
+      final result = await expired.dispose();
+
+      expect(result.isOk, isTrue);
+      expect(port.disposeCalls, 1);
+    });
   });
 
   group('WebViewController history and page info (FR-001..FR-006)', () {

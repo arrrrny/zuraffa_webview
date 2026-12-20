@@ -15,6 +15,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     CredentialChallengeRegistry? credentialChallenges,
     DateTime Function()? clock,
     Duration defaultResponseTimeout = const Duration(minutes: 5),
+    Duration navigationTimeout = const Duration(seconds: 30),
     Timer Function(Duration, void Function())? timerFactory,
   }) : _headless = headless ?? HeadlessViewPool(),
        _injection = injectionResolver ?? InjectionContentResolver(),
@@ -22,6 +23,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
            credentialChallenges ?? CredentialChallengeRegistry(),
        _clock = clock ?? DateTime.now,
        _responseTimeout = defaultResponseTimeout,
+       _navigationResponseTimeout = navigationTimeout,
        _timerFactory = timerFactory ?? Timer.new;
 
   /// Ceiling for one script result, in UTF-8 bytes of its JSON form (FR-017).
@@ -64,6 +66,8 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   final Map<String, Map<String, UserScript>> _userScripts =
       <String, Map<String, UserScript>>{};
   final Map<String, String> _settingsById = <String, String>{};
+  final Map<String, SettingsReport> _settingsReportById =
+      <String, SettingsReport>{};
   final Map<String, InterceptionEvaluator> _interceptors =
       <String, InterceptionEvaluator>{};
   final Map<String, String> _notificationPermissions = <String, String>{};
@@ -73,6 +77,14 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   final Map<String, Map<String, _PendingEvent>> _pendingEvents =
       <String, Map<String, _PendingEvent>>{};
   final Duration _responseTimeout;
+
+  /// How long a held navigation decision waits for the app's answer.
+  ///
+  /// WebKit blocks the page on the decision, so this is deliberately much
+  /// shorter than [_responseTimeout]: enabling `useShouldOverrideUrlLoading`
+  /// without answering `navigationRequests` must not stall every main-frame
+  /// navigation for minutes.
+  final Duration _navigationResponseTimeout;
   final Timer Function(Duration, void Function()) _timerFactory;
 
   /// Challenges waiting for the app's answer, on a [ZfaStore]: auth kinds for
@@ -208,11 +220,19 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     bool granted,
   ) => _respondToPermissionImpl(webViewId, requestId, granted);
   @override
-  Future<Result<void, AppFailure>> respondToWindow(
+  Future<Result<WebViewHandle?, AppFailure>> respondToWindow(
     String webViewId,
     String requestId,
     bool allow,
   ) => _respondToWindowImpl(webViewId, requestId, allow);
+  @override
+  Future<Result<void, AppFailure>> respondToNavigation(
+    String webViewId,
+    String requestId,
+    bool allow, {
+    bool download = false,
+  }) =>
+      _respondToNavigationImpl(webViewId, requestId, allow, download: download);
   @override
   Future<Result<void, AppFailure>> respondToFileChooser(
     String webViewId,
@@ -461,17 +481,19 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
       _pending[webViewId]?.remove(pending);
       return Future.value(Result.err(AppFailure.from(error, stackTrace)));
     }
-    outcome.then(
-      (result) {
-        _pending[webViewId]?.remove(pending);
-        if (!completer.isCompleted) completer.complete(result);
-      },
-      onError: (Object error, StackTrace stackTrace) {
-        _pending[webViewId]?.remove(pending);
-        if (!completer.isCompleted) {
-          completer.complete(Result.err(AppFailure.from(error, stackTrace)));
-        }
-      },
+    unawaited(
+      outcome.then(
+        (result) {
+          _pending[webViewId]?.remove(pending);
+          if (!completer.isCompleted) completer.complete(result);
+        },
+        onError: (Object error, StackTrace stackTrace) {
+          _pending[webViewId]?.remove(pending);
+          if (!completer.isCompleted) {
+            completer.complete(Result.err(AppFailure.from(error, stackTrace)));
+          }
+        },
+      ),
     );
     return completer.future;
   }

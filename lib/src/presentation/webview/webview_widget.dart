@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 
@@ -66,7 +68,7 @@ final class _WebViewState extends State<WebView> {
   @override
   void initState() {
     super.initState();
-    if (widget.controller == null) _create();
+    if (widget.controller == null) unawaited(_create());
   }
 
   Future<void> _create() async {
@@ -102,14 +104,14 @@ final class _WebViewState extends State<WebView> {
     if (!changed) return;
     final previous = _owned;
     _owned = null;
-    previous?.dispose();
-    _create();
+    unawaited(previous?.dispose());
+    unawaited(_create());
   }
 
   @override
   void dispose() {
     // Only a controller this widget created is disposed here.
-    _owned?.dispose();
+    unawaited(_owned?.dispose());
     super.dispose();
   }
 

@@ -148,20 +148,22 @@ final class BridgeProtocol {
       handler: request.handler,
       completer: completer,
     );
-    handler(request)
-        .then(
-          (reply) {
-            if (!completer.isCompleted) completer.complete(Result.ok(reply));
-          },
-          onError: (Object error, StackTrace stackTrace) {
-            if (!completer.isCompleted) {
-              completer.complete(
-                Result.err(AppFailure.from(error, stackTrace)),
-              );
-            }
-          },
-        )
-        .whenComplete(() => _inFlight.remove(request.id));
+    unawaited(
+      handler(request)
+          .then(
+            (reply) {
+              if (!completer.isCompleted) completer.complete(Result.ok(reply));
+            },
+            onError: (Object error, StackTrace stackTrace) {
+              if (!completer.isCompleted) {
+                completer.complete(
+                  Result.err(AppFailure.from(error, stackTrace)),
+                );
+              }
+            },
+          )
+          .whenComplete(() => _inFlight.remove(request.id)),
+    );
     return completer.future;
   }
 

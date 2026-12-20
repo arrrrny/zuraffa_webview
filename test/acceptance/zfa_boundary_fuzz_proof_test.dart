@@ -22,7 +22,7 @@ import 'package:zuraffa_webview/src/domain/entities/profile_store_entry/profile_
 /// `settingsReport`) and `Cookie` (nullable `expiresAt`) are therefore not
 /// covered until the harness learns nullability — reported upstream as
 /// https://github.com/arrrrny/zuraffa_core/issues/372.
-void _proveBoundary<T extends ZorphyEntityBase>({
+void _proveBoundary<T extends ZorphyEntityBase<Object?>>({
   required String name,
   required ZorphyEntityDescriptor<T> descriptor,
   required List<Map<String, Object?>> Function() corpus,

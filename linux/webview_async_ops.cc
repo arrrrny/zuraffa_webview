@@ -1,5 +1,6 @@
 #include "webview_async_ops.h"
 
+#include <gio/gio.h>
 #include <jsc/jsc.h>
 #include <libsoup/soup.h>
 
@@ -75,6 +76,7 @@ struct CookieCall {
 struct CookieDeleteBatch {
   FlMethodCall* call;
   int remaining = 0;
+  bool cancelled = false;
 };
 
 void FinishDeleteOne(GObject* source, GAsyncResult* result, gpointer data) {
@@ -82,10 +84,19 @@ void FinishDeleteOne(GObject* source, GAsyncResult* result, gpointer data) {
   GError* error = nullptr;
   gboolean ok = webkit_cookie_manager_delete_cookie_finish(
       WEBKIT_COOKIE_MANAGER(source), result, &error);
-  if (error != nullptr) g_error_free(error);
+  if (error != nullptr) {
+    if (g_error_matches(error, G_IO_ERROR, G_IO_ERROR_CANCELLED)) {
+      batch->cancelled = true;
+    }
+    g_error_free(error);
+  }
   (void)ok;
   if (--batch->remaining > 0) return;
-  ReplyTake(batch->call, fl_value_new_null());
+  if (batch->cancelled) {
+    ReplyDisposed(batch->call);
+  } else {
+    ReplyTake(batch->call, fl_value_new_null());
+  }
   g_object_unref(batch->call);
   delete batch;
 }
@@ -93,20 +104,25 @@ void FinishDeleteOne(GObject* source, GAsyncResult* result, gpointer data) {
 }  // namespace
 
 void EvaluateJs(WebViewHost* host, FlMethodCall* call, WebKitWebView* web,
-                const std::string& script, bool tagged) {
+                GCancellable* cancellable, const std::string& script,
+                bool tagged) {
   JsCall* context = new JsCall{host, static_cast<FlMethodCall*>(
                                         g_object_ref(call)),
                                tagged};
   webkit_web_view_evaluate_javascript(
       web, script.c_str(), static_cast<gssize>(script.size()), nullptr, nullptr,
-      nullptr,
+      cancellable,
       [](GObject* source, GAsyncResult* result, gpointer user_data) {
         JsCall* context = static_cast<JsCall*>(user_data);
         GError* error = nullptr;
         JSCValue* value = webkit_web_view_evaluate_javascript_finish(
             WEBKIT_WEB_VIEW(source), result, &error);
         if (error != nullptr) {
-          ReplyError(context->call, "javascriptException", error->message);
+          if (g_error_matches(error, G_IO_ERROR, G_IO_ERROR_CANCELLED)) {
+            ReplyDisposed(context->call);
+          } else {
+            ReplyError(context->call, "javascriptException", error->message);
+          }
           g_error_free(error);
         } else if (context->tagged) {
           g_autofree gchar* json =
@@ -131,8 +147,8 @@ void EvaluateJs(WebViewHost* host, FlMethodCall* call, WebKitWebView* web,
 }
 
 bool HandleStorageCall(WebViewHost* host, FlMethodCall* call,
-                       WebKitWebView* web, const std::string& op,
-                       FlValue* payload) {
+                       WebKitWebView* web, GCancellable* cancellable,
+                       const std::string& op, FlValue* payload) {
   if (op != "writeStorage" && op != "readStorage" && op != "clearStorage") {
     return false;
   }
@@ -162,12 +178,13 @@ bool HandleStorageCall(WebViewHost* host, FlMethodCall* call,
   } else {
     script = std::string(store) + ".clear()";
   }
-  EvaluateJs(host, call, web, script, false);
+  EvaluateJs(host, call, web, cancellable, script, false);
   return true;
 }
 
 bool HandleCookieCall(FlMethodCall* call, WebKitWebView* web,
-                      const std::string& op, FlValue* payload) {
+                      GCancellable* cancellable, const std::string& op,
+                      FlValue* payload) {
   if (op == "setCookie") {
     FlValue* cookie = MapField(payload, "cookie");
     if (cookie == nullptr) {
@@ -209,14 +226,18 @@ bool HandleCookieCall(FlMethodCall* call, WebKitWebView* web,
     auto* context =
         new CookieCall{static_cast<FlMethodCall*>(g_object_ref(call))};
     webkit_cookie_manager_add_cookie(
-        CookieManagerOf(web), soup, nullptr,
+        CookieManagerOf(web), soup, cancellable,
         [](GObject* source, GAsyncResult* result, gpointer data) {
           CookieCall* context = static_cast<CookieCall*>(data);
           GError* error = nullptr;
           gboolean ok = webkit_cookie_manager_add_cookie_finish(
               WEBKIT_COOKIE_MANAGER(source), result, &error);
           if (error != nullptr) {
-            ReplyError(context->call, "storage", error->message);
+            if (g_error_matches(error, G_IO_ERROR, G_IO_ERROR_CANCELLED)) {
+              ReplyDisposed(context->call);
+            } else {
+              ReplyError(context->call, "storage", error->message);
+            }
             g_error_free(error);
           } else if (!ok) {
             ReplyError(context->call, "storage",
@@ -244,14 +265,18 @@ bool HandleCookieCall(FlMethodCall* call, WebKitWebView* web,
     auto* context =
         new CookieRead{static_cast<FlMethodCall*>(g_object_ref(call))};
     webkit_cookie_manager_get_cookies(
-        CookieManagerOf(web), raw.c_str(), nullptr,
+        CookieManagerOf(web), raw.c_str(), cancellable,
         [](GObject* source, GAsyncResult* result, gpointer data) {
           CookieRead* context = static_cast<CookieRead*>(data);
           GError* error = nullptr;
           GList* cookies = webkit_cookie_manager_get_cookies_finish(
               WEBKIT_COOKIE_MANAGER(source), result, &error);
           if (error != nullptr) {
-            ReplyError(context->call, "storage", error->message);
+            if (g_error_matches(error, G_IO_ERROR, G_IO_ERROR_CANCELLED)) {
+              ReplyDisposed(context->call);
+            } else {
+              ReplyError(context->call, "storage", error->message);
+            }
             g_error_free(error);
           } else {
             g_autoptr(FlValue) list = fl_value_new_list();
@@ -278,19 +303,25 @@ bool HandleCookieCall(FlMethodCall* call, WebKitWebView* web,
       std::string name;
       std::string domain;
       std::string path;
+      /// Borrowed: the in-flight operation holds its own reference.
+      GCancellable* cancellable;
     };
     auto* context = new CookieDeleteFetch{
         static_cast<FlMethodCall*>(g_object_ref(call)), name, domain,
-        path};
+        path, cancellable};
     webkit_cookie_manager_get_all_cookies(
-        CookieManagerOf(web), nullptr,
+        CookieManagerOf(web), cancellable,
         [](GObject* source, GAsyncResult* result, gpointer data) {
           auto* context = static_cast<CookieDeleteFetch*>(data);
           GError* error = nullptr;
           GList* cookies = webkit_cookie_manager_get_all_cookies_finish(
               WEBKIT_COOKIE_MANAGER(source), result, &error);
           if (error != nullptr) {
-            ReplyError(context->call, "storage", error->message);
+            if (g_error_matches(error, G_IO_ERROR, G_IO_ERROR_CANCELLED)) {
+              ReplyDisposed(context->call);
+            } else {
+              ReplyError(context->call, "storage", error->message);
+            }
             g_error_free(error);
             g_object_unref(context->call);
             delete context;
@@ -313,10 +344,15 @@ bool HandleCookieCall(FlMethodCall* call, WebKitWebView* web,
                 (cookie_path != nullptr && context->path == cookie_path);
             if (!(name_match && domain_match && path_match)) continue;
             batch->remaining++;
+            SoupCookie* copied =
+                static_cast<SoupCookie*>(soup_cookie_copy(cookie));
             webkit_cookie_manager_delete_cookie(
-                WEBKIT_COOKIE_MANAGER(source),
-                static_cast<SoupCookie*>(soup_cookie_copy(cookie)), nullptr,
+                WEBKIT_COOKIE_MANAGER(source), copied, context->cancellable,
                 FinishDeleteOne, batch);
+            // delete_cookie takes no ownership of the cookie: the caller keeps
+            // its reference, so the copy is released as soon as the call has
+            // queued the operation.
+            soup_cookie_free(copied);
           }
           g_list_free_full(cookies,
                            reinterpret_cast<GDestroyNotify>(soup_cookie_free));
@@ -340,14 +376,18 @@ bool HandleCookieCall(FlMethodCall* call, WebKitWebView* web,
     webkit_website_data_manager_clear(
         webkit_web_context_get_website_data_manager(
             webkit_web_view_get_context(web)),
-        WEBKIT_WEBSITE_DATA_COOKIES, 0, nullptr,
+        WEBKIT_WEBSITE_DATA_COOKIES, 0, cancellable,
         [](GObject* source, GAsyncResult* result, gpointer data) {
           ClearCall* context = static_cast<ClearCall*>(data);
           GError* error = nullptr;
           gboolean ok = webkit_website_data_manager_clear_finish(
               WEBKIT_WEBSITE_DATA_MANAGER(source), result, &error);
           if (error != nullptr) {
-            ReplyError(context->call, "storage", error->message);
+            if (g_error_matches(error, G_IO_ERROR, G_IO_ERROR_CANCELLED)) {
+              ReplyDisposed(context->call);
+            } else {
+              ReplyError(context->call, "storage", error->message);
+            }
             g_error_free(error);
           } else if (!ok) {
             ReplyError(context->call, "storage",

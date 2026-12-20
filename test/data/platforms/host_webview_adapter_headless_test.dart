@@ -278,6 +278,31 @@ void main() {
       expect(events.length, count);
     });
 
+    test('a cap change is skipped while a view waits in the queue', () async {
+      final host = FakeWebViewContentHost();
+      final underlying = ZfaPool(1);
+      final registry = HeadlessViewPool(pool: underlying);
+      final adapter = HostWebViewAdapter(host, headless: registry);
+      final external = Completer<void>();
+      final externalHold = underlying.withResource(() => external.future);
+
+      final first = await createHeadless(adapter, nonce: 'a');
+      expect(first.isOk, isTrue);
+      expect(registry.queuedCount, 1);
+
+      host.viewId = 'w2';
+      final second = await createHeadless(adapter, cap: 2, nonce: 'b');
+
+      expect(second.isOk, isTrue);
+      expect(registry.maxLiveInstances, 1);
+      expect(registry.queuedCount, 2);
+
+      external.complete();
+      await externalHold;
+      await registry.dispose();
+      await underlying.close();
+    });
+
     test(
       'a queued view whose context ends is disposed, not promoted',
       () async {

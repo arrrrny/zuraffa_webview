@@ -7,12 +7,16 @@ import WebKit
 extension WebViewHost {
   /// The data store of a profile: `default` is the app default, every other
   /// profile gets its own persistent store (non-persistent before iOS 17 /
-  /// macOS 14, which have no per-identifier store).
+  /// macOS 14, which have no per-identifier store). A key starting with
+  /// `incognito:` is a per-process ephemeral profile: it shares one
+  /// non-persistent store within the process and nothing survives a restart.
   func dataStore(for profileId: String) -> WKWebsiteDataStore {
     if profileId == "default" { return .default() }
     if let existing = dataStores[profileId] { return existing }
     let store: WKWebsiteDataStore
-    if #available(macOS 14.0, iOS 17.0, *) {
+    if profileId.hasPrefix("incognito:") {
+      store = .nonPersistent()
+    } else if #available(macOS 14.0, iOS 17.0, *) {
       store = WKWebsiteDataStore(forIdentifier: Self.identifier(for: profileId))
     } else {
       store = .nonPersistent()
@@ -534,7 +538,8 @@ extension WebViewHost {
   /// API and needs iOS 17; older systems keep the stored configuration only.
   /// WebKit's `ProxyConfiguration` carries only the CONNECT endpoint, so a
   /// username, password or bypass list is kept for `readProxy` but cannot be
-  /// honored by the engine.
+  /// honored by the engine. The Dart boundary refuses such a configuration
+  /// with `webview.unsupported` before it reaches this host (issue 181).
   func applyProxy(_ settings: [String: Any]?) {
     guard #available(iOS 17.0, *) else { return }
     let configurations = proxyConfigurations(settings)

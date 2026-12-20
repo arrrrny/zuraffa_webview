@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -37,16 +38,18 @@ void main() {
   }
 
   void emitEvent(String type, Map<String, Object?> payload) {
-    messenger.handlePlatformMessage(
-      channel.name,
-      const StandardMethodCodec().encodeMethodCall(
-        MethodCall('event', {
-          'webViewId': 'w1',
-          'type': type,
-          'payload': payload,
-        }),
+    unawaited(
+      messenger.handlePlatformMessage(
+        channel.name,
+        const StandardMethodCodec().encodeMethodCall(
+          MethodCall('event', {
+            'webViewId': 'w1',
+            'type': type,
+            'payload': payload,
+          }),
+        ),
+        (_) {},
       ),
-      (_) {},
     );
   }
 

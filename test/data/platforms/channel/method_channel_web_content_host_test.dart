@@ -82,6 +82,79 @@ void main() {
 
     expect(created.isErr, isTrue);
     expect(created.errorOrNull?.code, 'webview.timeout');
+    expect(created.errorOrNull?.message, 'slow');
+  });
+
+  test('a valid statusCode reaches the failure', () async {
+    messenger.setMockMethodCallHandler(
+      channel,
+      (call) async => {
+        'ok': false,
+        'code': 'network',
+        'message': 'offline',
+        'statusCode': 503,
+      },
+    );
+
+    final created = await host().createView(
+      initialUrl: 'about:blank',
+      settingsJson: '{}',
+    );
+
+    expect(created.isErr, isTrue);
+    expect(created.errorOrNull?.code, 'webview.loadFailed');
+    expect(created.errorOrNull?.message, 'offline (HTTP 503)');
+  });
+
+  test('a non-string message is ignored and the valid code maps', () async {
+    messenger.setMockMethodCallHandler(
+      channel,
+      (call) async => {'ok': false, 'code': 'timeout', 'message': 42},
+    );
+
+    final created = await host().createView(
+      initialUrl: 'about:blank',
+      settingsJson: '{}',
+    );
+
+    expect(created.isErr, isTrue);
+    expect(created.errorOrNull?.code, 'webview.timeout');
+  });
+
+  test('a non-string code falls back to the unknown mapping', () async {
+    messenger.setMockMethodCallHandler(
+      channel,
+      (call) async => {'ok': false, 'code': 7, 'message': 'odd'},
+    );
+
+    final created = await host().createView(
+      initialUrl: 'about:blank',
+      settingsJson: '{}',
+    );
+
+    expect(created.isErr, isTrue);
+    expect(created.errorOrNull?.code, 'webview.unknown');
+  });
+
+  test('a non-int statusCode is ignored', () async {
+    messenger.setMockMethodCallHandler(
+      channel,
+      (call) async => {
+        'ok': false,
+        'code': 'network',
+        'message': 'offline',
+        'statusCode': 'nope',
+      },
+    );
+
+    final created = await host().createView(
+      initialUrl: 'about:blank',
+      settingsJson: '{}',
+    );
+
+    expect(created.isErr, isTrue);
+    expect(created.errorOrNull?.code, 'webview.loadFailed');
+    expect(created.errorOrNull?.message, 'offline');
   });
 
   test('a PlatformException maps through the failure mapper', () async {
@@ -121,6 +194,22 @@ void main() {
 
     expect(created.isErr, isTrue);
     expect(created.errorOrNull?.code, 'webview.timeout');
+  });
+
+  test('an unexpected transport error becomes a typed failure', () async {
+    final throwing = MethodChannelWebViewContentHost(
+      channel: _ThrowingChannel(),
+      capabilities: capabilities(),
+      timeout: const Duration(seconds: 5),
+    );
+
+    final created = await throwing.createView(
+      initialUrl: 'about:blank',
+      settingsJson: '{}',
+    );
+
+    expect(created.isErr, isTrue);
+    expect(created.errorOrNull, isA<UnexpectedFailure>());
   });
 
   test(
@@ -800,4 +889,15 @@ void main() {
     expect(args['op'], 'sweepOrphanedStores');
     expect((args['payload'] as Map)['activeProfileIds'], ['default', 'work']);
   });
+}
+
+/// A channel whose transport throws a plain error, not a [PlatformException]:
+/// the shape the host's generic failure fallback exists for.
+class _ThrowingChannel extends MethodChannel {
+  _ThrowingChannel() : super(channelName);
+
+  @override
+  Future<T?> invokeMethod<T>(String method, [dynamic arguments]) async {
+    throw StateError('boom');
+  }
 }

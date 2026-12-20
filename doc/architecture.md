@@ -50,6 +50,29 @@ entities. Every platform provides an implementation through
 The Apple platforms are consumed exclusively through Swift Package Manager -
 there is no CocoaPods podspec in the repository.
 
+### File chooser accept types
+
+`FileChooserRequested.acceptTypesJson` is a JSON document carried as a string,
+so each host reports whatever its file-chooser API exposes:
+
+- `["<token>", ...]` - the accepted types the host reported. The token
+  namespace is the host's: macOS emits Uniform Type Identifiers
+  (`public.jpeg`, `com.adobe.pdf`) from
+  `WKOpenPanelParameters.allowedContentTypes`, while Android passes the page's
+  `accept` tokens through (`image/*`, `.pdf`).
+- `[]` - the page placed no restriction on the picker.
+- `null` (the JSON literal, i.e. the Dart string `"null"`) - the platform
+  cannot report the page's accept list. iOS is that case: its
+  `WKOpenPanelParameters` exposes only `allowsMultipleSelection` and
+  `allowsDirectories`. Consumers must read it as "no filter known", never as
+  "no file is acceptable", and may tell the user the picker cannot be
+  restricted on that platform.
+
+A consumer mapping the tokens to a picker resolves them in the host's
+namespace: a UTI through `UTType(identifier:)` on Apple platforms, a MIME type
+or filename extension directly elsewhere. `allowsMultiple` travels beside the
+list in the same event and is independent of it.
+
 ## Behavior pipeline
 
 Every behavior goes through the same generated pipeline:

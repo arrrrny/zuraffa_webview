@@ -46,6 +46,30 @@ void main() {
 
   tearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
+  test('a window answer decodes the child view id', () async {
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      return {'ok': true, 'value': 'window-1'};
+    });
+    final h = host();
+
+    final result = await h.respondToWindow('w1', 'n1', true);
+
+    expect(result.isOk, isTrue);
+    expect(result.valueOrNull, 'window-1');
+  });
+
+  test('a window answer without a child decodes null', () async {
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      return {'ok': true, 'value': null};
+    });
+    final h = host();
+
+    final result = await h.respondToWindow('w1', 'n1', false);
+
+    expect(result.isOk, isTrue);
+    expect(result.valueOrNull, isNull);
+  });
+
   test('every UI delegate command sends its operation and payload', () async {
     final received = <Map<String, Object?>>[];
     messenger.setMockMethodCallHandler(channel, (call) async {
@@ -72,6 +96,8 @@ void main() {
       ),
     ]);
     await h.removeContentBlockerRules('w1', const ['ads']);
+    await h.respondToNavigation('w1', 'nav1', true);
+    await h.respondToNavigation('w1', 'nav2', false, download: true);
 
     expect(received.map((envelope) => envelope['op']), [
       'respondToJavaScriptDialog',
@@ -82,6 +108,8 @@ void main() {
       'respondToContextMenu',
       'addContentBlockerRules',
       'removeContentBlockerRules',
+      'respondToNavigation',
+      'respondToNavigation',
     ]);
     final dialog = (received[0]['payload'] as Map).cast<String, Object?>();
     expect(dialog['webViewId'], 'w1');
@@ -101,6 +129,16 @@ void main() {
     });
     final removal = (received[7]['payload'] as Map).cast<String, Object?>();
     expect(removal['identifiers'], ['ads']);
+    final navigation = (received[8]['payload'] as Map).cast<String, Object?>();
+    expect(navigation['webViewId'], 'w1');
+    expect(navigation['requestId'], 'nav1');
+    expect(navigation['allow'], isTrue);
+    expect(navigation['download'], isFalse);
+    final navigationDownload = (received[9]['payload'] as Map)
+        .cast<String, Object?>();
+    expect(navigationDownload['requestId'], 'nav2');
+    expect(navigationDownload['allow'], isFalse);
+    expect(navigationDownload['download'], isTrue);
   });
 
   Future<List<WebViewEvent>> decode(Map<String, Object?> event) async {
@@ -182,6 +220,31 @@ void main() {
           .having((e) => e.targetUrl, 'targetUrl', 'https://a.test/popup')
           .having((e) => e.windowFeaturesJson, 'features', '{"width":1}'),
       {
+        'type': 'navigationRequested',
+        'payload': {
+          'requestId': 'nav1',
+          'url': 'https://a.test/next',
+          'isMainFrame': true,
+          'navigationType': 'linkActivated',
+          'isResponse': false,
+          'mimeType': 'text/html',
+          'canShowMIMEType': true,
+          'shouldPerformDownload': false,
+        },
+      }: (event) => isA<NavigationRequested>()
+          .having((e) => e.requestId, 'requestId', 'nav1')
+          .having((e) => e.url, 'url', 'https://a.test/next')
+          .having((e) => e.isMainFrame, 'isMainFrame', true)
+          .having((e) => e.navigationType, 'navigationType', 'linkActivated')
+          .having((e) => e.isResponse, 'isResponse', false)
+          .having((e) => e.mimeType, 'mimeType', 'text/html')
+          .having((e) => e.canShowMIMEType, 'canShowMIMEType', true)
+          .having(
+            (e) => e.shouldPerformDownload,
+            'shouldPerformDownload',
+            false,
+          ),
+      {
         'type': 'fileChooserRequested',
         'payload': {
           'requestId': 'f1',
@@ -192,6 +255,17 @@ void main() {
           .having((e) => e.requestId, 'requestId', 'f1')
           .having((e) => e.acceptTypesJson, 'acceptTypes', '["text/plain"]')
           .having((e) => e.allowsMultiple, 'allowsMultiple', true),
+      {
+        'type': 'fileChooserRequested',
+        'payload': {
+          'requestId': 'f2',
+          'acceptTypesJson': 'null',
+          'allowsMultiple': false,
+        },
+      }: (event) => isA<FileChooserRequested>()
+          .having((e) => e.requestId, 'requestId', 'f2')
+          .having((e) => e.acceptTypesJson, 'acceptTypes', 'null')
+          .having((e) => e.allowsMultiple, 'allowsMultiple', false),
       {
         'type': 'fullscreenChanged',
         'payload': {'isFullscreen': true},
@@ -267,6 +341,7 @@ void main() {
       'javaScriptDialog',
       'permissionRequested',
       'windowRequested',
+      'navigationRequested',
       'fileChooserRequested',
       'downloadRequested',
       'contextMenuRequested',

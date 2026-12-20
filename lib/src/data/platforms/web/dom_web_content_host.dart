@@ -61,13 +61,13 @@ final class DomWebViewContentHost implements WebViewContentHost {
       ..style.border = 'none'
       ..style.width = '100%'
       ..style.height = '100%';
-    final events = StreamController<WebViewEvent>.broadcast();
+    final view = _DomView(iframe: iframe);
     final onLoad = ((web.Event event) {
-      if (events.isClosed) return;
+      if (view.events.isClosed) return;
       final state = _readState(iframe, id);
       if (state.isOk) {
         final s = state.valueOrNull!;
-        events.add(
+        view.events.add(
           NavigationStateChanged.fromTrusted(
             webViewId: id,
             state: s.copyWith(progress: 1, isLoading: false),
@@ -75,7 +75,7 @@ final class DomWebViewContentHost implements WebViewContentHost {
         );
       } else {
         final failure = state.errorOrNull!;
-        events.add(
+        view.events.add(
           LoadFailed.fromTrusted(
             webViewId: id,
             code: failure.code ?? 'webview.unknown',
@@ -86,10 +86,11 @@ final class DomWebViewContentHost implements WebViewContentHost {
       }
     }).toJS;
 
+    view.onLoad = onLoad;
     iframe.addEventListener('load', onLoad);
     iframe.src = initialUrl;
     _container.append(iframe);
-    _views[id] = _DomView(iframe: iframe, events: events, onLoad: onLoad);
+    _views[id] = view;
     return Result.ok(id);
   }
 
@@ -97,9 +98,7 @@ final class DomWebViewContentHost implements WebViewContentHost {
   Future<Result<void, AppFailure>> disposeView(String webViewId) async {
     final view = _views.remove(webViewId);
     if (view == null) return Result.ok(null);
-    view.iframe.removeEventListener('load', view.onLoad);
-    view.iframe.remove();
-    await view.events.close();
+    await view.dispose();
     return Result.ok(null);
   }
 
@@ -616,11 +615,19 @@ final class DomWebViewContentHost implements WebViewContentHost {
   ) async => Result.err(_unsupported('respondToPermission'));
 
   @override
-  Future<Result<void, AppFailure>> respondToWindow(
+  Future<Result<String?, AppFailure>> respondToWindow(
     String webViewId,
     String requestId,
     bool allow,
   ) async => Result.err(_unsupported('respondToWindow'));
+
+  @override
+  Future<Result<void, AppFailure>> respondToNavigation(
+    String webViewId,
+    String requestId,
+    bool allow, {
+    bool download = false,
+  }) async => Result.err(_unsupported('respondToNavigation'));
 
   @override
   Future<Result<void, AppFailure>> respondToFileChooser(
@@ -804,9 +811,17 @@ final class DomWebViewContentHost implements WebViewContentHost {
 }
 
 final class _DomView {
-  _DomView({required this.iframe, required this.events, required this.onLoad});
+  _DomView({required this.iframe});
 
   final web.HTMLIFrameElement iframe;
-  final StreamController<WebViewEvent> events;
-  final JSFunction onLoad;
+  final StreamController<WebViewEvent> events =
+      StreamController<WebViewEvent>.broadcast();
+  JSFunction? onLoad;
+
+  Future<void> dispose() async {
+    final listener = onLoad;
+    if (listener != null) iframe.removeEventListener('load', listener);
+    iframe.remove();
+    await events.close();
+  }
 }

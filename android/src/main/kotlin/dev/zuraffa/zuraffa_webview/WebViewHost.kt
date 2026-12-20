@@ -388,7 +388,7 @@ internal fun WebViewHost.handleNavigationOp(
                         result.success(ok(null))
                     }
                     method == "POST" && headers.isEmpty() && !body.isNullOrEmpty() -> {
-                        webView.postUrl(uri, (body ?: "").toByteArray(Charsets.UTF_8))
+                        webView.postUrl(uri, body.toByteArray(Charsets.UTF_8))
                         result.success(ok(null))
                     }
                     else ->

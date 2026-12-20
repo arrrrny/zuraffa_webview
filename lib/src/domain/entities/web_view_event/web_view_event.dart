@@ -185,6 +185,19 @@ abstract class $WindowRequested implements $WebViewEvent {
 }
 
 @ZorphyUnion()
+abstract class $NavigationRequested implements $WebViewEvent {
+  String get webViewId;
+  String get requestId;
+  String get url;
+  bool get isMainFrame;
+  String get navigationType;
+  bool get isResponse;
+  String get mimeType;
+  bool get canShowMIMEType;
+  bool get shouldPerformDownload;
+}
+
+@ZorphyUnion()
 abstract class $FileChooserRequested implements $WebViewEvent {
   String get webViewId;
   String get requestId;
