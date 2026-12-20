@@ -1,6 +1,8 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zuraffa_webview/src/presentation/webview/javascript_evaluation.dart';
 
 /// Regression for arrrrny/zuraffa_webview#206: `composeJavaScriptEvaluation`
 /// always answers a Promise (the async IIFE), but the iOS and Android hosts
@@ -9,9 +11,11 @@ import 'package:flutter_test/flutter_test.dart';
 /// Android serializes the pending promise as `{}`.
 ///
 /// The native hosts need a device and an SDK this host does not have, so the
-/// behavior is pinned at the source level, the same way the Darwin file
+/// host wiring is pinned at the source level, the same way the Darwin file
 /// chooser (`darwin_file_chooser_accept_types_test.dart`) and the page-bridge
-/// shims (`bridge_shim_parity_test.dart`) are pinned.
+/// shims (`bridge_shim_parity_test.dart`) are pinned. The Android wrapper's
+/// settled values are pinned by behavior instead, through
+/// `tool/js_evaluation_harness.mjs`.
 const Map<String, String> _hosts = {
   'iOS': 'ios/zuraffa_webview/Sources/zuraffa_webview/WebViewHost+NavigationAndDelegates.swift',
   'Android': 'android/src/main/kotlin/dev/zuraffa/zuraffa_webview/AndroidBridgeAndChannels.kt',
@@ -34,21 +38,62 @@ String _evaluateArm(
   return after.substring(0, next?.start ?? after.length);
 }
 
-/// The body of the Kotlin function declared at [marker], brace-balanced.
-String _kotlinFunction(String source, String marker) {
+/// The Kotlin string-concatenation expression assigned by the function
+/// declared at [marker].
+///
+/// `awaitEvaluationScript` is expression-bodied (`= "…" + "…"`), so there is no
+/// Kotlin brace block to balance: counting braces in the raw source would walk
+/// the braces embedded in the JS snippets and truncate on the first unbalanced
+/// one. Walking the literal chain instead is immune to that.
+String _kotlinExpression(String source, String marker) {
   final start = source.indexOf(marker);
   if (start == -1) throw StateError('no "$marker"');
-  final open = source.indexOf('{', start);
-  if (open == -1) throw StateError('$marker has no body');
-  var depth = 0;
-  for (var index = open; index < source.length; index++) {
-    if (source[index] == '{') depth++;
-    if (source[index] == '}') {
-      depth--;
-      if (depth == 0) return source.substring(open, index + 1);
+  final equals = source.indexOf('=', start);
+  if (equals == -1) throw StateError('$marker has no expression');
+  var index = equals + 1;
+  while (true) {
+    while (index < source.length && source[index].trim().isEmpty) {
+      index++;
     }
+    if (index >= source.length || source[index] != '"') break;
+    index++;
+    while (index < source.length) {
+      final char = source[index++];
+      if (char == r'\') {
+        index++;
+      } else if (char == r'$' &&
+          index < source.length &&
+          source[index] == '{') {
+        // A template expression can hold quotes of its own; skip it whole.
+        var depth = 1;
+        index++;
+        while (index < source.length && depth > 0) {
+          final nested = source[index++];
+          if (nested == '{') depth++;
+          if (nested == '}') depth--;
+        }
+      } else if (char == '"') {
+        break;
+      }
+    }
+    while (index < source.length && source[index].trim().isEmpty) {
+      index++;
+    }
+    if (index < source.length && source[index] == '+') {
+      index++;
+      continue;
+    }
+    break;
   }
-  throw StateError('$marker is unterminated');
+  return source.substring(equals + 1, index).trim();
+}
+
+bool _nodeAvailable() {
+  try {
+    return Process.runSync('node', ['--version']).exitCode == 0;
+  } on ProcessException {
+    return false;
+  }
 }
 
 void main() {
@@ -103,7 +148,7 @@ void main() {
       contains('evaluateJavaScriptOp('),
       reason: 'the arm must route through the promise-awaiting helper',
     );
-    final wrapper = _kotlinFunction(
+    final wrapper = _kotlinExpression(
       sources['Android']!,
       'internal fun awaitEvaluationScript(',
     );
@@ -118,4 +163,61 @@ void main() {
       reason: 'the settled value must travel back through the JS endpoint',
     );
   });
+
+  test('the Android endpoint is callable from the page', () {
+    expect(
+      sources['Android']!,
+      matches(RegExp(r'@JavascriptInterface\s+fun postResult\(')),
+      reason: 'without the annotation the wrapper can never post a result',
+    );
+  });
+
+  test('the Android wrapper settles values as JSON', () async {
+    final wrapper = _kotlinExpression(
+      sources['Android']!,
+      'internal fun awaitEvaluationScript(',
+    );
+    final cases = <Map<String, Object?>>[
+      {
+        'name': 'number',
+        'script': composeJavaScriptEvaluation('1 + 1'),
+        'expected': 2,
+      },
+      {
+        'name': 'string',
+        'script': composeJavaScriptEvaluation('"<html><body>hi</body></html>"'),
+        'expected': '<html><body>hi</body></html>',
+      },
+      {
+        'name': 'undefined',
+        // composeJavaScriptEvaluation already answers null for undefined,
+        // so the wrapper's own undefined arm is exercised directly.
+        'script': 'Promise.resolve(undefined)',
+        'expected': null,
+      },
+      {
+        'name': 'throw',
+        'script': composeJavaScriptEvaluation('throw new Error("boom")'),
+        'expectedException': 'boom',
+      },
+    ];
+    final dir = Directory.systemTemp.createTempSync('zuraffa_js_harness');
+    try {
+      final input = File('${dir.path}/cases.json')
+        ..writeAsStringSync(
+          jsonEncode({
+            'interfaceName': 'zuraffaWebviewEval',
+            'wrapper': wrapper,
+            'cases': cases,
+          }),
+        );
+      final node = await Process.run('node', [
+        'tool/js_evaluation_harness.mjs',
+        input.path,
+      ]);
+      expect(node.exitCode, 0, reason: '${node.stdout}${node.stderr}');
+    } finally {
+      dir.deleteSync(recursive: true);
+    }
+  }, skip: _nodeAvailable() ? false : 'node is not on PATH');
 }

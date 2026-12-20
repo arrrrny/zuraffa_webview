@@ -371,6 +371,17 @@ internal fun WebViewHost.evaluateJavaScriptOp(
             val evaluationId = java.util.UUID.randomUUID().toString()
             pendingEvaluations[evaluationId] = PendingEvaluation(id, result)
             webView.evaluateJavascript(awaitEvaluationScript(script, evaluationId), null)
+            main.postDelayed({
+                pendingEvaluations.remove(evaluationId)?.let { pending ->
+                    pending.result.success(
+                        mapOf(
+                            "ok" to false,
+                            "code" to "timeout",
+                            "message" to "The page never settled the evaluation",
+                        )
+                    )
+                }
+            }, EVALUATION_TIMEOUT_MILLIS)
         }
     }
 }
@@ -419,7 +430,11 @@ internal fun awaitEvaluationScript(script: String, evaluationId: String): String
         "  var __zuraffaPost = function (text) {\n" +
         "    try {\n" +
         "      window.$EVALUATION_INTERFACE_NAME.postResult(__zuraffaEvalId, text);\n" +
-        "    } catch (__zuraffaError) {}\n" +
+        "    } catch (__zuraffaError) {\n" +
+        "      if (window.console && window.console.error) {\n" +
+        "        window.console.error('zuraffa: evaluation result post failed', __zuraffaError);\n" +
+        "      }\n" +
+        "    }\n" +
         "  };\n" +
         "  Promise.resolve($script).then(\n" +
         "    function (value) {\n" +
@@ -435,6 +450,13 @@ internal fun awaitEvaluationScript(script: String, evaluationId: String): String
         "      __zuraffaPost(JSON.stringify(__zuraffaException(error)));\n" +
         "    });\n" +
         "})();\n"
+
+/**
+ * Native deadline for one evaluation, under the 10 s channel timeout the Dart
+ * caller already applies: a page that never settles answers `timeout` and its
+ * pending entry is removed instead of waiting for the view's disposal.
+ */
+internal const val EVALUATION_TIMEOUT_MILLIS = 9_000L
 
 /** The `window.zuraffaWebviewEval` surface: one settled evaluation per call. */
 internal class EvaluationEndpoint(private val host: WebViewHost) {
