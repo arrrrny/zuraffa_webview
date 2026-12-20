@@ -8533,6 +8533,25 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<WebViewLoadType> Function({int count = 10}))
     maybeSingle (static method: WebViewLoadType? Function({int depth = 0, int seed = 0}))
     single (static method: WebViewLoadType Function({int depth = 0, int seed = 0}))
+  WebViewModule (class extends ZfaModule, final):
+    codec (static method: I Function(Map<String, Object?>) Function<I>(ZorphyBoundaryResult<I> Function(Map<String, Object?>)), visible for testing)
+    new (constructor: WebViewModule Function({WebViewFailureMapper failureMapper = WebViewFailureMapper(), void Function(String)? onDisposed, void Function(String, ZfaContext)? onTelemetry, required WebViewPlatformPort port, ZfaTaskRetryPolicy? retryPolicy, TelemetryInstrumentation? telemetrySink}))
+    forPlatform (constructor: WebViewModule Function())
+    dependsOn (getter: Set<String>)
+    failureMapper (getter: WebViewFailureMapper)
+    id (getter: String)
+    isStarted (getter: bool)
+    onTelemetry (getter: void Function(String, ZfaContext)?)
+    port (getter: WebViewPlatformPort)
+    registeredIntentNames (getter: List<String>, visible for testing)
+    retryPolicy (getter: ZfaTaskRetryPolicy)
+    telemetrySink (getter: TelemetryInstrumentation?)
+    compose (method: ZfaUseCase<I, O> Function<I extends ZorphyIntentBase, O>(ZfaUseCase<I, O>, {bool idempotent = true}), visible for testing)
+    configure (method: void Function(ZfaBootstrapBuilder))
+    register (method: void Function(ZuraffaBootstrap))
+    registerDescriptors (method: void Function(ZfaTypeRegistry))
+    start (method: Future<Result<void, AppFailure>> Function(ZfaContext))
+    stop (method: Future<void> Function())
   WebViewPlatformPort (class extends Object, abstract, interface):
     capabilities (getter: PlatformCapabilities)
     platform (getter: String)
@@ -11498,12 +11517,21 @@ package:zorphy_annotation/src/zorphy_query_predicates.dart (^3.9.5):
   ZorphyKeySort (referenced)
 package:zorphy_annotation/src/zorphy_wire_mode.dart (^3.9.5):
   ZorphyWireMode (referenced)
+package:zuraffa/src/di/zuraffa_bootstrap.dart (^8.0.0-dev.51):
+  ZuraffaBootstrap (referenced)
+package:zuraffa_core/src/durable/module/zfa_module.dart (^8.0.0-dev.51):
+  ZfaBootstrapBuilder (referenced)
+  ZfaModule (referenced)
+package:zuraffa_core/src/durable/store/zfa_type_registry.dart (^8.0.0-dev.51):
+  ZfaTypeRegistry (referenced)
 package:zuraffa_core/src/runtime/context/zfa_context.dart (^8.0.0-dev.51):
   ZfaContext (referenced)
 package:zuraffa_core/src/runtime/failure/app_failure.dart (^8.0.0-dev.51):
   AppFailure (referenced)
 package:zuraffa_core/src/runtime/failure/result.dart (^8.0.0-dev.51):
   Result (referenced)
+package:zuraffa_core/src/runtime/service/telemetry_instrumentation.dart (^8.0.0-dev.51):
+  TelemetryInstrumentation (referenced)
 package:zuraffa_core/src/runtime/service/zfa_services.dart (^8.0.0-dev.51):
   SessionService (referenced)
 package:zuraffa_core/src/runtime/signals/zfa_signals.dart (^8.0.0-dev.51):
@@ -11515,3 +11543,5 @@ package:zuraffa_core/src/runtime/usecase/zfa_usecase.dart (^8.0.0-dev.51):
   ZfaUseCase (referenced)
 package:zuraffa_core/src/runtime/zfa_pool.dart (^8.0.0-dev.51):
   ZfaPool (referenced)
+package:zuraffa_core/src/runtime/zfa_task_retry_policy.dart (^8.0.0-dev.51):
+  ZfaTaskRetryPolicy (referenced)

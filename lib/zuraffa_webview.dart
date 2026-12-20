@@ -112,6 +112,10 @@ export 'src/presentation/webview/webview_keep_alive.dart';
 export 'src/presentation/webview/webview_pull_to_refresh.dart';
 export 'src/presentation/webview/webview_scroll_policy.dart';
 
+// The package's DI module, so a host can compose every use case and the
+// persisted handle descriptor through the public API.
+export 'src/di/webview_module.dart';
+
 export 'src/data/datasources/bridge_protocol.dart';
 export 'src/data/datasources/bridge_runtime.dart';
 export 'src/data/datasources/capture_buffer.dart';
