@@ -66,8 +66,20 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
   /// Media-capture permission decisions waiting for the app.
   var pendingPermissionDecisions: [String: (WKPermissionDecision) -> Void] = [:]
   var permissionDecisionViews: [String: String] = [:]
-  /// New-window requests waiting for the app: request id -> (view, url).
-  var pendingWindows: [String: (String, URL)] = [:]
+  /// New-window requests waiting for the app, keyed by request id.
+  var pendingWindows: [String: PendingWindow] = [:]
+
+  /// One popup held until the app answers its window request.
+  ///
+  /// The child is created and returned to WebKit synchronously: only a
+  /// returned view keeps `window.opener`, `postMessage` and `popup.closed`
+  /// working. It joins the host's registered views when the app allows it.
+  struct PendingWindow {
+    let openerViewId: String
+    let url: URL
+    let childViewId: String
+    let child: WKWebView
+  }
   /// File choosers waiting for the app: request id -> the completion.
   var pendingFileChoosers: [String: ([URL]?) -> Void] = [:]
   var fileChooserViews: [String: String] = [:]
@@ -270,8 +282,12 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
       pendingFileChoosers.removeValue(forKey: requestId)?(nil)
       fileChooserViews.removeValue(forKey: requestId)
     }
-    for (requestId, pending) in Array(pendingWindows) where pending.0 == id {
+    for (requestId, pending) in Array(pendingWindows)
+    where pending.openerViewId == id {
       pendingWindows.removeValue(forKey: requestId)
+      pending.child.stopLoading()
+      pending.child.navigationDelegate = nil
+      pending.child.uiDelegate = nil
     }
     for (requestId, owner) in Array(pendingContextMenus) where owner == id {
       pendingContextMenus.removeValue(forKey: requestId)

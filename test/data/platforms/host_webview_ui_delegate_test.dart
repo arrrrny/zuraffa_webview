@@ -354,6 +354,48 @@ void main() {
       expect(host.eventResponses.single.$4, {'allow': true});
     });
 
+    test(
+      'an allowed window surfaces its child view as a live handle',
+      () async {
+        final host = FakeWebViewContentHost();
+        final adapter = await live(host: host);
+        host.pendingEventRequests['window'] = <String>{'n1'};
+        host.windowChildViewId = 'window-1';
+        host.emit(window());
+        await settle();
+
+        final result = await adapter.respondToWindow('w1', 'n1', true);
+
+        expect(result.isOk, isTrue);
+        expect(result.valueOrNull?.id, 'window-1');
+        // The child is live: its created event replays to a late listener and
+        // its lifecycle reaches the host.
+        final created = await adapter.eventsOf('window-1').first;
+        expect(created, isA<Created>());
+        final disposed = await adapter.disposeView(
+          DisposeWebViewIntent(webViewId: 'window-1'),
+          requestId: 'dispose-window',
+          context: context,
+        );
+        expect(disposed.isOk, isTrue, reason: '${disposed.errorOrNull}');
+        expect(host.calls, contains('dispose(window-1)'));
+      },
+    );
+
+    test('a denied window surfaces no child handle', () async {
+      final host = FakeWebViewContentHost();
+      final adapter = await live(host: host);
+      host.pendingEventRequests['window'] = <String>{'n1'};
+      host.windowChildViewId = 'window-1';
+      host.emit(window());
+      await settle();
+
+      final result = await adapter.respondToWindow('w1', 'n1', false);
+
+      expect(result.isOk, isTrue);
+      expect(result.valueOrNull, isNull);
+    });
+
     test('the file chooser answer carries the paths', () async {
       final host = FakeWebViewContentHost();
       final adapter = await live(host: host);

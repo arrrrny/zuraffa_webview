@@ -208,7 +208,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     bool granted,
   ) => _respondToPermissionImpl(webViewId, requestId, granted);
   @override
-  Future<Result<void, AppFailure>> respondToWindow(
+  Future<Result<WebViewHandle?, AppFailure>> respondToWindow(
     String webViewId,
     String requestId,
     bool allow,

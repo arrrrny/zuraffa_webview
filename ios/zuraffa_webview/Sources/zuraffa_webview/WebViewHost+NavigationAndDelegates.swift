@@ -127,10 +127,19 @@ extension WebViewHost: ASWebAuthenticationPresentationContextProviding {
         ])
         return
       }
-      if payload["allow"] as? Bool == true, let webView = webViews[pending.0] {
-        webView.load(URLRequest(url: pending.1))
+      if payload["allow"] as? Bool == true {
+        // The allowed popup becomes a hostable view under its child id; the
+        // app builds a controller from the id this call returns.
+        webViews[pending.childViewId] = pending.child
+        result(Self.ok(pending.childViewId))
+      } else {
+        // Denied: blank the popup and detach it from the host.
+        pending.child.stopLoading()
+        pending.child.load(URLRequest(url: URL(string: "about:blank")!))
+        pending.child.navigationDelegate = nil
+        pending.child.uiDelegate = nil
+        result(Self.ok(NSNull()))
       }
-      result(Self.ok(NSNull()))
     case "respondToFileChooser":
       guard let requestId = payload["requestId"] as? String,
         let answer = pendingFileChoosers.removeValue(forKey: requestId)
@@ -430,7 +439,20 @@ extension WebViewHost: ASWebAuthenticationPresentationContextProviding {
     else { return nil }
     nextRequestId += 1
     let requestId = "window-\(nextRequestId)"
-    pendingWindows[requestId] = (viewId, url)
+    // Return a real child so WebKit keeps the opener relationship
+    // (`window.opener`, `postMessage`, `popup.closed`). The passed
+    // configuration already carries the opener's process pool and data
+    // store; the child becomes a registered, hostable view only when the
+    // app allows the request.
+    let child = WKWebView(frame: .zero, configuration: configuration)
+    child.navigationDelegate = self
+    child.uiDelegate = self
+    pendingWindows[requestId] = PendingWindow(
+      openerViewId: viewId,
+      url: url,
+      childViewId: requestId,
+      child: child,
+    )
     emit(
       id: viewId, type: "windowRequested",
       payload: [
@@ -438,9 +460,19 @@ extension WebViewHost: ASWebAuthenticationPresentationContextProviding {
         "targetUrl": url.absoluteString,
         "windowFeaturesJson": Self.windowFeaturesJson(windowFeatures),
       ])
-    // The host opens nothing by itself: an allowed window loads in the
-    // requesting view (the documented fallback).
-    return nil
+    return child
+  }
+
+  /// The popup closed itself (`window.close`): retire its view and any
+  /// pending request that still points at it.
+  func webViewDidClose(_ webView: WKWebView) {
+    for (requestId, pending) in Array(pendingWindows)
+    where pending.child === webView {
+      pendingWindows.removeValue(forKey: requestId)
+    }
+    guard let viewId = id(of: webView) else { return }
+    webViews.removeValue(forKey: viewId)
+    emit(id: viewId, type: "disposed", payload: [:])
   }
 
   /// iOS 18.4 added the open-panel hook; older systems keep WebKit's own
