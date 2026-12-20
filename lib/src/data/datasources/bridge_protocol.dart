@@ -274,13 +274,21 @@ final class BridgeProtocol {
   /// Whether [origin] is served by [allowedOrigins].
   ///
   /// An empty origin is never served, an exact entry matches only itself, and
-  /// a wildcard entry matches the compiled glob. An empty allowlist serves
-  /// nothing.
+  /// a wildcard entry matches the compiled glob. A parseable http(s) origin is
+  /// normalized to its `scheme://host[:port]` form first, so a path or query
+  /// cannot satisfy a host glob. An empty allowlist serves nothing.
   bool _originAllowed(String origin) {
     if (origin.isEmpty) return false;
-    if (allowedOrigins.contains(origin)) return true;
+    final parsed = Uri.tryParse(origin);
+    final candidate =
+        parsed != null &&
+            (parsed.scheme == 'http' || parsed.scheme == 'https') &&
+            parsed.host.isNotEmpty
+        ? parsed.origin
+        : origin;
+    if (allowedOrigins.contains(candidate)) return true;
     for (final pattern in _wildcardPatterns) {
-      if (pattern.hasMatch(origin)) return true;
+      if (pattern.hasMatch(candidate)) return true;
     }
     return false;
   }

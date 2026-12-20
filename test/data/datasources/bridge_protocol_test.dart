@@ -330,11 +330,12 @@ void main() {
           'https://example.com',
           'https://idp.test',
           'http://legacy.test:8080',
+          '',
         ]) {
           final result = await wildcard.handlePageRequest(
             request(origin: origin),
           );
-          expect(result.isOk, isTrue, reason: origin);
+          expect(result.isOk, origin.isNotEmpty, reason: origin);
         }
 
         final empty = protocol(origins: const [])
@@ -351,9 +352,11 @@ void main() {
 
       for (final (origin, allowed) in [
         ('https://idp.example.com', true),
+        ('https://idp.example.com/login', true),
         ('https://a.b.example.com', true),
         ('https://example.com', false),
         ('https://example.com.evil.test', false),
+        ('https://evil.test/x.example.com', false),
         ('http://idp.example.com', false),
         ('https://evil.test', false),
         ('', false),
