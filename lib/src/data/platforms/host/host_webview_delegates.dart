@@ -47,6 +47,7 @@ extension _HostWebViewDelegates on HostWebViewAdapter {
     String kind, {
     bool allowDefault = true,
     bool downloadDefault = false,
+    Duration? timeout,
   }) {
     final pending = _pendingEvents[webViewId] ??= <String, _PendingEvent>{};
     // A duplicate request id replaces the entry: disarm the timer it would
@@ -57,7 +58,7 @@ extension _HostWebViewDelegates on HostWebViewAdapter {
       allowDefault: allowDefault,
       downloadDefault: downloadDefault,
     );
-    entry.timer = _timerFactory(_responseTimeout, () {
+    entry.timer = _timerFactory(timeout ?? _responseTimeout, () {
       if (pending[requestId] != entry) return;
       unawaited(_answerDefault(webViewId, requestId, entry));
     });

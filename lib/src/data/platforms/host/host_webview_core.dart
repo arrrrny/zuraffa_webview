@@ -15,6 +15,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
     CredentialChallengeRegistry? credentialChallenges,
     DateTime Function()? clock,
     Duration defaultResponseTimeout = const Duration(minutes: 5),
+    Duration navigationTimeout = const Duration(seconds: 30),
     Timer Function(Duration, void Function())? timerFactory,
   }) : _headless = headless ?? HeadlessViewPool(),
        _injection = injectionResolver ?? InjectionContentResolver(),
@@ -22,6 +23,7 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
            credentialChallenges ?? CredentialChallengeRegistry(),
        _clock = clock ?? DateTime.now,
        _responseTimeout = defaultResponseTimeout,
+       _navigationResponseTimeout = navigationTimeout,
        _timerFactory = timerFactory ?? Timer.new;
 
   /// Ceiling for one script result, in UTF-8 bytes of its JSON form (FR-017).
@@ -73,6 +75,14 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   final Map<String, Map<String, _PendingEvent>> _pendingEvents =
       <String, Map<String, _PendingEvent>>{};
   final Duration _responseTimeout;
+
+  /// How long a held navigation decision waits for the app's answer.
+  ///
+  /// WebKit blocks the page on the decision, so this is deliberately much
+  /// shorter than [_responseTimeout]: enabling `useShouldOverrideUrlLoading`
+  /// without answering `navigationRequests` must not stall every main-frame
+  /// navigation for minutes.
+  final Duration _navigationResponseTimeout;
   final Timer Function(Duration, void Function()) _timerFactory;
 
   /// Challenges waiting for the app's answer, on a [ZfaStore]: auth kinds for

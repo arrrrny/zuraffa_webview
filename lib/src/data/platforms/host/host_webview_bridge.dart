@@ -81,6 +81,7 @@ extension _HostWebViewBridge on HostWebViewAdapter {
           downloadDefault: isResponse
               ? !canShowMIMEType
               : shouldPerformDownload,
+          timeout: _navigationResponseTimeout,
         );
         return event;
       case FileChooserRequested(:final requestId):

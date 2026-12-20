@@ -662,6 +662,20 @@ void main() {
       });
     }
 
+    test('a held navigation waits the shorter navigation timeout', () async {
+      final host = FakeWebViewContentHost();
+      final timers = FakeTimerFactory();
+      final adapter = await live(host: host, timers: timers);
+      adapter.eventsOf('w1').listen((_) {});
+      await settle();
+
+      host.pendingEventRequests['navigation'] = <String>{'nav1'};
+      host.emit(navigation());
+      await settle();
+
+      expect(timers.timers.single.$1, const Duration(seconds: 30));
+    });
+
     test('an unanswered response keeps the engine MIME decision', () async {
       final host = FakeWebViewContentHost();
       final timers = FakeTimerFactory();
