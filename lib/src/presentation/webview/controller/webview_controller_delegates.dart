@@ -126,13 +126,21 @@ base mixin _WebViewControllerDelegates {
   }
 
   /// Answers the new-window request [requestId] (FR-007).
-  Future<Result<void, AppFailure>> respondToWindow({
+  ///
+  /// An allowed window returns the controller of the child view the platform
+  /// host created for it (host it with [EmbeddedWebView]), or null when the
+  /// platform has no child view (the window loads in this view instead).
+  Future<Result<WebViewController?, AppFailure>> respondToWindow({
     required String requestId,
     required bool allow,
-  }) {
-    final refusal = _refuseIfDisposed<void>();
-    if (refusal != null) return Future.value(refusal);
-    return _port.respondToWindow(handle.id, requestId, allow);
+  }) async {
+    final refusal = _refuseIfDisposed<WebViewController?>();
+    if (refusal != null) return refusal;
+    final result = await _port.respondToWindow(handle.id, requestId, allow);
+    if (result.isErr) return Result.err(result.errorOrNull!);
+    final child = result.valueOrNull;
+    if (child == null) return Result.ok(null);
+    return Result.ok(WebViewController(handle: child, port: _port));
   }
 
   /// Answers the file-chooser request [requestId]; empty [paths] cancels

@@ -96,6 +96,14 @@ extension WebViewHost {
     decidePolicyFor navigationAction: WKNavigationAction,
     decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
   ) {
+    // WebKit loads the navigation request in the child returned from
+    // createWebViewWith before the app has answered. Cancel it: the allow
+    // branch of respondToWindow loads the pending url, and a denied popup
+    // must make no request at all.
+    if pendingWindows.values.contains(where: { $0.child === webView }) {
+      decisionHandler(.cancel)
+      return
+    }
     // The SSL-error proceed path re-issues the request verbatim (method,
     // body and headers), so the latest main-frame request is kept per view.
     if navigationAction.targetFrame?.isMainFrame == true,

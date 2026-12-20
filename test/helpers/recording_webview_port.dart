@@ -1209,6 +1209,9 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
       <(String, String, String, Object?)>[];
   Result<void, AppFailure> uiDelegateResponseResult = Result.ok(null);
 
+  /// The child view id an allowed window is answered with, when set.
+  String? windowChildViewId;
+
   Future<Result<void, AppFailure>> _recordUiResponse(
     String webViewId,
     String requestId,
@@ -1234,11 +1237,23 @@ final class RecordingWebViewPort implements WebViewPlatformPort {
   ) => _recordUiResponse(webViewId, requestId, 'permission', granted);
 
   @override
-  Future<Result<void, AppFailure>> respondToWindow(
+  Future<Result<WebViewHandle?, AppFailure>> respondToWindow(
     String webViewId,
     String requestId,
     bool allow,
-  ) => _recordUiResponse(webViewId, requestId, 'window', allow);
+  ) async {
+    final recorded = await _recordUiResponse(
+      webViewId,
+      requestId,
+      'window',
+      allow,
+    );
+    if (recorded.isErr) return Result.err(recorded.errorOrNull!);
+    final childId = allow ? windowChildViewId : null;
+    return Result.ok(
+      childId == null ? null : WebViewHandle.fromTrusted(id: childId),
+    );
+  }
 
   @override
   Future<Result<void, AppFailure>> respondToFileChooser(

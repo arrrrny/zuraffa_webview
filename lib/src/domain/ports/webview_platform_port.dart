@@ -645,7 +645,11 @@ abstract interface class WebViewPlatformPort {
   );
 
   /// Answers the new-window request [requestId] of [webViewId] (FR-007).
-  Future<Result<void, AppFailure>> respondToWindow(
+  ///
+  /// An allowed window returns the handle of the child view the platform
+  /// host created for it, or null when the platform has no child to host
+  /// (the window then loads in the requesting view, the documented fallback).
+  Future<Result<WebViewHandle?, AppFailure>> respondToWindow(
     String webViewId,
     String requestId,
     bool allow,

@@ -40,6 +40,7 @@ extension _HostWebViewNavigation on HostWebViewAdapter {
     // below: the full effective profile would record ignored/unsupported
     // values, so a repeat of one would compare equal and never be reported.
     _settingsById[id] = jsonEncode(settings.appliedSettings);
+    _settingsReportById[id] = settings.toReport();
     _attachBridge(id, settings.effectiveJson);
     return Result.ok(
       WebViewHandle.fromTrusted(id: id, settingsReport: settings.toReport()),
@@ -126,6 +127,7 @@ extension _HostWebViewNavigation on HostWebViewAdapter {
     _headless.release(id);
     _userScripts.remove(id);
     _settingsById.remove(id);
+    _settingsReportById.remove(id);
     _interceptors.remove(id);
     _bridgeProtocols.remove(id);
     _scriptGroups.remove(id);
