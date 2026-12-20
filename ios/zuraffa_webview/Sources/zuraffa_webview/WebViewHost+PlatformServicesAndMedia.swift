@@ -346,12 +346,20 @@ extension WebViewHost {
   ) {
     switch op {
     case "setProxy":
+      let profileId = payload["profileId"] as? String
       guard let host = payload["host"] as? String,
         let port = payload["port"] as? Int
       else {
-        proxySettings = [:]
-        applyProxy(nil)
+        proxySettings.removeValue(forKey: proxyKey(profileId))
+        applyProxy(nil, profileId: profileId)
         result(Self.ok(["bypassList": [String]()]))
+        return
+      }
+      guard #available(iOS 17.0, *) else {
+        // Refuse before mutating: WebKit cannot route a proxy per data store
+        // on this OS, and reporting the route as applied would be a silent lie.
+        result(Self.unsupported(
+          "Per-profile proxy routing requires iOS 17 or newer"))
         return
       }
       var settings: [String: Any] = ["host": host, "port": port]
@@ -362,8 +370,8 @@ extension WebViewHost {
         settings["password"] = password
       }
       settings["bypassList"] = payload["bypassList"] as? [String] ?? []
-      proxySettings = settings
-      applyProxy(settings)
+      proxySettings[proxyKey(profileId)] = settings
+      applyProxy(settings, profileId: profileId)
       result(Self.ok(settings))
     case "takeDroppedFiles":
       guard let id = payload["webViewId"] as? String else {

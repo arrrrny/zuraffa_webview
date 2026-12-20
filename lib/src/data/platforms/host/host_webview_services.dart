@@ -18,6 +18,7 @@ extension _HostWebViewServices on HostWebViewAdapter {
       return Result.err(_unsupportedFailure('proxy ${refused.join(', ')}'));
     }
     final result = await _host.setProxy(<String, Object?>{
+      'profileId': intent.profileId,
       'host': intent.host,
       'port': intent.port,
       'username': intent.username,
@@ -36,7 +37,7 @@ extension _HostWebViewServices on HostWebViewAdapter {
     if (!_supports('readProxy')) {
       return Result.err(_unsupportedFailure('readProxy'));
     }
-    final result = await _host.readProxy();
+    final result = await _host.readProxy(profileId: intent.profileId);
     if (result.isErr) return Result.err(result.errorOrNull!);
     return Result.ok(_proxyOf(result.valueOrNull));
   }
@@ -49,7 +50,7 @@ extension _HostWebViewServices on HostWebViewAdapter {
     if (!_supports('clearProxy')) {
       return Result.err(_unsupportedFailure('clearProxy'));
     }
-    final result = await _host.clearProxy();
+    final result = await _host.clearProxy(profileId: intent.profileId);
     if (result.isErr) return Result.err(result.errorOrNull!);
     return Result.ok(ProxySettings.fromTrusted(bypassList: const <String>[]));
   }

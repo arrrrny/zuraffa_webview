@@ -36,8 +36,10 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
   /// The keys applied at creation: a runtime request for one of them is
   /// reported `ignored`, not `unsupported`.
   var creationSettings: [String: Set<String>] = [:]
-  /// The process-wide proxy configuration, mirrored to every data store.
-  var proxySettings: [String: Any] = [:]
+  /// The proxy route of each profile, keyed like [dataStores].
+  var proxySettings: [String: [String: Any]] = [:]
+  /// The profile each live view belongs to.
+  var viewProfiles: [String: String] = [:]
   /// The persistent HTTP-auth credentials database, keyed `realm@host`.
   var credentialStore: [String: [String: String]] = [:]
   var localhostServer: LocalhostServer?
@@ -168,14 +170,16 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
   private func createView(payload: [String: Any], result: @escaping FlutterResult) {
     let id = "macos-\(nextId)"
     nextId += 1
+    let profileId = payload["profileId"] as? String ?? "default"
     let configuration = WKWebViewConfiguration()
-    configuration.websiteDataStore = dataStore(
-      for: payload["profileId"] as? String ?? "default")
-    // A view created after setProxy must still receive the proxy.
-    applyProxy(to: configuration.websiteDataStore)
+    configuration.websiteDataStore = dataStore(for: profileId)
     let settings = settingsMap(payload)
     var creationApplied: [String] = []
     configure(configuration, settings, applied: &creationApplied)
+    // A view created after setProxy must receive its own profile's route,
+    // never the route of whichever profile was set last.
+    applyProxy(
+      to: configuration.websiteDataStore, profileId: profileId)
     if settings["bridgeEnabled"] as? Bool == true {
       bridgeEnabledViews.insert(id)
       creationApplied.append("bridgeEnabled")
@@ -216,6 +220,7 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
         payload: ["entryId": entryId])
     }
     webViews[id] = webView
+    viewProfiles[id] = profileId
     progressObservers[id] = webView.observe(\.estimatedProgress, options: [.new]) {
       [weak self] view, _ in
       self?.emit(
@@ -256,6 +261,7 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
       return
     }
     originalUrls.removeValue(forKey: id)
+    viewProfiles.removeValue(forKey: id)
     progressObservers.removeValue(forKey: id)?.invalidate()
     pageObservers.removeValue(forKey: id)?.forEach { $0.invalidate() }
     userScripts.removeValue(forKey: id)
@@ -640,6 +646,10 @@ extension WebViewHost {
 
   static func invalid(_ message: String) -> [String: Any] {
     ["ok": false, "code": "invalidRequest", "message": message]
+  }
+
+  static func unsupported(_ message: String) -> [String: Any] {
+    ["ok": false, "code": "unsupported", "message": message]
   }
 
   static func platformFailure(_ code: String, _ error: Error) -> [String: Any] {

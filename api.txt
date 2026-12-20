@@ -122,6 +122,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     webViewId (getter: String)
   $ClearProxyIntent (class extends Object, abstract):
     new (constructor: $ClearProxyIntent Function())
+    profileId (getter: String?)
   $ClearStorageIntent (class extends Object, abstract):
     new (constructor: $ClearStorageIntent Function())
     area (getter: String)
@@ -722,6 +723,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     webViewId (getter: String)
   $ReadProxyIntent (class extends Object, abstract):
     new (constructor: $ReadProxyIntent Function())
+    profileId (getter: String?)
   $ReadStorageIntent (class extends Object, abstract):
     new (constructor: $ReadStorageIntent Function())
     area (getter: String)
@@ -802,6 +804,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     host (getter: String)
     password (getter: String?)
     port (getter: int)
+    profileId (getter: String?)
     username (getter: String?)
   $SettingsReport (class extends Object, abstract):
     new (constructor: $SettingsReport Function())
@@ -1882,18 +1885,24 @@ package:zuraffa_webview/zuraffa_webview.dart:
     execute (method: Future<FindSession> Function(ClearFindIntent, ZfaContext))
   ClearProxyIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<ClearProxyIntent>)
+    lenses (static const getter: ClearProxyIntentLenses = ClearProxyIntentLenses())
+    profileIdPointer (static const getter: String = '/profileId')
     fromWire (static method: ZorphyBoundaryResult<ClearProxyIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
     resolvePath (static method: ZorphyLens<ClearProxyIntent, Object?>? Function(String))
-    new (constructor: ClearProxyIntent Function())
+    new (constructor: ClearProxyIntent Function({String? profileId}))
     copyWith (getter: ClearProxyIntentCopyWith)
     hashCode (getter: int)
     intentName (getter: String)
+    profileId (getter: String?)
     replaySafe (getter: bool)
     == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
   ClearProxyIntentCopyWith (class extends Object, abstract, interface):
-    call (method: ClearProxyIntent Function())
+    call (method: ClearProxyIntent Function({String? profileId}))
+  ClearProxyIntentLenses (class extends Object, final):
+    new (const constructor: ClearProxyIntentLenses Function())
+    profileId (getter: ZorphyLens<ClearProxyIntent, String?>)
   ClearProxyIntentMockData (class extends Object):
     list (static method: List<ClearProxyIntent> Function({int count = 10}))
     maybeSingle (static method: ClearProxyIntent? Function({int depth = 0, int seed = 0}))
@@ -6520,18 +6529,24 @@ package:zuraffa_webview/zuraffa_webview.dart:
     execute (method: Future<PageInfo> Function(ReadPageInfoIntent, ZfaContext))
   ReadProxyIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<ReadProxyIntent>)
+    lenses (static const getter: ReadProxyIntentLenses = ReadProxyIntentLenses())
+    profileIdPointer (static const getter: String = '/profileId')
     fromWire (static method: ZorphyBoundaryResult<ReadProxyIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
     resolvePath (static method: ZorphyLens<ReadProxyIntent, Object?>? Function(String))
-    new (constructor: ReadProxyIntent Function())
+    new (constructor: ReadProxyIntent Function({String? profileId}))
     copyWith (getter: ReadProxyIntentCopyWith)
     hashCode (getter: int)
     intentName (getter: String)
+    profileId (getter: String?)
     replaySafe (getter: bool)
     == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
   ReadProxyIntentCopyWith (class extends Object, abstract, interface):
-    call (method: ReadProxyIntent Function())
+    call (method: ReadProxyIntent Function({String? profileId}))
+  ReadProxyIntentLenses (class extends Object, final):
+    new (const constructor: ReadProxyIntentLenses Function())
+    profileId (getter: ZorphyLens<ReadProxyIntent, String?>)
   ReadProxyIntentMockData (class extends Object):
     list (static method: List<ReadProxyIntent> Function({int count = 10}))
     maybeSingle (static method: ReadProxyIntent? Function({int depth = 0, int seed = 0}))
@@ -7101,10 +7116,11 @@ package:zuraffa_webview/zuraffa_webview.dart:
     lenses (static const getter: SetProxyIntentLenses = SetProxyIntentLenses())
     passwordPointer (static const getter: String = '/password')
     portPointer (static const getter: String = '/port')
+    profileIdPointer (static const getter: String = '/profileId')
     usernamePointer (static const getter: String = '/username')
     fromWire (static method: ZorphyBoundaryResult<SetProxyIntent> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
     resolvePath (static method: ZorphyLens<SetProxyIntent, Object?>? Function(String))
-    new (constructor: SetProxyIntent Function({required List<String> bypassList, required String host, String? password, required int port, String? username}))
+    new (constructor: SetProxyIntent Function({required List<String> bypassList, required String host, String? password, required int port, String? profileId, String? username}))
     bypassList (getter: List<String>)
     copyWith (getter: SetProxyIntentCopyWith)
     hashCode (getter: int)
@@ -7112,19 +7128,21 @@ package:zuraffa_webview/zuraffa_webview.dart:
     intentName (getter: String)
     password (getter: String?)
     port (getter: int)
+    profileId (getter: String?)
     replaySafe (getter: bool)
     username (getter: String?)
     == (method: bool Function(Object))
     intentDigest (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
   SetProxyIntentCopyWith (class extends Object, abstract, interface):
-    call (method: SetProxyIntent Function({List<String>? bypassList, String? host, String? password, int? port, String? username}))
+    call (method: SetProxyIntent Function({List<String>? bypassList, String? host, String? password, int? port, String? profileId, String? username}))
   SetProxyIntentLenses (class extends Object, final):
     new (const constructor: SetProxyIntentLenses Function())
     bypassList (getter: ZorphyLens<SetProxyIntent, List<String>>)
     host (getter: ZorphyLens<SetProxyIntent, String>)
     password (getter: ZorphyLens<SetProxyIntent, String?>)
     port (getter: ZorphyLens<SetProxyIntent, int>)
+    profileId (getter: ZorphyLens<SetProxyIntent, String?>)
     username (getter: ZorphyLens<SetProxyIntent, String?>)
   SetProxyIntentMockData (class extends Object):
     list (static method: List<SetProxyIntent> Function({int count = 10}))
