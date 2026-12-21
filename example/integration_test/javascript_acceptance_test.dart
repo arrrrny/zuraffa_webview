@@ -4,29 +4,22 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:flutter/services.dart';
-import 'package:zuraffa_webview/src/data/platforms/channel/method_channel_webview_content_host.dart';
 import 'package:zuraffa_webview/zuraffa_webview.dart';
 
 /// The native port of the platform this test runs on, or `null` where the
-/// plugin has no host (the acceptance items are iOS and Android).
+/// plugin has no host (the acceptance items are iOS and Android; the macOS
+/// host runs them too).
 ///
-/// Android builds its channel host with a 60s per-op budget: the default 10s
-/// (`MethodChannelWebViewContentHost.timeout`) cannot cover the first
-/// `createView` on a cold emulator (measured `webview.timeout` twice in a
-/// row on a freshly booted AVD, issue #210 run log).
+/// Android builds its channel host with a 60s per-op budget: the host's
+/// default 10s cannot cover the first `createView` on a cold emulator
+/// (measured `webview.timeout` twice in a row on a freshly booted AVD,
+/// issue #210 run log).
 WebViewPlatformPort? _adapter() {
   switch (defaultTargetPlatform) {
     case TargetPlatform.iOS:
       return createIosWebViewAdapter();
     case TargetPlatform.android:
-      return HostWebViewAdapter(
-        MethodChannelWebViewContentHost(
-          channel: const MethodChannel(androidWebViewChannelName),
-          capabilities: androidWebViewCapabilities(),
-          timeout: const Duration(seconds: 60),
-        ),
-      );
+      return createAndroidWebViewAdapter(timeout: const Duration(seconds: 60));
     case TargetPlatform.macOS:
       return createMacosWebViewAdapter();
     default:
@@ -44,7 +37,7 @@ Future<WebViewController> _createLoadedController() async {
     fail('no webview host for $defaultTargetPlatform');
   }
   // The first native view on a cold Android emulator can exceed the host's
-  // create budget: one retry after a warm-up covers the cold start.
+  // create budget: one retry after a 2s delay covers the cold start.
   var created = await WebViewController.create(port: adapter);
   if (!created.isOk && defaultTargetPlatform == TargetPlatform.android) {
     // ignore: avoid_print
@@ -54,10 +47,14 @@ Future<WebViewController> _createLoadedController() async {
   }
   expect(created.isOk, isTrue, reason: '${created.errorOrNull}');
   final controller = created.valueOrNull!;
+  addTearDown(() async {
+    final disposed = await controller.dispose();
+    expect(disposed.isOk, isTrue, reason: '${disposed.errorOrNull}');
+  });
 
-  // WORKAROUND for arrrrrny/zuraffa_webview#220 (spelled #220): Android's
-  // evaluation endpoint is a JS interface added at first evaluation, and a
-  // JS interface is visible only to documents loaded AFTER it was added.
+  // WORKAROUND for https://github.com/arrrrny/zuraffa_webview/issues/220:
+  // Android's evaluation endpoint is a JS interface added at first evaluation,
+  // and a JS interface is visible only to documents loaded AFTER it was added.
   // One warm-up evaluation on the initial document installs it; the probe
   // page is loaded afterwards and sees the endpoint. The warm-up answer
   // itself always times out (issue #220), so its result is ignored.
@@ -81,8 +78,9 @@ Future<WebViewController> _createLoadedController() async {
     html: _pageHtml,
     baseUri: 'https://a.test/',
   );
+  final stopped = await loaded;
   expect(dispatched.isOk, isTrue, reason: '${dispatched.errorOrNull}');
-  await loaded;
+  expect(stopped, isA<LoadStopped>());
   return controller;
 }
 
@@ -106,8 +104,6 @@ void main() {
       reason: 'expected JavaScriptNumber, got $value',
     );
     expect((value! as JavaScriptNumber).value, 2);
-
-    await controller.dispose();
   }, skip: !supported);
 
   testWidgets('document.documentElement.outerHTML answers a JavaScriptString', (
@@ -128,7 +124,5 @@ void main() {
     final html = (value! as JavaScriptString).value;
     expect(html, contains('<h1 id="probe">hello</h1>'));
     expect(html, contains('<html'));
-
-    await controller.dispose();
   }, skip: !supported);
 }
