@@ -367,7 +367,6 @@ internal fun WebViewHost.evaluateJavaScriptOp(
         if (script == null) {
             reject(result, "invalidRequest", "Missing script")
         } else {
-            ensureEvaluationInterface(webView, id)
             val evaluationId = java.util.UUID.randomUUID().toString()
             pendingEvaluations[evaluationId] = PendingEvaluation(id, result)
             webView.evaluateJavascript(awaitEvaluationScript(script, evaluationId), null)
