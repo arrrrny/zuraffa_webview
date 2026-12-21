@@ -52,15 +52,10 @@ Future<WebViewController> _createLoadedController() async {
     expect(disposed.isOk, isTrue, reason: '${disposed.errorOrNull}');
   });
 
-  // WORKAROUND for https://github.com/arrrrny/zuraffa_webview/issues/220:
-  // Android's evaluation endpoint is a JS interface added at first evaluation,
-  // and a JS interface is visible only to documents loaded AFTER it was added.
-  // One warm-up evaluation on the initial document installs it; the probe
-  // page is loaded afterwards and sees the endpoint. The warm-up answer
-  // itself always times out (issue #220), so its result is ignored.
-  if (defaultTargetPlatform == TargetPlatform.android) {
-    await controller.evaluateJavaScript(script: '1');
-  }
+  // No warm-up evaluation: the Android host installs the evaluation endpoint
+  // when it creates the view, before any document loads (issue #220, fixed by
+  // #221/PR #222), so the first evaluation on the first document is the real
+  // one.
 
   // Android reports about:blank (not the base URL) as the finished data
   // load's URL, so only the Apple hosts can filter on the a.test host;
