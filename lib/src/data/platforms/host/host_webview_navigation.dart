@@ -144,6 +144,7 @@ extension _HostWebViewNavigation on HostWebViewAdapter {
     await _events.remove(id)?.dispose();
     await _captureFeeds.remove(id)?.stop();
     _captureSessions.remove(id)?.stop();
+    _captureScripts.remove(id);
     return result.isErr
         ? Result.err(result.errorOrNull!)
         : Result.ok(WebViewHandle.fromTrusted(id: id));

@@ -1,5 +1,8 @@
 part of '../host_webview_adapter.dart';
 
+/// The user-script id that keeps the capture wrappers installed per document.
+const String _captureScriptId = 'zuraffa.capture.instrumentation';
+
 extension _HostWebViewMedia on HostWebViewAdapter {
   // ---- Media, print and capture (spec 008) ----
 
@@ -41,6 +44,25 @@ extension _HostWebViewMedia on HostWebViewAdapter {
               CaptureFeed(host: _host, webViewId: webViewId, session: session),
         )
         .start();
+    // The wrappers live in the page, so a navigation replaces them and capture
+    // would silently record nothing afterwards. Install them as a document
+    // start script while the session runs, and evaluate them once for the
+    // document that is already live.
+    if (_supports('addUserScript') && !_captureScripts.containsKey(webViewId)) {
+      final added = await _host.addUserScript(
+        webViewId,
+        UserScript.fromTrusted(
+          id: _captureScriptId,
+          source: captureInstrumentationScript,
+          injectionTime: const DocumentStart(),
+          allowList: const <String>[],
+          blockList: const <String>[],
+          forMainFrameOnly: false,
+        ),
+      );
+      if (added.isErr) return Result.err(added.errorOrNull!);
+      _captureScripts[webViewId] = _captureScriptId;
+    }
     await _host.evaluateJavaScript(webViewId, captureInstrumentationScript);
     return Result.ok(CaptureLog.fromTrusted(exchanges: session.read()));
   }
@@ -52,6 +74,12 @@ extension _HostWebViewMedia on HostWebViewAdapter {
   }) async {
     if (!_supports('stopCapture')) {
       return Result.err(_unsupportedFailure('stopCapture'));
+    }
+    final scriptId = _captureScripts[intent.webViewId];
+    if (scriptId != null) {
+      final removed = await _host.removeUserScript(intent.webViewId, scriptId);
+      if (removed.isErr) return Result.err(removed.errorOrNull!);
+      _captureScripts.remove(intent.webViewId);
     }
     await _captureFeeds.remove(intent.webViewId)?.stop();
     final session = _captureSessions.remove(intent.webViewId);
