@@ -172,6 +172,38 @@ void main() {
     );
   });
 
+  test(
+    'the Android host installs the evaluation endpoint before any document',
+    () {
+      // Regression for arrrrny/zuraffa_webview#220: addJavascriptInterface is
+      // only visible to documents loaded AFTER the call, so an endpoint
+      // installed at evaluation time can never serve the document that is
+      // already there and every first evaluation answers `timeout`.
+      final host = File(
+        'android/src/main/kotlin/dev/zuraffa/zuraffa_webview/WebViewHost.kt',
+      ).readAsStringSync();
+      final create = host.substring(
+        host.indexOf('internal fun createView('),
+        host.indexOf('internal fun disposeView('),
+      );
+      final installed = create.indexOf(
+        'ensureEvaluationInterface(webView, id)',
+      );
+      expect(
+        installed,
+        isNot(-1),
+        reason: 'createView must install the evaluation endpoint eagerly',
+      );
+      final firstLoad = create.indexOf('loadUrl(');
+      expect(firstLoad, isNot(-1), reason: 'createView loads the initial url');
+      expect(
+        installed,
+        lessThan(firstLoad),
+        reason: 'the endpoint must exist before the first document loads',
+      );
+    },
+  );
+
   test('the Android wrapper settles values as JSON', () async {
     final wrapper = _kotlinExpression(
       sources['Android']!,

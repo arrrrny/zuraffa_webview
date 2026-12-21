@@ -176,6 +176,12 @@ internal class WebViewHost {
             webView.settings.domStorageEnabled = true
             configureWebViewClients(webView, id)
             views[id] = webView
+            // Install the evaluation endpoint before any document loads:
+            // addJavascriptInterface is only visible to documents loaded
+            // after the call, so a lazily-installed endpoint can never serve
+            // an already-loaded page and every first evaluation times out
+            // (issue #220).
+            ensureEvaluationInterface(webView, id)
             webView.onContextMenuEntrySelected = { entryId ->
                 emit(id, "contextMenuEntrySelected", mapOf("entryId" to entryId))
             }
