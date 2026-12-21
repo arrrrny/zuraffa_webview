@@ -141,6 +141,17 @@ jobs:
       - name: Compile the macOS Swift host
         working-directory: example
         run: flutter build macos --debug
+      - name: Darwin host tests (passkey acceptance, #204)
+        working-directory: example
+        run: |
+          # Run in a derived-data tree of its own: reusing the products tree
+          # `flutter build macos` just populated re-enters Flutter's Assemble
+          # phase, which re-creates the native-assets sqlite3 framework as an
+          # empty shell and codesign then dies on the missing binary.
+          xcodebuild test -workspace macos/Runner.xcworkspace -scheme Runner \
+            -configuration Debug -destination 'platform=macOS' \
+            -derivedDataPath build/macos-tests \
+            -only-testing:RunnerTests
 
   build-ios:
     name: build-ios
