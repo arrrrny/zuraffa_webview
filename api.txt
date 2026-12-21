@@ -9,7 +9,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
   wkWebViewPlatformViewType (static const getter: String = 'dev.zuraffa.webview/wkwebview')
   androidWebViewCapabilities (function: PlatformCapabilities Function())
   contextMenuEntriesOf (function: List<({String id, String label})> Function(List<WebViewContextMenuAction>))
-  createAndroidWebViewAdapter (function: WebViewPlatformPort Function({MethodChannel? channel}))
+  createAndroidWebViewAdapter (function: WebViewPlatformPort Function({MethodChannel? channel, Duration timeout = Duration(seconds: 10)}))
   createIosWebViewAdapter (function: WebViewPlatformPort Function({MethodChannel? channel}))
   createLinuxWebViewAdapter (function: WebViewPlatformPort Function({MethodChannel? channel}))
   createMacosWebViewAdapter (function: WebViewPlatformPort Function({MethodChannel? channel, InjectionContentResolver? injectionResolver}))
