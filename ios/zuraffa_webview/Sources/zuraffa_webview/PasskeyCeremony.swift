@@ -167,8 +167,8 @@ final class PasskeyCeremony: NSObject, ASAuthorizationControllerDelegate,
     finished = true
     timeoutWork?.cancel()
     timeoutWork = nil
-    // `cancel()` is macOS 13+ / iOS 16+ (the hosts' declared minimums are
-    // macOS 12 / iOS 15): on an older system the controller is simply
+    // `cancel()` is macOS 13+ and iOS 16+ (the hosts' declared minimums are
+    // macOS 12 and iOS 15): on an older system the controller is simply
     // released below.
     if #available(iOS 16.0, macOS 13.0, *) {
       controller?.cancel()
