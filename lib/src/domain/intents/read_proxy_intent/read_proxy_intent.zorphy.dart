@@ -2,6 +2,15 @@
 part of 'read_proxy_intent.dart';
 
 // ignore_for_file: type=lint
+final class _ZorphyCopyWithSentinel {
+  const _ZorphyCopyWithSentinel();
+}
+
+const Object _sentinel = _ZorphyCopyWithSentinel();
+bool _zorphyCopyWithIdentical(Object? a, Object? b) {
+  return identical(a, b);
+}
+
 String _boundaryDescribe(Object? value) {
   if (value == null) {
     return 'null';
@@ -11,15 +20,55 @@ String _boundaryDescribe(Object? value) {
   return '${value.runtimeType} ("$clipped")';
 }
 
+T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
+  if (value is T) {
+    return value;
+  }
+  violations.add(
+    FieldViolation(
+      path: path,
+      expected: '$T',
+      actual: _boundaryDescribe(value),
+    ),
+  );
+  return null;
+}
+
+/// Typed lenses over [ReadProxyIntent] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `ReadProxyIntent.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class ReadProxyIntentLenses {
+  const ReadProxyIntentLenses();
+
+  ZorphyLens<ReadProxyIntent, String?> get profileId =>
+      const ZorphyLens<ReadProxyIntent, String?>(
+        path: ReadProxyIntent.profileIdPointer,
+        get: _getProfileId,
+        set: _setProfileId,
+      );
+
+  static String? _getProfileId(ReadProxyIntent root) => root.profileId;
+
+  static ReadProxyIntent _setProfileId(ReadProxyIntent root, String? value) =>
+      root.copyWith(profileId: value);
+}
+
 final class ReadProxyIntent
     implements
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
         ZorphyIntentDigestible {
-  ReadProxyIntent();
+  ReadProxyIntent({this.profileId});
+
+  final String? profileId;
 
   static const ZorphyIntentDescriptor<ReadProxyIntent> descriptor =
       _ReadProxyIntentDescriptor._();
+
+  static const ReadProxyIntentLenses lenses = ReadProxyIntentLenses();
+
+  static const String profileIdPointer = '/profileId';
 
   static ZorphyBoundaryResult<ReadProxyIntent> fromWire(
     Map<String, Object?> raw, {
@@ -77,7 +126,7 @@ final class ReadProxyIntent
     }
     if (mode == ZorphyWireMode.strict) {
       for (final key in rawMap.keys) {
-        if (!<String>{'kind'}.contains(key)) {
+        if (!<String>{'profileId', 'kind'}.contains(key)) {
           violations.add(
             FieldViolation(
               path: '/${ZorphyPatchWire.pointerToken(key)}',
@@ -89,13 +138,18 @@ final class ReadProxyIntent
         }
       }
     }
+    final Object? raw_profileId = rawMap['profileId'];
+    String? _profileId;
+    if (raw_profileId != null) {
+      _profileId = _boundaryAs<String>(raw_profileId, '/profileId', violations);
+    }
     if (violations.isNotEmpty) {
       return BoundaryErr<ReadProxyIntent>(
         targetType: 'ReadProxyIntent',
         violations: violations,
       );
     }
-    return BoundaryOk<ReadProxyIntent>(ReadProxyIntent());
+    return BoundaryOk<ReadProxyIntent>(ReadProxyIntent(profileId: _profileId));
   }
 
   String get intentName => r'ReadProxyIntent';
@@ -108,21 +162,32 @@ final class ReadProxyIntent
         'max_depth_exceeded: depth $depth > maxDepth $maxDepth while encoding $intentName',
       );
     }
-    return <String, Object?>{'kind': 'read_proxy_intent'};
+    return <String, Object?>{
+      'kind': 'read_proxy_intent',
+      'profileId': (() {
+        final _profileId = this.profileId;
+        return _profileId == null ? null : _profileId;
+      })(),
+    };
   }
 
-  String intentDigest() => ZorphyIntentDigest.compute(intentName, {});
+  String intentDigest() => ZorphyIntentDigest.compute(intentName, {
+    'profileId': (() {
+      final _profileId = this.profileId;
+      return _profileId == null ? null : _profileId;
+    })(),
+  });
 
   ReadProxyIntentCopyWith get copyWith => _ReadProxyIntentCopyWith(this);
 
   @override
   bool operator ==(Object other) {
     if (_zorphyIntentIdentical(this, other)) return true;
-    return other is ReadProxyIntent;
+    return other is ReadProxyIntent && this.profileId == other.profileId;
   }
 
   @override
-  int get hashCode => runtimeType.hashCode;
+  int get hashCode => Object.hashAll([profileId]);
 
   /// Resolves a JSON Pointer into a [ZorphyLens] over [ReadProxyIntent].
   ///
@@ -132,13 +197,18 @@ final class ReadProxyIntent
   /// A pointer this node does not carry answers `null`.
   static ZorphyLens<ReadProxyIntent, Object?>? resolvePath(String pointer) {
     return switch (pointer) {
+      profileIdPointer => ZorphyLens<ReadProxyIntent, Object?>(
+        path: profileIdPointer,
+        get: (root) => root.profileId,
+        set: (root, value) => root.copyWith(profileId: value as String?),
+      ),
       _ => null,
     };
   }
 }
 
 abstract interface class ReadProxyIntentCopyWith {
-  ReadProxyIntent call();
+  ReadProxyIntent call({String? profileId});
 }
 
 final class _ReadProxyIntentCopyWith implements ReadProxyIntentCopyWith {
@@ -147,9 +217,13 @@ final class _ReadProxyIntentCopyWith implements ReadProxyIntentCopyWith {
   final ReadProxyIntent _value;
 
   @override
-  ReadProxyIntent call() {
+  ReadProxyIntent call({Object? profileId = _sentinel}) {
     _value;
-    return ReadProxyIntent();
+    return ReadProxyIntent(
+      profileId: _zorphyCopyWithIdentical(profileId, _sentinel)
+          ? _value.profileId
+          : profileId as String?,
+    );
   }
 }
 
@@ -183,7 +257,7 @@ class ReadProxyIntentMockData {
   ReadProxyIntentMockData._();
 
   static ReadProxyIntent single({int seed = 0, int depth = 0}) {
-    return ReadProxyIntent();
+    return ReadProxyIntent(profileId: 'profileid-${seed}');
   }
 
   static ReadProxyIntent? maybeSingle({int seed = 0, int depth = 0}) {
@@ -210,7 +284,9 @@ class ReadProxyIntentWireFixtures {
   }
 
   static List<Map<String, Object?>> corruptMaps() {
+    final base = validMap();
     final maps = <Map<String, Object?>>[];
+    maps.add(Map<String, Object?>.of(base)..['profileId'] = 12345);
     return maps;
   }
 }

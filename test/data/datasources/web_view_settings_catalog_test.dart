@@ -109,13 +109,13 @@ void main() {
           reason: field.name,
         );
       }
-      // The macOS Swift host reads 14 keys in `configure`, 9 in `applyLive`,
+      // The macOS Swift host reads 15 keys in `configure`, 9 in `applyLive`,
       // `bridgeEnabled` in `createView` and `webAuthenticationSupport` in the
       // passkey shim install: keep the mapping pinned so a host edit must
       // update it.
-      expect(WebViewSettingsCatalog.macosCreationSettings, hasLength(16));
+      expect(WebViewSettingsCatalog.macosCreationSettings, hasLength(17));
       expect(runtime, hasLength(9));
-      expect(applied, hasLength(25));
+      expect(applied, hasLength(26));
     });
 
     test(
@@ -123,7 +123,7 @@ void main() {
       () {
         final refused = WebViewSettingsCatalog.darwinRefusedSettings;
 
-        expect(refused, hasLength(5));
+        expect(refused, hasLength(4));
         expect(
           refused.difference(WebViewSettingsCatalog.names.toSet()),
           isEmpty,

@@ -170,6 +170,21 @@
     -->
     <regex pattern="'(harvest-cookies|harvest-\$area|restore-cookie-\$\{cookie\.name\}|restore-\$area)'"/>
     <regex pattern="'\$prefix-\$\{_requestCounter\+\+\}'"/>
+    <!--
+      Equivalent mutants (headless_view_pool): the abandoned-wait path returns
+      immediately after this block, so the hold is never awaited again and the
+      generation entry is overwritten by the next acquire of the same id.
+      Dropping either removal leaks only a completer nobody reads - dispose()
+      completes and clears whatever is left.
+
+      Each pattern covers one statement's removal endpoints. The map entry is
+      only read back under a newer generation, and the hold is never awaited
+      once the callback returns. The release-path calls of the same names are
+      not void calls, so they carry no removal mutant and stay graded; so does
+      the guard comparison.
+    -->
+    <regex pattern="_generations\.remove\(id\);\s*"/>
+    <regex pattern="\}\s*_holds\.remove\(generation\);"/>
   </exclude>
   <commands>
     <command group="test" expected-return="0" working-directory="." timeout="900">flutter test --concurrency=2 test/domain test/data/datasources</command>

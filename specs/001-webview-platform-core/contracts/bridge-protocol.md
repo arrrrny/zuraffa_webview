@@ -41,8 +41,10 @@ Reply (both directions):
 
 1. **Opt-in**: with `bridgeEnabled: false` the global is not injected at all.
 2. **Origin allowlist**: the embedded origin must match an entry in `bridgeAllowedOrigins`
-   exactly (scheme + host + port). A mismatch is answered with
-   `webview.bridgeOriginDenied` and no handler runs.
+   (scheme + host + port). An entry matches exactly, or as a glob where `*` matches any run of
+   characters (`https://*.example.com` serves its subdomains), and the single entry `*` serves
+   every origin. The list is empty by default, so the bridge is deny-by-default; a mismatch is
+   answered with `webview.bridgeOriginDenied` and no handler runs.
 3. **Handler names**: `^[A-Za-z][A-Za-z0-9_.-]{0,63}$`. Invalid names are refused at registration.
 4. **Payloads**: JSON only, depth ≤ 32, size ≤ 1 MiB (configurable, capped). Non-JSON or
    oversized payloads are refused with `webview.resultTooLarge` / `webview.invalidRequest`.

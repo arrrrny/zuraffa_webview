@@ -9,12 +9,12 @@ mixin _ChannelPlatformServices on _MethodChannelHostCore {
       _void('setProxy', settings);
 
   @override
-  Future<Result<void, AppFailure>> clearProxy() =>
-      _void('clearProxy', const {});
+  Future<Result<void, AppFailure>> clearProxy({String? profileId}) =>
+      _void('clearProxy', <String, Object?>{'profileId': profileId});
 
   @override
-  Future<Result<Object?, AppFailure>> readProxy() =>
-      _invoke('readProxy', const {});
+  Future<Result<Object?, AppFailure>> readProxy({String? profileId}) =>
+      _invoke('readProxy', <String, Object?>{'profileId': profileId});
 
   @override
   Future<Result<Object?, AppFailure>> storeCredentials(

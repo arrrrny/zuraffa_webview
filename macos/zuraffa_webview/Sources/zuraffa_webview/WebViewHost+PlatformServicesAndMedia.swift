@@ -198,6 +198,11 @@ extension WebViewHost {
         style.textContent = '@page { size: \(width)pt \(height)pt; \
         margin: \(top)pt \(right)pt \(bottom)pt \(left)pt; }';
         document.head.appendChild(style);
+        var root = document.documentElement, body = document.body;
+        return {
+          width: Math.max(root.scrollWidth, body ? body.scrollWidth : 0),
+          height: Math.max(root.scrollHeight, body ? body.scrollHeight : 0),
+        };
       })();
       """
   }

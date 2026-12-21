@@ -50,22 +50,29 @@ extension WebViewHost: ASWebAuthenticationPresentationContextProviding {
       guard let webView = view(payload, result),
         let script = payload["script"] as? String
       else { return }
-      webView.evaluateJavaScript(script) { value, error in
-        if let error = error as NSError? {
-          let line = error.userInfo["WKJavaScriptExceptionLineNumber"] ?? ""
-          let column = error.userInfo["WKJavaScriptExceptionColumnNumber"] ?? ""
-          let source = error.userInfo["WKJavaScriptExceptionSourceURL"] ?? ""
-          let jsMessage = error.userInfo["WKJavaScriptExceptionMessage"] as? String
+      // The Dart side composes the script into one async expression that
+      // catches its own errors; callAsyncJavaScript awaits its completion
+      // value (a returned promise included) and supports arguments.
+      webView.callAsyncJavaScript(
+        "return await \(script)", arguments: [:], in: nil, in: .page
+      ) { outcome in
+        switch outcome {
+        case .success(let value):
+          result(["ok": true, "value": value is NSNull ? NSNull() : value])
+        case .failure(let error):
+          let nsError = error as NSError
+          let line = nsError.userInfo["WKJavaScriptExceptionLineNumber"] ?? ""
+          let column = nsError.userInfo["WKJavaScriptExceptionColumnNumber"] ?? ""
+          let source = nsError.userInfo["WKJavaScriptExceptionSourceURL"] ?? ""
+          let jsMessage = nsError.userInfo["WKJavaScriptExceptionMessage"] as? String
           result([
             "ok": true,
             "value": [
               "__zuraffaException": true,
-              "message": jsMessage ?? error.localizedDescription,
+              "message": jsMessage ?? nsError.localizedDescription,
               "stack": "\(source):\(line):\(column)",
             ],
           ])
-        } else {
-          result(["ok": true, "value": value ?? NSNull()])
         }
       }
     case "goToHistoryEntry":
@@ -642,6 +649,12 @@ extension WebViewHost: ASWebAuthenticationPresentationContextProviding {
     if pendingWindows.values.contains(where: { $0.child === webView }) {
       decisionHandler(.cancel)
       return
+    }
+    // A load failure compares against this to name its frame.
+    if navigationAction.targetFrame?.isMainFrame == true,
+      let id = id(of: webView)
+    {
+      mainFrameTargets[id] = navigationAction.request.url
     }
     // Only a main-frame navigation is held: a subframe keeps WebKit's
     // decision so an opted-in page cannot stall its own resources.

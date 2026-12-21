@@ -4,9 +4,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/src/data/datasources/webview_command_queue.dart';
 
+/// Every test is bounded: a mutant that drops a completion leaves the
+/// awaiting test pending forever, and a pending test hangs the runner instead
+/// of failing it. A bounded body turns that into a plain test failure.
+void boundedTest(String name, Future<void> Function() body) {
+  test(name, () => body().timeout(const Duration(seconds: 10)));
+}
+
 void main() {
   group('WebViewCommandQueue (FR-044)', () {
-    test('commands execute in call order', () async {
+    boundedTest('commands execute in call order', () async {
       final queue = WebViewCommandQueue();
       final log = <String>[];
 
@@ -22,7 +29,7 @@ void main() {
       expect(log, ['a', 'b', 'c']);
     });
 
-    test('concurrent calls resolve to their own callers', () async {
+    boundedTest('concurrent calls resolve to their own callers', () async {
       final queue = WebViewCommandQueue();
 
       final first = queue.run(() async => Result.ok(1));
@@ -32,7 +39,7 @@ void main() {
       expect((await second).valueOrNull, 2);
     });
 
-    test('a newer navigation supersedes an in-flight load', () async {
+    boundedTest('a newer navigation supersedes an in-flight load', () async {
       final queue = WebViewCommandQueue();
       final gate = Completer<void>();
 
@@ -49,7 +56,7 @@ void main() {
       expect((await next).valueOrNull, 'next');
     });
 
-    test('one failed command does not poison later commands', () async {
+    boundedTest('one failed command does not poison later commands', () async {
       final queue = WebViewCommandQueue();
 
       final failed = queue.run(
@@ -63,7 +70,7 @@ void main() {
       expect((await after).valueOrNull, 2);
     });
 
-    test('after close later commands fail typed', () async {
+    boundedTest('after close later commands fail typed', () async {
       final queue = WebViewCommandQueue()..close();
 
       final result = await queue.run(() async => Result.ok(1));
@@ -72,7 +79,7 @@ void main() {
       expect(queue.isClosed, isTrue);
     });
 
-    test(
+    boundedTest(
       'a throwing command resolves typed without poisoning the queue',
       () async {
         final queue = WebViewCommandQueue();
@@ -85,7 +92,7 @@ void main() {
       },
     );
 
-    test('close rejects commands that are still queued', () async {
+    boundedTest('close rejects commands that are still queued', () async {
       final queue = WebViewCommandQueue();
       final gate = Completer<void>();
       final running = queue.run(() async {
@@ -107,7 +114,7 @@ void main() {
       expect((await queued).errorOrNull?.code, 'webview.disposed');
     });
 
-    test('close settles an in-flight navigation as disposed', () async {
+    boundedTest('close settles an in-flight navigation as disposed', () async {
       final queue = WebViewCommandQueue();
       final gate = Completer<void>();
       final inFlight = queue.run(() async {
@@ -122,7 +129,7 @@ void main() {
       gate.complete();
     });
 
-    test('an already-done context never runs its command', () async {
+    boundedTest('an already-done context never runs its command', () async {
       final queue = WebViewCommandQueue();
       var ran = false;
       final token = CancellationToken()..cancel('operator stopped');
@@ -138,7 +145,7 @@ void main() {
       expect(result.errorOrNull!.message, contains('operator stopped'));
     });
 
-    test('an expired context is refused as a timeout', () async {
+    boundedTest('an expired context is refused as a timeout', () async {
       final queue = WebViewCommandQueue();
       var ran = false;
 
@@ -156,29 +163,32 @@ void main() {
       expect(result.errorOrNull, isA<TimeoutFailure>());
     });
 
-    test('a context cancelled while queued never runs the command', () async {
-      final queue = WebViewCommandQueue();
-      final gate = Completer<void>();
-      final token = CancellationToken();
-      final first = queue.run(() async {
-        await gate.future;
-        return Result.ok('first');
-      });
-      var ranSecond = false;
-      final second = queue.run(() async {
-        ranSecond = true;
-        return Result.ok('second');
-      }, context: ZfaContext.root(cancellation: token));
+    boundedTest(
+      'a context cancelled while queued never runs the command',
+      () async {
+        final queue = WebViewCommandQueue();
+        final gate = Completer<void>();
+        final token = CancellationToken();
+        final first = queue.run(() async {
+          await gate.future;
+          return Result.ok('first');
+        });
+        var ranSecond = false;
+        final second = queue.run(() async {
+          ranSecond = true;
+          return Result.ok('second');
+        }, context: ZfaContext.root(cancellation: token));
 
-      token.cancel('no longer needed');
-      gate.complete();
+        token.cancel('no longer needed');
+        gate.complete();
 
-      expect((await first).valueOrNull, 'first');
-      expect((await second).errorOrNull, isA<CancelledFailure>());
-      expect(ranSecond, isFalse);
-    });
+        expect((await first).valueOrNull, 'first');
+        expect((await second).errorOrNull, isA<CancelledFailure>());
+        expect(ranSecond, isFalse);
+      },
+    );
 
-    test(
+    boundedTest(
       'a context that ends during the command rejects its success',
       () async {
         final queue = WebViewCommandQueue();
@@ -194,7 +204,7 @@ void main() {
       },
     );
 
-    test('a live context leaves the command result untouched', () async {
+    boundedTest('a live context leaves the command result untouched', () async {
       final queue = WebViewCommandQueue();
 
       final result = await queue.run(

@@ -271,6 +271,7 @@ extension WebViewHost {
             payload: [
               "code": "webview.cancelled",
               "message": "The SSL error was not overridden",
+              "isMainFrame": true,
             ])
         default:
           result(Self.invalid("The response did not answer the sslError challenge"))

@@ -370,6 +370,9 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
   /// (`useShouldOverrideUrlLoading`). Everything else keeps WebKit's own
   /// decision, which is today's behavior.
   var navigationPolicyViews: Set<String> = []
+  /// The latest main-frame navigation target of each view, so a load
+  /// failure can tell a main-document failure from a subresource one.
+  var mainFrameTargets: [String: URL] = [:]
   /// File choosers waiting for the app: request id -> the completion.
   var pendingFileChoosers: [String: ([URL]?) -> Void] = [:]
   var fileChooserViews: [String: String] = [:]
@@ -421,8 +424,10 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
   /// Files dropped on each view, drained by `takeDroppedFiles`.
   var droppedFiles: [String: [URL]] = [:]
 
-  /// The proxy configuration last applied through the process-wide WebKit API.
-  var proxySettings: [String: Any] = [:]
+  /// The proxy route of each profile, keyed like [dataStores].
+  var proxySettings: [String: [String: Any]] = [:]
+  /// The profile each live view belongs to.
+  var viewProfiles: [String: String] = [:]
   /// Stored auth credentials keyed `realm@host`.
   var credentialStore: [String: [String: String]] = [:]
   /// The localhost static-file server, while one is running.
@@ -468,13 +473,22 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
   private func createView(payload: [String: Any], result: @escaping FlutterResult) {
     let id = "ios-\(nextId)"
     nextId += 1
+    let profileId = payload["profileId"] as? String ?? "default"
     let configuration = WKWebViewConfiguration()
-    configuration.websiteDataStore = dataStore(
-      for: payload["profileId"] as? String ?? "default")
+    configuration.websiteDataStore = dataStore(for: profileId)
+    // A view created after setProxy must receive its own profile's route,
+    // never the route of whichever profile was set last.
+    applyProxy(to: configuration.websiteDataStore, profileId: profileId)
     let settingsData = Data((payload["settingsJson"] as? String ?? "{}").utf8)
     let settings =
       (try? JSONSerialization.jsonObject(with: settingsData)) as? [String: Any] ?? [:]
     var applied: [String] = []
+    if #available(iOS 15.4, *) {
+      if let fullscreen = settings["isElementFullscreenEnabled"] as? Bool {
+        configuration.preferences.isElementFullscreenEnabled = fullscreen
+        applied.append("isElementFullscreenEnabled")
+      }
+    }
     if let override = settings["useShouldOverrideUrlLoading"] as? Bool {
       if override { navigationPolicyViews.insert(id) }
       applied.append("useShouldOverrideUrlLoading")
@@ -506,6 +520,7 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     webView.uiDelegate = self
     webView.addInteraction(UIDropInteraction(delegate: self))
     webViews[id] = webView
+    viewProfiles[id] = profileId
     progressObservers[id] = webView.observe(\.estimatedProgress, options: [.new]) {
       [weak self] view, _ in
       self?.emit(
@@ -534,7 +549,9 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
       result(Self.ok(NSNull()))
       return
     }
+    mainFrameTargets.removeValue(forKey: id)
     progressObservers.removeValue(forKey: id)?.invalidate()
+    viewProfiles.removeValue(forKey: id)
     userScripts.removeValue(forKey: id)
     bridgeEnabledViews.remove(id)
     effectiveSettings.removeValue(forKey: id)
@@ -681,6 +698,7 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
 
   /// Drops the records of a popup that closed itself (`window.close`).
   func retirePopupRecords(_ id: String) {
+    mainFrameTargets.removeValue(forKey: id)
     progressObservers.removeValue(forKey: id)?.invalidate()
     effectiveSettings.removeValue(forKey: id)
     settingsReports.removeValue(forKey: id)
@@ -710,11 +728,31 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
   func fail(_ webView: WKWebView, _ error: Error) {
     guard let id = id(of: webView) else { return }
     let nsError = error as NSError
-    emit(
-      id: id, type: "loadFailed",
-      payload: [
-        "code": "\(nsError.code)", "message": nsError.localizedDescription,
-      ])
+    // A main-frame failure names the URL the main frame was loading (the
+    // tracked request) or the committed document; a subresource/iframe
+    // failure names its own URL instead.
+    let failingURL = Self.failingUrl(error)
+    // Only a URL matching the committed document or the tracked main-frame
+    // target proves a main-frame failure. An unattributable failure leaves
+    // the flag absent (unknown) instead of guessing `true` (FR-005).
+    let isMainFrame = failingURL.map {
+      $0 == webView.url || $0 == mainFrameTargets[id]
+    }
+    var payload: [String: Any] = [
+      "code": "\(nsError.code)", "message": nsError.localizedDescription,
+    ]
+    if let isMainFrame = isMainFrame { payload["isMainFrame"] = isMainFrame }
+    emit(id: id, type: "loadFailed", payload: payload)
+  }
+
+  /// The navigation URL a failed load reports, when it carries one.
+  static func failingUrl(_ error: Error) -> URL? {
+    let userInfo = (error as NSError).userInfo
+    if let url = userInfo[NSURLErrorFailingURLErrorKey] as? URL { return url }
+    if let raw = userInfo[NSURLErrorFailingURLStringErrorKey] as? String {
+      return URL(string: raw)
+    }
+    return nil
   }
 
   func webView(_ webView: WKWebView, didFinish: WKNavigation!) {
@@ -839,10 +877,12 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     case "setProxy", "takeDroppedFiles":
       handleCaptureOp(op, payload: payload, result: result)
     case "readProxy":
-      result(Self.ok(proxySettings))
+      let profileKey = proxyKey(payload["profileId"] as? String)
+      result(Self.ok(proxySettings[profileKey] ?? [String: Any]()))
     case "clearProxy":
-      proxySettings = [:]
-      applyProxy(nil)
+      let profileId = payload["profileId"] as? String
+      proxySettings.removeValue(forKey: proxyKey(profileId))
+      applyProxy(nil, profileId: profileId)
       result(Self.ok(["bypassList": [String]()]))
     case "storeCredentials", "readCredentials", "deleteCredentials":
       handleCredentialOp(op, payload: payload, result: result)

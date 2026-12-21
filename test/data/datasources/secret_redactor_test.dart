@@ -273,5 +273,78 @@ void main() {
       expect(SecretRedactor.marker.contains('abc123'), isFalse);
       expect(SecretRedactor.marker, '[REDACTED]');
     });
+
+    test('an embedded JWT is replaced whole, across every class member', () {
+      // Every segment carries a separator, a digit, a symbol and an upper-case
+      // letter the mutant regexes of `_embeddedTokenShapes` would drop: a
+      // partial match leaves the tail of the token in the text, so the exact
+      // output pins the extent.
+      const token = 'eyJK-1_a.eyJL-2_b.cM-3_d';
+
+      expect(
+        redactor.redactText('start $token end'),
+        'start ${SecretRedactor.marker} end',
+      );
+    });
+
+    test('every GitHub token prefix is redacted in free text', () {
+      for (final prefix in ['ghp', 'gho', 'ghu', 'ghs', 'ghr', 'github_pat']) {
+        final token = '${prefix}_KLMNOPQRST0123456789';
+
+        expect(
+          redactor.redactText('t $token z'),
+          't ${SecretRedactor.marker} z',
+          reason: prefix,
+        );
+      }
+    });
+
+    test('every short-token prefix is redacted in free text', () {
+      for (final prefix in ['sk', 'pk', 'rk']) {
+        final token = '$prefix-KLMNOPQRST0123456';
+
+        expect(
+          redactor.redactText('t $token z'),
+          't ${SecretRedactor.marker} z',
+          reason: prefix,
+        );
+      }
+    });
+
+    test('assignment keys match across the whole character class', () {
+      // The first character (T) and a later upper-case character (T, P, I) are
+      // outside the mutant classes; a shorter key match would not be
+      // sensitive and the assignments would stay in the text.
+      expect(
+        redactor.redactText('Token: abc'),
+        'Token: ${SecretRedactor.marker}',
+      );
+      expect(
+        redactor.redactText('Access-Token: abc'),
+        'Access-Token: ${SecretRedactor.marker}',
+      );
+      expect(
+        redactor.redactText('APIKey: abc'),
+        'APIKey: ${SecretRedactor.marker}',
+      );
+    });
+
+    test('a digit in a key keeps the greedy key match', () {
+      // `x1token` is one key and is not sensitive. A class without the digit
+      // would stop at `x`, then match `token: abc` as its own sensitive pair.
+      expect(redactor.redactText('x1token: abc'), 'x1token: abc');
+    });
+
+    test('a token-shaped fragment segment without a value keeps its slot', () {
+      final redacted = redactor.redactUrl(
+        Uri.parse(
+          'https://a.test/cb#ghp_0123456789abcdefghijklmnopqrstuvwxyz&state=ok',
+        ),
+      );
+
+      expect(redacted.fragment, contains('REDACTED'));
+      expect(redacted.fragment.split('&'), hasLength(2));
+      expect(redacted.fragment, contains('state=ok'));
+    });
   });
 }

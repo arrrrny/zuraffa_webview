@@ -98,4 +98,67 @@ struct RunnerTests {
     #expect(!after.contains(orphanId))
   }
 
+  /// Drives one plugin operation through the method-call boundary and returns
+  /// its reply envelope.
+  @MainActor
+  private func invoke(
+    _ plugin: ZuraffaWebviewPlugin, op: String, payload: [String: Any]
+  ) async -> [String: Any] {
+    let call = FlutterMethodCall(
+      methodName: "invoke",
+      arguments: ["v": 1, "id": "itest", "op": op, "payload": payload] as [String: Any]
+    )
+    return await withCheckedContinuation {
+      (continuation: CheckedContinuation<[String: Any], Never>) in
+      plugin.handle(call) { value in
+        continuation.resume(returning: (value as? [String: Any]) ?? [:])
+      }
+    }
+  }
+
+  /// The proxy registry is keyed by profile: two profiles keep their own
+  /// route, and clearing one leaves the other in place.
+  ///
+  /// It runs against the example app's own (throwaway) container, so the
+  /// stores it materializes are swept like the orphaned-store test's.
+  @Test @MainActor func proxyRoutesStayPerProfile() async throws {
+    guard #available(macOS 14.0, *) else { return }
+    let plugin = ZuraffaWebviewPlugin(
+      channel: FlutterMethodChannel(
+        name: "zuraffa_webview.itest",
+        binaryMessenger: NullBinaryMessenger()
+      ))
+    let suffix = UUID().uuidString
+    let work = "itest-proxy-work-\(suffix)"
+    let home = "itest-proxy-home-\(suffix)"
+
+    let workSet = await invoke(
+      plugin, op: "setProxy",
+      payload: [
+        "profileId": work, "host": "work.proxy", "port": 3128,
+        "bypassList": [String](),
+      ])
+    #expect(workSet["ok"] as? Bool == true)
+    let homeSet = await invoke(
+      plugin, op: "setProxy",
+      payload: [
+        "profileId": home, "host": "home.proxy", "port": 8080,
+        "bypassList": [String](),
+      ])
+    #expect(homeSet["ok"] as? Bool == true)
+
+    let workRead = await invoke(plugin, op: "readProxy", payload: ["profileId": work])
+    let homeRead = await invoke(plugin, op: "readProxy", payload: ["profileId": home])
+    #expect((workRead["value"] as? [String: Any])?["host"] as? String == "work.proxy")
+    #expect((homeRead["value"] as? [String: Any])?["host"] as? String == "home.proxy")
+
+    _ = await invoke(plugin, op: "clearProxy", payload: ["profileId": work])
+    let workAfter = await invoke(plugin, op: "readProxy", payload: ["profileId": work])
+    let homeAfter = await invoke(plugin, op: "readProxy", payload: ["profileId": home])
+    #expect((workAfter["value"] as? [String: Any])?.isEmpty == true)
+    #expect((homeAfter["value"] as? [String: Any])?["host"] as? String == "home.proxy")
+
+    _ = await invoke(plugin, op: "clearProxy", payload: ["profileId": home])
+  }
+
 }

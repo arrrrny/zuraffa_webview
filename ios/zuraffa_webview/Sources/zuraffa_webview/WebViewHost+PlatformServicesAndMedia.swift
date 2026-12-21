@@ -145,7 +145,20 @@ extension WebViewHost {
         configuration.allowTransparentBackground =
           (options?["background"] as? Bool) == false
       }
-      webView.evaluateJavaScript(Self.pageStyle(options)) { _, _ in
+      // Export the whole document: WKPDFConfiguration defaults to the
+      // visible bounds, which drops everything below the fold.
+      webView.evaluateJavaScript(Self.pageStyle(options)) { value, _ in
+        if let size = value as? [String: Any],
+          let width = (size["width"] as? NSNumber)?.doubleValue,
+          let height = (size["height"] as? NSNumber)?.doubleValue,
+          width > 0, height > 0
+        {
+          // The page reports CSS pixels while the PDF rect is in points:
+          // scale by the page zoom.
+          let zoom = webView.pageZoom > 0 ? webView.pageZoom : 1
+          configuration.rect = CGRect(
+            x: 0, y: 0, width: width * zoom, height: height * zoom)
+        }
         webView.createPDF(configuration: configuration) { pdfResult in
           webView.evaluateJavaScript(
             "document.getElementById('zuraffa-pdf-page')?.remove();"
@@ -158,9 +171,11 @@ extension WebViewHost {
                 "pageCount": Self.pdfPageCount(data),
               ]))
           case .failure(let error):
+            let nsError = error as NSError
             result([
-              "ok": false, "code": "unknown",
-              "message": error.localizedDescription,
+              "ok": false, "code": "pdfExportFailed",
+              "message":
+                "\(nsError.localizedDescription) [\(nsError.domain) \(nsError.code)]",
             ])
           }
         }
@@ -346,12 +361,20 @@ extension WebViewHost {
   ) {
     switch op {
     case "setProxy":
+      let profileId = payload["profileId"] as? String
       guard let host = payload["host"] as? String,
         let port = payload["port"] as? Int
       else {
-        proxySettings = [:]
-        applyProxy(nil)
+        proxySettings.removeValue(forKey: proxyKey(profileId))
+        applyProxy(nil, profileId: profileId)
         result(Self.ok(["bypassList": [String]()]))
+        return
+      }
+      guard #available(iOS 17.0, *) else {
+        // Refuse before mutating: WebKit cannot route a proxy per data store
+        // on this OS, and reporting the route as applied would be a silent lie.
+        result(Self.unsupported(
+          "Per-profile proxy routing requires iOS 17 or newer"))
         return
       }
       var settings: [String: Any] = ["host": host, "port": port]
@@ -362,8 +385,8 @@ extension WebViewHost {
         settings["password"] = password
       }
       settings["bypassList"] = payload["bypassList"] as? [String] ?? []
-      proxySettings = settings
-      applyProxy(settings)
+      proxySettings[proxyKey(profileId)] = settings
+      applyProxy(settings, profileId: profileId)
       result(Self.ok(settings))
     case "takeDroppedFiles":
       guard let id = payload["webViewId"] as? String else {

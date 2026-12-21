@@ -22,7 +22,7 @@ extension WebViewHost {
       store = .nonPersistent()
     }
     dataStores[profileId] = store
-    applyProxy(to: store)
+    applyProxy(to: store, profileId: profileId)
     return store
   }
 
@@ -532,27 +532,35 @@ extension WebViewHost {
       Array(keys), forKey: Self.credentialKeysDefaultsKey)
   }
 
-  /// Applies [settings] (or clears the proxy when nil) to every live view.
+  /// The proxy registry key of a profile: null is the process default.
+  func proxyKey(_ profileId: String?) -> String { profileId ?? "default" }
+
+  /// Applies [settings] (or clears the proxy when nil) for [profileId] only.
   ///
-  /// `WKWebsiteDataStore.proxyConfigurations` is the process-wide WebKit proxy
-  /// API and needs iOS 17; older systems keep the stored configuration only.
-  /// WebKit's `ProxyConfiguration` carries only the CONNECT endpoint, so a
-  /// username, password or bypass list is kept for `readProxy` but cannot be
-  /// honored by the engine. The Dart boundary refuses such a configuration
-  /// with `webview.unsupported` before it reaches this host (issue 181).
-  func applyProxy(_ settings: [String: Any]?) {
+  /// `WKWebsiteDataStore.proxyConfigurations` is set per data store and needs
+  /// iOS 17; older systems keep the stored configuration only (the op answers
+  /// a typed `unsupported` instead of reporting it applied). Each profile owns
+  /// its store, so one profile's route never overwrites another's. WebKit's
+  /// `ProxyConfiguration` carries only the CONNECT endpoint, so a username,
+  /// password or bypass list is kept for `readProxy` but cannot be honored by
+  /// the engine. The Dart boundary refuses such a configuration with
+  /// `webview.unsupported` before it reaches this host (issue 181).
+  func applyProxy(_ settings: [String: Any]?, profileId: String?) {
     guard #available(iOS 17.0, *) else { return }
+    let key = proxyKey(profileId)
     let configurations = proxyConfigurations(settings)
-    for webView in webViews.values {
+    for (id, webView) in webViews where viewProfiles[id] == key {
       webView.configuration.websiteDataStore.proxyConfigurations = configurations
     }
+    dataStore(for: key).proxyConfigurations = configurations
   }
 
-  /// Applies the currently stored proxy to a data store created after the last
-  /// `setProxy` call (a new view or profile).
-  func applyProxy(to store: WKWebsiteDataStore) {
+  /// Applies the route stored for [profileId] to a data store created after
+  /// the last `setProxy` call (a new view or profile).
+  func applyProxy(to store: WKWebsiteDataStore, profileId: String?) {
     guard #available(iOS 17.0, *) else { return }
-    store.proxyConfigurations = proxyConfigurations(proxySettings)
+    store.proxyConfigurations = proxyConfigurations(
+      proxySettings[proxyKey(profileId)])
   }
 
   @available(iOS 17.0, *)

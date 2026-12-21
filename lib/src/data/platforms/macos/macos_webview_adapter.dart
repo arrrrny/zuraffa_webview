@@ -11,9 +11,9 @@ const String macosWebViewChannelName = 'dev.zuraffa.webview/macos';
 
 /// What the macOS `WKWebView` adapter supports.
 ///
-/// The proxy is the process-wide WebKit CONNECT endpoint: proxy credentials,
-/// bypass lists, TLS proxy legs and per-profile routes cannot be honored and
-/// are refused with `webview.unsupported` (issue 181).
+/// The proxy is a per-profile WebKit CONNECT endpoint: proxy credentials,
+/// bypass lists and TLS proxy legs cannot be honored and are refused with
+/// `webview.unsupported` (issue 181).
 PlatformCapabilities macosWebViewCapabilities() =>
     PlatformCapabilities.fromTrusted(
       platform: 'macos',

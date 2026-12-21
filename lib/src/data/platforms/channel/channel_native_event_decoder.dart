@@ -47,6 +47,7 @@ mixin _ChannelNativeEventDecoder on _MethodChannelHostCore {
     Uri? uriOf(Object? raw) => raw is String ? Uri.tryParse(raw) : null;
     String? stringOf(Object? raw) => raw is String ? raw : null;
     int? intOf(Object? raw) => raw is int ? raw : null;
+    bool? boolOf(Object? raw) => raw is bool ? raw : null;
 
     switch (map['type']) {
       case 'created':
@@ -74,6 +75,7 @@ mixin _ChannelNativeEventDecoder on _MethodChannelHostCore {
           code: '${payload['code'] ?? 'webview.loadFailed'}',
           message: '${payload['message'] ?? 'Load failed'}',
           statusCode: intOf(payload['statusCode']),
+          isMainFrame: boolOf(payload['isMainFrame']),
         );
       case 'bridgeMessage':
         final messageId = payload['messageId'];

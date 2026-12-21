@@ -387,14 +387,17 @@ abstract interface class WebViewContentHost {
   /// The events of one browsing context, in engine order.
   Stream<WebViewEvent> eventsOf(String webViewId);
 
-  /// Sets the process-wide proxy from a raw settings map.
+  /// Sets the proxy of the profile named by `settings['profileId']`.
+  ///
+  /// A missing profile id addresses the process default profile; the route
+  /// of every other profile is left untouched.
   Future<Result<void, AppFailure>> setProxy(Map<String, Object?> settings);
 
-  /// Clears the process-wide proxy.
-  Future<Result<void, AppFailure>> clearProxy();
+  /// Clears the proxy of [profileId] (the process default when null).
+  Future<Result<void, AppFailure>> clearProxy({String? profileId});
 
-  /// Reads the process-wide proxy as a raw engine map.
-  Future<Result<Object?, AppFailure>> readProxy();
+  /// Reads the proxy of [profileId] (the process default when null).
+  Future<Result<Object?, AppFailure>> readProxy({String? profileId});
 
   /// Stores one credentials entry and returns it.
   Future<Result<Object?, AppFailure>> storeCredentials(

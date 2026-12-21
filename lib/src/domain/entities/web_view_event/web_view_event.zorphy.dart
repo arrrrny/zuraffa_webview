@@ -29,6 +29,8 @@ sealed class WebViewEvent
 
   static const String statusCodePointer = '/statusCode';
 
+  static const String isMainFramePointer = '/isMainFrame';
+
   static const String statePointer = '/state';
 
   static const String messageIdPointer = '/messageId';
@@ -72,8 +74,6 @@ sealed class WebViewEvent
   static const String targetUrlPointer = '/targetUrl';
 
   static const String windowFeaturesJsonPointer = '/windowFeaturesJson';
-
-  static const String isMainFramePointer = '/isMainFrame';
 
   static const String navigationTypePointer = '/navigationType';
 
@@ -889,6 +889,21 @@ sealed class WebViewEvent
           _ => root,
         },
       ),
+      isMainFramePointer => ZorphyLens<WebViewEvent, Object?>(
+        path: isMainFramePointer,
+        get: (root) => switch (root) {
+          LoadFailed _node => _node.isMainFrame,
+          NavigationRequested _node => _node.isMainFrame,
+          _ => null,
+        },
+        set: (root, value) => switch (root) {
+          LoadFailed _node => _node.copyWith(isMainFrame: value as bool?),
+          NavigationRequested _node => _node.copyWith(
+            isMainFrame: value as bool,
+          ),
+          _ => root,
+        },
+      ),
       statePointer => ZorphyLens<WebViewEvent, Object?>(
         path: statePointer,
         get: (root) => switch (root) {
@@ -1187,19 +1202,6 @@ sealed class WebViewEvent
         set: (root, value) => switch (root) {
           WindowRequested _node => _node.copyWith(
             windowFeaturesJson: value as String,
-          ),
-          _ => root,
-        },
-      ),
-      isMainFramePointer => ZorphyLens<WebViewEvent, Object?>(
-        path: isMainFramePointer,
-        get: (root) => switch (root) {
-          NavigationRequested _node => _node.isMainFrame,
-          _ => null,
-        },
-        set: (root, value) => switch (root) {
-          NavigationRequested _node => _node.copyWith(
-            isMainFrame: value as bool,
           ),
           _ => root,
         },
@@ -2328,6 +2330,7 @@ final class LoadFailed extends WebViewEvent
     required this.code,
     required this.message,
     this.statusCode,
+    this.isMainFrame,
   });
 
   final String webViewId;
@@ -2337,6 +2340,8 @@ final class LoadFailed extends WebViewEvent
   final String message;
 
   final int? statusCode;
+
+  final bool? isMainFrame;
 
   static const LoadFailedLenses lenses = LoadFailedLenses();
 
@@ -2348,6 +2353,8 @@ final class LoadFailed extends WebViewEvent
 
   static const String statusCodePointer = '/statusCode';
 
+  static const String isMainFramePointer = '/isMainFrame';
+
   LoadFailedCopyWith get copyWith => _LoadFailedCopyWith(this);
 
   @override
@@ -2357,15 +2364,17 @@ final class LoadFailed extends WebViewEvent
         this.webViewId == other.webViewId &&
         this.code == other.code &&
         this.message == other.message &&
-        this.statusCode == other.statusCode;
+        this.statusCode == other.statusCode &&
+        this.isMainFrame == other.isMainFrame;
   }
 
   @override
-  int get hashCode => Object.hashAll([webViewId, code, message, statusCode]);
+  int get hashCode =>
+      Object.hashAll([webViewId, code, message, statusCode, isMainFrame]);
 
   @override
   String toString() =>
-      'LoadFailed(webViewId: ${webViewId}, code: ${code}, message: ${message}, statusCode: ${statusCode})';
+      'LoadFailed(webViewId: ${webViewId}, code: ${code}, message: ${message}, statusCode: ${statusCode}, isMainFrame: ${isMainFrame})';
 
   static ZorphyBoundaryResult<LoadFailed> fromWire(
     Map<String, Object?> raw, {
@@ -2418,6 +2427,7 @@ final class LoadFailed extends WebViewEvent
           'code',
           'message',
           'statusCode',
+          'isMainFrame',
           'kind',
         }.contains(key)) {
           violations.add(
@@ -2458,6 +2468,15 @@ final class LoadFailed extends WebViewEvent
         violations,
       );
     }
+    final Object? raw_isMainFrame = rawMap['isMainFrame'];
+    bool? _isMainFrame;
+    if (raw_isMainFrame != null) {
+      _isMainFrame = _boundaryAs<bool>(
+        raw_isMainFrame,
+        isMainFramePointer,
+        violations,
+      );
+    }
     if (violations.isNotEmpty) {
       return BoundaryErr<LoadFailed>(
         targetType: 'LoadFailed',
@@ -2470,6 +2489,7 @@ final class LoadFailed extends WebViewEvent
         code: _code!,
         message: _message!,
         statusCode: _statusCode,
+        isMainFrame: _isMainFrame,
       ),
     );
   }
@@ -2487,6 +2507,10 @@ final class LoadFailed extends WebViewEvent
     final _statusCode = this.statusCode;
     if (_statusCode != null) {
       map['statusCode'] = _statusCode;
+    }
+    final _isMainFrame = this.isMainFrame;
+    if (_isMainFrame != null) {
+      map['isMainFrame'] = _isMainFrame;
     }
     return map;
   }
@@ -2527,6 +2551,11 @@ final class LoadFailed extends WebViewEvent
         get: (root) => root.statusCode,
         set: (root, value) => root.copyWith(statusCode: value as int?),
       ),
+      isMainFramePointer => ZorphyLens<LoadFailed, Object?>(
+        path: isMainFramePointer,
+        get: (root) => root.isMainFrame,
+        set: (root, value) => root.copyWith(isMainFrame: value as bool?),
+      ),
       _ => null,
     };
   }
@@ -2538,6 +2567,7 @@ abstract interface class LoadFailedCopyWith {
     String? code,
     String? message,
     int? statusCode,
+    bool? isMainFrame,
   });
 }
 
@@ -2552,6 +2582,7 @@ final class _LoadFailedCopyWith implements LoadFailedCopyWith {
     Object? code,
     Object? message,
     Object? statusCode = _sentinel,
+    Object? isMainFrame = _sentinel,
   }) {
     _value;
     return LoadFailed.fromTrusted(
@@ -2561,6 +2592,9 @@ final class _LoadFailedCopyWith implements LoadFailedCopyWith {
       statusCode: _zorphyCopyWithIdentical(statusCode, _sentinel)
           ? _value.statusCode
           : statusCode as int?,
+      isMainFrame: _zorphyCopyWithIdentical(isMainFrame, _sentinel)
+          ? _value.isMainFrame
+          : isMainFrame as bool?,
     );
   }
 }
@@ -10303,6 +10337,7 @@ class LoadFailedMockData {
       code: 'code-${seed}',
       message: 'message-${seed}',
       statusCode: seed % 97 + 535,
+      isMainFrame: seed.isEven,
     );
   }
 
@@ -11526,6 +11561,18 @@ final class LoadFailedLenses {
 
   static LoadFailed _setStatusCode(LoadFailed root, int? value) =>
       root.copyWith(statusCode: value);
+
+  ZorphyLens<LoadFailed, bool?> get isMainFrame =>
+      const ZorphyLens<LoadFailed, bool?>(
+        path: LoadFailed.isMainFramePointer,
+        get: _getIsMainFrame,
+        set: _setIsMainFrame,
+      );
+
+  static bool? _getIsMainFrame(LoadFailed root) => root.isMainFrame;
+
+  static LoadFailed _setIsMainFrame(LoadFailed root, bool? value) =>
+      root.copyWith(isMainFrame: value);
 }
 
 /// Typed lenses over [NavigationStateChanged] — one per writable field.
@@ -13566,11 +13613,21 @@ abstract final class LoadFailedFields {
         set: _setStatusCode,
       );
 
+  static const ZorphyField<LoadFailed, bool?> isMainFrame =
+      ZorphyField<LoadFailed, bool?>(
+        name: 'isMainFrame',
+        jsonKey: 'isMainFrame',
+        pointer: LoadFailed.isMainFramePointer,
+        get: _getIsMainFrame,
+        set: _setIsMainFrame,
+      );
+
   static final List<ZorphyField<LoadFailed, Object?>> all = List.unmodifiable([
     webViewId.asObject,
     code.asObject,
     message.asObject,
     statusCode.asObject,
+    isMainFrame.asObject,
   ]);
 
   static String _getWebViewId(LoadFailed root) => root.webViewId;
@@ -13592,6 +13649,11 @@ abstract final class LoadFailedFields {
 
   static LoadFailed _setStatusCode(LoadFailed root, int? value) =>
       root.copyWith(statusCode: value);
+
+  static bool? _getIsMainFrame(LoadFailed root) => root.isMainFrame;
+
+  static LoadFailed _setIsMainFrame(LoadFailed root, bool? value) =>
+      root.copyWith(isMainFrame: value);
 }
 
 /// Typed field descriptors over [NavigationStateChanged] — one
@@ -16195,12 +16257,14 @@ extension CreatedMorphing on Created {
     required String code,
     required String message,
     int? statusCode,
+    bool? isMainFrame,
   }) {
     return LoadFailed.fromTrusted(
       webViewId: webViewId,
       code: code,
       message: message,
       statusCode: statusCode,
+      isMainFrame: isMainFrame,
     );
   }
 
@@ -16590,12 +16654,14 @@ extension LoadStartedMorphing on LoadStarted {
     required String code,
     required String message,
     int? statusCode,
+    bool? isMainFrame,
   }) {
     return LoadFailed.fromTrusted(
       webViewId: webViewId,
       code: code,
       message: message,
       statusCode: statusCode,
+      isMainFrame: isMainFrame,
     );
   }
 
@@ -16979,12 +17045,14 @@ extension ProgressChangedMorphing on ProgressChanged {
     required String code,
     required String message,
     int? statusCode,
+    bool? isMainFrame,
   }) {
     return LoadFailed.fromTrusted(
       webViewId: webViewId,
       code: code,
       message: message,
       statusCode: statusCode,
+      isMainFrame: isMainFrame,
     );
   }
 
@@ -17370,12 +17438,14 @@ extension LoadStoppedMorphing on LoadStopped {
     required String code,
     required String message,
     int? statusCode,
+    bool? isMainFrame,
   }) {
     return LoadFailed.fromTrusted(
       webViewId: webViewId,
       code: code,
       message: message,
       statusCode: statusCode,
+      isMainFrame: isMainFrame,
     );
   }
 
@@ -18153,12 +18223,14 @@ extension NavigationStateChangedMorphing on NavigationStateChanged {
     required String code,
     required String message,
     int? statusCode,
+    bool? isMainFrame,
   }) {
     return LoadFailed.fromTrusted(
       webViewId: webViewId,
       code: code,
       message: message,
       statusCode: statusCode,
+      isMainFrame: isMainFrame,
     );
   }
 
@@ -18543,12 +18615,14 @@ extension BridgeMessageReceivedMorphing on BridgeMessageReceived {
     required String code,
     required String message,
     int? statusCode,
+    bool? isMainFrame,
   }) {
     return LoadFailed.fromTrusted(
       webViewId: webViewId,
       code: code,
       message: message,
       statusCode: statusCode,
+      isMainFrame: isMainFrame,
     );
   }
 
@@ -18926,12 +19000,14 @@ extension CaptureRecordedMorphing on CaptureRecorded {
     required String code,
     required String message,
     int? statusCode,
+    bool? isMainFrame,
   }) {
     return LoadFailed.fromTrusted(
       webViewId: webViewId,
       code: code,
       message: message,
       statusCode: statusCode,
+      isMainFrame: isMainFrame,
     );
   }
 
@@ -19318,12 +19394,14 @@ extension DisposedMorphing on Disposed {
     required String code,
     required String message,
     int? statusCode,
+    bool? isMainFrame,
   }) {
     return LoadFailed.fromTrusted(
       webViewId: webViewId,
       code: code,
       message: message,
       statusCode: statusCode,
+      isMainFrame: isMainFrame,
     );
   }
 
@@ -19713,12 +19791,14 @@ extension PageTitleChangedMorphing on PageTitleChanged {
     required String code,
     required String message,
     int? statusCode,
+    bool? isMainFrame,
   }) {
     return LoadFailed.fromTrusted(
       webViewId: webViewId,
       code: code,
       message: message,
       statusCode: statusCode,
+      isMainFrame: isMainFrame,
     );
   }
 
@@ -20108,12 +20188,14 @@ extension PageUrlChangedMorphing on PageUrlChanged {
     required String code,
     required String message,
     int? statusCode,
+    bool? isMainFrame,
   }) {
     return LoadFailed.fromTrusted(
       webViewId: webViewId,
       code: code,
       message: message,
       statusCode: statusCode,
+      isMainFrame: isMainFrame,
     );
   }
 
@@ -20500,12 +20582,14 @@ extension HistoryChangedMorphing on HistoryChanged {
     required String code,
     required String message,
     int? statusCode,
+    bool? isMainFrame,
   }) {
     return LoadFailed.fromTrusted(
       webViewId: webViewId,
       code: code,
       message: message,
       statusCode: statusCode,
+      isMainFrame: isMainFrame,
     );
   }
 
@@ -20888,12 +20972,14 @@ extension WebMessageReceivedMorphing on WebMessageReceived {
     required String code,
     required String message,
     int? statusCode,
+    bool? isMainFrame,
   }) {
     return LoadFailed.fromTrusted(
       webViewId: webViewId,
       code: code,
       message: message,
       statusCode: statusCode,
+      isMainFrame: isMainFrame,
     );
   }
 
@@ -21280,12 +21366,14 @@ extension PrintJobStateChangedMorphing on PrintJobStateChanged {
     required String code,
     required String message,
     int? statusCode,
+    bool? isMainFrame,
   }) {
     return LoadFailed.fromTrusted(
       webViewId: webViewId,
       code: code,
       message: message,
       statusCode: statusCode,
+      isMainFrame: isMainFrame,
     );
   }
 
@@ -21668,12 +21756,14 @@ extension MediaCaptureStateChangedMorphing on MediaCaptureStateChanged {
     required String code,
     required String message,
     int? statusCode,
+    bool? isMainFrame,
   }) {
     return LoadFailed.fromTrusted(
       webViewId: webViewId,
       code: code,
       message: message,
       statusCode: statusCode,
+      isMainFrame: isMainFrame,
     );
   }
 
@@ -22058,12 +22148,14 @@ extension PasskeyRequestedMorphing on PasskeyRequested {
     required String code,
     required String message,
     int? statusCode,
+    bool? isMainFrame,
   }) {
     return LoadFailed.fromTrusted(
       webViewId: webViewId,
       code: code,
       message: message,
       statusCode: statusCode,
+      isMainFrame: isMainFrame,
     );
   }
 
@@ -22454,12 +22546,14 @@ extension NotificationPermissionRequestedMorphing
     required String code,
     required String message,
     int? statusCode,
+    bool? isMainFrame,
   }) {
     return LoadFailed.fromTrusted(
       webViewId: webViewId,
       code: code,
       message: message,
       statusCode: statusCode,
+      isMainFrame: isMainFrame,
     );
   }
 
@@ -22837,12 +22931,14 @@ extension NotificationClickedMorphing on NotificationClicked {
     required String code,
     required String message,
     int? statusCode,
+    bool? isMainFrame,
   }) {
     return LoadFailed.fromTrusted(
       webViewId: webViewId,
       code: code,
       message: message,
       statusCode: statusCode,
+      isMainFrame: isMainFrame,
     );
   }
 
@@ -23223,12 +23319,17 @@ extension JavaScriptDialogRequestedMorphing on JavaScriptDialogRequested {
     );
   }
 
-  LoadFailed changeToLoadFailed({required String code, int? statusCode}) {
+  LoadFailed changeToLoadFailed({
+    required String code,
+    int? statusCode,
+    bool? isMainFrame,
+  }) {
     return LoadFailed.fromTrusted(
       webViewId: webViewId,
       code: code,
       message: message,
       statusCode: statusCode,
+      isMainFrame: isMainFrame,
     );
   }
 
@@ -23599,12 +23700,14 @@ extension ConsoleMessageLoggedMorphing on ConsoleMessageLogged {
     required String code,
     required String message,
     int? statusCode,
+    bool? isMainFrame,
   }) {
     return LoadFailed.fromTrusted(
       webViewId: webViewId,
       code: code,
       message: message,
       statusCode: statusCode,
+      isMainFrame: isMainFrame,
     );
   }
 
@@ -23985,12 +24088,14 @@ extension HttpErrorReceivedMorphing on HttpErrorReceived {
     required String code,
     required String message,
     int? statusCode,
+    bool? isMainFrame,
   }) {
     return LoadFailed.fromTrusted(
       webViewId: webViewId,
       code: code,
       message: message,
       statusCode: statusCode ?? this.statusCode,
+      isMainFrame: isMainFrame,
     );
   }
 
@@ -24369,12 +24474,17 @@ extension NetworkErrorReceivedMorphing on NetworkErrorReceived {
     );
   }
 
-  LoadFailed changeToLoadFailed({required String message, int? statusCode}) {
+  LoadFailed changeToLoadFailed({
+    required String message,
+    int? statusCode,
+    bool? isMainFrame,
+  }) {
     return LoadFailed.fromTrusted(
       webViewId: webViewId,
       code: code,
       message: message,
       statusCode: statusCode,
+      isMainFrame: isMainFrame,
     );
   }
 
@@ -24755,12 +24865,14 @@ extension ProcessTerminatedMorphing on ProcessTerminated {
     required String code,
     required String message,
     int? statusCode,
+    bool? isMainFrame,
   }) {
     return LoadFailed.fromTrusted(
       webViewId: webViewId,
       code: code,
       message: message,
       statusCode: statusCode,
+      isMainFrame: isMainFrame,
     );
   }
 
@@ -25150,12 +25262,14 @@ extension ProcessUnresponsiveMorphing on ProcessUnresponsive {
     required String code,
     required String message,
     int? statusCode,
+    bool? isMainFrame,
   }) {
     return LoadFailed.fromTrusted(
       webViewId: webViewId,
       code: code,
       message: message,
       statusCode: statusCode,
+      isMainFrame: isMainFrame,
     );
   }
 
@@ -25545,12 +25659,14 @@ extension PermissionRequestedMorphing on PermissionRequested {
     required String code,
     required String message,
     int? statusCode,
+    bool? isMainFrame,
   }) {
     return LoadFailed.fromTrusted(
       webViewId: webViewId,
       code: code,
       message: message,
       statusCode: statusCode,
+      isMainFrame: isMainFrame,
     );
   }
 
@@ -25922,12 +26038,14 @@ extension WindowRequestedMorphing on WindowRequested {
     required String code,
     required String message,
     int? statusCode,
+    bool? isMainFrame,
   }) {
     return LoadFailed.fromTrusted(
       webViewId: webViewId,
       code: code,
       message: message,
       statusCode: statusCode,
+      isMainFrame: isMainFrame,
     );
   }
 
@@ -26300,12 +26418,14 @@ extension NavigationRequestedMorphing on NavigationRequested {
     required String code,
     required String message,
     int? statusCode,
+    bool? isMainFrame,
   }) {
     return LoadFailed.fromTrusted(
       webViewId: webViewId,
       code: code,
       message: message,
       statusCode: statusCode,
+      isMainFrame: isMainFrame ?? this.isMainFrame,
     );
   }
 
@@ -26665,12 +26785,14 @@ extension FileChooserRequestedMorphing on FileChooserRequested {
     required String code,
     required String message,
     int? statusCode,
+    bool? isMainFrame,
   }) {
     return LoadFailed.fromTrusted(
       webViewId: webViewId,
       code: code,
       message: message,
       statusCode: statusCode,
+      isMainFrame: isMainFrame,
     );
   }
 
@@ -27043,12 +27165,14 @@ extension FullscreenChangedMorphing on FullscreenChanged {
     required String code,
     required String message,
     int? statusCode,
+    bool? isMainFrame,
   }) {
     return LoadFailed.fromTrusted(
       webViewId: webViewId,
       code: code,
       message: message,
       statusCode: statusCode,
+      isMainFrame: isMainFrame,
     );
   }
 
@@ -27435,12 +27559,14 @@ extension DownloadRequestedMorphing on DownloadRequested {
     required String code,
     required String message,
     int? statusCode,
+    bool? isMainFrame,
   }) {
     return LoadFailed.fromTrusted(
       webViewId: webViewId,
       code: code,
       message: message,
       statusCode: statusCode,
+      isMainFrame: isMainFrame,
     );
   }
 
@@ -27806,12 +27932,14 @@ extension DownloadProgressChangedMorphing on DownloadProgressChanged {
     required String code,
     required String message,
     int? statusCode,
+    bool? isMainFrame,
   }) {
     return LoadFailed.fromTrusted(
       webViewId: webViewId,
       code: code,
       message: message,
       statusCode: statusCode,
+      isMainFrame: isMainFrame,
     );
   }
 
@@ -28190,12 +28318,14 @@ extension ContextMenuRequestedMorphing on ContextMenuRequested {
     required String code,
     required String message,
     int? statusCode,
+    bool? isMainFrame,
   }) {
     return LoadFailed.fromTrusted(
       webViewId: webViewId,
       code: code,
       message: message,
       statusCode: statusCode,
+      isMainFrame: isMainFrame,
     );
   }
 
@@ -28562,12 +28692,14 @@ extension ContextMenuEntrySelectedMorphing on ContextMenuEntrySelected {
     required String code,
     required String message,
     int? statusCode,
+    bool? isMainFrame,
   }) {
     return LoadFailed.fromTrusted(
       webViewId: webViewId,
       code: code,
       message: message,
       statusCode: statusCode,
+      isMainFrame: isMainFrame,
     );
   }
 
@@ -28952,12 +29084,14 @@ extension HttpAuthRequestedMorphing on HttpAuthRequested {
     required String code,
     required String message,
     int? statusCode,
+    bool? isMainFrame,
   }) {
     return LoadFailed.fromTrusted(
       webViewId: webViewId,
       code: code,
       message: message,
       statusCode: statusCode,
+      isMainFrame: isMainFrame,
     );
   }
 
@@ -29330,12 +29464,14 @@ extension ClientCertRequestedMorphing on ClientCertRequested {
     required String code,
     required String message,
     int? statusCode,
+    bool? isMainFrame,
   }) {
     return LoadFailed.fromTrusted(
       webViewId: webViewId,
       code: code,
       message: message,
       statusCode: statusCode,
+      isMainFrame: isMainFrame,
     );
   }
 
@@ -29711,12 +29847,14 @@ extension ServerTrustRequestedMorphing on ServerTrustRequested {
     required String code,
     required String message,
     int? statusCode,
+    bool? isMainFrame,
   }) {
     return LoadFailed.fromTrusted(
       webViewId: webViewId,
       code: code,
       message: message,
       statusCode: statusCode,
+      isMainFrame: isMainFrame,
     );
   }
 
@@ -30089,12 +30227,14 @@ extension SslErrorOccurredMorphing on SslErrorOccurred {
     required String code,
     required String message,
     int? statusCode,
+    bool? isMainFrame,
   }) {
     return LoadFailed.fromTrusted(
       webViewId: webViewId,
       code: code,
       message: message,
       statusCode: statusCode,
+      isMainFrame: isMainFrame,
     );
   }
 
@@ -30468,12 +30608,14 @@ extension SafeBrowsingHitOccurredMorphing on SafeBrowsingHitOccurred {
     required String code,
     required String message,
     int? statusCode,
+    bool? isMainFrame,
   }) {
     return LoadFailed.fromTrusted(
       webViewId: webViewId,
       code: code,
       message: message,
       statusCode: statusCode,
+      isMainFrame: isMainFrame,
     );
   }
 

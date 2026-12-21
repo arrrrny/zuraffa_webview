@@ -247,6 +247,9 @@ abstract final class SettingsCatalogMediaAndRendering {
       kind: SettingKind.boolean,
       group: 'appearance',
       defaultValue: true,
+      // WKPreferences.isElementFullscreenEnabled exists from these versions
+      // on; the hosts guard it with #available.
+      darwinMinimumOs: 'macOS 12.3 / iOS 15.4',
     ),
     SettingDescriptor(
       name: 'shouldPrintBackgrounds',

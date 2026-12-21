@@ -47,6 +47,7 @@ final class SettingDescriptor {
     this.allowedValues = const <String>[],
     this.overriddenBy,
     this.dominatesWhen,
+    this.darwinMinimumOs,
   });
 
   /// The wire name, identical to the profile field.
@@ -93,6 +94,13 @@ final class SettingDescriptor {
   /// It belongs on the winning descriptor: a setting with [overriddenBy] set
   /// names a winner, and that winner declares here the value that dominates.
   final Object? dominatesWhen;
+
+  /// The Darwin OS floor below which the host cannot apply this setting.
+  ///
+  /// The Swift hosts guard some WebKit preferences with `#available`; a key
+  /// whose floor is not met is a no-op on that OS, so the floor is recorded
+  /// here instead of the catalog claiming unconditional delivery.
+  final String? darwinMinimumOs;
 
   /// Whether macOS applies this setting at creation or at runtime.
   bool get mutableOnMacos =>
@@ -179,6 +187,7 @@ abstract final class WebViewSettingsCatalog {
     'bridgeEnabled',
     'limitsNavigationsToAppBoundDomains',
     'isTextInteractionEnabled',
+    'isElementFullscreenEnabled',
     'upgradeKnownHostsToHTTPS',
     'shouldPrintBackgrounds',
     'webAuthenticationSupport',
@@ -201,14 +210,12 @@ abstract final class WebViewSettingsCatalog {
   ///   immediately;
   /// - `persistentStoreIdentifier` duplicates the create `profileId`, which
   ///   already selects the `WKWebsiteDataStore`;
-  /// - `isFindInteractionEnabled`, `isElementFullscreenEnabled` and
-  ///   `consoleLogEnabled` have no host mapping at all (`findInPage` is an
-  ///   operation, not a setting).
+  /// - `isFindInteractionEnabled` and `consoleLogEnabled` have no host
+  ///   mapping at all (`findInPage` is an operation, not a setting).
   static const Set<String> darwinRefusedSettings = <String>{
     'contentBlockers',
     'persistentStoreIdentifier',
     'isFindInteractionEnabled',
-    'isElementFullscreenEnabled',
     'consoleLogEnabled',
   };
 

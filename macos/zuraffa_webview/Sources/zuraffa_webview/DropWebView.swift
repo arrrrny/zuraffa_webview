@@ -60,7 +60,114 @@ final class DropWebView: WKWebView {
     let urls = fileURLs(sender)
     guard !urls.isEmpty else { return false }
     onFilesDropped?(urls)
+    deliverDrop(urls, at: convert(sender.draggingLocation, from: nil))
     return true
+  }
+
+  /// The total file bytes one drop forwards to the page.
+  ///
+  /// The files cross into JavaScript as base64 strings, so an unbounded drop
+  /// would trade a page's drop gesture for the whole process's memory. Files
+  /// past the ceiling stay in the `takeDroppedFiles` buffer, drained by the
+  /// app, and are not delivered to the page.
+  static let maxDropDeliveryBytes = 64 * 1024 * 1024
+
+  /// Forwards a file drop to the page the way a real drag would.
+  ///
+  /// Every file becomes a [File] in one [DataTransfer]; the events are
+  /// dispatched at the drop point (in viewport coordinates) so a page's own
+  /// drag handlers see the trusted shape. When the point lands on, or the
+  /// page carries, a file input, the files are assigned there and its
+  /// `input`/`change` events fire instead.
+  private func deliverDrop(_ urls: [URL], at point: CGPoint) {
+    // Reading the files can stall and allocate, so size-check and read them
+    // off the main thread, then come back to dispatch the script.
+    DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+      var files: [[String: Any]] = []
+      var total = 0
+      for url in urls {
+        // Check the size before reading: a file past the ceiling is skipped
+        // without ever being loaded into memory.
+        let size =
+          (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+        if total + size > Self.maxDropDeliveryBytes { continue }
+        guard let data = try? Data(contentsOf: url) else { continue }
+        if total + data.count > Self.maxDropDeliveryBytes { continue }
+        total += data.count
+        let type =
+          (try? url.resourceValues(forKeys: [.contentTypeKey]).contentType)
+          ?? UTType(filenameExtension: url.pathExtension)
+        files.append([
+          "name": url.lastPathComponent,
+          "mime": type?.preferredMIMEType ?? "application/octet-stream",
+          "data": data.base64EncodedString(),
+        ])
+      }
+      guard !files.isEmpty,
+        let json = try? JSONSerialization.data(withJSONObject: files),
+        let filesJson = String(data: json, encoding: .utf8)
+      else { return }
+      DispatchQueue.main.async {
+        self?.dispatchDrop(filesJson, at: point)
+      }
+    }
+  }
+
+  /// Runs the drop script: viewport geometry and JavaScript are main-thread.
+  private func dispatchDrop(_ filesJson: String, at point: CGPoint) {
+    // The page's viewport is measured in CSS pixels while the drop point is
+    // in view points: undo the page zoom before interpolating.
+    let zoom = pageZoom > 0 ? pageZoom : 1
+    // The page's viewport has a top-left origin; an unflipped view measures
+    // from the bottom.
+    let x = point.x / zoom
+    let y = (isFlipped ? point.y : bounds.height - point.y) / zoom
+    let script = """
+      (function () {
+        var files = \(filesJson);
+        function bytes(b64) {
+          var raw = atob(b64), out = new Uint8Array(raw.length);
+          for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+          return out;
+        }
+        var transfer = new DataTransfer();
+        files.forEach(function (f) {
+          transfer.items.add(new File([bytes(f.data)], f.name, {type: f.mime}));
+        });
+        var x = \(x), y = \(y);
+        var target = document.elementFromPoint(x, y) || document.body;
+        var input = target.closest ? target.closest('input[type=file]') : null;
+        if (!input) input = document.querySelector('input[type=file]');
+        if (input) {
+          try {
+            input.files = transfer.files;
+            input.dispatchEvent(new Event('input', {bubbles: true}));
+            input.dispatchEvent(new Event('change', {bubbles: true}));
+            return 'input';
+          } catch (error) {
+            // A non-mutable input refuses the assignment: fall through to
+            // the drag events instead of losing the drop.
+          }
+        }
+        ['dragenter', 'dragover', 'drop'].forEach(function (type) {
+          var event;
+          try {
+            event = new DragEvent(type, {
+              bubbles: true, cancelable: true, clientX: x, clientY: y,
+              dataTransfer: transfer,
+            });
+          } catch (error) {
+            event = new Event(type, {bubbles: true, cancelable: true});
+            Object.defineProperty(event, 'clientX', {value: x});
+            Object.defineProperty(event, 'clientY', {value: y});
+            Object.defineProperty(event, 'dataTransfer', {value: transfer});
+          }
+          target.dispatchEvent(event);
+        });
+        return 'page';
+      })();
+      """
+    evaluateJavaScript(script, completionHandler: nil)
   }
 }
 

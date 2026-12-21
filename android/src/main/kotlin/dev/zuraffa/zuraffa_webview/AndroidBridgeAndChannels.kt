@@ -35,17 +35,7 @@ internal fun WebViewHost.handleBridgeOp(
                 userScripts[id]?.remove(payload["scriptId"] as? String)
                 result.success(ok(null))
             }
-        "evaluateJavaScript" ->
-            withView(payload, result) { webView, _ ->
-                val script = payload["script"] as? String
-                if (script == null) {
-                    reject(result, "invalidRequest", "Missing script")
-                } else {
-                    webView.evaluateJavascript(script) { value ->
-                        main.post { result.success(ok(decodeJavascriptValue(value))) }
-                    }
-                }
-            }
+        "evaluateJavaScript" -> evaluateJavaScriptOp(payload, result)
         "sendBridgeMessage" ->
             withView(payload, result) { webView, _ ->
                 val handler = payload["handler"] as? String
@@ -353,3 +343,127 @@ internal const val BRIDGE_INTERFACE_NAME = "zuraffaWebviewNative"
 internal const val MAX_BRIDGE_PAYLOAD_BYTES = 1024 * 1024
 /** Raw message bound checked before parsing: the payload cap plus envelope headroom. */
 internal const val MAX_BRIDGE_MESSAGE_CHARS = MAX_BRIDGE_PAYLOAD_BYTES + 64 * 1024
+
+/** One evaluation waiting for the page-side promise to settle. */
+internal data class PendingEvaluation(
+    val viewId: String,
+    val result: MethodChannel.Result,
+)
+
+/**
+ * Runs one composed script and answers its awaited value.
+ *
+ * `WebView.evaluateJavascript` cannot await a promise: it serializes the
+ * pending promise as `{}`, so every evaluation would answer an empty map
+ * (issue #206). The script is therefore wrapped in [awaitEvaluationScript],
+ * which posts the settled value back through [EVALUATION_INTERFACE_NAME].
+ */
+internal fun WebViewHost.evaluateJavaScriptOp(
+    payload: Map<String, Any?>,
+    result: MethodChannel.Result,
+) {
+    withView(payload, result) { webView, id ->
+        val script = payload["script"] as? String
+        if (script == null) {
+            reject(result, "invalidRequest", "Missing script")
+        } else {
+            ensureEvaluationInterface(webView, id)
+            val evaluationId = java.util.UUID.randomUUID().toString()
+            pendingEvaluations[evaluationId] = PendingEvaluation(id, result)
+            webView.evaluateJavascript(awaitEvaluationScript(script, evaluationId), null)
+            main.postDelayed({
+                pendingEvaluations.remove(evaluationId)?.let { pending ->
+                    pending.result.success(
+                        mapOf(
+                            "ok" to false,
+                            "code" to "timeout",
+                            "message" to "The page never settled the evaluation",
+                        )
+                    )
+                }
+            }, EVALUATION_TIMEOUT_MILLIS)
+        }
+    }
+}
+
+/** Installs the evaluation result endpoint once per view. */
+internal fun WebViewHost.ensureEvaluationInterface(webView: WebView, id: String) {
+    if (evaluationInterfaces.add(id)) {
+        webView.addJavascriptInterface(EvaluationEndpoint(this), EVALUATION_INTERFACE_NAME)
+    }
+}
+
+/** One page-posted evaluation result, routed to the waiting channel call. */
+internal fun WebViewHost.onEvaluationResult(evaluationId: String, raw: String) {
+    val pending = pendingEvaluations.remove(evaluationId) ?: return
+    pending.result.success(ok(decodeJavascriptValue(raw)))
+}
+
+/** Answers every evaluation of [id] that the page never settled. */
+internal fun WebViewHost.clearPendingEvaluations(id: String) {
+    val owned = pendingEvaluations.filterValues { it.viewId == id }.keys.toList()
+    for (evaluationId in owned) {
+        val pending = pendingEvaluations.remove(evaluationId) ?: continue
+        pending.result.success(
+            mapOf("ok" to false, "code" to "disposed", "message" to "Unknown WebView"))
+    }
+}
+
+/**
+ * Wraps [script] so its awaited value posts back as JSON.
+ *
+ * The composed script always answers a promise; `evaluateJavascript`'s own
+ * callback would serialize that promise as `{}`. The value travels as JSON
+ * text, the same encoding `evaluateJavascript` gives for a settled result, so
+ * [decodeJavascriptValue] reads both alike.
+ */
+internal fun awaitEvaluationScript(script: String, evaluationId: String): String =
+    "(function () {\n" +
+        "  var __zuraffaEvalId = ${JSONObject.quote(evaluationId)};\n" +
+        "  var __zuraffaException = function (error) {\n" +
+        "    return {\n" +
+        "      __zuraffaException: true,\n" +
+        "      message: String(error && error.message !== undefined ? error.message : error),\n" +
+        "      stack: error && error.stack ? String(error.stack) : null\n" +
+        "    };\n" +
+        "  };\n" +
+        "  var __zuraffaPost = function (text) {\n" +
+        "    try {\n" +
+        "      window.$EVALUATION_INTERFACE_NAME.postResult(__zuraffaEvalId, text);\n" +
+        "    } catch (__zuraffaError) {\n" +
+        "      if (window.console && window.console.error) {\n" +
+        "        window.console.error('zuraffa: evaluation result post failed', __zuraffaError);\n" +
+        "      }\n" +
+        "    }\n" +
+        "  };\n" +
+        "  Promise.resolve($script).then(\n" +
+        "    function (value) {\n" +
+        "      var text;\n" +
+        "      try {\n" +
+        "        text = JSON.stringify(value === undefined ? null : value);\n" +
+        "      } catch (error) {\n" +
+        "        text = JSON.stringify(__zuraffaException(error));\n" +
+        "      }\n" +
+        "      __zuraffaPost(text === undefined ? 'null' : text);\n" +
+        "    },\n" +
+        "    function (error) {\n" +
+        "      __zuraffaPost(JSON.stringify(__zuraffaException(error)));\n" +
+        "    });\n" +
+        "})();\n"
+
+/**
+ * Native deadline for one evaluation, under the 10 s channel timeout the Dart
+ * caller already applies: a page that never settles answers `timeout` and its
+ * pending entry is removed instead of waiting for the view's disposal.
+ */
+internal const val EVALUATION_TIMEOUT_MILLIS = 9_000L
+
+/** The `window.zuraffaWebviewEval` surface: one settled evaluation per call. */
+internal class EvaluationEndpoint(private val host: WebViewHost) {
+    @JavascriptInterface
+    fun postResult(evaluationId: String, raw: String) {
+        host.main.post { host.onEvaluationResult(evaluationId, raw) }
+    }
+}
+
+internal const val EVALUATION_INTERFACE_NAME = "zuraffaWebviewEval"

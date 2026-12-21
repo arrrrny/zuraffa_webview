@@ -81,6 +81,7 @@ final class DomWebViewContentHost implements WebViewContentHost {
             code: failure.code ?? 'webview.unknown',
             message: failure.message,
             statusCode: null,
+            isMainFrame: true,
           ),
         );
       }
@@ -720,11 +721,11 @@ final class DomWebViewContentHost implements WebViewContentHost {
       Future.value(Result.err(_unsupported('setProxy')));
 
   @override
-  Future<Result<void, AppFailure>> clearProxy() =>
+  Future<Result<void, AppFailure>> clearProxy({String? profileId}) =>
       Future.value(Result.err(_unsupported('clearProxy')));
 
   @override
-  Future<Result<Object?, AppFailure>> readProxy() =>
+  Future<Result<Object?, AppFailure>> readProxy({String? profileId}) =>
       Future.value(Result.err(_unsupported('readProxy')));
 
   @override

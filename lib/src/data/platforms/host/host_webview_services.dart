@@ -18,6 +18,7 @@ extension _HostWebViewServices on HostWebViewAdapter {
       return Result.err(_unsupportedFailure('proxy ${refused.join(', ')}'));
     }
     final result = await _host.setProxy(<String, Object?>{
+      'profileId': intent.profileId,
       'host': intent.host,
       'port': intent.port,
       'username': intent.username,
@@ -36,7 +37,7 @@ extension _HostWebViewServices on HostWebViewAdapter {
     if (!_supports('readProxy')) {
       return Result.err(_unsupportedFailure('readProxy'));
     }
-    final result = await _host.readProxy();
+    final result = await _host.readProxy(profileId: intent.profileId);
     if (result.isErr) return Result.err(result.errorOrNull!);
     return Result.ok(_proxyOf(result.valueOrNull));
   }
@@ -49,7 +50,7 @@ extension _HostWebViewServices on HostWebViewAdapter {
     if (!_supports('clearProxy')) {
       return Result.err(_unsupportedFailure('clearProxy'));
     }
-    final result = await _host.clearProxy();
+    final result = await _host.clearProxy(profileId: intent.profileId);
     if (result.isErr) return Result.err(result.errorOrNull!);
     return Result.ok(ProxySettings.fromTrusted(bypassList: const <String>[]));
   }
@@ -332,13 +333,12 @@ extension _HostWebViewServices on HostWebViewAdapter {
 
   /// The proxy features the Darwin WebKit proxy cannot honor (issue 181).
   ///
-  /// `WKWebsiteDataStore.proxyConfigurations` is process-wide and WebKit's
-  /// `ProxyConfiguration` carries only a plaintext CONNECT endpoint: it has
-  /// no field for proxy credentials, a bypass list or a TLS proxy leg.
-  /// Reporting such a configuration as applied would be a silent lie, so the
-  /// Darwin boundary refuses it with `webview.unsupported` instead. A
-  /// URL-shaped host is refused too: the port takes a bare host, so its
-  /// scheme (TLS) and userinfo (credentials) cannot cross the boundary.
+  /// WebKit's `ProxyConfiguration` carries only a plaintext CONNECT
+  /// endpoint: it has no field for proxy credentials, a bypass list or a TLS
+  /// proxy leg. Reporting such a configuration as applied would be a silent
+  /// lie, so the Darwin boundary refuses it with `webview.unsupported`
+  /// instead. A URL-shaped host is refused too: the port takes a bare host,
+  /// so its scheme (TLS) and userinfo (credentials) cannot cross the boundary.
   List<String> _darwinRefusedProxy(SetProxyIntent intent) {
     const darwinPlatforms = <String>{'macos', 'ios'};
     if (!darwinPlatforms.contains(_host.capabilities.platform)) {

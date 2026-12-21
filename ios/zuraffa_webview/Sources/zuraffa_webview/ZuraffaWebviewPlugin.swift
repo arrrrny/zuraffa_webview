@@ -290,6 +290,11 @@ extension WebViewHost {
     ["ok": false, "code": "invalidRequest", "message": message]
   }
 
+  /// A typed unsupported answer.
+  static func unsupported(_ message: String) -> [String: Any] {
+    ["ok": false, "code": "unsupported", "message": message]
+  }
+
   /// A JS string literal: JSON quoting is valid JavaScript.
   static func literal(_ value: String) -> String {
     guard let data = try? JSONSerialization.data(withJSONObject: [value]),
