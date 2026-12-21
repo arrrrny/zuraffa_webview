@@ -42,6 +42,23 @@ struct RunnerTests {
     }
   }
 
+  /// Waits (bounded) for the OS enumeration to list every identifier: a new
+  /// `WKWebsiteDataStore` materializes on disk asynchronously, so a single
+  /// immediate read races it.
+  @available(iOS 17.0, *)
+  @MainActor
+  private func waitForStoreIdentifiers(
+    _ ids: [UUID], timeout: TimeInterval = 15
+  ) async -> [UUID] {
+    let deadline = Date().addingTimeInterval(timeout)
+    var listed = await allStoreIdentifiers()
+    while !ids.allSatisfy({ listed.contains($0) }) && Date() < deadline {
+      try? await Task.sleep(nanoseconds: 250_000_000)
+      listed = await allStoreIdentifiers()
+    }
+    return listed
+  }
+
   /// The os-level half of `sweepOrphanedStores`: an active profile's store
   /// survives the sweep while an orphaned one is removed.
   ///
@@ -67,7 +84,7 @@ struct RunnerTests {
     _ = activeStore
     _ = orphanStore
 
-    let before = await allStoreIdentifiers()
+    let before = await waitForStoreIdentifiers([activeId, orphanId])
     #expect(before.contains(activeId))
     #expect(before.contains(orphanId))
 
