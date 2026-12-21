@@ -176,6 +176,10 @@ internal class WebViewHost {
             webView.settings.domStorageEnabled = true
             configureWebViewClients(webView, id)
             views[id] = webView
+            // Installed with the view, before any load: a JS interface added to
+            // a live WebView is not visible to the already-created document, so
+            // a lazy install can never settle an evaluation (#221).
+            ensureEvaluationInterface(webView, id)
             webView.onContextMenuEntrySelected = { entryId ->
                 emit(id, "contextMenuEntrySelected", mapOf("entryId" to entryId))
             }
