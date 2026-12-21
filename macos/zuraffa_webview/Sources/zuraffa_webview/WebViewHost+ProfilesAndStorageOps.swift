@@ -10,13 +10,14 @@ import WebKit
 import UniformTypeIdentifiers
 
 
+extension WebViewHost {
+
   private func cookieStore(
     _ payload: [String: Any], _ result: @escaping FlutterResult
   ) -> WKHTTPCookieStore? {
     guard let webView = view(payload, result) else { return nil }
     return webView.configuration.websiteDataStore.httpCookieStore
   }
-extension WebViewHost {
 
   func routeProfiles(
     op: String, payload: [String: Any], id: String,

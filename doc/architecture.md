@@ -56,17 +56,16 @@ there is no CocoaPods podspec in the repository.
 so each host reports whatever its file-chooser API exposes:
 
 - `["<token>", ...]` - the accepted types the host reported. The token
-  namespace is the host's: macOS emits Uniform Type Identifiers
-  (`public.jpeg`, `com.adobe.pdf`) from
-  `WKOpenPanelParameters.allowedContentTypes`, while Android passes the page's
-  `accept` tokens through (`image/*`, `.pdf`).
+  namespace is the host's: Android passes the page's `accept` tokens through
+  (`image/*`, `.pdf`).
 - `[]` - the page placed no restriction on the picker.
 - `null` (the JSON literal, i.e. the Dart string `"null"`) - the platform
-  cannot report the page's accept list. iOS is that case: its
-  `WKOpenPanelParameters` exposes only `allowsMultipleSelection` and
-  `allowsDirectories`. Consumers must read it as "no filter known", never as
-  "no file is acceptable", and may tell the user the picker cannot be
-  restricted on that platform.
+  cannot report the page's accept list. Both Darwin hosts are that case:
+  their `WKOpenPanelParameters` exposes only `allowsMultipleSelection` and
+  `allowsDirectories` (the macOS SDK has no accept-type member either).
+  Consumers must read it as "no filter known", never as "no file is
+  acceptable", and may tell the user the picker cannot be restricted on that
+  platform.
 
 A consumer mapping the tokens to a picker resolves them in the host's
 namespace: a UTI through `UTType(identifier:)` on Apple platforms, a MIME type

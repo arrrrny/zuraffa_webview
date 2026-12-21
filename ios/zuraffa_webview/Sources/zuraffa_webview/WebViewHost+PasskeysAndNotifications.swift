@@ -210,8 +210,15 @@ extension WebViewHost {
     webAuthenticationSupport: String
   ) {
     guard !passkeyViews.contains(viewId) else { return }
-    controller.addScriptMessageHandlerWithReply(
-      self, contentWorld: .page, name: "zuraffaPasskey")
+    // Xcode 26's WebKit SDK renamed the reply-based registration; older
+    // toolchains keep the original spelling.
+    #if compiler(>=6.2)
+      controller.addScriptMessageHandler(
+        self, contentWorld: .page, name: "zuraffaPasskey")
+    #else
+      controller.addScriptMessageHandlerWithReply(
+        self, contentWorld: .page, name: "zuraffaPasskey")
+    #endif
     controller.add(self, name: "zuraffaNotifications")
     controller.addUserScript(
       WKUserScript(

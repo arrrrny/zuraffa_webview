@@ -138,16 +138,16 @@ extension WebViewHost {
     (function () {
       if (window.__zuraffaPasskeyBridge) return;
       window.__zuraffaPasskeyBridge = true;
-  
+    
       var permissionRequests = {};
       var shownNotifications = {};
       var notificationObjects = {};
       var sessionPermission = 'default';
-  
+    
       function newId(prefix) {
         return prefix + '-' + Math.random().toString(36).slice(2) + '-' + Date.now();
       }
-  
+    
       function toBase64(buffer) {
         var bytes = new Uint8Array(buffer);
         var binary = '';
@@ -156,7 +156,7 @@ extension WebViewHost {
         }
         return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
       }
-  
+    
       function fromBase64(value) {
         var padded = String(value || '').replace(/-/g, '+').replace(/_/g, '/');
         while (padded.length % 4) padded += '=';
@@ -167,7 +167,7 @@ extension WebViewHost {
         }
         return bytes.buffer;
       }
-  
+    
       function encode(value) {
         if (value === null || value === undefined) return value;
         if (value instanceof ArrayBuffer) return { __buffer: toBase64(value) };
@@ -185,7 +185,7 @@ extension WebViewHost {
         }
         return value;
       }
-  
+    
       function post(message) {
         var handlers = window.webkit && window.webkit.messageHandlers;
         var handler = handlers && handlers.zuraffaPasskey;
@@ -202,11 +202,11 @@ extension WebViewHost {
           ? answer
           : Promise.reject(new Error('The passkey bridge is not available'));
       }
-  
+    
       function postNotification(message) {
         window.webkit.messageHandlers.zuraffaNotifications.postMessage(message);
       }
-  
+    
       function ceremony(kind) {
         return function (options) {
           var publicKey = options && options.publicKey;
@@ -237,7 +237,7 @@ extension WebViewHost {
           }).then(function (answer) { return credential(answer, kind); });
         };
       }
-  
+    
       if (navigator.credentials) {
         var originalCreate = navigator.credentials.create
           ? navigator.credentials.create.bind(navigator.credentials) : null;
@@ -258,7 +258,7 @@ extension WebViewHost {
             : Promise.reject(new TypeError('Unsupported credential type'));
         };
       }
-  
+    
       function credential(answer, kind) {
         if (!answer || answer.status === 'cancelled' ||
             answer.code === 'cancelled') {
@@ -307,7 +307,7 @@ extension WebViewHost {
         }
         return result;
       }
-  
+    
       if (window.PublicKeyCredential) {
         // Platform capability, answered by the host from the device's
         // authentication hardware: never from the presence of a window.
@@ -318,12 +318,12 @@ extension WebViewHost {
               function () { return false; });
           };
       }
-  
+    
       window.__zuraffaSeedNotificationPermission = function (status) {
         sessionPermission = status || 'default';
         if (window.Notification) window.Notification.permission = sessionPermission;
       };
-  
+    
       window.__zuraffaNotificationPermission = function (requestId, status) {
         var entry = permissionRequests[requestId];
         if (!entry) return;
@@ -335,14 +335,14 @@ extension WebViewHost {
         }
         entry.resolve(status);
       };
-  
+    
       window.__zuraffaNotificationShown = function (requestId) {
         var entry = shownNotifications[requestId];
         if (!entry) return;
         delete shownNotifications[requestId];
         entry.resolve();
       };
-  
+    
       window.__zuraffaNotificationRejected = function (requestId, message) {
         var entry = shownNotifications[requestId];
         if (!entry) return;
@@ -350,13 +350,13 @@ extension WebViewHost {
         delete notificationObjects[requestId];
         entry.reject(new TypeError(message || 'Permission denied'));
       };
-  
+    
       window.__zuraffaNotificationClick = function (notificationId) {
         var target = notificationObjects[notificationId];
         delete notificationObjects[notificationId];
         if (target) target.dispatchEvent('click');
       };
-  
+    
       if (window.Notification) {
         function ZuraffaNotification(title, options) {
           options = options || {};

@@ -66,11 +66,16 @@ void main() {
     }
   });
 
-  test('macOS derives the accepted Uniform Type Identifiers', () {
+  test('macOS reports the platform limitation instead of a dead member', () {
     expect(
       hooks['macOS'],
-      contains(r'parameters.allowedContentTypes.map(\.identifier)'),
-      reason: 'the page accept list is what WKOpenPanelParameters exposes',
+      contains('let acceptTypesJson = "null"'),
+      reason: 'the macOS WKOpenPanelParameters exposes no accept-type API',
+    );
+    expect(
+      hooks['macOS'],
+      isNot(contains('allowedContentTypes')),
+      reason: 'WKOpenPanelParameters has no allowedContentTypes on macOS',
     );
   });
 

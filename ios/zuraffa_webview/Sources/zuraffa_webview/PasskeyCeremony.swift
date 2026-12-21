@@ -33,7 +33,7 @@ enum PasskeyPlatform {
 }
 
 /// A typed passkey ceremony failure travelling back to the page.
-struct PasskeyCeremonyFailure {
+struct PasskeyCeremonyFailure: Error {
   let code: String
   let message: String
 }
@@ -167,7 +167,11 @@ final class PasskeyCeremony: NSObject, ASAuthorizationControllerDelegate,
     finished = true
     timeoutWork?.cancel()
     timeoutWork = nil
-    controller?.cancel()
+    // `cancel()` is macOS 13+ (the host's declared minimum is macOS 12):
+    // on an older system the controller is simply released below.
+    if #available(macOS 13.0, *) {
+      controller?.cancel()
+    }
     controller = nil
     completion(result)
   }

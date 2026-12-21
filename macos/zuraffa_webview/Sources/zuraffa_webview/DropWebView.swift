@@ -369,12 +369,12 @@ extension WebViewHost {
     let requestId = "fileChooser-\(nextRequestId)"
     pendingFileChoosers[requestId] = completionHandler
     fileChooserViews[requestId] = viewId
-    // The page's `accept` attribute, as Uniform Type Identifiers: the JSON
-    // contract is documented in doc/architecture.md.
-    let acceptTypes = parameters.allowedContentTypes.map(\.identifier)
-    let acceptTypesJson =
-      (try? JSONSerialization.data(withJSONObject: acceptTypes))
-      .flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
+    // WKOpenPanelParameters on macOS exposes only allowsMultipleSelection and
+    // allowsDirectories: WebKit never surfaces the page's accept list here, so
+    // the hook reports the same limitation as the iOS host. JSON null means
+    // "no filter known" (an empty array would mean the page specified no
+    // accepted types); the contract is documented in doc/architecture.md.
+    let acceptTypesJson = "null"
     emit(
       id: viewId, type: "fileChooserRequested",
       payload: [
