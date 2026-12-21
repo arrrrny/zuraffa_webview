@@ -144,14 +144,13 @@ jobs:
       - name: Darwin host tests (passkey acceptance, #204)
         working-directory: example
         run: |
-          # The Assemble phase re-creates the native-assets sqlite3 framework
-          # as an empty shell when it already exists (the build above populated
-          # it), and codesign then dies on the missing binary. Clear it so the
-          # phase re-embeds the dylib from scratch.
-          find build/macos/Build/Products/Debug -name sqlite3.framework -type d -prune -exec rm -rf {} +
+          # Run in a derived-data tree of its own: reusing the products tree
+          # `flutter build macos` just populated re-enters Flutter's Assemble
+          # phase, which re-creates the native-assets sqlite3 framework as an
+          # empty shell and codesign then dies on the missing binary.
           xcodebuild test -workspace macos/Runner.xcworkspace -scheme Runner \
             -configuration Debug -destination 'platform=macOS' \
-            -derivedDataPath build/macos \
+            -derivedDataPath build/macos-tests \
             -only-testing:RunnerTests
 
   build-ios:
