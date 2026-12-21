@@ -122,10 +122,13 @@ PlatformCapabilities androidWebViewCapabilities() =>
     );
 
 /// Builds the Android adapter over its method channel.
-WebViewPlatformPort createAndroidWebViewAdapter({MethodChannel? channel}) =>
-    HostWebViewAdapter(
-      MethodChannelWebViewContentHost(
-        channel: channel ?? const MethodChannel(androidWebViewChannelName),
-        capabilities: androidWebViewCapabilities(),
-      ),
-    );
+WebViewPlatformPort createAndroidWebViewAdapter({
+  MethodChannel? channel,
+  Duration timeout = const Duration(seconds: 10),
+}) => HostWebViewAdapter(
+  MethodChannelWebViewContentHost(
+    channel: channel ?? const MethodChannel(androidWebViewChannelName),
+    capabilities: androidWebViewCapabilities(),
+    timeout: timeout,
+  ),
+);
