@@ -53,7 +53,7 @@ struct RunnerTests {
     let deadline = Date().addingTimeInterval(timeout)
     var listed = await allStoreIdentifiers()
     while !ids.allSatisfy({ listed.contains($0) }) && Date() < deadline {
-      try? await Task.sleep(nanoseconds: 250_000_000)
+      do { try await Task.sleep(nanoseconds: 250_000_000) } catch { break }
       listed = await allStoreIdentifiers()
     }
     return listed

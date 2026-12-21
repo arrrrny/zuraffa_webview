@@ -54,7 +54,7 @@ struct RunnerTests {
     let deadline = Date().addingTimeInterval(timeout)
     var listed = await allStoreIdentifiers()
     while !ids.allSatisfy({ listed.contains($0) }) && Date() < deadline {
-      try? await Task.sleep(nanoseconds: 250_000_000)
+      do { try await Task.sleep(nanoseconds: 250_000_000) } catch { break }
       listed = await allStoreIdentifiers()
     }
     return listed
@@ -331,7 +331,9 @@ struct PasskeyDarwinTests {
     #expect(host.webAuthModes["opener"] == "FOR_BROWSER")
     #expect(controller.userScripts.count == 1)
     // Xcode 26's WebKit SDK renamed the property; older toolchains keep the
-    // original spelling (the same split as installPasskeyShim's handler).
+    // original spelling. This split is keyed on 6.2, not the 6.0 used for
+    // installPasskeyShim's handler: the handler rename landed in Swift 6,
+    // this property rename only in the 6.2 compiler.
     #if compiler(>=6.2)
       #expect(controller.userScripts.first?.isForMainFrameOnly == false)
     #else
