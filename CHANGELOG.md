@@ -1,3 +1,23 @@
+## 8.0.0-dev.53
+
+* Cross-origin page bridge (#185): the allowlist accepts exact origins,
+  glob entries and the single wildcard `*`, so a multi-origin guided flow
+  (login redirect through an identity provider and back) keeps the bridge,
+  and with it capture, without an app-side navigation hook. Deny-by-default
+  is unchanged: an empty allowlist still disables the bridge.
+* Darwin native passkeys (#188): `webAuthenticationSupport` is a real Darwin
+  creation setting, `PasskeyCeremony` owns one create/get ceremony through
+  `ASAuthorizationController`, the platform-authenticator availability probe
+  is answered natively, and background/headless behavior is explicit.
+* Darwin parity gaps (#189): native file drop reaches the page, `LoadFailed`
+  carries frame identity, the PDF export is bounded to the full document, and
+  element fullscreen is applied on both Darwin hosts.
+* Per-profile proxy (#187): the set/read/clear proxy intents carry an optional
+  `profileId`, the host adapter forwards it, and the macOS/iOS hosts keep
+  proxy settings per profile instead of mirroring one route onto every
+  `WKWebsiteDataStore` (arrrrny/zuraffa_browser#1311). Versions without
+  per-store proxies answer a typed `unsupported` instead of a silent success.
+
 ## 8.0.0-dev.52
 
 * Carries the full-parity work of #96 (macOS/iOS/Android parity for
