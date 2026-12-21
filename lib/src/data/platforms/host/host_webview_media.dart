@@ -57,10 +57,19 @@ extension _HostWebViewMedia on HostWebViewAdapter {
           injectionTime: const DocumentStart(),
           allowList: const <String>[],
           blockList: const <String>[],
-          forMainFrameOnly: false,
+          // The one-shot evaluation this complements only reaches the main
+          // frame, and macOS would otherwise pull subframe bodies into the
+          // capture buffer while iOS/Android stay main-frame-only anyway.
+          forMainFrameOnly: true,
         ),
       );
-      if (added.isErr) return Result.err(added.errorOrNull!);
+      if (added.isErr) {
+        // Do not leave capture running behind an error the caller cannot see:
+        // release the feed and the session this call started.
+        await _captureFeeds.remove(webViewId)?.stop();
+        _captureSessions.remove(webViewId)?.stop();
+        return Result.err(added.errorOrNull!);
+      }
       _captureScripts[webViewId] = _captureScriptId;
     }
     await _host.evaluateJavaScript(webViewId, captureInstrumentationScript);
@@ -75,18 +84,24 @@ extension _HostWebViewMedia on HostWebViewAdapter {
     if (!_supports('stopCapture')) {
       return Result.err(_unsupportedFailure('stopCapture'));
     }
-    final scriptId = _captureScripts[intent.webViewId];
+    final webViewId = intent.webViewId;
+    final scriptId = _captureScripts[webViewId];
+    Result<void, AppFailure>? removal;
     if (scriptId != null) {
-      final removed = await _host.removeUserScript(intent.webViewId, scriptId);
-      if (removed.isErr) return Result.err(removed.errorOrNull!);
-      _captureScripts.remove(intent.webViewId);
+      removal = await _host.removeUserScript(webViewId, scriptId);
+      // On failure the script may still be installed, so keep its id for a
+      // retry; recording stops either way below.
+      if (removal.isOk) _captureScripts.remove(webViewId);
     }
-    await _captureFeeds.remove(intent.webViewId)?.stop();
-    final session = _captureSessions.remove(intent.webViewId);
+    await _captureFeeds.remove(webViewId)?.stop();
+    final session = _captureSessions.remove(webViewId);
     final log = session == null
         ? CaptureLog.fromTrusted(exchanges: const [])
         : CaptureLog.fromTrusted(exchanges: session.read());
     session?.stop();
+    if (removal != null && removal.isErr) {
+      return Result.err(removal.errorOrNull!);
+    }
     return Result.ok(log);
   }
 
