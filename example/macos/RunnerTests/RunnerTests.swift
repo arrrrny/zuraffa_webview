@@ -290,16 +290,15 @@ struct PasskeyDarwinTests {
 
   /// Headless and offscreen views are refused before any sheet: no anchor and
   /// an invisible window both answer false; a visible window follows the
-  /// app's activity.
+  /// app-activity decision it is handed.
   @Test @MainActor func ceremonyNeedsAVisibleActiveWindow() {
-    #expect(!PasskeyPlatform.canPresentCeremony(anchor: nil))
+    #expect(!PasskeyPlatform.canPresentCeremony(anchor: nil, isApplicationActive: true))
     let window = offscreenWindow()
-    #expect(!PasskeyPlatform.canPresentCeremony(anchor: window))
+    #expect(!PasskeyPlatform.canPresentCeremony(anchor: window, isApplicationActive: true))
     window.orderFront(nil)
     #expect(window.isVisible)
-    #expect(
-      PasskeyPlatform.canPresentCeremony(anchor: window)
-        == NSApplication.shared.isActive)
+    #expect(PasskeyPlatform.canPresentCeremony(anchor: window, isApplicationActive: true))
+    #expect(!PasskeyPlatform.canPresentCeremony(anchor: window, isApplicationActive: false))
     window.orderOut(nil)
   }
 

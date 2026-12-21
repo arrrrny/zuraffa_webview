@@ -143,11 +143,16 @@ jobs:
         run: flutter build macos --debug
       - name: Darwin host tests (passkey acceptance, #204)
         working-directory: example
-        run: >-
-          xcodebuild test -workspace macos/Runner.xcworkspace -scheme Runner
-          -configuration Debug -destination 'platform=macOS'
-          -derivedDataPath build/macos
-          -only-testing:RunnerTests/PasskeyDarwinTests
+        run: |
+          # The Assemble phase re-creates the native-assets sqlite3 framework
+          # as an empty shell when it already exists (the build above populated
+          # it), and codesign then dies on the missing binary. Clear it so the
+          # phase re-embeds the dylib from scratch.
+          find build/macos/Build/Products/Debug -name sqlite3.framework -type d -prune -exec rm -rf {} +
+          xcodebuild test -workspace macos/Runner.xcworkspace -scheme Runner \
+            -configuration Debug -destination 'platform=macOS' \
+            -derivedDataPath build/macos \
+            -only-testing:RunnerTests
 
   build-ios:
     name: build-ios

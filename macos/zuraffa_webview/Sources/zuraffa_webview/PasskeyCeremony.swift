@@ -26,9 +26,12 @@ enum PasskeyPlatform {
   /// Headless and offscreen views have no anchor, and a background app cannot
   /// present one: those requests are answered with a typed `notInteractive`
   /// failure instead of leaving the page waiting forever.
-  static func canPresentCeremony(anchor: ASPresentationAnchor?) -> Bool {
+  static func canPresentCeremony(
+    anchor: ASPresentationAnchor?,
+    isApplicationActive: Bool = NSApplication.shared.isActive
+  ) -> Bool {
     guard let window = anchor, window.isVisible else { return false }
-    return NSApplication.shared.isActive
+    return isApplicationActive
   }
 }
 
