@@ -21,9 +21,12 @@ extension WebViewHost {
     webAuthenticationSupport: String
   ) {
     guard !passkeyViews.contains(viewId) else { return }
-    // Xcode 26's WebKit SDK renamed the reply-based registration; older
-    // toolchains keep the original spelling.
-    #if compiler(>=6.2)
+    // The WebKit Swift overlay unified the reply-based registration under
+    // `addScriptMessageHandler(_:contentWorld:name:)` in the Swift 6 / Xcode 16
+    // SDKs; the pre-Swift-6 toolchain keeps the original spelling. The split is
+    // keyed on the compiler, not the SDK: Xcode 16.4 (Swift 6.1) already
+    // rejects `addScriptMessageHandlerWithReply` with a rename error.
+    #if compiler(>=6.0)
       controller.addScriptMessageHandler(
         self, contentWorld: .page, name: "zuraffaPasskey")
     #else
