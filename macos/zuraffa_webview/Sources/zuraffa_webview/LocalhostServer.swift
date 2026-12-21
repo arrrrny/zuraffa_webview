@@ -21,7 +21,7 @@ final class LocalhostServer {
   private(set) var port: UInt16
   private var listener: NWListener?
   private var connections: [NWConnection] = []
-  private var timeouts: [ObjectIdentifier: DispatchWorkItem] = []
+  private var timeouts: [ObjectIdentifier: DispatchWorkItem] = [:]
   private var deadlines: [ObjectIdentifier: DispatchWorkItem] = [:]
   private var pending: ((Result<UInt16, Error>) -> Void)?
 
