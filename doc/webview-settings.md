@@ -134,7 +134,7 @@ The model is platform-neutral (FR-015): the macOS columns are the one platform m
 | `cacheMode` | text | `LOAD_DEFAULT` | LOAD_DEFAULT, LOAD_NO_CACHE, LOAD_CACHE_ELSE_NETWORK, LOAD_CACHE_ONLY | unsupported |
 | `thirdPartyCookiesEnabled` | boolean | `false` | — | unsupported |
 | `paymentRequestEnabled` | boolean | `false` | — | unsupported |
-| `webAuthenticationSupport` | text | `NONE` | NONE, FOR_APP, FOR_BROWSER | unsupported |
+| `webAuthenticationSupport` | text | `NONE` | NONE, FOR_APP, FOR_BROWSER | creation-only |
 | `enterpriseAuthenticationAppLinkPolicyEnabled` | boolean | `false` | — | unsupported |
 | `isFraudulentWebsiteWarningEnabled` | boolean | `true` | — | unsupported |
 | `sharedCookiesEnabled` | boolean | `false` | — | unsupported |

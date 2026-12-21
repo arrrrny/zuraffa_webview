@@ -226,10 +226,6 @@ extension WebViewHost {
     _ userContentController: WKUserContentController,
     didReceive message: WKScriptMessage
   ) {
-    if message.name == "zuraffaPasskey" {
-      handlePasskeyMessage(message)
-      return
-    }
     if message.name == "zuraffaNotifications" {
       handleNotificationMessage(message)
       return
@@ -300,6 +296,22 @@ extension WebViewHost {
   }
 
   // MARK: - UI delegate bookkeeping
+
+  /// Answers the passkey channel.
+  ///
+  /// The reply is delivered to the frame that sent the request, which is what
+  /// lets a nested iframe and a popup share the main frame's implementation.
+  func userContentController(
+    _ userContentController: WKUserContentController,
+    didReceive message: WKScriptMessage,
+    replyHandler: @escaping (Any?, String?) -> Void
+  ) {
+    if message.name == "zuraffaPasskey" {
+      handlePasskeyMessage(message, reply: replyHandler)
+      return
+    }
+    replyHandler(nil, "Unsupported message \(message.name)")
+  }
 
   /// Handles the page-side half of the UI delegate surface: fullscreen
   /// transitions, context-menu targets and the liveness heartbeat (FR-005,

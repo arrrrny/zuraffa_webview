@@ -168,7 +168,7 @@ const List<String> _pinnedDescriptors = <String>[
   'verticalScrollbarPosition|text|scrolling|null|||POSITION_UNSPECIFIED,POSITION_LEFT,POSITION_RIGHT||null|unsupported|creationOnly',
   'verticalScrollbarThumbColor|integer|platform|0|||||null|unsupported|creationOnly',
   'verticalScrollbarTrackColor|integer|platform|0|||||null|unsupported|creationOnly',
-  'webAuthenticationSupport|text|security|"NONE"|||NONE,FOR_APP,FOR_BROWSER||null|unsupported|creationOnly',
+  'webAuthenticationSupport|text|security|"NONE"|||NONE,FOR_APP,FOR_BROWSER||null|honored|creationOnly',
   'webViewAssetLoader|text|platform|null|||||null|unsupported|creationOnly',
 ];
 

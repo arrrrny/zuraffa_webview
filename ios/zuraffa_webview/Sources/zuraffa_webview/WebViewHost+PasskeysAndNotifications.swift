@@ -200,35 +200,51 @@ extension WebViewHost {
   // MARK: New windows
 
   /// Installs the passkey/notification page shim and its message handlers.
+  ///
+  /// The passkey channel uses a reply-based handler: the answer is delivered to
+  /// the frame that sent the request, so a nested iframe or a popup is served
+  /// by the same implementation as the main frame. The shim therefore runs in
+  /// every frame.
   func installPasskeyShim(
-    on controller: WKUserContentController, viewId: String
+    on controller: WKUserContentController, viewId: String,
+    webAuthenticationSupport: String
   ) {
     guard !passkeyViews.contains(viewId) else { return }
-    controller.add(self, name: "zuraffaPasskey")
+    controller.addScriptMessageHandlerWithReply(
+      self, contentWorld: .page, name: "zuraffaPasskey")
     controller.add(self, name: "zuraffaNotifications")
     controller.addUserScript(
       WKUserScript(
         source: Self.passkeyShim, injectionTime: .atDocumentStart,
-        forMainFrameOnly: true))
+        forMainFrameOnly: false))
     passkeyViews.insert(viewId)
+    webAuthModes[viewId] = webAuthenticationSupport
   }
 
-  /// The page asked for a WebAuthn ceremony: validate it, then hand it to the app.
-  func handlePasskeyMessage(_ message: WKScriptMessage) {
-    guard message.frameInfo.isMainFrame,
-      let body = message.body as? [String: Any],
-      let webView = message.webView,
-      let viewId = id(of: webView)
-    else { return }
-    let requestId = body["requestId"] as? String ?? ""
-    // Validation happens before any UI: a malformed request is rejected in
-    // the page and never reaches the app (FR-003).
-    func reject(_ reason: String) {
-      guard !requestId.isEmpty else { return }
-      let script =
-        "window.__zuraffaPasskeyReject(\(Self.literal(requestId)), 'invalidRequest', \(Self.literal(reason)));"
-      webView.evaluateJavaScript(script, completionHandler: nil)
+  /// The page asked for a WebAuthn ceremony or the availability probe.
+  ///
+  /// Every branch answers the originating frame exactly once through
+  /// [reply]: a malformed request, a native ceremony result, or the app's
+  /// later `respondToPasskey`.
+  func handlePasskeyMessage(
+    _ message: WKScriptMessage, reply: @escaping (Any?, String?) -> Void
+  ) {
+    guard let body = message.body as? [String: Any] else {
+      reply(nil, "The passkey message is malformed")
+      return
     }
+    if body["kind"] as? String == "availability" {
+      // Platform capability, not window presence.
+      reply(PasskeyPlatform.isUserVerifyingPlatformAuthenticatorAvailable, nil)
+      return
+    }
+    guard let webView = message.webView, let viewId = id(of: webView) else {
+      reply(nil, "Unknown web view")
+      return
+    }
+    let requestId = body["requestId"] as? String ?? ""
+    // Validation happens before any UI: a malformed request never reaches the
+    // app or the system (FR-003).
     guard body["kind"] as? String == "passkey",
       !requestId.isEmpty,
       let ceremony = body["ceremony"] as? String,
@@ -242,10 +258,39 @@ extension WebViewHost {
         with: Data(optionsJson.utf8)),
       optionsObject is [String: Any]
     else {
-      reject("The passkey request is malformed")
+      reply(
+        [
+          "status": "failed", "code": "invalidRequest",
+          "message": "The passkey request is malformed",
+        ], nil)
+      return
+    }
+    // The ceremony is gated on the requesting frame's origin: a frame may only
+    // name a relying party it is equal to or a subdomain of. WebKit's own
+    // WebAuthn origin check never runs behind the shim (FR-003).
+    let originHost = message.frameInfo.securityOrigin.host.lowercased()
+    let relyingPartyHost = relyingParty.lowercased()
+    guard !originHost.isEmpty,
+      originHost == relyingPartyHost
+        || originHost.hasSuffix("." + relyingPartyHost)
+    else {
+      reply(
+        [
+          "status": "failed", "code": "invalidRequest",
+          "message":
+            "The relying party does not match the requesting frame's origin",
+        ], nil)
       return
     }
     pendingPasskeys[requestId] = viewId
+    passkeyReplies[requestId] = reply
+    if webAuthModes[viewId] == "FOR_BROWSER" {
+      beginNativeCeremony(
+        requestId: requestId, webView: webView, ceremony: ceremony,
+        relyingParty: relyingParty, challenge: challenge,
+        userJson: body["userJson"] as? String, optionsJson: optionsJson)
+      return
+    }
     emit(
       id: viewId, type: "passkeyRequested",
       payload: [
@@ -256,6 +301,60 @@ extension WebViewHost {
         "userJson": body["userJson"] ?? NSNull(),
         "optionsJson": optionsJson,
       ])
+  }
+
+  /// Runs the native ceremony for a request, or answers it at once when the
+  /// view cannot present one.
+  private func beginNativeCeremony(
+    requestId: String, webView: WKWebView, ceremony: String,
+    relyingParty: String, challenge: String, userJson: String?,
+    optionsJson: String
+  ) {
+    guard let anchor = webView.window,
+      PasskeyPlatform.canPresentCeremony(anchor: anchor)
+    else {
+      settlePasskey(
+        requestId: requestId,
+        result: [
+          "status": "failed", "code": "notInteractive",
+          "message":
+            "The passkey ceremony needs an active foreground window",
+        ])
+      return
+    }
+    let native = PasskeyCeremony(
+      kind: ceremony, relyingParty: relyingParty, challenge: challenge,
+      userJson: userJson, optionsJson: optionsJson, anchor: anchor
+    ) { [weak self] result in
+      guard let self = self else { return }
+      self.passkeyCeremonies.removeValue(forKey: requestId)
+      switch result {
+      case .success(let credentialJson):
+        self.settlePasskey(
+          requestId: requestId,
+          result: ["status": "credential", "credentialJson": credentialJson])
+      case .failure(let failure):
+        self.settlePasskey(
+          requestId: requestId,
+          result: failure.code == "cancelled"
+            ? ["status": "cancelled"]
+            : [
+              "status": "failed", "code": failure.code,
+              "message": failure.message,
+            ])
+      }
+    }
+    passkeyCeremonies[requestId] = native
+    native.begin()
+  }
+
+  /// Answers one outstanding passkey request in its originating frame.
+  func settlePasskey(requestId: String, result: [String: Any]) {
+    pendingPasskeys.removeValue(forKey: requestId)
+    guard let reply = passkeyReplies.removeValue(forKey: requestId) else {
+      return
+    }
+    reply(result, nil)
   }
 
   /// The page asked for notification permission or to show a notification.
@@ -372,35 +471,34 @@ extension WebViewHost {
       result(Self.invalid("Unknown passkey request"))
       return
     }
+    // The app answered first: a running platform ceremony is ended so it
+    // cannot answer the page a second time.
+    if let ceremony = passkeyCeremonies.removeValue(forKey: requestId) {
+      ceremony.cancel(
+        PasskeyCeremonyFailure(
+          code: "appAnswered", message: "The app answered the request"))
+    }
     let status = encoded["status"] as? String ?? "failed"
-    let script: String
     if status == "credential" {
-      let credentialJson = encoded["credentialJson"] as? String ?? "{}"
-      script =
-        "window.__zuraffaPasskeyResolve(\(Self.literal(requestId)), \(Self.literal(credentialJson)));"
-    } else {
-      let code =
-        status == "cancelled"
-        ? "cancelled" : (encoded["code"] as? String ?? "failed")
-      let message =
-        encoded["message"] as? String
-        ?? (status == "cancelled"
-          ? "The user cancelled" : "The passkey ceremony failed")
-      script =
-        "window.__zuraffaPasskeyReject(\(Self.literal(requestId)), \(Self.literal(code)), \(Self.literal(message)));"
-    }
-    webView.evaluateJavaScript(script) { _, error in
-      if let error = error {
-        // The page is still waiting: the request stays answerable.
-        result([
-          "ok": false, "code": "unknown",
-          "message": error.localizedDescription,
+      settlePasskey(
+        requestId: requestId,
+        result: [
+          "status": "credential",
+          "credentialJson": encoded["credentialJson"] as? String ?? "{}",
         ])
-      } else {
-        self.pendingPasskeys.removeValue(forKey: requestId)
-        result(Self.ok(NSNull()))
-      }
+    } else if status == "cancelled" {
+      settlePasskey(requestId: requestId, result: ["status": "cancelled"])
+    } else {
+      settlePasskey(
+        requestId: requestId,
+        result: [
+          "status": "failed",
+          "code": encoded["code"] as? String ?? "failed",
+          "message": encoded["message"] as? String
+            ?? "The passkey ceremony failed",
+        ])
     }
+    result(Self.ok(NSNull()))
   }
 
   /// Answers one pending notification permission request in the page.

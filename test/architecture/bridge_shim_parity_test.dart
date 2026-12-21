@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 
@@ -53,6 +54,65 @@ String _pendingStore(String source, String platform) {
   return store.group(0)!.replaceAll(RegExp(r'\s+'), ' ');
 }
 
+/// The Darwin hosts that inject the passkey shim.
+///
+/// The two hosts share the page code verbatim (only the surrounding Swift
+/// indentation differs), so a change landing in one and not the other is
+/// drift the page cannot survive: the same site must behave the same way on
+/// both.
+const Map<String, String> _passkeyShimSources = {
+  'macOS': 'macos/zuraffa_webview/Sources/zuraffa_webview/WebViewScripts.swift',
+  'iOS': 'ios/zuraffa_webview/Sources/zuraffa_webview/WebViewHost+BridgeAndChannels.swift',
+};
+
+/// The Darwin native ceremonies, one per host.
+const Map<String, String> _ceremonySources = {
+  'macOS':
+      'macos/zuraffa_webview/Sources/zuraffa_webview/PasskeyCeremony.swift',
+  'iOS': 'ios/zuraffa_webview/Sources/zuraffa_webview/PasskeyCeremony.swift',
+};
+
+/// Removes the common leading indentation, so a block embedded at a different
+/// Swift indentation still compares equal.
+String _dedent(String text) {
+  final indents = text
+      .split('\n')
+      .where((line) => line.trim().isNotEmpty)
+      .map((line) => line.length - line.trimLeft().length);
+  if (indents.isEmpty) return text;
+  final indent = indents.reduce(min);
+  return text
+      .split('\n')
+      .map((line) => line.trim().isEmpty ? '' : line.substring(indent))
+      .join('\n');
+}
+
+String _normalized(String text) =>
+    _dedent(text).split('\n').map((line) => line.trimRight()).join('\n').trim();
+
+/// The raw-string body of `static let passkeyShim` in [source].
+String _passkeyShim(String source, String platform) {
+  const marker = 'static let passkeyShim = #"""';
+  final start = source.indexOf(marker);
+  if (start == -1) throw StateError('$platform injects no passkey shim');
+  final contentStart = source.indexOf('\n', start) + 1;
+  final end = source.indexOf('"""#', contentStart);
+  if (end == -1) throw StateError('$platform passkey shim is unterminated');
+  return source.substring(contentStart, end);
+}
+
+/// The ceremony body [source] shares with the other Darwin host.
+///
+/// Everything before the marker is platform-specific (`PasskeyPlatform`:
+/// imports, window visibility); everything after it is the ceremony, the
+/// delegate and the credential encoding, which must not drift per host.
+String _ceremonyBody(String source, String platform) {
+  const marker = '/// A typed passkey ceremony failure';
+  final start = source.indexOf(marker);
+  if (start == -1) throw StateError('$platform has no shared ceremony body');
+  return source.substring(start);
+}
+
 void main() {
   Map<String, String> settlements() => {
     for (final entry in _shimSources.entries)
@@ -92,6 +152,40 @@ void main() {
     }
     expect(reference, contains('resolve: resolve'));
     expect(reference, contains('reject: reject'));
+  });
+
+  test('both Darwin hosts inject the same passkey shim', () {
+    final shims = {
+      for (final entry in _passkeyShimSources.entries)
+        entry.key: _normalized(
+          _passkeyShim(File(entry.value).readAsStringSync(), entry.key),
+        ),
+    };
+    final reference = shims['macOS']!;
+    for (final entry in shims.entries) {
+      expect(
+        entry.value,
+        reference,
+        reason: '${entry.key} passkey shim drifted from the other host',
+      );
+    }
+  });
+
+  test('both Darwin hosts share one passkey ceremony body', () {
+    final bodies = {
+      for (final entry in _ceremonySources.entries)
+        entry.key: _normalized(
+          _ceremonyBody(File(entry.value).readAsStringSync(), entry.key),
+        ),
+    };
+    final reference = bodies['macOS']!;
+    for (final entry in bodies.entries) {
+      expect(
+        entry.value,
+        reference,
+        reason: '${entry.key} passkey ceremony drifted from the other host',
+      );
+    }
   });
 
   test('a JSON reply resolves parsed and a plain reply resolves as text', () {

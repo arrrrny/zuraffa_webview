@@ -170,7 +170,9 @@ abstract final class WebViewSettingsCatalog {
   ///
   /// These are the keys `configure` reads in the same Swift file; they cannot
   /// change on a live `WKWebView`. `createView` also reads `bridgeEnabled` to
-  /// install the message handler, so it is creation-only as well.
+  /// install the message handler and `webAuthenticationSupport` to select the
+  /// passkey owner (native ceremony or app-delegated transport), so they are
+  /// creation-only as well.
   static const Set<String> macosCreationSettings = <String>{
     'javaScriptEnabled',
     'javaScriptCanOpenWindowsAutomatically',
@@ -188,6 +190,7 @@ abstract final class WebViewSettingsCatalog {
     'isElementFullscreenEnabled',
     'upgradeKnownHostsToHTTPS',
     'shouldPrintBackgrounds',
+    'webAuthenticationSupport',
   };
 
   /// Every setting the macOS host applies, at creation or on a live view.
@@ -207,15 +210,13 @@ abstract final class WebViewSettingsCatalog {
   ///   immediately;
   /// - `persistentStoreIdentifier` duplicates the create `profileId`, which
   ///   already selects the `WKWebsiteDataStore`;
-  /// - `isFindInteractionEnabled`, `consoleLogEnabled` and
-  ///   `webAuthenticationSupport` have no host mapping at all (`findInPage`
-  ///   and `startWebAuthSession` are operations, not settings).
+  /// - `isFindInteractionEnabled` and `consoleLogEnabled` have no host
+  ///   mapping at all (`findInPage` is an operation, not a setting).
   static const Set<String> darwinRefusedSettings = <String>{
     'contentBlockers',
     'persistentStoreIdentifier',
     'isFindInteractionEnabled',
     'consoleLogEnabled',
-    'webAuthenticationSupport',
   };
 
   /// The names the legacy 11-field [WebViewSettings] carries (FR-011).
