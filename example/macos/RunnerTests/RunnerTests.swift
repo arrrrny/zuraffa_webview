@@ -1,3 +1,4 @@
+import AuthenticationServices
 import Cocoa
 import FlutterMacOS
 import Testing
@@ -161,4 +162,188 @@ struct RunnerTests {
     _ = await invoke(plugin, op: "clearProxy", payload: ["profileId": home])
   }
 
+}
+/// Darwin evidence for the passkey transport (arrrrny/zuraffa_webview#204):
+/// the native ceremony's completion contract, the headless/background gate and
+/// the popup/nested-frame relay records.
+struct PasskeyDarwinTests {
+  /// A host with no engine behind its channel: these tests drive the host's
+  /// own record bookkeeping directly.
+  private func makeHost() -> WebViewHost {
+    WebViewHost(
+      channel: FlutterMethodChannel(
+        name: "zuraffa_webview.darwin-tests",
+        binaryMessenger: NullBinaryMessenger()))
+  }
+
+  /// A window that was never ordered on screen: the offscreen/background case.
+  private func offscreenWindow() -> NSWindow {
+    NSWindow(
+      contentRect: NSRect(x: 0, y: 0, width: 320, height: 240),
+      styleMask: [.titled], backing: .buffered, defer: true)
+  }
+
+  private func base64URL(_ data: Data) -> String {
+    data.base64EncodedString()
+      .replacingOccurrences(of: "+", with: "-")
+      .replacingOccurrences(of: "/", with: "_")
+      .replacingOccurrences(of: "=", with: "")
+  }
+
+  private func failureCode(
+    _ result: Result<String, PasskeyCeremonyFailure>?
+  ) -> String? {
+    guard case .failure(let failure) = result else { return nil }
+    return failure.code
+  }
+
+  /// A ceremony with a malformed challenge answers the page exactly once with
+  /// the typed `invalidRequest` failure, and a later cancel cannot answer it a
+  /// second time.
+  @Test @MainActor func ceremonyAnswersAMalformedChallengeOnce() {
+    var results: [Result<String, PasskeyCeremonyFailure>] = []
+    let ceremony = PasskeyCeremony(
+      kind: "get", relyingParty: "example.com", challenge: "not*base64",
+      userJson: nil, optionsJson: "{}", anchor: offscreenWindow()
+    ) { results.append($0) }
+    ceremony.begin()
+    #expect(results.count == 1)
+    #expect(failureCode(results.first) == "invalidRequest")
+    ceremony.cancel(
+      PasskeyCeremonyFailure(code: "cancelled", message: "late cancel"))
+    #expect(results.count == 1)
+    #expect(failureCode(results.first) == "invalidRequest")
+  }
+
+  /// A create ceremony refuses a malformed user and an oversized user id
+  /// before it reaches the system, exactly once each.
+  @Test @MainActor func createCeremonyRefusesMalformedAndOversizedUsers() {
+    let challenge = base64URL(Data([1, 2, 3]))
+    let cases: [String] = [
+      "{}",
+      "{\"id\":{\"__buffer\":\"\(base64URL(Data(repeating: 7, count: 65)))\"},\"name\":\"alice\"}",
+    ]
+    for userJson in cases {
+      var results: [Result<String, PasskeyCeremonyFailure>] = []
+      let ceremony = PasskeyCeremony(
+        kind: "create", relyingParty: "example.com", challenge: challenge,
+        userJson: userJson, optionsJson: "{}", anchor: offscreenWindow()
+      ) { results.append($0) }
+      ceremony.begin()
+      #expect(results.count == 1)
+      #expect(failureCode(results.first) == "invalidRequest")
+    }
+  }
+
+  /// A cancel is idempotent: the first failure wins and the page gets one
+  /// answer.
+  @Test @MainActor func cancelIsIdempotent() {
+    var results: [Result<String, PasskeyCeremonyFailure>] = []
+    let ceremony = PasskeyCeremony(
+      kind: "get", relyingParty: "example.com",
+      challenge: base64URL(Data([1])), userJson: nil, optionsJson: "{}",
+      anchor: offscreenWindow()
+    ) { results.append($0) }
+    ceremony.cancel(
+      PasskeyCeremonyFailure(code: "appAnswered", message: "first"))
+    ceremony.cancel(PasskeyCeremonyFailure(code: "timeout", message: "second"))
+    #expect(results.count == 1)
+    #expect(failureCode(results.first) == "appAnswered")
+  }
+
+  /// Every platform error maps to the typed code the page sees, and a second
+  /// delegate callback cannot answer it again.
+  @Test @MainActor func platformErrorsMapToTypedFailures() {
+    let provider = ASAuthorizationPlatformPublicKeyCredentialProvider(
+      relyingPartyIdentifier: "example.com")
+    let request = provider.createCredentialAssertionRequest(
+      challenge: Data([1]))
+    let controller = ASAuthorizationController(
+      authorizationRequests: [request])
+    let cases: [(Error, String)] = [
+      (ASAuthorizationError(.canceled), "cancelled"),
+      (ASAuthorizationError(.notInteractive), "notInteractive"),
+      (ASAuthorizationError(.notHandled), "notHandled"),
+      (ASAuthorizationError(.invalidResponse), "invalidResponse"),
+      (ASAuthorizationError(.failed), "failed"),
+      (
+        NSError(
+          domain: "dev.zuraffa.test", code: 1,
+          userInfo: [NSLocalizedDescriptionKey: "boom"]), "failed"
+      ),
+    ]
+    for (error, expected) in cases {
+      var results: [Result<String, PasskeyCeremonyFailure>] = []
+      let ceremony = PasskeyCeremony(
+        kind: "get", relyingParty: "example.com",
+        challenge: base64URL(Data([1])), userJson: nil, optionsJson: "{}",
+        anchor: offscreenWindow()
+      ) { results.append($0) }
+      ceremony.authorizationController(
+        controller: controller, didCompleteWithError: error)
+      ceremony.authorizationController(
+        controller: controller, didCompleteWithError: error)
+      #expect(results.count == 1)
+      #expect(failureCode(results.first) == expected)
+    }
+  }
+
+  /// Headless and offscreen views are refused before any sheet: no anchor and
+  /// an invisible window both answer false; a visible window follows the
+  /// app's activity.
+  @Test @MainActor func ceremonyNeedsAVisibleActiveWindow() {
+    #expect(!PasskeyPlatform.canPresentCeremony(anchor: nil))
+    let window = offscreenWindow()
+    #expect(!PasskeyPlatform.canPresentCeremony(anchor: window))
+    window.orderFront(nil)
+    #expect(window.isVisible)
+    #expect(
+      PasskeyPlatform.canPresentCeremony(anchor: window)
+        == NSApplication.shared.isActive)
+    window.orderOut(nil)
+  }
+
+  /// The shim is installed for every frame, once per view; a popup inherits
+  /// the opener's records, and a popup that closes answers its pending request
+  /// instead of leaving the page hanging.
+  @Test @MainActor func shimIsInstalledForEveryFrameAndPopupsInheritRecords() {
+    let host = makeHost()
+    let controller = WKUserContentController()
+    host.installPasskeyShim(
+      on: controller, viewId: "opener", webAuthenticationSupport: "FOR_BROWSER")
+    #expect(host.passkeyViews.contains("opener"))
+    #expect(host.webAuthModes["opener"] == "FOR_BROWSER")
+    #expect(controller.userScripts.count == 1)
+    // Xcode 26's WebKit SDK renamed the property; older toolchains keep the
+    // original spelling (the same split as installPasskeyShim's handler).
+    #if compiler(>=6.2)
+      #expect(controller.userScripts.first?.isForMainFrameOnly == false)
+    #else
+      #expect(controller.userScripts.first?.forMainFrameOnly == false)
+    #endif
+    #expect(controller.userScripts.first?.injectionTime == .atDocumentStart)
+
+    // A second install is a no-op: no second shim, the first mode kept.
+    host.installPasskeyShim(
+      on: controller, viewId: "opener", webAuthenticationSupport: "NONE")
+    #expect(controller.userScripts.count == 1)
+    #expect(host.webAuthModes["opener"] == "FOR_BROWSER")
+
+    // The popup shares the opener's controller: only its records are copied.
+    let child = WKWebView(frame: .zero, configuration: WKWebViewConfiguration())
+    host.inheritPopupRecords(from: "opener", to: "popup", webView: child)
+    #expect(host.passkeyViews.contains("popup"))
+    #expect(host.webAuthModes["popup"] == "FOR_BROWSER")
+
+    var reply: [String: Any]?
+    host.pendingPasskeys["request-1"] = "popup"
+    host.passkeyReplies["request-1"] = { value, _ in
+      reply = value as? [String: Any]
+    }
+    host.retirePopupRecords("popup")
+    #expect(!host.passkeyViews.contains("popup"))
+    #expect(host.pendingPasskeys["request-1"] == nil)
+    #expect(reply?["status"] as? String == "failed")
+    #expect(reply?["code"] as? String == "webview.disposed")
+  }
 }
