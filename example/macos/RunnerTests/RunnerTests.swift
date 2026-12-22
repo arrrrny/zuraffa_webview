@@ -330,15 +330,9 @@ struct PasskeyDarwinTests {
     #expect(host.passkeyViews.contains("opener"))
     #expect(host.webAuthModes["opener"] == "FOR_BROWSER")
     #expect(controller.userScripts.count == 1)
-    // Xcode 26's WebKit SDK renamed the property; older toolchains keep the
-    // original spelling. This split is keyed on 6.2, not the 6.0 used for
-    // installPasskeyShim's handler: the handler rename landed in Swift 6,
-    // this property rename only in the 6.2 compiler.
-    #if compiler(>=6.2)
-      #expect(controller.userScripts.first?.isForMainFrameOnly == false)
-    #else
-      #expect(controller.userScripts.first?.forMainFrameOnly == false)
-    #endif
+    // The WebKit SDK exposes the Swift 3+ name on every supported toolchain
+    // (Xcode 16.4 already rejects the old spelling), so no compiler split.
+    #expect(controller.userScripts.first?.isForMainFrameOnly == false)
     #expect(controller.userScripts.first?.injectionTime == .atDocumentStart)
 
     // A second install is a no-op: no second shim, the first mode kept.
