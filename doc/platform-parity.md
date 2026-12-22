@@ -16,6 +16,10 @@ This file is generated from the platform descriptors by
 `test/architecture/platform_parity_doc_test.dart`; edit the descriptors, not
 the section below.
 
+Darwin-only verification rows that cannot run in this pipeline (the parity
+tour's capture exchange and headless order fetch) and their documented
+blocker live in [darwin-verification.md](./darwin-verification.md).
+
 <!-- parity:begin -->
 ## Capability matrix
 
