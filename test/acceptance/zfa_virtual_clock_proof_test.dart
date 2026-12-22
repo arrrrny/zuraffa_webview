@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa/zuraffa.dart';
-import 'package:zuraffa_core/testing.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/src/di/webview_module.dart';
 import 'package:zuraffa_webview/src/domain/intents/reload_intent.dart';
