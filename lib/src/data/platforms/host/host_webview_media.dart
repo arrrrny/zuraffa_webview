@@ -1,5 +1,8 @@
 part of '../host_webview_adapter.dart';
 
+/// The user-script id that keeps the capture wrappers installed per document.
+const String _captureScriptId = 'zuraffa.capture.instrumentation';
+
 extension _HostWebViewMedia on HostWebViewAdapter {
   // ---- Media, print and capture (spec 008) ----
 
@@ -41,6 +44,34 @@ extension _HostWebViewMedia on HostWebViewAdapter {
               CaptureFeed(host: _host, webViewId: webViewId, session: session),
         )
         .start();
+    // The wrappers live in the page, so a navigation replaces them and capture
+    // would silently record nothing afterwards. Install them as a document
+    // start script while the session runs, and evaluate them once for the
+    // document that is already live.
+    if (_supports('addUserScript') && !_captureScripts.containsKey(webViewId)) {
+      final added = await _host.addUserScript(
+        webViewId,
+        UserScript.fromTrusted(
+          id: _captureScriptId,
+          source: captureInstrumentationScript,
+          injectionTime: const DocumentStart(),
+          allowList: const <String>[],
+          blockList: const <String>[],
+          // The one-shot evaluation this complements only reaches the main
+          // frame, and macOS would otherwise pull subframe bodies into the
+          // capture buffer while iOS/Android stay main-frame-only anyway.
+          forMainFrameOnly: true,
+        ),
+      );
+      if (added.isErr) {
+        // Do not leave capture running behind an error the caller cannot see:
+        // release the feed and the session this call started.
+        await _captureFeeds.remove(webViewId)?.stop();
+        _captureSessions.remove(webViewId)?.stop();
+        return Result.err(added.errorOrNull!);
+      }
+      _captureScripts[webViewId] = _captureScriptId;
+    }
     await _host.evaluateJavaScript(webViewId, captureInstrumentationScript);
     return Result.ok(CaptureLog.fromTrusted(exchanges: session.read()));
   }
@@ -53,12 +84,24 @@ extension _HostWebViewMedia on HostWebViewAdapter {
     if (!_supports('stopCapture')) {
       return Result.err(_unsupportedFailure('stopCapture'));
     }
-    await _captureFeeds.remove(intent.webViewId)?.stop();
-    final session = _captureSessions.remove(intent.webViewId);
+    final webViewId = intent.webViewId;
+    final scriptId = _captureScripts[webViewId];
+    Result<void, AppFailure>? removal;
+    if (scriptId != null) {
+      removal = await _host.removeUserScript(webViewId, scriptId);
+      // On failure the script may still be installed, so keep its id for a
+      // retry; recording stops either way below.
+      if (removal.isOk) _captureScripts.remove(webViewId);
+    }
+    await _captureFeeds.remove(webViewId)?.stop();
+    final session = _captureSessions.remove(webViewId);
     final log = session == null
         ? CaptureLog.fromTrusted(exchanges: const [])
         : CaptureLog.fromTrusted(exchanges: session.read());
     session?.stop();
+    if (removal != null && removal.isErr) {
+      return Result.err(removal.errorOrNull!);
+    }
     return Result.ok(log);
   }
 

@@ -58,6 +58,9 @@ final class HostWebViewAdapter implements WebViewPlatformPort {
   final Map<String, CaptureSession> _captureSessions =
       <String, CaptureSession>{};
   final Map<String, CaptureFeed> _captureFeeds = <String, CaptureFeed>{};
+
+  /// The capture instrumentation user-script installed per view, if any.
+  final Map<String, String> _captureScripts = <String, String>{};
   final Map<String, BridgeRuntime> _bridges = <String, BridgeRuntime>{};
   final Map<String, BridgeProtocol> _bridgeProtocols =
       <String, BridgeProtocol>{};
