@@ -1,6 +1,9 @@
 @TestOn('browser')
 library;
 
+import 'dart:js_interop';
+import 'dart:js_interop_unsafe';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:web/web.dart' as web;
 import 'package:zuraffa_webview/src/data/platforms/host_webview_adapter.dart';
@@ -154,6 +157,66 @@ void main() {
       '<base href="https://a.test/?q=&#39;&amp;x=%3C1%3E"><p>hi</p>',
     );
     await host.disposeView(id);
+  });
+
+  test('loadHtml keeps the doctype leading and injects into head', () async {
+    final created = await host.createView(
+      initialUrl: 'about:blank',
+      settingsJson: '{}',
+    );
+    final id = created.valueOrNull!;
+
+    await host.loadHtml(
+      id,
+      '<!DOCTYPE html><html><head><title>t</title></head><body></body></html>',
+      baseUri: Uri.parse('https://a.test/base/'),
+    );
+
+    final iframe = container.querySelector('iframe') as web.HTMLIFrameElement;
+    expect(iframe.srcdoc, startsWith('<!DOCTYPE html>'));
+    expect(iframe.srcdoc, contains('<head><base href="https://a.test/base/">'));
+    await host.disposeView(id);
+  });
+
+  test('loadHtml keeps an existing base element', () async {
+    final created = await host.createView(
+      initialUrl: 'about:blank',
+      settingsJson: '{}',
+    );
+    final id = created.valueOrNull!;
+    const html =
+        '<!DOCTYPE html><html><head>'
+        '<base href="https://existing/"></head></html>';
+
+    await host.loadHtml(id, html, baseUri: Uri.parse('https://a.test/base/'));
+
+    final iframe = container.querySelector('iframe') as web.HTMLIFrameElement;
+    expect(iframe.srcdoc, html);
+    await host.disposeView(id);
+  });
+
+  test('disposeView closes the events when the iframe detach throws', () async {
+    final created = await host.createView(
+      initialUrl: 'about:blank',
+      settingsJson: '{}',
+    );
+    final id = created.valueOrNull!;
+    final iframe = container.querySelector('iframe') as web.HTMLIFrameElement;
+    var removedListener = false;
+    iframe.setProperty(
+      'removeEventListener'.toJS,
+      ((String type, JSFunction listener) => removedListener = true).toJS,
+    );
+    iframe.setProperty(
+      'remove'.toJS,
+      (() => throw StateError('detach failed')).toJS,
+    );
+    final eventsClosed = expectLater(host.eventsOf(id), emitsDone);
+
+    await expectLater(host.disposeView(id), throwsA(isA<Object>()));
+
+    expect(removedListener, isTrue);
+    await eventsClosed;
   });
 
   test(

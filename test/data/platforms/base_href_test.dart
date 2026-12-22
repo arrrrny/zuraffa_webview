@@ -24,4 +24,95 @@ void main() {
       );
     });
   });
+
+  group('base href injection', () {
+    final base = Uri.parse('https://a.test/base/');
+    const tag = '<base href="https://a.test/base/">';
+
+    test('injects into head and keeps the doctype leading', () {
+      expect(
+        withBaseHref(
+          '<!DOCTYPE html><html><head><title>t</title></head></html>',
+          base,
+        ),
+        '<!DOCTYPE html><html><head>$tag<title>t</title></head></html>',
+      );
+    });
+
+    test('follows the doctype when there is no head', () {
+      expect(
+        withBaseHref('<!DOCTYPE html><html><body></body></html>', base),
+        '<!DOCTYPE html>$tag<html><body></body></html>',
+      );
+    });
+
+    test('follows the html tag when there is neither head nor doctype', () {
+      expect(
+        withBaseHref('<html><body></body></html>', base),
+        '<html>$tag<body></body></html>',
+      );
+    });
+
+    test('prepends when there is no head, doctype or html', () {
+      expect(withBaseHref('<p>hi</p>', base), '$tag<p>hi</p>');
+    });
+
+    test('keeps an existing base element', () {
+      const html =
+          '<!DOCTYPE html><html><head>'
+          '<base href="https://existing/"></head></html>';
+
+      expect(withBaseHref(html, base), html);
+    });
+
+    test('an existing base is matched case-insensitively', () {
+      const html = '<html><head><BASE href="https://existing/"></head></html>';
+
+      expect(withBaseHref(html, base), html);
+    });
+
+    test('a commented-out base does not count as existing', () {
+      const html =
+          '<!DOCTYPE html><!-- <base href="x"> --><html><head></head></html>';
+
+      expect(
+        withBaseHref(html, base),
+        '<!DOCTYPE html><!-- <base href="x"> --><html><head>$tag</head></html>',
+      );
+    });
+
+    test('a head tag inside a comment is skipped', () {
+      const html = '<!DOCTYPE html><!-- <head> --><html><head></head></html>';
+
+      expect(
+        withBaseHref(html, base),
+        '<!DOCTYPE html><!-- <head> --><html><head>$tag</head></html>',
+      );
+    });
+
+    test('a closed comment before the head does not hide it', () {
+      const html = '<!-- x --><html><head></head></html>';
+
+      expect(
+        withBaseHref(html, base),
+        '<!-- x --><html><head>$tag</head></html>',
+      );
+    });
+
+    test('a head attribute quoting > is matched whole', () {
+      expect(
+        withBaseHref('<html><head data-x="a>b"></head></html>', base),
+        '<html><head data-x="a>b">$tag</head></html>',
+      );
+    });
+
+    test('an html tag inside a comment is skipped', () {
+      const html = '<!-- <html> --><html><body></body></html>';
+
+      expect(
+        withBaseHref(html, base),
+        '<!-- <html> --><html>$tag<body></body></html>',
+      );
+    });
+  });
 }

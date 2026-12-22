@@ -214,7 +214,7 @@ final class WebviewWindowsContentHost
   }) => _run(
     webViewId,
     (view) => view.controller.loadStringContent(
-      baseUri == null ? html : _withBaseHref(html, baseUri),
+      baseUri == null ? html : withBaseHref(html, baseUri),
     ),
   );
 
