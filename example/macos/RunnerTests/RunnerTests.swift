@@ -330,11 +330,11 @@ struct PasskeyDarwinTests {
     #expect(host.passkeyViews.contains("opener"))
     #expect(host.webAuthModes["opener"] == "FOR_BROWSER")
     #expect(controller.userScripts.count == 1)
-    // Xcode 26's WebKit SDK renamed the property; older toolchains keep the
-    // original spelling. This split is keyed on 6.2, not the 6.0 used for
-    // installPasskeyShim's handler: the handler rename landed in Swift 6,
-    // this property rename only in the 6.2 compiler.
-    #if compiler(>=6.2)
+    // The WebKit Swift overlay renamed the property; older toolchains keep
+    // the original spelling. Keyed on 6.0 like installPasskeyShim's handler:
+    // Xcode 16.4 (Swift 6.1) already rejects `forMainFrameOnly` with the
+    // rename error, so the 6.2 split left the CI runner on the dead branch.
+    #if compiler(>=6.0)
       #expect(controller.userScripts.first?.isForMainFrameOnly == false)
     #else
       #expect(controller.userScripts.first?.forMainFrameOnly == false)
