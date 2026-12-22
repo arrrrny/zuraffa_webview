@@ -39,6 +39,23 @@ WebViewPlatformPort? _adapter() {
   }
 }
 
+/// The plain Dart value behind a [JavaScriptResult] union leaf, so a JSON
+/// string result can be decoded instead of reading its `toString()` wrapper.
+Object? _plain(JavaScriptResult result) {
+  switch (result) {
+    case JavaScriptString(:final value):
+      return value;
+    case JavaScriptNumber(:final value):
+      return value;
+    case JavaScriptBoolean(:final value):
+      return value;
+    case JavaScriptNull():
+      return null;
+    default:
+      return result.toString();
+  }
+}
+
 String _platformName() {
   switch (defaultTargetPlatform) {
     case TargetPlatform.iOS:
@@ -138,7 +155,7 @@ void main() {
         );
         expect(evaluated.isOk, isTrue, reason: '${evaluated.errorOrNull}');
         extracted = jsonDecode(
-          evaluated.valueOrNull.toString(),
+          _plain(evaluated.valueOrNull!) as String,
         ) as Map<String, Object?>;
         if (extracted['orders'] == _orders.length) break;
         await Future<void>.delayed(const Duration(milliseconds: 200));
