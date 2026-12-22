@@ -156,5 +156,17 @@ void main() {
         '<html><div title="<head>"></div><head>$tag</head></html>',
       );
     });
+
+    test('a stray < in text is not a tag', () {
+      const html = '<html>1 < 2<head></head></html>';
+
+      expect(withBaseHref(html, base), '<html>1 < 2<head>$tag</head></html>');
+    });
+
+    test('an unterminated tag ends at the document end', () {
+      // A tag with no closing `>` runs to the document end; an open head
+      // there still receives the base tag.
+      expect(withBaseHref('<html><head', base), '<html><head$tag');
+    });
   });
 }
