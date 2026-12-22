@@ -64,21 +64,16 @@ base mixin _DomOperations on _DomHostBase {
   ) async {
     final view = _views[webViewId];
     if (view == null) return Result.err(_gone());
+    final header = cookieHeader(cookie);
+    if (header == null) {
+      return Result.err(
+        _invalidRequest('Cookie expiry is not an ISO-8601 date'),
+      );
+    }
     try {
       final document = view.iframe.contentDocument;
       if (document == null) return Result.err(_crossOrigin());
-      final name = cookie['name'] as String? ?? '';
-      final value = cookie['value'] as String? ?? '';
-      final path = cookie['path'] as String? ?? '/';
-      final domain = cookie['domain'] as String? ?? '';
-      final secure = cookie['secure'] == true ? '; Secure' : '';
-      final httpOnly = cookie['httpOnly'] == true ? '; HttpOnly' : '';
-      final expiresAt = cookie['expiresAt'] as String?;
-      final expires = expiresAt == null
-          ? ''
-          : '; Expires=${DateTime.parse(expiresAt).toUtc().toIso8601String()}';
-      document.cookie =
-          '$name=$value; Path=$path${domain.isEmpty ? '' : '; Domain=$domain'}$expires$secure$httpOnly';
+      document.cookie = header;
       return Result.ok(null);
     } on Object {
       return Result.err(_crossOrigin());

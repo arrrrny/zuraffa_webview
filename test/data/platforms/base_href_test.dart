@@ -114,5 +114,47 @@ void main() {
         '<!-- <html> --><html>$tag<body></body></html>',
       );
     });
+
+    test('a head literal inside a script is not a head', () {
+      const html =
+          '<html><script>const t = "<head>";</script>'
+          '<head><title>x</title></head></html>';
+
+      expect(
+        withBaseHref(html, base),
+        '<html><script>const t = "<head>";</script>'
+        '<head>$tag<title>x</title></head></html>',
+      );
+    });
+
+    test('a base literal inside a script does not suppress injection', () {
+      const html =
+          '<html><head></head>'
+          '<script>const s = "<base href=x>";</script></html>';
+
+      expect(
+        withBaseHref(html, base),
+        '<html><head>$tag</head>'
+        '<script>const s = "<base href=x>";</script></html>',
+      );
+    });
+
+    test('a head literal inside a style is not a head', () {
+      const html = '<html><style>/* <head> */</style><head></head></html>';
+
+      expect(
+        withBaseHref(html, base),
+        '<html><style>/* <head> */</style><head>$tag</head></html>',
+      );
+    });
+
+    test('a head literal inside an attribute value is not a head', () {
+      const html = '<html><div title="<head>"></div><head></head></html>';
+
+      expect(
+        withBaseHref(html, base),
+        '<html><div title="<head>"></div><head>$tag</head></html>',
+      );
+    });
   });
 }

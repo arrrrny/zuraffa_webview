@@ -18,6 +18,7 @@ import '../../../domain/entities/web_notification/web_notification.dart';
 import '../../../domain/entities/web_view_event/web_view_event.dart';
 import '../base_href.dart';
 import '../webview_content_host.dart';
+import 'dom/cookie_header.dart';
 import 'dom/dom_view_teardown.dart';
 import 'web_webview_capabilities.dart';
 
@@ -189,6 +190,9 @@ abstract base class _DomHostBase implements WebViewContentHost {
     message: 'The Web host does not support $operation',
     code: 'webview.unsupported',
   );
+
+  AppFailure _invalidRequest(String message) =>
+      AppFailure.unexpected(message: message, code: 'webview.invalidRequest');
 
   AppFailure _crossOrigin() => AppFailure.policyDenied(
     message: 'The page is cross-origin: the browser sandbox denies this access',
