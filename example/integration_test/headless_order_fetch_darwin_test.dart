@@ -51,6 +51,11 @@ Object? _plain(JavaScriptResult result) {
       return value;
     case JavaScriptNull():
       return null;
+    case JavaScriptException(:final message, :final stack):
+      // The bridge reports a page throw as an ok Result carrying this leaf:
+      // fail with the JS message/stack instead of an opaque `jsonDecode`
+      // FormatException from the caller's `as String` cast.
+      fail('JavaScriptException: $message${stack == null ? '' : '\n$stack'}');
     default:
       return result.toString();
   }
@@ -69,6 +74,11 @@ String _platformName() {
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  // Darwin-only acceptance: the WKWebView hosts are the iOS and macOS ones.
+  final supported =
+      TargetPlatform.iOS == defaultTargetPlatform ||
+      TargetPlatform.macOS == defaultTargetPlatform;
 
   late HttpServer server;
 
@@ -118,13 +128,16 @@ void main() {
     (tester) async {
       final adapter = _adapter();
       if (adapter == null) {
-        // No WKWebView host on this platform; the file is a Darwin acceptance.
-        return;
+        fail('no webview host for $defaultTargetPlatform');
       }
 
       final created = await WebViewController.createHeadless(port: adapter);
       expect(created.isOk, isTrue, reason: '${created.errorOrNull}');
       final controller = created.valueOrNull!;
+      addTearDown(() async {
+        final disposed = await controller.dispose();
+        expect(disposed.isOk, isTrue, reason: '${disposed.errorOrNull}');
+      });
 
       final loaded = controller.events
           .firstWhere(
@@ -149,14 +162,19 @@ void main() {
               orders: window.__orderCount ?? -1,
               items: window.__itemCount ?? -1,
               rows: document.querySelectorAll('#orders li').length,
+              texts: [...document.querySelectorAll('#orders li')].map(
+                (li) => li.textContent,
+              ),
               error: window.__fetchError ?? null,
             }))()
           ''',
         );
         expect(evaluated.isOk, isTrue, reason: '${evaluated.errorOrNull}');
-        extracted = jsonDecode(
-          _plain(evaluated.valueOrNull!) as String,
-        ) as Map<String, Object?>;
+        final raw = _plain(evaluated.valueOrNull!);
+        if (raw is! String) {
+          fail('evaluateJavaScript answered ${raw.runtimeType}: $raw');
+        }
+        extracted = jsonDecode(raw) as Map<String, Object?>;
         if (extracted['orders'] == _orders.length) break;
         await Future<void>.delayed(const Duration(milliseconds: 200));
       }
@@ -173,10 +191,14 @@ void main() {
         _orders.where((order) => order['item'] != null).length,
       );
       expect(extracted['rows'], _orders.length);
+      // `items` is the page's own counter, computed from the fetch payload:
+      // assert the rendered item text too, or a render regression passes.
+      expect(
+        extracted['texts'],
+        _orders.map((order) => order['item'] ?? 'no-item').toList(),
+      );
       expect(extracted['error'], isNull);
-
-      final disposed = await controller.dispose();
-      expect(disposed.isOk, isTrue);
     },
+    skip: !supported,
   );
 }
