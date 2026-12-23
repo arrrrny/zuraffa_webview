@@ -3,6 +3,12 @@ name: mutation
 # The shared mutation gate in diff mode: only the mutants a pull request
 # touches are swept, so the gate is proportional to the change. The full
 # unsharded sweep stays the repo's own `sip run mutation`.
+#
+# auto-scope stays false: the committed mutation-scope.xml is this repo's
+# curated, 100%-kill-rate manifest (mutation-sweep-backlog.txt declares the
+# rest). Auto-scope discovers every hand-written source, and the gate promotes
+# every discovered file missing from the base manifest into the sweep - 190 of
+# 221 files on any PR - which is not a diff gate at all.
 on:
   pull_request:
 
@@ -11,7 +17,7 @@ permissions:
 
 jobs:
   mutation:
-    uses: arrrrny/zuraffa_mutation_gate/.github/workflows/reusable-mutation.yml@7b7b42e778ad4216376e3812cf53a06cd7ab129b
+    uses: arrrrny/zuraffa_mutation_gate/.github/workflows/reusable-mutation.yml@66c43ebef1b56ffcce62034e8600611ac0c5b579
     with:
       mode: diff
-      auto-scope: true
+      auto-scope: false
