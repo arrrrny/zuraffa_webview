@@ -207,10 +207,8 @@ void main() {
       'removeEventListener'.toJS,
       ((String type, JSFunction listener) => removedListener = true).toJS,
     );
-    iframe.setProperty(
-      'remove'.toJS,
-      (() => throw StateError('detach failed')).toJS,
-    );
+    void throwDetach() => throw StateError('detach failed');
+    iframe.setProperty('remove'.toJS, throwDetach.toJS);
     final eventsClosed = expectLater(host.eventsOf(id), emitsDone);
 
     await expectLater(host.disposeView(id), throwsA(isA<Object>()));

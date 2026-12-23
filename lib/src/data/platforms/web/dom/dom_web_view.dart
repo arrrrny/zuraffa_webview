@@ -18,7 +18,7 @@ final class _DomView {
       final listener = onLoad;
       if (listener != null) iframe.removeEventListener('load', listener);
     },
-    detach: iframe.remove,
+    detach: () => iframe.remove(),
     closeEvents: () async => events.close(),
   );
 }
