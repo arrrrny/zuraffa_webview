@@ -79,6 +79,26 @@ Future<WebViewController> _createLoadedController() async {
   return controller;
 }
 
+/// Waits until the loaded page's marker element is in the document, so the
+/// evaluation runs against the committed page rather than an empty intermediate
+/// document. Android can emit the load stop before the document element exists
+/// (issue #233 row 2: `document.documentElement` null at evaluation time), so
+/// a LoadStopped alone is not a sufficient gate. Fails honestly if the document
+/// never commits instead of passing on an empty one.
+Future<void> _awaitLoadedDocument(WebViewController controller) async {
+  final deadline = DateTime.now().add(const Duration(seconds: 30));
+  const probe = "document.getElementById('probe') ? 1 : 0";
+  while (DateTime.now().isBefore(deadline)) {
+    final probeResult = await controller.evaluateJavaScript(script: probe);
+    final value = probeResult.valueOrNull;
+    if (probeResult.isOk && value is JavaScriptNumber && value.value == 1) {
+      return;
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+  }
+  fail('loaded document not ready within 30s (#probe never appeared)');
+}
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -105,6 +125,10 @@ void main() {
     tester,
   ) async {
     final controller = await _createLoadedController();
+    // Wait for the loaded page to commit before evaluating, so Android does
+    // not evaluate against an empty intermediate document (row 2 red before
+    // this gate; see _awaitLoadedDocument).
+    await _awaitLoadedDocument(controller);
 
     final evaluated = await controller.evaluateJavaScript(
       script: 'document.documentElement.outerHTML',
