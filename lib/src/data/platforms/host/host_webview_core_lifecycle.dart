@@ -4,19 +4,17 @@ part of '../host_webview_adapter.dart';
 /// headless creation, disposal and the navigation flow, each delegating to its
 /// engine implementation in the navigation part.
 mixin _WebViewLifecycleOps {
-  /// The concrete adapter this mixin runs against.
-  HostWebViewAdapter get _adapter => this as HostWebViewAdapter;
   Future<Result<WebViewHandle, AppFailure>> createView(
     CreateWebViewIntent intent, {
     required String requestId,
     required ZfaContext context,
   }) =>
-      _adapter._createViewImpl(intent, requestId: requestId, context: context);
+      (this as HostWebViewAdapter)._createViewImpl(intent, requestId: requestId, context: context);
   Future<Result<WebViewHandle, AppFailure>> createHeadlessView(
     CreateHeadlessWebViewIntent intent, {
     required String requestId,
     required ZfaContext context,
-  }) => _adapter._createHeadlessViewImpl(
+  }) => (this as HostWebViewAdapter)._createHeadlessViewImpl(
     intent,
     requestId: requestId,
     context: context,
@@ -26,39 +24,39 @@ mixin _WebViewLifecycleOps {
     required String requestId,
     required ZfaContext context,
   }) =>
-      _adapter._disposeViewImpl(intent, requestId: requestId, context: context);
+      (this as HostWebViewAdapter)._disposeViewImpl(intent, requestId: requestId, context: context);
   Future<Result<NavigationState, AppFailure>> loadRequest(
     LoadRequestIntent intent, {
     required String requestId,
     required ZfaContext context,
   }) =>
-      _adapter._loadRequestImpl(intent, requestId: requestId, context: context);
+      (this as HostWebViewAdapter)._loadRequestImpl(intent, requestId: requestId, context: context);
   Future<Result<NavigationState, AppFailure>> reload(
     ReloadIntent intent, {
     required String requestId,
     required ZfaContext context,
-  }) => _adapter._reloadImpl(intent, requestId: requestId, context: context);
+  }) => (this as HostWebViewAdapter)._reloadImpl(intent, requestId: requestId, context: context);
   Future<Result<NavigationState, AppFailure>> stopLoading(
     StopLoadingIntent intent, {
     required String requestId,
     required ZfaContext context,
   }) =>
-      _adapter._stopLoadingImpl(intent, requestId: requestId, context: context);
+      (this as HostWebViewAdapter)._stopLoadingImpl(intent, requestId: requestId, context: context);
   Future<Result<NavigationState, AppFailure>> goBack(
     GoBackIntent intent, {
     required String requestId,
     required ZfaContext context,
-  }) => _adapter._goBackImpl(intent, requestId: requestId, context: context);
+  }) => (this as HostWebViewAdapter)._goBackImpl(intent, requestId: requestId, context: context);
   Future<Result<NavigationState, AppFailure>> goForward(
     GoForwardIntent intent, {
     required String requestId,
     required ZfaContext context,
-  }) => _adapter._goForwardImpl(intent, requestId: requestId, context: context);
+  }) => (this as HostWebViewAdapter)._goForwardImpl(intent, requestId: requestId, context: context);
   Future<Result<NavigationState, AppFailure>> readNavigationState(
     ReadNavigationStateIntent intent, {
     required String requestId,
     required ZfaContext context,
-  }) => _adapter._readNavigationStateImpl(
+  }) => (this as HostWebViewAdapter)._readNavigationStateImpl(
     intent,
     requestId: requestId,
     context: context,
@@ -67,7 +65,7 @@ mixin _WebViewLifecycleOps {
     GoToHistoryEntryIntent intent, {
     required String requestId,
     required ZfaContext context,
-  }) => _adapter._goToHistoryEntryImpl(
+  }) => (this as HostWebViewAdapter)._goToHistoryEntryImpl(
     intent,
     requestId: requestId,
     context: context,
@@ -76,7 +74,7 @@ mixin _WebViewLifecycleOps {
     ReadWebHistoryIntent intent, {
     required String requestId,
     required ZfaContext context,
-  }) => _adapter._readWebHistoryImpl(
+  }) => (this as HostWebViewAdapter)._readWebHistoryImpl(
     intent,
     requestId: requestId,
     context: context,
@@ -85,7 +83,7 @@ mixin _WebViewLifecycleOps {
     ReloadFromOriginIntent intent, {
     required String requestId,
     required ZfaContext context,
-  }) => _adapter._reloadFromOriginImpl(
+  }) => (this as HostWebViewAdapter)._reloadFromOriginImpl(
     intent,
     requestId: requestId,
     context: context,
@@ -94,7 +92,7 @@ mixin _WebViewLifecycleOps {
     ReadPageInfoIntent intent, {
     required String requestId,
     required ZfaContext context,
-  }) => _adapter._readPageInfoImpl(
+  }) => (this as HostWebViewAdapter)._readPageInfoImpl(
     intent,
     requestId: requestId,
     context: context,
