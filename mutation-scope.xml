@@ -57,6 +57,9 @@
     <file>lib/src/data/datasources/webview_event_stream.dart</file>
     <file>lib/src/data/datasources/webview_failure_mapper.dart</file>
     <file>lib/src/data/datasources/webview_lifecycle_owner.dart</file>
+    <file>lib/src/domain/ports/webview_platform_port/content.dart</file>
+    <file>lib/src/domain/ports/webview_platform_port/interaction.dart</file>
+    <file>lib/src/domain/ports/webview_platform_port/services.dart</file>
     <file>lib/src/domain/usecases/apply_settings.dart</file>
     <file>lib/src/domain/usecases/clear_storage.dart</file>
     <file>lib/src/domain/usecases/close_browser.dart</file>
