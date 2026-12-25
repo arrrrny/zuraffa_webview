@@ -11,6 +11,27 @@ void main() {
     expect(module.id, 'zuraffa_webview');
   });
 
+  test('a module depending on zuraffa_webview sorts after it in ZuraffaBootstrap', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final webview = WebViewModule(port: RecordingWebViewPort());
+    final startLog = <String>[];
+    final consumer = _DependsOnWebView(webview: webview, startLog: startLog);
+
+    final result = await ZuraffaBootstrap.run(
+      descriptors: const [],
+      // Listed first on purpose: the topological sort must reorder it after the
+      // dependency, proving the public barrel's module composes in a bootstrap.
+      modules: <ZfaModule>[consumer, webview],
+      persistence: InMemoryPersistenceDescriptor(),
+    );
+
+    expect(result.isOk, isTrue, reason: 'bootstrap should succeed with the dependency resolved');
+    expect(webview.isStarted, isTrue);
+    // The dependency starts before the dependent, so the consumer observes the
+    // webview module already started when its own start runs.
+    expect(startLog, <String>['consumer_started_webview=true']);
+  });
+
   test('the controller result types are nameable from the barrel', () {
     final PageInfo page = PageInfo.fromTrusted(
       progress: 0,
@@ -49,4 +70,26 @@ void main() {
 
     expect(collection.cookies.single.name, 'session');
   });
+}
+
+/// A minimal module that depends on `zuraffa_webview`, used to prove the
+/// bootstrap topologically orders the dependency before the dependent.
+class _DependsOnWebView extends ZfaModule {
+  _DependsOnWebView({required this.webview, required this.startLog});
+
+  final WebViewModule webview;
+  final List<String> startLog;
+
+  @override
+  String get id => 'consumer_of_webview';
+
+  @override
+  Set<String> get dependsOn => const {'zuraffa_webview'};
+
+  @override
+  Future<Result<void, AppFailure>> start(ZfaContext context) async {
+    // The bootstrap must have started the dependency before this module.
+    startLog.add('consumer_started_webview=${webview.isStarted}');
+    return const Ok<void, AppFailure>(null);
+  }
 }
