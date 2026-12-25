@@ -108,8 +108,8 @@ The model is platform-neutral (FR-015): the macOS columns are the one platform m
 | `insetsForWebContentToIgnore` | stringList | platform default | — | unsupported |
 | `debuggingEnabled` | boolean | `false` | — | unsupported |
 | `bridgeEnabled` | boolean | `false` | — | creation-only |
-| `bridgeAllowedOrigins` | stringList | `[]` | exact origin, `*` glob, or `*` | unsupported |
-| `captureEnabled` | boolean | `false` | — | unsupported |
+| `bridgeAllowedOrigins` | stringList | `[]` | exact origin, `*` glob, or `*` | creation-only |
+| `captureEnabled` | boolean | `false` | — | creation-only |
 
 > **`bridgeAllowedOrigins` matching is literal.** Entries are compared
 > case-sensitively against the normalized page origin, so `https://*.Example.com`

@@ -201,6 +201,15 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     if settings["webAuthenticationSupport"] != nil {
       creationApplied.append("webAuthenticationSupport")
     }
+    // The adapter enforces these two (origin allow-list in BridgeProtocol and
+    // the capture orchestration), so they are part of the applied configuration
+    // even though the native host does not read them directly (issue 254).
+    if settings["bridgeAllowedOrigins"] != nil {
+      creationApplied.append("bridgeAllowedOrigins")
+    }
+    if settings["captureEnabled"] != nil {
+      creationApplied.append("captureEnabled")
+    }
     // Injected per document, so the shim survives every navigation instead of
     // living only in the first document.
     configuration.userContentController.addUserScript(
