@@ -9,8 +9,6 @@
 # manifest - removing a row means killing every survivor it brings in.
 #
 # Format: <path><TAB><reason>. Sorted.
-lib/src/data/platforms/host/host_webview_delegates/auth_challenges.dart	not yet surveyed (split target of #257; pure relocation of host_webview_delegates.dart, itself outside the curated mutation scope)
-lib/src/data/platforms/host/host_webview_delegates/ui_responses.dart	not yet surveyed (split target of #257; pure relocation of host_webview_delegates.dart, itself outside the curated mutation scope)
 lib/src/domain/entities/auth_challenge_response/auth_challenge_response.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
 lib/src/domain/entities/auth_credentials/auth_credentials.dart	widening backlog: 2 measured mutants, not yet surveyed
 lib/src/domain/entities/bridge_direction/bridge_direction.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
