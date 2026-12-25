@@ -1031,3 +1031,39 @@ extension PrintJobFailedMorphing on PrintJobFailed {
     return PrintJobCompleted.fromTrusted();
   }
 }
+
+final class PrintJobStateWireCodecs {
+  PrintJobStateWireCodecs._();
+
+  static final ZorphyWireCodecTable<PrintJobState> table =
+      ZorphyWireCodecTable<PrintJobState>(<ZorphyWireCodecEntry<PrintJobState>>[
+        ZorphyWireCodecEntry<PrintJobState>(
+          typeName: 'print_job_queued',
+          matches: (Object? value) => value is PrintJobQueued,
+          encode: (PrintJobState value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              PrintJobQueued.fromWire(wire).valueOrNull,
+        ),
+        ZorphyWireCodecEntry<PrintJobState>(
+          typeName: 'print_job_printing',
+          matches: (Object? value) => value is PrintJobPrinting,
+          encode: (PrintJobState value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              PrintJobPrinting.fromWire(wire).valueOrNull,
+        ),
+        ZorphyWireCodecEntry<PrintJobState>(
+          typeName: 'print_job_completed',
+          matches: (Object? value) => value is PrintJobCompleted,
+          encode: (PrintJobState value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              PrintJobCompleted.fromWire(wire).valueOrNull,
+        ),
+        ZorphyWireCodecEntry<PrintJobState>(
+          typeName: 'print_job_failed',
+          matches: (Object? value) => value is PrintJobFailed,
+          encode: (PrintJobState value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              PrintJobFailed.fromWire(wire).valueOrNull,
+        ),
+      ]);
+}

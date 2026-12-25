@@ -12,6 +12,9 @@ final class ContextMenuEntry
 
   static const ContextMenuEntryLenses lenses = ContextMenuEntryLenses();
 
+  static const ZorphyValueDescriptor<ContextMenuEntry> descriptor =
+      _ContextMenuEntryDescriptor._();
+
   static const String idPointer = '/id';
 
   static const String labelPointer = '/label';
@@ -292,4 +295,50 @@ abstract final class ContextMenuEntryFields {
 
   static ContextMenuEntry _setLabel(ContextMenuEntry root, String value) =>
       root.copyWith(label: value);
+}
+
+/// The reflection-free value descriptor for [ContextMenuEntry] (arrrrny/zorphy#1167).
+final class _ContextMenuEntryDescriptor
+    implements ZorphyValueDescriptor<ContextMenuEntry> {
+  const _ContextMenuEntryDescriptor._();
+
+  String get typeName {
+    return 'ContextMenuEntry';
+  }
+
+  List<Field<ContextMenuEntry, Object?>> get fields {
+    return [
+      Field<ContextMenuEntry, Object?>(
+        'id',
+        (entity) => entity.id,
+        (entity, value) => entity.copyWith(id: value as String),
+      ),
+      Field<ContextMenuEntry, Object?>(
+        'label',
+        (entity) => entity.label,
+        (entity, value) => entity.copyWith(label: value as String),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(ContextMenuEntry entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<ContextMenuEntry> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return ContextMenuEntry.fromWire(raw, mode: mode);
+  }
+
+  Field<ContextMenuEntry, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

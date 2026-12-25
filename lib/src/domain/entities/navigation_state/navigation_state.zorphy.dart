@@ -36,6 +36,9 @@ final class NavigationState
 
   static const NavigationStateLenses lenses = NavigationStateLenses();
 
+  static const ZorphyValueDescriptor<NavigationState> descriptor =
+      _NavigationStateDescriptor._();
+
   static const String urlPointer = '/url';
 
   static const String titlePointer = '/title';
@@ -584,4 +587,70 @@ abstract final class NavigationStateFields {
 
   static NavigationState _setCanGoForward(NavigationState root, bool value) =>
       root.copyWith(canGoForward: value);
+}
+
+/// The reflection-free value descriptor for [NavigationState] (arrrrny/zorphy#1167).
+final class _NavigationStateDescriptor
+    implements ZorphyValueDescriptor<NavigationState> {
+  const _NavigationStateDescriptor._();
+
+  String get typeName {
+    return 'NavigationState';
+  }
+
+  List<Field<NavigationState, Object?>> get fields {
+    return [
+      Field<NavigationState, Object?>(
+        'url',
+        (entity) => entity.url,
+        (entity, value) => entity.copyWith(url: value as Uri?),
+      ),
+      Field<NavigationState, Object?>(
+        'title',
+        (entity) => entity.title,
+        (entity, value) => entity.copyWith(title: value as String?),
+      ),
+      Field<NavigationState, Object?>(
+        'isLoading',
+        (entity) => entity.isLoading,
+        (entity, value) => entity.copyWith(isLoading: value as bool),
+      ),
+      Field<NavigationState, Object?>(
+        'progress',
+        (entity) => entity.progress,
+        (entity, value) => entity.copyWith(progress: value as double),
+      ),
+      Field<NavigationState, Object?>(
+        'canGoBack',
+        (entity) => entity.canGoBack,
+        (entity, value) => entity.copyWith(canGoBack: value as bool),
+      ),
+      Field<NavigationState, Object?>(
+        'canGoForward',
+        (entity) => entity.canGoForward,
+        (entity, value) => entity.copyWith(canGoForward: value as bool),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(NavigationState entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<NavigationState> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return NavigationState.fromWire(raw, mode: mode);
+  }
+
+  Field<NavigationState, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

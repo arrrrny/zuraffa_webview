@@ -27,6 +27,9 @@ final class WebAuthSessionResult
 
   static const WebAuthSessionResultLenses lenses = WebAuthSessionResultLenses();
 
+  static const ZorphyValueDescriptor<WebAuthSessionResult> descriptor =
+      _WebAuthSessionResultDescriptor._();
+
   static const String callbackUrlPointer = '/callbackUrl';
 
   static const String cancelledPointer = '/cancelled';
@@ -409,4 +412,55 @@ abstract final class WebAuthSessionResultFields {
     WebAuthSessionResult root,
     String? value,
   ) => root.copyWith(errorMessage: value);
+}
+
+/// The reflection-free value descriptor for [WebAuthSessionResult] (arrrrny/zorphy#1167).
+final class _WebAuthSessionResultDescriptor
+    implements ZorphyValueDescriptor<WebAuthSessionResult> {
+  const _WebAuthSessionResultDescriptor._();
+
+  String get typeName {
+    return 'WebAuthSessionResult';
+  }
+
+  List<Field<WebAuthSessionResult, Object?>> get fields {
+    return [
+      Field<WebAuthSessionResult, Object?>(
+        'callbackUrl',
+        (entity) => entity.callbackUrl,
+        (entity, value) => entity.copyWith(callbackUrl: value as String?),
+      ),
+      Field<WebAuthSessionResult, Object?>(
+        'cancelled',
+        (entity) => entity.cancelled,
+        (entity, value) => entity.copyWith(cancelled: value as bool),
+      ),
+      Field<WebAuthSessionResult, Object?>(
+        'errorMessage',
+        (entity) => entity.errorMessage,
+        (entity, value) => entity.copyWith(errorMessage: value as String?),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(WebAuthSessionResult entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<WebAuthSessionResult> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return WebAuthSessionResult.fromWire(raw, mode: mode);
+  }
+
+  Field<WebAuthSessionResult, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

@@ -15,6 +15,9 @@ final class PrintSettings
 
   static const PrintSettingsLenses lenses = PrintSettingsLenses();
 
+  static const ZorphyValueDescriptor<PrintSettings> descriptor =
+      _PrintSettingsDescriptor._();
+
   static const String optionsPointer = '/options';
 
   static const String copiesPointer = '/copies';
@@ -364,4 +367,50 @@ abstract final class PrintSettingsFields {
 
   static PrintSettings _setCopies(PrintSettings root, int value) =>
       root.copyWith(copies: value);
+}
+
+/// The reflection-free value descriptor for [PrintSettings] (arrrrny/zorphy#1167).
+final class _PrintSettingsDescriptor
+    implements ZorphyValueDescriptor<PrintSettings> {
+  const _PrintSettingsDescriptor._();
+
+  String get typeName {
+    return 'PrintSettings';
+  }
+
+  List<Field<PrintSettings, Object?>> get fields {
+    return [
+      Field<PrintSettings, Object?>(
+        'options',
+        (entity) => entity.options,
+        (entity, value) => entity.copyWith(options: value as PdfOptions),
+      ),
+      Field<PrintSettings, Object?>(
+        'copies',
+        (entity) => entity.copies,
+        (entity, value) => entity.copyWith(copies: value as int),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(PrintSettings entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<PrintSettings> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return PrintSettings.fromWire(raw, mode: mode);
+  }
+
+  Field<PrintSettings, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

@@ -18,6 +18,9 @@ final class LocalhostServer
 
   static const LocalhostServerLenses lenses = LocalhostServerLenses();
 
+  static const ZorphyValueDescriptor<LocalhostServer> descriptor =
+      _LocalhostServerDescriptor._();
+
   static const String rootPointer = '/root';
 
   static const String portPointer = '/port';
@@ -346,4 +349,55 @@ abstract final class LocalhostServerFields {
 
   static LocalhostServer _setRunning(LocalhostServer root, bool value) =>
       root.copyWith(running: value);
+}
+
+/// The reflection-free value descriptor for [LocalhostServer] (arrrrny/zorphy#1167).
+final class _LocalhostServerDescriptor
+    implements ZorphyValueDescriptor<LocalhostServer> {
+  const _LocalhostServerDescriptor._();
+
+  String get typeName {
+    return 'LocalhostServer';
+  }
+
+  List<Field<LocalhostServer, Object?>> get fields {
+    return [
+      Field<LocalhostServer, Object?>(
+        'root',
+        (entity) => entity.root,
+        (entity, value) => entity.copyWith(root: value as String),
+      ),
+      Field<LocalhostServer, Object?>(
+        'port',
+        (entity) => entity.port,
+        (entity, value) => entity.copyWith(port: value as int),
+      ),
+      Field<LocalhostServer, Object?>(
+        'running',
+        (entity) => entity.running,
+        (entity, value) => entity.copyWith(running: value as bool),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(LocalhostServer entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<LocalhostServer> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return LocalhostServer.fromWire(raw, mode: mode);
+  }
+
+  Field<LocalhostServer, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

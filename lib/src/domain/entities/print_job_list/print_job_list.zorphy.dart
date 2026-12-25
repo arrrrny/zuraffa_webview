@@ -11,6 +11,9 @@ final class PrintJobList
 
   static const PrintJobListLenses lenses = PrintJobListLenses();
 
+  static const ZorphyValueDescriptor<PrintJobList> descriptor =
+      _PrintJobListDescriptor._();
+
   static const String jobsPointer = '/jobs';
 
   PrintJobListCopyWith get copyWith => _PrintJobListCopyWith(this);
@@ -317,4 +320,45 @@ abstract final class PrintJobListFields {
 
   static PrintJobList _setJobs(PrintJobList root, List<PrintJobInfo> value) =>
       root.copyWith(jobs: value);
+}
+
+/// The reflection-free value descriptor for [PrintJobList] (arrrrny/zorphy#1167).
+final class _PrintJobListDescriptor
+    implements ZorphyValueDescriptor<PrintJobList> {
+  const _PrintJobListDescriptor._();
+
+  String get typeName {
+    return 'PrintJobList';
+  }
+
+  List<Field<PrintJobList, Object?>> get fields {
+    return [
+      Field<PrintJobList, Object?>(
+        'jobs',
+        (entity) => entity.jobs,
+        (entity, value) => entity.copyWith(jobs: value as List<PrintJobInfo>),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(PrintJobList entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<PrintJobList> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return PrintJobList.fromWire(raw, mode: mode);
+  }
+
+  Field<PrintJobList, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

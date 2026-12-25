@@ -284,3 +284,20 @@ class SaveWebArchiveIntentWireFixtures {
     return maps;
   }
 }
+
+final class SaveWebArchiveIntentWireCodecs {
+  SaveWebArchiveIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<SaveWebArchiveIntent> table =
+      ZorphyWireCodecTable<SaveWebArchiveIntent>(
+        <ZorphyWireCodecEntry<SaveWebArchiveIntent>>[
+          ZorphyWireCodecEntry<SaveWebArchiveIntent>(
+            typeName: 'save_web_archive_intent',
+            matches: (Object? value) => value is SaveWebArchiveIntent,
+            encode: (SaveWebArchiveIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                SaveWebArchiveIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

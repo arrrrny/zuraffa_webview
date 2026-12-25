@@ -25,6 +25,9 @@ final class JavaScriptDialogResponse
   static const JavaScriptDialogResponseLenses lenses =
       JavaScriptDialogResponseLenses();
 
+  static const ZorphyValueDescriptor<JavaScriptDialogResponse> descriptor =
+      _JavaScriptDialogResponseDescriptor._();
+
   static const String acceptedPointer = '/accepted';
 
   static const String textPointer = '/text';
@@ -326,4 +329,50 @@ abstract final class JavaScriptDialogResponseFields {
     JavaScriptDialogResponse root,
     String? value,
   ) => root.copyWith(text: value);
+}
+
+/// The reflection-free value descriptor for [JavaScriptDialogResponse] (arrrrny/zorphy#1167).
+final class _JavaScriptDialogResponseDescriptor
+    implements ZorphyValueDescriptor<JavaScriptDialogResponse> {
+  const _JavaScriptDialogResponseDescriptor._();
+
+  String get typeName {
+    return 'JavaScriptDialogResponse';
+  }
+
+  List<Field<JavaScriptDialogResponse, Object?>> get fields {
+    return [
+      Field<JavaScriptDialogResponse, Object?>(
+        'accepted',
+        (entity) => entity.accepted,
+        (entity, value) => entity.copyWith(accepted: value as bool),
+      ),
+      Field<JavaScriptDialogResponse, Object?>(
+        'text',
+        (entity) => entity.text,
+        (entity, value) => entity.copyWith(text: value as String?),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(JavaScriptDialogResponse entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<JavaScriptDialogResponse> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return JavaScriptDialogResponse.fromWire(raw, mode: mode);
+  }
+
+  Field<JavaScriptDialogResponse, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

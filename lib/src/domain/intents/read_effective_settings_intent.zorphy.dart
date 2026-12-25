@@ -290,3 +290,20 @@ class ReadEffectiveSettingsIntentWireFixtures {
     return maps;
   }
 }
+
+final class ReadEffectiveSettingsIntentWireCodecs {
+  ReadEffectiveSettingsIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<ReadEffectiveSettingsIntent> table =
+      ZorphyWireCodecTable<ReadEffectiveSettingsIntent>(
+        <ZorphyWireCodecEntry<ReadEffectiveSettingsIntent>>[
+          ZorphyWireCodecEntry<ReadEffectiveSettingsIntent>(
+            typeName: 'read_effective_settings_intent',
+            matches: (Object? value) => value is ReadEffectiveSettingsIntent,
+            encode: (ReadEffectiveSettingsIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                ReadEffectiveSettingsIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

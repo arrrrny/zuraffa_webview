@@ -2715,3 +2715,76 @@ extension JavaScriptDisposedMorphing on JavaScriptDisposed {
     return JavaScriptResultTooLarge.fromTrusted(limitBytes: limitBytes);
   }
 }
+
+final class JavaScriptResultWireCodecs {
+  JavaScriptResultWireCodecs._();
+
+  static final ZorphyWireCodecTable<JavaScriptResult> table =
+      ZorphyWireCodecTable<JavaScriptResult>(
+        <ZorphyWireCodecEntry<JavaScriptResult>>[
+          ZorphyWireCodecEntry<JavaScriptResult>(
+            typeName: 'java_script_string',
+            matches: (Object? value) => value is JavaScriptString,
+            encode: (JavaScriptResult value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                JavaScriptString.fromWire(wire).valueOrNull,
+          ),
+          ZorphyWireCodecEntry<JavaScriptResult>(
+            typeName: 'java_script_number',
+            matches: (Object? value) => value is JavaScriptNumber,
+            encode: (JavaScriptResult value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                JavaScriptNumber.fromWire(wire).valueOrNull,
+          ),
+          ZorphyWireCodecEntry<JavaScriptResult>(
+            typeName: 'java_script_boolean',
+            matches: (Object? value) => value is JavaScriptBoolean,
+            encode: (JavaScriptResult value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                JavaScriptBoolean.fromWire(wire).valueOrNull,
+          ),
+          ZorphyWireCodecEntry<JavaScriptResult>(
+            typeName: 'java_script_list',
+            matches: (Object? value) => value is JavaScriptList,
+            encode: (JavaScriptResult value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                JavaScriptList.fromWire(wire).valueOrNull,
+          ),
+          ZorphyWireCodecEntry<JavaScriptResult>(
+            typeName: 'java_script_map',
+            matches: (Object? value) => value is JavaScriptMap,
+            encode: (JavaScriptResult value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                JavaScriptMap.fromWire(wire).valueOrNull,
+          ),
+          ZorphyWireCodecEntry<JavaScriptResult>(
+            typeName: 'java_script_null',
+            matches: (Object? value) => value is JavaScriptNull,
+            encode: (JavaScriptResult value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                JavaScriptNull.fromWire(wire).valueOrNull,
+          ),
+          ZorphyWireCodecEntry<JavaScriptResult>(
+            typeName: 'java_script_exception',
+            matches: (Object? value) => value is JavaScriptException,
+            encode: (JavaScriptResult value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                JavaScriptException.fromWire(wire).valueOrNull,
+          ),
+          ZorphyWireCodecEntry<JavaScriptResult>(
+            typeName: 'java_script_result_too_large',
+            matches: (Object? value) => value is JavaScriptResultTooLarge,
+            encode: (JavaScriptResult value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                JavaScriptResultTooLarge.fromWire(wire).valueOrNull,
+          ),
+          ZorphyWireCodecEntry<JavaScriptResult>(
+            typeName: 'java_script_disposed',
+            matches: (Object? value) => value is JavaScriptDisposed,
+            encode: (JavaScriptResult value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                JavaScriptDisposed.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

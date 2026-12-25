@@ -148,8 +148,8 @@ final class SetProxyIntent
     required this.port,
     this.username,
     this.password,
-    required this.bypassList,
-  });
+    required List<String> bypassList,
+  }) : bypassList = List<String>.unmodifiable(bypassList);
 
   final String? profileId;
 
@@ -549,4 +549,21 @@ class SetProxyIntentWireFixtures {
     maps.add(Map<String, Object?>.of(base)..['bypassList'] = 'not-a-list');
     return maps;
   }
+}
+
+final class SetProxyIntentWireCodecs {
+  SetProxyIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<SetProxyIntent> table =
+      ZorphyWireCodecTable<SetProxyIntent>(
+        <ZorphyWireCodecEntry<SetProxyIntent>>[
+          ZorphyWireCodecEntry<SetProxyIntent>(
+            typeName: 'set_proxy_intent',
+            matches: (Object? value) => value is SetProxyIntent,
+            encode: (SetProxyIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                SetProxyIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
 }

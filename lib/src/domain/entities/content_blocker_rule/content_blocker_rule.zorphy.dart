@@ -18,6 +18,9 @@ final class ContentBlockerRule
 
   static const ContentBlockerRuleLenses lenses = ContentBlockerRuleLenses();
 
+  static const ZorphyValueDescriptor<ContentBlockerRule> descriptor =
+      _ContentBlockerRuleDescriptor._();
+
   static const String identifierPointer = '/identifier';
 
   static const String triggerJsonPointer = '/triggerJson';
@@ -380,4 +383,55 @@ abstract final class ContentBlockerRuleFields {
     ContentBlockerRule root,
     String value,
   ) => root.copyWith(actionJson: value);
+}
+
+/// The reflection-free value descriptor for [ContentBlockerRule] (arrrrny/zorphy#1167).
+final class _ContentBlockerRuleDescriptor
+    implements ZorphyValueDescriptor<ContentBlockerRule> {
+  const _ContentBlockerRuleDescriptor._();
+
+  String get typeName {
+    return 'ContentBlockerRule';
+  }
+
+  List<Field<ContentBlockerRule, Object?>> get fields {
+    return [
+      Field<ContentBlockerRule, Object?>(
+        'identifier',
+        (entity) => entity.identifier,
+        (entity, value) => entity.copyWith(identifier: value as String),
+      ),
+      Field<ContentBlockerRule, Object?>(
+        'triggerJson',
+        (entity) => entity.triggerJson,
+        (entity, value) => entity.copyWith(triggerJson: value as String),
+      ),
+      Field<ContentBlockerRule, Object?>(
+        'actionJson',
+        (entity) => entity.actionJson,
+        (entity, value) => entity.copyWith(actionJson: value as String),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(ContentBlockerRule entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<ContentBlockerRule> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return ContentBlockerRule.fromWire(raw, mode: mode);
+  }
+
+  Field<ContentBlockerRule, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

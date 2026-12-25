@@ -98,7 +98,8 @@ final class ConfigureTracingIntent
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
         ZorphyIntentDigestible {
-  ConfigureTracingIntent({required this.categories, this.destination});
+  ConfigureTracingIntent({required List<String> categories, this.destination})
+    : categories = List<String>.unmodifiable(categories);
 
   final List<String> categories;
 
@@ -391,4 +392,21 @@ class ConfigureTracingIntentWireFixtures {
     maps.add(Map<String, Object?>.of(base)..['destination'] = 12345);
     return maps;
   }
+}
+
+final class ConfigureTracingIntentWireCodecs {
+  ConfigureTracingIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<ConfigureTracingIntent> table =
+      ZorphyWireCodecTable<ConfigureTracingIntent>(
+        <ZorphyWireCodecEntry<ConfigureTracingIntent>>[
+          ZorphyWireCodecEntry<ConfigureTracingIntent>(
+            typeName: 'configure_tracing_intent',
+            matches: (Object? value) => value is ConfigureTracingIntent,
+            encode: (ConfigureTracingIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                ConfigureTracingIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
 }

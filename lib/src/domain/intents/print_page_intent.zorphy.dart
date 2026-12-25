@@ -729,3 +729,20 @@ class PrintPageIntentWireFixtures {
     return maps;
   }
 }
+
+final class PrintPageIntentWireCodecs {
+  PrintPageIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<PrintPageIntent> table =
+      ZorphyWireCodecTable<PrintPageIntent>(
+        <ZorphyWireCodecEntry<PrintPageIntent>>[
+          ZorphyWireCodecEntry<PrintPageIntent>(
+            typeName: 'print_page_intent',
+            matches: (Object? value) => value is PrintPageIntent,
+            encode: (PrintPageIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                PrintPageIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

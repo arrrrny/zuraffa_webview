@@ -612,3 +612,20 @@ class SetCookieIntentWireFixtures {
     return maps;
   }
 }
+
+final class SetCookieIntentWireCodecs {
+  SetCookieIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<SetCookieIntent> table =
+      ZorphyWireCodecTable<SetCookieIntent>(
+        <ZorphyWireCodecEntry<SetCookieIntent>>[
+          ZorphyWireCodecEntry<SetCookieIntent>(
+            typeName: 'set_cookie_intent',
+            matches: (Object? value) => value is SetCookieIntent,
+            encode: (SetCookieIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                SetCookieIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

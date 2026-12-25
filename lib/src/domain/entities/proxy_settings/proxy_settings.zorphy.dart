@@ -33,6 +33,9 @@ final class ProxySettings
 
   static const ProxySettingsLenses lenses = ProxySettingsLenses();
 
+  static const ZorphyValueDescriptor<ProxySettings> descriptor =
+      _ProxySettingsDescriptor._();
+
   static const String hostPointer = '/host';
 
   static const String portPointer = '/port';
@@ -543,4 +546,65 @@ abstract final class ProxySettingsFields {
 
   static ProxySettings _setBypassList(ProxySettings root, List<String> value) =>
       root.copyWith(bypassList: value);
+}
+
+/// The reflection-free value descriptor for [ProxySettings] (arrrrny/zorphy#1167).
+final class _ProxySettingsDescriptor
+    implements ZorphyValueDescriptor<ProxySettings> {
+  const _ProxySettingsDescriptor._();
+
+  String get typeName {
+    return 'ProxySettings';
+  }
+
+  List<Field<ProxySettings, Object?>> get fields {
+    return [
+      Field<ProxySettings, Object?>(
+        'host',
+        (entity) => entity.host,
+        (entity, value) => entity.copyWith(host: value as String?),
+      ),
+      Field<ProxySettings, Object?>(
+        'port',
+        (entity) => entity.port,
+        (entity, value) => entity.copyWith(port: value as int?),
+      ),
+      Field<ProxySettings, Object?>(
+        'username',
+        (entity) => entity.username,
+        (entity, value) => entity.copyWith(username: value as String?),
+      ),
+      Field<ProxySettings, Object?>(
+        'password',
+        (entity) => entity.password,
+        (entity, value) => entity.copyWith(password: value as String?),
+      ),
+      Field<ProxySettings, Object?>(
+        'bypassList',
+        (entity) => entity.bypassList,
+        (entity, value) => entity.copyWith(bypassList: value as List<String>),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(ProxySettings entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<ProxySettings> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return ProxySettings.fromWire(raw, mode: mode);
+  }
+
+  Field<ProxySettings, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

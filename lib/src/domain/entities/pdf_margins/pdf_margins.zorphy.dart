@@ -20,6 +20,9 @@ final class PdfMargins implements ZorphyValueBase, ZorphyBoundedWireEncodable {
 
   static const PdfMarginsLenses lenses = PdfMarginsLenses();
 
+  static const ZorphyValueDescriptor<PdfMargins> descriptor =
+      _PdfMarginsDescriptor._();
+
   static const String topPointer = '/top';
 
   static const String rightPointer = '/right';
@@ -390,4 +393,59 @@ abstract final class PdfMarginsFields {
 
   static PdfMargins _setLeft(PdfMargins root, double value) =>
       root.copyWith(left: value);
+}
+
+/// The reflection-free value descriptor for [PdfMargins] (arrrrny/zorphy#1167).
+final class _PdfMarginsDescriptor implements ZorphyValueDescriptor<PdfMargins> {
+  const _PdfMarginsDescriptor._();
+
+  String get typeName {
+    return 'PdfMargins';
+  }
+
+  List<Field<PdfMargins, Object?>> get fields {
+    return [
+      Field<PdfMargins, Object?>(
+        'top',
+        (entity) => entity.top,
+        (entity, value) => entity.copyWith(top: value as double),
+      ),
+      Field<PdfMargins, Object?>(
+        'right',
+        (entity) => entity.right,
+        (entity, value) => entity.copyWith(right: value as double),
+      ),
+      Field<PdfMargins, Object?>(
+        'bottom',
+        (entity) => entity.bottom,
+        (entity, value) => entity.copyWith(bottom: value as double),
+      ),
+      Field<PdfMargins, Object?>(
+        'left',
+        (entity) => entity.left,
+        (entity, value) => entity.copyWith(left: value as double),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(PdfMargins entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<PdfMargins> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return PdfMargins.fromWire(raw, mode: mode);
+  }
+
+  Field<PdfMargins, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

@@ -29,6 +29,9 @@ final class TraceEvent implements ZorphyValueBase, ZorphyBoundedWireEncodable {
 
   static const TraceEventLenses lenses = TraceEventLenses();
 
+  static const ZorphyValueDescriptor<TraceEvent> descriptor =
+      _TraceEventDescriptor._();
+
   static const String namePointer = '/name';
 
   static const String categoryPointer = '/category';
@@ -430,4 +433,59 @@ abstract final class TraceEventFields {
 
   static TraceEvent _setPayloadJson(TraceEvent root, String? value) =>
       root.copyWith(payloadJson: value);
+}
+
+/// The reflection-free value descriptor for [TraceEvent] (arrrrny/zorphy#1167).
+final class _TraceEventDescriptor implements ZorphyValueDescriptor<TraceEvent> {
+  const _TraceEventDescriptor._();
+
+  String get typeName {
+    return 'TraceEvent';
+  }
+
+  List<Field<TraceEvent, Object?>> get fields {
+    return [
+      Field<TraceEvent, Object?>(
+        'name',
+        (entity) => entity.name,
+        (entity, value) => entity.copyWith(name: value as String),
+      ),
+      Field<TraceEvent, Object?>(
+        'category',
+        (entity) => entity.category,
+        (entity, value) => entity.copyWith(category: value as String),
+      ),
+      Field<TraceEvent, Object?>(
+        'timestampMicros',
+        (entity) => entity.timestampMicros,
+        (entity, value) => entity.copyWith(timestampMicros: value as int),
+      ),
+      Field<TraceEvent, Object?>(
+        'payloadJson',
+        (entity) => entity.payloadJson,
+        (entity, value) => entity.copyWith(payloadJson: value as String?),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(TraceEvent entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<TraceEvent> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return TraceEvent.fromWire(raw, mode: mode);
+  }
+
+  Field<TraceEvent, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

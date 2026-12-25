@@ -12,6 +12,9 @@ final class PdfDocument implements ZorphyValueBase, ZorphyBoundedWireEncodable {
 
   static const PdfDocumentLenses lenses = PdfDocumentLenses();
 
+  static const ZorphyValueDescriptor<PdfDocument> descriptor =
+      _PdfDocumentDescriptor._();
+
   static const String bytesPointer = '/bytes';
 
   static const String pageCountPointer = '/pageCount';
@@ -327,4 +330,50 @@ abstract final class PdfDocumentFields {
 
   static PdfDocument _setPageCount(PdfDocument root, int value) =>
       root.copyWith(pageCount: value);
+}
+
+/// The reflection-free value descriptor for [PdfDocument] (arrrrny/zorphy#1167).
+final class _PdfDocumentDescriptor
+    implements ZorphyValueDescriptor<PdfDocument> {
+  const _PdfDocumentDescriptor._();
+
+  String get typeName {
+    return 'PdfDocument';
+  }
+
+  List<Field<PdfDocument, Object?>> get fields {
+    return [
+      Field<PdfDocument, Object?>(
+        'bytes',
+        (entity) => entity.bytes,
+        (entity, value) => entity.copyWith(bytes: value as List<int>),
+      ),
+      Field<PdfDocument, Object?>(
+        'pageCount',
+        (entity) => entity.pageCount,
+        (entity, value) => entity.copyWith(pageCount: value as int),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(PdfDocument entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<PdfDocument> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return PdfDocument.fromWire(raw, mode: mode);
+  }
+
+  Field<PdfDocument, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

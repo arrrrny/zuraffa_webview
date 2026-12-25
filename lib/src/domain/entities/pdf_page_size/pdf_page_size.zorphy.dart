@@ -11,6 +11,9 @@ final class PdfPageSize implements ZorphyValueBase, ZorphyBoundedWireEncodable {
 
   static const PdfPageSizeLenses lenses = PdfPageSizeLenses();
 
+  static const ZorphyValueDescriptor<PdfPageSize> descriptor =
+      _PdfPageSizeDescriptor._();
+
   static const String widthPointer = '/width';
 
   static const String heightPointer = '/height';
@@ -295,4 +298,50 @@ abstract final class PdfPageSizeFields {
 
   static PdfPageSize _setHeight(PdfPageSize root, double value) =>
       root.copyWith(height: value);
+}
+
+/// The reflection-free value descriptor for [PdfPageSize] (arrrrny/zorphy#1167).
+final class _PdfPageSizeDescriptor
+    implements ZorphyValueDescriptor<PdfPageSize> {
+  const _PdfPageSizeDescriptor._();
+
+  String get typeName {
+    return 'PdfPageSize';
+  }
+
+  List<Field<PdfPageSize, Object?>> get fields {
+    return [
+      Field<PdfPageSize, Object?>(
+        'width',
+        (entity) => entity.width,
+        (entity, value) => entity.copyWith(width: value as double),
+      ),
+      Field<PdfPageSize, Object?>(
+        'height',
+        (entity) => entity.height,
+        (entity, value) => entity.copyWith(height: value as double),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(PdfPageSize entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<PdfPageSize> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return PdfPageSize.fromWire(raw, mode: mode);
+  }
+
+  Field<PdfPageSize, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

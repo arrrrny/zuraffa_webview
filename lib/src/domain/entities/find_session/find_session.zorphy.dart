@@ -17,6 +17,9 @@ final class FindSession implements ZorphyValueBase, ZorphyBoundedWireEncodable {
 
   static const FindSessionLenses lenses = FindSessionLenses();
 
+  static const ZorphyValueDescriptor<FindSession> descriptor =
+      _FindSessionDescriptor._();
+
   static const String queryPointer = '/query';
 
   static const String matchCountPointer = '/matchCount';
@@ -349,4 +352,55 @@ abstract final class FindSessionFields {
 
   static FindSession _setActiveIndex(FindSession root, int value) =>
       root.copyWith(activeIndex: value);
+}
+
+/// The reflection-free value descriptor for [FindSession] (arrrrny/zorphy#1167).
+final class _FindSessionDescriptor
+    implements ZorphyValueDescriptor<FindSession> {
+  const _FindSessionDescriptor._();
+
+  String get typeName {
+    return 'FindSession';
+  }
+
+  List<Field<FindSession, Object?>> get fields {
+    return [
+      Field<FindSession, Object?>(
+        'query',
+        (entity) => entity.query,
+        (entity, value) => entity.copyWith(query: value as String),
+      ),
+      Field<FindSession, Object?>(
+        'matchCount',
+        (entity) => entity.matchCount,
+        (entity, value) => entity.copyWith(matchCount: value as int),
+      ),
+      Field<FindSession, Object?>(
+        'activeIndex',
+        (entity) => entity.activeIndex,
+        (entity, value) => entity.copyWith(activeIndex: value as int),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(FindSession entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<FindSession> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return FindSession.fromWire(raw, mode: mode);
+  }
+
+  Field<FindSession, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

@@ -15,6 +15,9 @@ final class WindowRequest
 
   static const WindowRequestLenses lenses = WindowRequestLenses();
 
+  static const ZorphyValueDescriptor<WindowRequest> descriptor =
+      _WindowRequestDescriptor._();
+
   static const String targetUrlPointer = '/targetUrl';
 
   static const String windowFeaturesJsonPointer = '/windowFeaturesJson';
@@ -309,4 +312,50 @@ abstract final class WindowRequestFields {
     WindowRequest root,
     String value,
   ) => root.copyWith(windowFeaturesJson: value);
+}
+
+/// The reflection-free value descriptor for [WindowRequest] (arrrrny/zorphy#1167).
+final class _WindowRequestDescriptor
+    implements ZorphyValueDescriptor<WindowRequest> {
+  const _WindowRequestDescriptor._();
+
+  String get typeName {
+    return 'WindowRequest';
+  }
+
+  List<Field<WindowRequest, Object?>> get fields {
+    return [
+      Field<WindowRequest, Object?>(
+        'targetUrl',
+        (entity) => entity.targetUrl,
+        (entity, value) => entity.copyWith(targetUrl: value as String),
+      ),
+      Field<WindowRequest, Object?>(
+        'windowFeaturesJson',
+        (entity) => entity.windowFeaturesJson,
+        (entity, value) => entity.copyWith(windowFeaturesJson: value as String),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(WindowRequest entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<WindowRequest> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return WindowRequest.fromWire(raw, mode: mode);
+  }
+
+  Field<WindowRequest, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

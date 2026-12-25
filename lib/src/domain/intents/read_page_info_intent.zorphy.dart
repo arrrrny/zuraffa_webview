@@ -278,3 +278,20 @@ class ReadPageInfoIntentWireFixtures {
     return maps;
   }
 }
+
+final class ReadPageInfoIntentWireCodecs {
+  ReadPageInfoIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<ReadPageInfoIntent> table =
+      ZorphyWireCodecTable<ReadPageInfoIntent>(
+        <ZorphyWireCodecEntry<ReadPageInfoIntent>>[
+          ZorphyWireCodecEntry<ReadPageInfoIntent>(
+            typeName: 'read_page_info_intent',
+            matches: (Object? value) => value is ReadPageInfoIntent,
+            encode: (ReadPageInfoIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                ReadPageInfoIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

@@ -450,3 +450,20 @@ class CreateWebViewIntentWireFixtures {
     return maps;
   }
 }
+
+final class CreateWebViewIntentWireCodecs {
+  CreateWebViewIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<CreateWebViewIntent> table =
+      ZorphyWireCodecTable<CreateWebViewIntent>(
+        <ZorphyWireCodecEntry<CreateWebViewIntent>>[
+          ZorphyWireCodecEntry<CreateWebViewIntent>(
+            typeName: 'create_web_view_intent',
+            matches: (Object? value) => value is CreateWebViewIntent,
+            encode: (CreateWebViewIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                CreateWebViewIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

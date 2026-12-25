@@ -35,6 +35,9 @@ final class PageInfo implements ZorphyValueBase, ZorphyBoundedWireEncodable {
 
   static const PageInfoLenses lenses = PageInfoLenses();
 
+  static const ZorphyValueDescriptor<PageInfo> descriptor =
+      _PageInfoDescriptor._();
+
   static const String urlPointer = '/url';
 
   static const String originalUrlPointer = '/originalUrl';
@@ -585,4 +588,69 @@ abstract final class PageInfoFields {
 
   static PageInfo _setHasOnlySecureContent(PageInfo root, bool value) =>
       root.copyWith(hasOnlySecureContent: value);
+}
+
+/// The reflection-free value descriptor for [PageInfo] (arrrrny/zorphy#1167).
+final class _PageInfoDescriptor implements ZorphyValueDescriptor<PageInfo> {
+  const _PageInfoDescriptor._();
+
+  String get typeName {
+    return 'PageInfo';
+  }
+
+  List<Field<PageInfo, Object?>> get fields {
+    return [
+      Field<PageInfo, Object?>(
+        'url',
+        (entity) => entity.url,
+        (entity, value) => entity.copyWith(url: value as Uri?),
+      ),
+      Field<PageInfo, Object?>(
+        'originalUrl',
+        (entity) => entity.originalUrl,
+        (entity, value) => entity.copyWith(originalUrl: value as Uri?),
+      ),
+      Field<PageInfo, Object?>(
+        'title',
+        (entity) => entity.title,
+        (entity, value) => entity.copyWith(title: value as String?),
+      ),
+      Field<PageInfo, Object?>(
+        'progress',
+        (entity) => entity.progress,
+        (entity, value) => entity.copyWith(progress: value as double),
+      ),
+      Field<PageInfo, Object?>(
+        'isLoading',
+        (entity) => entity.isLoading,
+        (entity, value) => entity.copyWith(isLoading: value as bool),
+      ),
+      Field<PageInfo, Object?>(
+        'hasOnlySecureContent',
+        (entity) => entity.hasOnlySecureContent,
+        (entity, value) => entity.copyWith(hasOnlySecureContent: value as bool),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(PageInfo entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<PageInfo> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return PageInfo.fromWire(raw, mode: mode);
+  }
+
+  Field<PageInfo, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

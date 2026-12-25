@@ -18,6 +18,9 @@ final class ConsoleMessage
 
   static const ConsoleMessageLenses lenses = ConsoleMessageLenses();
 
+  static const ZorphyValueDescriptor<ConsoleMessage> descriptor =
+      _ConsoleMessageDescriptor._();
+
   static const String levelPointer = '/level';
 
   static const String textPointer = '/text';
@@ -347,4 +350,55 @@ abstract final class ConsoleMessageFields {
 
   static ConsoleMessage _setSource(ConsoleMessage root, String value) =>
       root.copyWith(source: value);
+}
+
+/// The reflection-free value descriptor for [ConsoleMessage] (arrrrny/zorphy#1167).
+final class _ConsoleMessageDescriptor
+    implements ZorphyValueDescriptor<ConsoleMessage> {
+  const _ConsoleMessageDescriptor._();
+
+  String get typeName {
+    return 'ConsoleMessage';
+  }
+
+  List<Field<ConsoleMessage, Object?>> get fields {
+    return [
+      Field<ConsoleMessage, Object?>(
+        'level',
+        (entity) => entity.level,
+        (entity, value) => entity.copyWith(level: value as String),
+      ),
+      Field<ConsoleMessage, Object?>(
+        'text',
+        (entity) => entity.text,
+        (entity, value) => entity.copyWith(text: value as String),
+      ),
+      Field<ConsoleMessage, Object?>(
+        'source',
+        (entity) => entity.source,
+        (entity, value) => entity.copyWith(source: value as String),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(ConsoleMessage entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<ConsoleMessage> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return ConsoleMessage.fromWire(raw, mode: mode);
+  }
+
+  Field<ConsoleMessage, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

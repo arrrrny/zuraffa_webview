@@ -30,6 +30,9 @@ final class SettingsReport
 
   static const SettingsReportLenses lenses = SettingsReportLenses();
 
+  static const ZorphyValueDescriptor<SettingsReport> descriptor =
+      _SettingsReportDescriptor._();
+
   static const String platformPointer = '/platform';
 
   static const String appliedPointer = '/applied';
@@ -617,4 +620,70 @@ abstract final class SettingsReportFields {
 
   static SettingsReport _setEffectiveJson(SettingsReport root, String value) =>
       root.copyWith(effectiveJson: value);
+}
+
+/// The reflection-free value descriptor for [SettingsReport] (arrrrny/zorphy#1167).
+final class _SettingsReportDescriptor
+    implements ZorphyValueDescriptor<SettingsReport> {
+  const _SettingsReportDescriptor._();
+
+  String get typeName {
+    return 'SettingsReport';
+  }
+
+  List<Field<SettingsReport, Object?>> get fields {
+    return [
+      Field<SettingsReport, Object?>(
+        'platform',
+        (entity) => entity.platform,
+        (entity, value) => entity.copyWith(platform: value as String),
+      ),
+      Field<SettingsReport, Object?>(
+        'applied',
+        (entity) => entity.applied,
+        (entity, value) => entity.copyWith(applied: value as List<String>),
+      ),
+      Field<SettingsReport, Object?>(
+        'unsupported',
+        (entity) => entity.unsupported,
+        (entity, value) => entity.copyWith(unsupported: value as List<String>),
+      ),
+      Field<SettingsReport, Object?>(
+        'ignored',
+        (entity) => entity.ignored,
+        (entity, value) => entity.copyWith(ignored: value as List<String>),
+      ),
+      Field<SettingsReport, Object?>(
+        'conflicts',
+        (entity) => entity.conflicts,
+        (entity, value) => entity.copyWith(conflicts: value as List<String>),
+      ),
+      Field<SettingsReport, Object?>(
+        'effectiveJson',
+        (entity) => entity.effectiveJson,
+        (entity, value) => entity.copyWith(effectiveJson: value as String),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(SettingsReport entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<SettingsReport> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return SettingsReport.fromWire(raw, mode: mode);
+  }
+
+  Field<SettingsReport, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

@@ -314,3 +314,20 @@ class ReadCredentialsIntentWireFixtures {
     return maps;
   }
 }
+
+final class ReadCredentialsIntentWireCodecs {
+  ReadCredentialsIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<ReadCredentialsIntent> table =
+      ZorphyWireCodecTable<ReadCredentialsIntent>(
+        <ZorphyWireCodecEntry<ReadCredentialsIntent>>[
+          ZorphyWireCodecEntry<ReadCredentialsIntent>(
+            typeName: 'read_credentials_intent',
+            matches: (Object? value) => value is ReadCredentialsIntent,
+            encode: (ReadCredentialsIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                ReadCredentialsIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

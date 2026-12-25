@@ -610,7 +610,11 @@ abstract final class WebViewHandleFields {
 
 /// The reflection-free descriptor for [WebViewHandle] (issue #251).
 final class _WebViewHandleDescriptor
-    implements ZorphySingleKeyDescriptor<WebViewHandle> {
+    implements
+        ZorphySingleKeyDescriptor<WebViewHandle>,
+        ZorphyPatchWireDecodable<WebViewHandle>,
+        ZorphyKeyMapDigestible<WebViewHandle>,
+        ZorphySingleKeyDigestible<WebViewHandle> {
   const _WebViewHandleDescriptor._();
 
   String get typeName {
@@ -661,6 +665,13 @@ final class _WebViewHandleDescriptor
     final text = value == null ? '' : value.toString();
     final tag = value == null ? '~' : '=';
     return '${field.length}:$field^@$tag${text.length}:$text|';
+  }
+
+  String keyDigestOf(Object key) {
+    if (key is! String) {
+      throw ArgumentError.value(key, 'id', 'expected String');
+    }
+    return _keySegment('id', key);
   }
 
   Object? keyComponent(WebViewHandle entity, String field) {
@@ -733,6 +744,30 @@ final class _WebViewHandleDescriptor
     ZorphyWireMode mode = ZorphyWireMode.tolerant,
   }) {
     return WebViewHandle.fromWire(raw, mode: mode);
+  }
+
+  ZorphyBoundaryResult<ZorphyPatch<WebViewHandle>> patchFromWire(
+    Map<String, Object?> raw,
+  ) {
+    return WebViewHandlePatch.fromWire(raw)
+        .fold<ZorphyBoundaryResult<ZorphyPatch<WebViewHandle>>>(
+          (value) => BoundaryOk<ZorphyPatch<WebViewHandle>>(value),
+          (error) => BoundaryErr<ZorphyPatch<WebViewHandle>>(
+            targetType: error.targetType,
+            violations: error.violations,
+          ),
+        );
+  }
+
+  ZorphyBoundaryResult<String> keyDigestFromMap(Map<String, Object?> key) {
+    final decoded = decodeKey(key);
+    return decoded.fold<ZorphyBoundaryResult<String>>(
+      (value) => BoundaryOk<String>(_keySegment('id', value)),
+      (error) => BoundaryErr<String>(
+        targetType: error.targetType,
+        violations: error.violations,
+      ),
+    );
   }
 
   Object principalKeyOf(WebViewHandle entity) {

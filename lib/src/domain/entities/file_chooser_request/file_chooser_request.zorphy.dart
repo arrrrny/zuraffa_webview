@@ -15,6 +15,9 @@ final class FileChooserRequest
 
   static const FileChooserRequestLenses lenses = FileChooserRequestLenses();
 
+  static const ZorphyValueDescriptor<FileChooserRequest> descriptor =
+      _FileChooserRequestDescriptor._();
+
   static const String acceptTypesJsonPointer = '/acceptTypesJson';
 
   static const String allowsMultiplePointer = '/allowsMultiple';
@@ -319,4 +322,50 @@ abstract final class FileChooserRequestFields {
     FileChooserRequest root,
     bool value,
   ) => root.copyWith(allowsMultiple: value);
+}
+
+/// The reflection-free value descriptor for [FileChooserRequest] (arrrrny/zorphy#1167).
+final class _FileChooserRequestDescriptor
+    implements ZorphyValueDescriptor<FileChooserRequest> {
+  const _FileChooserRequestDescriptor._();
+
+  String get typeName {
+    return 'FileChooserRequest';
+  }
+
+  List<Field<FileChooserRequest, Object?>> get fields {
+    return [
+      Field<FileChooserRequest, Object?>(
+        'acceptTypesJson',
+        (entity) => entity.acceptTypesJson,
+        (entity, value) => entity.copyWith(acceptTypesJson: value as String),
+      ),
+      Field<FileChooserRequest, Object?>(
+        'allowsMultiple',
+        (entity) => entity.allowsMultiple,
+        (entity, value) => entity.copyWith(allowsMultiple: value as bool),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(FileChooserRequest entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<FileChooserRequest> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return FileChooserRequest.fromWire(raw, mode: mode);
+  }
+
+  Field<FileChooserRequest, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

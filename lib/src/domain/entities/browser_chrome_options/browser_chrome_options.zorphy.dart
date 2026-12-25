@@ -36,6 +36,9 @@ final class BrowserChromeOptions
 
   static const BrowserChromeOptionsLenses lenses = BrowserChromeOptionsLenses();
 
+  static const ZorphyValueDescriptor<BrowserChromeOptions> descriptor =
+      _BrowserChromeOptionsDescriptor._();
+
   static const String titlePointer = '/title';
 
   static const String showToolbarPointer = '/showToolbar';
@@ -585,4 +588,70 @@ abstract final class BrowserChromeOptionsFields {
     BrowserChromeOptions root,
     bool value,
   ) => root.copyWith(showCopyAction: value);
+}
+
+/// The reflection-free value descriptor for [BrowserChromeOptions] (arrrrny/zorphy#1167).
+final class _BrowserChromeOptionsDescriptor
+    implements ZorphyValueDescriptor<BrowserChromeOptions> {
+  const _BrowserChromeOptionsDescriptor._();
+
+  String get typeName {
+    return 'BrowserChromeOptions';
+  }
+
+  List<Field<BrowserChromeOptions, Object?>> get fields {
+    return [
+      Field<BrowserChromeOptions, Object?>(
+        'title',
+        (entity) => entity.title,
+        (entity, value) => entity.copyWith(title: value as String?),
+      ),
+      Field<BrowserChromeOptions, Object?>(
+        'showToolbar',
+        (entity) => entity.showToolbar,
+        (entity, value) => entity.copyWith(showToolbar: value as bool),
+      ),
+      Field<BrowserChromeOptions, Object?>(
+        'backgroundColor',
+        (entity) => entity.backgroundColor,
+        (entity, value) => entity.copyWith(backgroundColor: value as int),
+      ),
+      Field<BrowserChromeOptions, Object?>(
+        'foregroundColor',
+        (entity) => entity.foregroundColor,
+        (entity, value) => entity.copyWith(foregroundColor: value as int),
+      ),
+      Field<BrowserChromeOptions, Object?>(
+        'showShareAction',
+        (entity) => entity.showShareAction,
+        (entity, value) => entity.copyWith(showShareAction: value as bool),
+      ),
+      Field<BrowserChromeOptions, Object?>(
+        'showCopyAction',
+        (entity) => entity.showCopyAction,
+        (entity, value) => entity.copyWith(showCopyAction: value as bool),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(BrowserChromeOptions entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<BrowserChromeOptions> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return BrowserChromeOptions.fromWire(raw, mode: mode);
+  }
+
+  Field<BrowserChromeOptions, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

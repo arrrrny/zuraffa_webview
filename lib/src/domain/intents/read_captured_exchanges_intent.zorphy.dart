@@ -347,3 +347,20 @@ class ReadCapturedExchangesIntentWireFixtures {
     return maps;
   }
 }
+
+final class ReadCapturedExchangesIntentWireCodecs {
+  ReadCapturedExchangesIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<ReadCapturedExchangesIntent> table =
+      ZorphyWireCodecTable<ReadCapturedExchangesIntent>(
+        <ZorphyWireCodecEntry<ReadCapturedExchangesIntent>>[
+          ZorphyWireCodecEntry<ReadCapturedExchangesIntent>(
+            typeName: 'read_captured_exchanges_intent',
+            matches: (Object? value) => value is ReadCapturedExchangesIntent,
+            encode: (ReadCapturedExchangesIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                ReadCapturedExchangesIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

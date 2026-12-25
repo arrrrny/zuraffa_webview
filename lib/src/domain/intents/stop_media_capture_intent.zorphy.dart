@@ -285,3 +285,20 @@ class StopMediaCaptureIntentWireFixtures {
     return maps;
   }
 }
+
+final class StopMediaCaptureIntentWireCodecs {
+  StopMediaCaptureIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<StopMediaCaptureIntent> table =
+      ZorphyWireCodecTable<StopMediaCaptureIntent>(
+        <ZorphyWireCodecEntry<StopMediaCaptureIntent>>[
+          ZorphyWireCodecEntry<StopMediaCaptureIntent>(
+            typeName: 'stop_media_capture_intent',
+            matches: (Object? value) => value is StopMediaCaptureIntent,
+            encode: (StopMediaCaptureIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                StopMediaCaptureIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

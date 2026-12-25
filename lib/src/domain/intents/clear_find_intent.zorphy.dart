@@ -274,3 +274,20 @@ class ClearFindIntentWireFixtures {
     return maps;
   }
 }
+
+final class ClearFindIntentWireCodecs {
+  ClearFindIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<ClearFindIntent> table =
+      ZorphyWireCodecTable<ClearFindIntent>(
+        <ZorphyWireCodecEntry<ClearFindIntent>>[
+          ZorphyWireCodecEntry<ClearFindIntent>(
+            typeName: 'clear_find_intent',
+            matches: (Object? value) => value is ClearFindIntent,
+            encode: (ClearFindIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                ClearFindIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

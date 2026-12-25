@@ -321,3 +321,20 @@ class GoToHistoryEntryIntentWireFixtures {
     return maps;
   }
 }
+
+final class GoToHistoryEntryIntentWireCodecs {
+  GoToHistoryEntryIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<GoToHistoryEntryIntent> table =
+      ZorphyWireCodecTable<GoToHistoryEntryIntent>(
+        <ZorphyWireCodecEntry<GoToHistoryEntryIntent>>[
+          ZorphyWireCodecEntry<GoToHistoryEntryIntent>(
+            typeName: 'go_to_history_entry_intent',
+            matches: (Object? value) => value is GoToHistoryEntryIntent,
+            encode: (GoToHistoryEntryIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                GoToHistoryEntryIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

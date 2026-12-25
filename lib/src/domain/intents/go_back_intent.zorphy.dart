@@ -270,3 +270,18 @@ class GoBackIntentWireFixtures {
     return maps;
   }
 }
+
+final class GoBackIntentWireCodecs {
+  GoBackIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<GoBackIntent> table =
+      ZorphyWireCodecTable<GoBackIntent>(<ZorphyWireCodecEntry<GoBackIntent>>[
+        ZorphyWireCodecEntry<GoBackIntent>(
+          typeName: 'go_back_intent',
+          matches: (Object? value) => value is GoBackIntent,
+          encode: (GoBackIntent value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              GoBackIntent.fromWire(wire).valueOrNull,
+        ),
+      ]);
+}

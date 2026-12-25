@@ -911,3 +911,34 @@ extension UrlInjectionMorphing on UrlInjection {
     return AssetInjection.fromTrusted(assetPath: assetPath);
   }
 }
+
+final class InjectionContentWireCodecs {
+  InjectionContentWireCodecs._();
+
+  static final ZorphyWireCodecTable<InjectionContent> table =
+      ZorphyWireCodecTable<InjectionContent>(
+        <ZorphyWireCodecEntry<InjectionContent>>[
+          ZorphyWireCodecEntry<InjectionContent>(
+            typeName: 'string_injection',
+            matches: (Object? value) => value is StringInjection,
+            encode: (InjectionContent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                StringInjection.fromWire(wire).valueOrNull,
+          ),
+          ZorphyWireCodecEntry<InjectionContent>(
+            typeName: 'asset_injection',
+            matches: (Object? value) => value is AssetInjection,
+            encode: (InjectionContent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                AssetInjection.fromWire(wire).valueOrNull,
+          ),
+          ZorphyWireCodecEntry<InjectionContent>(
+            typeName: 'url_injection',
+            matches: (Object? value) => value is UrlInjection,
+            encode: (InjectionContent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                UrlInjection.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

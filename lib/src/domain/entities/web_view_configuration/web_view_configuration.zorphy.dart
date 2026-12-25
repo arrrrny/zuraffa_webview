@@ -27,6 +27,9 @@ final class WebViewConfiguration
 
   static const WebViewConfigurationLenses lenses = WebViewConfigurationLenses();
 
+  static const ZorphyValueDescriptor<WebViewConfiguration> descriptor =
+      _WebViewConfigurationDescriptor._();
+
   static const String settingsPointer = '/settings';
 
   static const String initialRequestPointer = '/initialRequest';
@@ -498,4 +501,56 @@ abstract final class WebViewConfigurationFields {
     WebViewConfiguration root,
     String value,
   ) => root.copyWith(profileId: value);
+}
+
+/// The reflection-free value descriptor for [WebViewConfiguration] (arrrrny/zorphy#1167).
+final class _WebViewConfigurationDescriptor
+    implements ZorphyValueDescriptor<WebViewConfiguration> {
+  const _WebViewConfigurationDescriptor._();
+
+  String get typeName {
+    return 'WebViewConfiguration';
+  }
+
+  List<Field<WebViewConfiguration, Object?>> get fields {
+    return [
+      Field<WebViewConfiguration, Object?>(
+        'settings',
+        (entity) => entity.settings,
+        (entity, value) => entity.copyWith(settings: value as WebViewSettings),
+      ),
+      Field<WebViewConfiguration, Object?>(
+        'initialRequest',
+        (entity) => entity.initialRequest,
+        (entity, value) =>
+            entity.copyWith(initialRequest: value as WebViewRequest?),
+      ),
+      Field<WebViewConfiguration, Object?>(
+        'profileId',
+        (entity) => entity.profileId,
+        (entity, value) => entity.copyWith(profileId: value as String),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(WebViewConfiguration entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<WebViewConfiguration> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return WebViewConfiguration.fromWire(raw, mode: mode);
+  }
+
+  Field<WebViewConfiguration, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

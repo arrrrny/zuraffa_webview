@@ -292,3 +292,20 @@ class ClearProxyIntentWireFixtures {
     return maps;
   }
 }
+
+final class ClearProxyIntentWireCodecs {
+  ClearProxyIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<ClearProxyIntent> table =
+      ZorphyWireCodecTable<ClearProxyIntent>(
+        <ZorphyWireCodecEntry<ClearProxyIntent>>[
+          ZorphyWireCodecEntry<ClearProxyIntent>(
+            typeName: 'clear_proxy_intent',
+            matches: (Object? value) => value is ClearProxyIntent,
+            encode: (ClearProxyIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                ClearProxyIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

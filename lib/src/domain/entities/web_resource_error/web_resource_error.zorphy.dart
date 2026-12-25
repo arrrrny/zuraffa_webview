@@ -4346,3 +4346,97 @@ extension UnknownPlatformErrorMorphing on UnknownPlatformError {
     return BridgeOriginDeniedError.fromTrusted(origin: origin);
   }
 }
+
+final class WebResourceErrorWireCodecs {
+  WebResourceErrorWireCodecs._();
+
+  static final ZorphyWireCodecTable<WebResourceError> table =
+      ZorphyWireCodecTable<WebResourceError>(
+        <ZorphyWireCodecEntry<WebResourceError>>[
+          ZorphyWireCodecEntry<WebResourceError>(
+            typeName: 'network_error',
+            matches: (Object? value) => value is NetworkError,
+            encode: (WebResourceError value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                NetworkError.fromWire(wire).valueOrNull,
+          ),
+          ZorphyWireCodecEntry<WebResourceError>(
+            typeName: 'timeout_error',
+            matches: (Object? value) => value is TimeoutError,
+            encode: (WebResourceError value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                TimeoutError.fromWire(wire).valueOrNull,
+          ),
+          ZorphyWireCodecEntry<WebResourceError>(
+            typeName: 'http_error',
+            matches: (Object? value) => value is HttpError,
+            encode: (WebResourceError value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                HttpError.fromWire(wire).valueOrNull,
+          ),
+          ZorphyWireCodecEntry<WebResourceError>(
+            typeName: 'cancelled_error',
+            matches: (Object? value) => value is CancelledError,
+            encode: (WebResourceError value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                CancelledError.fromWire(wire).valueOrNull,
+          ),
+          ZorphyWireCodecEntry<WebResourceError>(
+            typeName: 'tls_error',
+            matches: (Object? value) => value is TlsError,
+            encode: (WebResourceError value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                TlsError.fromWire(wire).valueOrNull,
+          ),
+          ZorphyWireCodecEntry<WebResourceError>(
+            typeName: 'platform_unsupported_error',
+            matches: (Object? value) => value is PlatformUnsupportedError,
+            encode: (WebResourceError value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                PlatformUnsupportedError.fromWire(wire).valueOrNull,
+          ),
+          ZorphyWireCodecEntry<WebResourceError>(
+            typeName: 'permission_error',
+            matches: (Object? value) => value is PermissionError,
+            encode: (WebResourceError value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                PermissionError.fromWire(wire).valueOrNull,
+          ),
+          ZorphyWireCodecEntry<WebResourceError>(
+            typeName: 'disposed_error',
+            matches: (Object? value) => value is DisposedError,
+            encode: (WebResourceError value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                DisposedError.fromWire(wire).valueOrNull,
+          ),
+          ZorphyWireCodecEntry<WebResourceError>(
+            typeName: 'capacity_exceeded_error',
+            matches: (Object? value) => value is CapacityExceededError,
+            encode: (WebResourceError value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                CapacityExceededError.fromWire(wire).valueOrNull,
+          ),
+          ZorphyWireCodecEntry<WebResourceError>(
+            typeName: 'result_too_large_error',
+            matches: (Object? value) => value is ResultTooLargeError,
+            encode: (WebResourceError value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                ResultTooLargeError.fromWire(wire).valueOrNull,
+          ),
+          ZorphyWireCodecEntry<WebResourceError>(
+            typeName: 'bridge_origin_denied_error',
+            matches: (Object? value) => value is BridgeOriginDeniedError,
+            encode: (WebResourceError value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                BridgeOriginDeniedError.fromWire(wire).valueOrNull,
+          ),
+          ZorphyWireCodecEntry<WebResourceError>(
+            typeName: 'unknown_platform_error',
+            matches: (Object? value) => value is UnknownPlatformError,
+            encode: (WebResourceError value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                UnknownPlatformError.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

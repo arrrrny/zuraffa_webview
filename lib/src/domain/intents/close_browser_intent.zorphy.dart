@@ -278,3 +278,20 @@ class CloseBrowserIntentWireFixtures {
     return maps;
   }
 }
+
+final class CloseBrowserIntentWireCodecs {
+  CloseBrowserIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<CloseBrowserIntent> table =
+      ZorphyWireCodecTable<CloseBrowserIntent>(
+        <ZorphyWireCodecEntry<CloseBrowserIntent>>[
+          ZorphyWireCodecEntry<CloseBrowserIntent>(
+            typeName: 'close_browser_intent',
+            matches: (Object? value) => value is CloseBrowserIntent,
+            encode: (CloseBrowserIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                CloseBrowserIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

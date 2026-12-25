@@ -15,6 +15,9 @@ final class SweptStoresResult
 
   static const SweptStoresResultLenses lenses = SweptStoresResultLenses();
 
+  static const ZorphyValueDescriptor<SweptStoresResult> descriptor =
+      _SweptStoresResultDescriptor._();
+
   static const String sweptCountPointer = '/sweptCount';
 
   static const String removedIdentifiersPointer = '/removedIdentifiers';
@@ -353,4 +356,51 @@ abstract final class SweptStoresResultFields {
     SweptStoresResult root,
     List<String> value,
   ) => root.copyWith(removedIdentifiers: value);
+}
+
+/// The reflection-free value descriptor for [SweptStoresResult] (arrrrny/zorphy#1167).
+final class _SweptStoresResultDescriptor
+    implements ZorphyValueDescriptor<SweptStoresResult> {
+  const _SweptStoresResultDescriptor._();
+
+  String get typeName {
+    return 'SweptStoresResult';
+  }
+
+  List<Field<SweptStoresResult, Object?>> get fields {
+    return [
+      Field<SweptStoresResult, Object?>(
+        'sweptCount',
+        (entity) => entity.sweptCount,
+        (entity, value) => entity.copyWith(sweptCount: value as int),
+      ),
+      Field<SweptStoresResult, Object?>(
+        'removedIdentifiers',
+        (entity) => entity.removedIdentifiers,
+        (entity, value) =>
+            entity.copyWith(removedIdentifiers: value as List<String>),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(SweptStoresResult entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<SweptStoresResult> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return SweptStoresResult.fromWire(raw, mode: mode);
+  }
+
+  Field<SweptStoresResult, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

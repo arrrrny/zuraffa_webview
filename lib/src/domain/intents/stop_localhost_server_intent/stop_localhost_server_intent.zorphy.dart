@@ -220,3 +220,20 @@ class StopLocalhostServerIntentWireFixtures {
     return maps;
   }
 }
+
+final class StopLocalhostServerIntentWireCodecs {
+  StopLocalhostServerIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<StopLocalhostServerIntent> table =
+      ZorphyWireCodecTable<StopLocalhostServerIntent>(
+        <ZorphyWireCodecEntry<StopLocalhostServerIntent>>[
+          ZorphyWireCodecEntry<StopLocalhostServerIntent>(
+            typeName: 'stop_localhost_server_intent',
+            matches: (Object? value) => value is StopLocalhostServerIntent,
+            encode: (StopLocalhostServerIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                StopLocalhostServerIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

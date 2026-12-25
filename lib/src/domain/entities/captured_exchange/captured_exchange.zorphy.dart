@@ -59,6 +59,9 @@ final class CapturedExchange
 
   static const CapturedExchangeLenses lenses = CapturedExchangeLenses();
 
+  static const ZorphyValueDescriptor<CapturedExchange> descriptor =
+      _CapturedExchangeDescriptor._();
+
   static const String idPointer = '/id';
 
   static const String webViewIdPointer = '/webViewId';
@@ -1089,4 +1092,108 @@ abstract final class CapturedExchangeFields {
     CapturedExchange root,
     List<String> value,
   ) => root.copyWith(redactedFields: value);
+}
+
+/// The reflection-free value descriptor for [CapturedExchange] (arrrrny/zorphy#1167).
+final class _CapturedExchangeDescriptor
+    implements ZorphyValueDescriptor<CapturedExchange> {
+  const _CapturedExchangeDescriptor._();
+
+  String get typeName {
+    return 'CapturedExchange';
+  }
+
+  List<Field<CapturedExchange, Object?>> get fields {
+    return [
+      Field<CapturedExchange, Object?>(
+        'id',
+        (entity) => entity.id,
+        (entity, value) => entity.copyWith(id: value as String),
+      ),
+      Field<CapturedExchange, Object?>(
+        'webViewId',
+        (entity) => entity.webViewId,
+        (entity, value) => entity.copyWith(webViewId: value as String),
+      ),
+      Field<CapturedExchange, Object?>(
+        'requestUri',
+        (entity) => entity.requestUri,
+        (entity, value) => entity.copyWith(requestUri: value as Uri),
+      ),
+      Field<CapturedExchange, Object?>(
+        'method',
+        (entity) => entity.method,
+        (entity, value) => entity.copyWith(method: value as String),
+      ),
+      Field<CapturedExchange, Object?>(
+        'requestHeaders',
+        (entity) => entity.requestHeaders,
+        (entity, value) =>
+            entity.copyWith(requestHeaders: value as Map<String, String>),
+      ),
+      Field<CapturedExchange, Object?>(
+        'statusCode',
+        (entity) => entity.statusCode,
+        (entity, value) => entity.copyWith(statusCode: value as int?),
+      ),
+      Field<CapturedExchange, Object?>(
+        'responseHeaders',
+        (entity) => entity.responseHeaders,
+        (entity, value) =>
+            entity.copyWith(responseHeaders: value as Map<String, String>),
+      ),
+      Field<CapturedExchange, Object?>(
+        'contentType',
+        (entity) => entity.contentType,
+        (entity, value) => entity.copyWith(contentType: value as String?),
+      ),
+      Field<CapturedExchange, Object?>(
+        'sizeBytes',
+        (entity) => entity.sizeBytes,
+        (entity, value) => entity.copyWith(sizeBytes: value as int),
+      ),
+      Field<CapturedExchange, Object?>(
+        'startedAt',
+        (entity) => entity.startedAt,
+        (entity, value) => entity.copyWith(startedAt: value as DateTime),
+      ),
+      Field<CapturedExchange, Object?>(
+        'durationMs',
+        (entity) => entity.durationMs,
+        (entity, value) => entity.copyWith(durationMs: value as int),
+      ),
+      Field<CapturedExchange, Object?>(
+        'body',
+        (entity) => entity.body,
+        (entity, value) => entity.copyWith(body: value as String?),
+      ),
+      Field<CapturedExchange, Object?>(
+        'redactedFields',
+        (entity) => entity.redactedFields,
+        (entity, value) =>
+            entity.copyWith(redactedFields: value as List<String>),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(CapturedExchange entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<CapturedExchange> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return CapturedExchange.fromWire(raw, mode: mode);
+  }
+
+  Field<CapturedExchange, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

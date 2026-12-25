@@ -285,3 +285,20 @@ class ReloadFromOriginIntentWireFixtures {
     return maps;
   }
 }
+
+final class ReloadFromOriginIntentWireCodecs {
+  ReloadFromOriginIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<ReloadFromOriginIntent> table =
+      ZorphyWireCodecTable<ReloadFromOriginIntent>(
+        <ZorphyWireCodecEntry<ReloadFromOriginIntent>>[
+          ZorphyWireCodecEntry<ReloadFromOriginIntent>(
+            typeName: 'reload_from_origin_intent',
+            matches: (Object? value) => value is ReloadFromOriginIntent,
+            encode: (ReloadFromOriginIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                ReloadFromOriginIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

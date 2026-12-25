@@ -36,6 +36,9 @@ final class PasskeyRequest
 
   static const PasskeyRequestLenses lenses = PasskeyRequestLenses();
 
+  static const ZorphyValueDescriptor<PasskeyRequest> descriptor =
+      _PasskeyRequestDescriptor._();
+
   static const String requestIdPointer = '/requestId';
 
   static const String kindPointer = '/kind';
@@ -544,4 +547,70 @@ abstract final class PasskeyRequestFields {
 
   static PasskeyRequest _setOptionsJson(PasskeyRequest root, String value) =>
       root.copyWith(optionsJson: value);
+}
+
+/// The reflection-free value descriptor for [PasskeyRequest] (arrrrny/zorphy#1167).
+final class _PasskeyRequestDescriptor
+    implements ZorphyValueDescriptor<PasskeyRequest> {
+  const _PasskeyRequestDescriptor._();
+
+  String get typeName {
+    return 'PasskeyRequest';
+  }
+
+  List<Field<PasskeyRequest, Object?>> get fields {
+    return [
+      Field<PasskeyRequest, Object?>(
+        'requestId',
+        (entity) => entity.requestId,
+        (entity, value) => entity.copyWith(requestId: value as String),
+      ),
+      Field<PasskeyRequest, Object?>(
+        'kind',
+        (entity) => entity.kind,
+        (entity, value) => entity.copyWith(kind: value as String),
+      ),
+      Field<PasskeyRequest, Object?>(
+        'relyingParty',
+        (entity) => entity.relyingParty,
+        (entity, value) => entity.copyWith(relyingParty: value as String),
+      ),
+      Field<PasskeyRequest, Object?>(
+        'challenge',
+        (entity) => entity.challenge,
+        (entity, value) => entity.copyWith(challenge: value as String),
+      ),
+      Field<PasskeyRequest, Object?>(
+        'userJson',
+        (entity) => entity.userJson,
+        (entity, value) => entity.copyWith(userJson: value as String?),
+      ),
+      Field<PasskeyRequest, Object?>(
+        'optionsJson',
+        (entity) => entity.optionsJson,
+        (entity, value) => entity.copyWith(optionsJson: value as String),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(PasskeyRequest entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<PasskeyRequest> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return PasskeyRequest.fromWire(raw, mode: mode);
+  }
+
+  Field<PasskeyRequest, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

@@ -18,6 +18,9 @@ final class JavaScriptDialog
 
   static const JavaScriptDialogLenses lenses = JavaScriptDialogLenses();
 
+  static const ZorphyValueDescriptor<JavaScriptDialog> descriptor =
+      _JavaScriptDialogDescriptor._();
+
   static const String kindPointer = '/kind';
 
   static const String messagePointer = '/message';
@@ -360,4 +363,55 @@ abstract final class JavaScriptDialogFields {
     JavaScriptDialog root,
     String value,
   ) => root.copyWith(defaultText: value);
+}
+
+/// The reflection-free value descriptor for [JavaScriptDialog] (arrrrny/zorphy#1167).
+final class _JavaScriptDialogDescriptor
+    implements ZorphyValueDescriptor<JavaScriptDialog> {
+  const _JavaScriptDialogDescriptor._();
+
+  String get typeName {
+    return 'JavaScriptDialog';
+  }
+
+  List<Field<JavaScriptDialog, Object?>> get fields {
+    return [
+      Field<JavaScriptDialog, Object?>(
+        'kind',
+        (entity) => entity.kind,
+        (entity, value) => entity.copyWith(kind: value as String),
+      ),
+      Field<JavaScriptDialog, Object?>(
+        'message',
+        (entity) => entity.message,
+        (entity, value) => entity.copyWith(message: value as String),
+      ),
+      Field<JavaScriptDialog, Object?>(
+        'defaultText',
+        (entity) => entity.defaultText,
+        (entity, value) => entity.copyWith(defaultText: value as String),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(JavaScriptDialog entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<JavaScriptDialog> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return JavaScriptDialog.fromWire(raw, mode: mode);
+  }
+
+  Field<JavaScriptDialog, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

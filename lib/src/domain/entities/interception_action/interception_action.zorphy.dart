@@ -735,3 +735,34 @@ extension RedirectMorphing on Redirect {
     return Block.fromTrusted();
   }
 }
+
+final class InterceptionActionWireCodecs {
+  InterceptionActionWireCodecs._();
+
+  static final ZorphyWireCodecTable<InterceptionAction> table =
+      ZorphyWireCodecTable<InterceptionAction>(
+        <ZorphyWireCodecEntry<InterceptionAction>>[
+          ZorphyWireCodecEntry<InterceptionAction>(
+            typeName: 'allow',
+            matches: (Object? value) => value is Allow,
+            encode: (InterceptionAction value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                Allow.fromWire(wire).valueOrNull,
+          ),
+          ZorphyWireCodecEntry<InterceptionAction>(
+            typeName: 'block',
+            matches: (Object? value) => value is Block,
+            encode: (InterceptionAction value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                Block.fromWire(wire).valueOrNull,
+          ),
+          ZorphyWireCodecEntry<InterceptionAction>(
+            typeName: 'redirect',
+            matches: (Object? value) => value is Redirect,
+            encode: (InterceptionAction value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                Redirect.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

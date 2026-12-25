@@ -12,6 +12,9 @@ final class WebArchive implements ZorphyValueBase, ZorphyBoundedWireEncodable {
 
   static const WebArchiveLenses lenses = WebArchiveLenses();
 
+  static const ZorphyValueDescriptor<WebArchive> descriptor =
+      _WebArchiveDescriptor._();
+
   static const String bytesPointer = '/bytes';
 
   static const String mimeTypePointer = '/mimeType';
@@ -326,4 +329,49 @@ abstract final class WebArchiveFields {
 
   static WebArchive _setMimeType(WebArchive root, String value) =>
       root.copyWith(mimeType: value);
+}
+
+/// The reflection-free value descriptor for [WebArchive] (arrrrny/zorphy#1167).
+final class _WebArchiveDescriptor implements ZorphyValueDescriptor<WebArchive> {
+  const _WebArchiveDescriptor._();
+
+  String get typeName {
+    return 'WebArchive';
+  }
+
+  List<Field<WebArchive, Object?>> get fields {
+    return [
+      Field<WebArchive, Object?>(
+        'bytes',
+        (entity) => entity.bytes,
+        (entity, value) => entity.copyWith(bytes: value as List<int>),
+      ),
+      Field<WebArchive, Object?>(
+        'mimeType',
+        (entity) => entity.mimeType,
+        (entity, value) => entity.copyWith(mimeType: value as String),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(WebArchive entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<WebArchive> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return WebArchive.fromWire(raw, mode: mode);
+  }
+
+  Field<WebArchive, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

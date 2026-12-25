@@ -806,7 +806,10 @@ final class DownloadRequestKeyField {
 /// The reflection-free descriptor for [DownloadRequest] (issue #251).
 final class _DownloadRequestDescriptor
     implements
-        ZorphyCompositeKeyDescriptor<DownloadRequest, DownloadRequestKey> {
+        ZorphyCompositeKeyDescriptor<DownloadRequest, DownloadRequestKey>,
+        ZorphyPatchWireDecodable<DownloadRequest>,
+        ZorphyKeyMapDigestible<DownloadRequest>,
+        ZorphyCompositeKeyDigestible<DownloadRequest, DownloadRequestKey> {
   const _DownloadRequestDescriptor._();
 
   String get typeName {
@@ -859,6 +862,10 @@ final class _DownloadRequestDescriptor
     final text = value == null ? '' : value.toString();
     final tag = value == null ? '~' : '=';
     return '${field.length}:$field^@$tag${text.length}:$text|';
+  }
+
+  String keyDigestOf(DownloadRequestKey key) {
+    return _keySegment('url', key.url) + _keySegment('filename', key.filename);
   }
 
   Object? keyComponent(DownloadRequest entity, String field) {
@@ -956,6 +963,32 @@ final class _DownloadRequestDescriptor
     ZorphyWireMode mode = ZorphyWireMode.tolerant,
   }) {
     return DownloadRequest.fromWire(raw, mode: mode);
+  }
+
+  ZorphyBoundaryResult<ZorphyPatch<DownloadRequest>> patchFromWire(
+    Map<String, Object?> raw,
+  ) {
+    return DownloadRequestPatch.fromWire(raw)
+        .fold<ZorphyBoundaryResult<ZorphyPatch<DownloadRequest>>>(
+          (value) => BoundaryOk<ZorphyPatch<DownloadRequest>>(value),
+          (error) => BoundaryErr<ZorphyPatch<DownloadRequest>>(
+            targetType: error.targetType,
+            violations: error.violations,
+          ),
+        );
+  }
+
+  ZorphyBoundaryResult<String> keyDigestFromMap(Map<String, Object?> key) {
+    final decoded = decodeKey(key);
+    return decoded.fold<ZorphyBoundaryResult<String>>(
+      (value) => BoundaryOk<String>(
+        _keySegment('url', value.url) + _keySegment('filename', value.filename),
+      ),
+      (error) => BoundaryErr<String>(
+        targetType: error.targetType,
+        violations: error.violations,
+      ),
+    );
   }
 
   Field<DownloadRequest, Object?>? fieldByPath(String jsonPointer) {

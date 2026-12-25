@@ -11,6 +11,9 @@ final class DroppedFile implements ZorphyValueBase, ZorphyBoundedWireEncodable {
 
   static const DroppedFileLenses lenses = DroppedFileLenses();
 
+  static const ZorphyValueDescriptor<DroppedFile> descriptor =
+      _DroppedFileDescriptor._();
+
   static const String pathPointer = '/path';
 
   static const String mimeTypePointer = '/mimeType';
@@ -292,4 +295,50 @@ abstract final class DroppedFileFields {
 
   static DroppedFile _setMimeType(DroppedFile root, String value) =>
       root.copyWith(mimeType: value);
+}
+
+/// The reflection-free value descriptor for [DroppedFile] (arrrrny/zorphy#1167).
+final class _DroppedFileDescriptor
+    implements ZorphyValueDescriptor<DroppedFile> {
+  const _DroppedFileDescriptor._();
+
+  String get typeName {
+    return 'DroppedFile';
+  }
+
+  List<Field<DroppedFile, Object?>> get fields {
+    return [
+      Field<DroppedFile, Object?>(
+        'path',
+        (entity) => entity.path,
+        (entity, value) => entity.copyWith(path: value as String),
+      ),
+      Field<DroppedFile, Object?>(
+        'mimeType',
+        (entity) => entity.mimeType,
+        (entity, value) => entity.copyWith(mimeType: value as String),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(DroppedFile entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<DroppedFile> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return DroppedFile.fromWire(raw, mode: mode);
+  }
+
+  Field<DroppedFile, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

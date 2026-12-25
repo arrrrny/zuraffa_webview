@@ -677,3 +677,34 @@ extension NotificationDefaultMorphing on NotificationDefault {
     return NotificationDenied.fromTrusted();
   }
 }
+
+final class NotificationPermissionWireCodecs {
+  NotificationPermissionWireCodecs._();
+
+  static final ZorphyWireCodecTable<NotificationPermission> table =
+      ZorphyWireCodecTable<NotificationPermission>(
+        <ZorphyWireCodecEntry<NotificationPermission>>[
+          ZorphyWireCodecEntry<NotificationPermission>(
+            typeName: 'notification_granted',
+            matches: (Object? value) => value is NotificationGranted,
+            encode: (NotificationPermission value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                NotificationGranted.fromWire(wire).valueOrNull,
+          ),
+          ZorphyWireCodecEntry<NotificationPermission>(
+            typeName: 'notification_denied',
+            matches: (Object? value) => value is NotificationDenied,
+            encode: (NotificationPermission value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                NotificationDenied.fromWire(wire).valueOrNull,
+          ),
+          ZorphyWireCodecEntry<NotificationPermission>(
+            typeName: 'notification_default',
+            matches: (Object? value) => value is NotificationDefault,
+            encode: (NotificationPermission value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                NotificationDefault.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

@@ -15,6 +15,9 @@ final class WebMessageChannel
 
   static const WebMessageChannelLenses lenses = WebMessageChannelLenses();
 
+  static const ZorphyValueDescriptor<WebMessageChannel> descriptor =
+      _WebMessageChannelDescriptor._();
+
   static const String idPointer = '/id';
 
   static const String webViewIdPointer = '/webViewId';
@@ -299,4 +302,50 @@ abstract final class WebMessageChannelFields {
     WebMessageChannel root,
     String value,
   ) => root.copyWith(webViewId: value);
+}
+
+/// The reflection-free value descriptor for [WebMessageChannel] (arrrrny/zorphy#1167).
+final class _WebMessageChannelDescriptor
+    implements ZorphyValueDescriptor<WebMessageChannel> {
+  const _WebMessageChannelDescriptor._();
+
+  String get typeName {
+    return 'WebMessageChannel';
+  }
+
+  List<Field<WebMessageChannel, Object?>> get fields {
+    return [
+      Field<WebMessageChannel, Object?>(
+        'id',
+        (entity) => entity.id,
+        (entity, value) => entity.copyWith(id: value as String),
+      ),
+      Field<WebMessageChannel, Object?>(
+        'webViewId',
+        (entity) => entity.webViewId,
+        (entity, value) => entity.copyWith(webViewId: value as String),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(WebMessageChannel entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<WebMessageChannel> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return WebMessageChannel.fromWire(raw, mode: mode);
+  }
+
+  Field<WebMessageChannel, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

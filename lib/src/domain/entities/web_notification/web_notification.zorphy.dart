@@ -21,6 +21,9 @@ final class WebNotification
 
   static const WebNotificationLenses lenses = WebNotificationLenses();
 
+  static const ZorphyValueDescriptor<WebNotification> descriptor =
+      _WebNotificationDescriptor._();
+
   static const String idPointer = '/id';
 
   static const String titlePointer = '/title';
@@ -408,4 +411,60 @@ abstract final class WebNotificationFields {
 
   static WebNotification _setDataJson(WebNotification root, String value) =>
       root.copyWith(dataJson: value);
+}
+
+/// The reflection-free value descriptor for [WebNotification] (arrrrny/zorphy#1167).
+final class _WebNotificationDescriptor
+    implements ZorphyValueDescriptor<WebNotification> {
+  const _WebNotificationDescriptor._();
+
+  String get typeName {
+    return 'WebNotification';
+  }
+
+  List<Field<WebNotification, Object?>> get fields {
+    return [
+      Field<WebNotification, Object?>(
+        'id',
+        (entity) => entity.id,
+        (entity, value) => entity.copyWith(id: value as String),
+      ),
+      Field<WebNotification, Object?>(
+        'title',
+        (entity) => entity.title,
+        (entity, value) => entity.copyWith(title: value as String),
+      ),
+      Field<WebNotification, Object?>(
+        'body',
+        (entity) => entity.body,
+        (entity, value) => entity.copyWith(body: value as String),
+      ),
+      Field<WebNotification, Object?>(
+        'dataJson',
+        (entity) => entity.dataJson,
+        (entity, value) => entity.copyWith(dataJson: value as String),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(WebNotification entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<WebNotification> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return WebNotification.fromWire(raw, mode: mode);
+  }
+
+  Field<WebNotification, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

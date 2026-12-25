@@ -18,6 +18,9 @@ final class ServiceWorkerInfo
 
   static const ServiceWorkerInfoLenses lenses = ServiceWorkerInfoLenses();
 
+  static const ZorphyValueDescriptor<ServiceWorkerInfo> descriptor =
+      _ServiceWorkerInfoDescriptor._();
+
   static const String scopePointer = '/scope';
 
   static const String statePointer = '/state';
@@ -350,4 +353,55 @@ abstract final class ServiceWorkerInfoFields {
 
   static ServiceWorkerInfo _setOrigin(ServiceWorkerInfo root, String value) =>
       root.copyWith(origin: value);
+}
+
+/// The reflection-free value descriptor for [ServiceWorkerInfo] (arrrrny/zorphy#1167).
+final class _ServiceWorkerInfoDescriptor
+    implements ZorphyValueDescriptor<ServiceWorkerInfo> {
+  const _ServiceWorkerInfoDescriptor._();
+
+  String get typeName {
+    return 'ServiceWorkerInfo';
+  }
+
+  List<Field<ServiceWorkerInfo, Object?>> get fields {
+    return [
+      Field<ServiceWorkerInfo, Object?>(
+        'scope',
+        (entity) => entity.scope,
+        (entity, value) => entity.copyWith(scope: value as String),
+      ),
+      Field<ServiceWorkerInfo, Object?>(
+        'state',
+        (entity) => entity.state,
+        (entity, value) => entity.copyWith(state: value as String),
+      ),
+      Field<ServiceWorkerInfo, Object?>(
+        'origin',
+        (entity) => entity.origin,
+        (entity, value) => entity.copyWith(origin: value as String),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(ServiceWorkerInfo entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<ServiceWorkerInfo> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return ServiceWorkerInfo.fromWire(raw, mode: mode);
+  }
+
+  Field<ServiceWorkerInfo, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

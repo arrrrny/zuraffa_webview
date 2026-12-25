@@ -10,6 +10,9 @@ final class KeepAliveConfig
 
   static const KeepAliveConfigLenses lenses = KeepAliveConfigLenses();
 
+  static const ZorphyValueDescriptor<KeepAliveConfig> descriptor =
+      _KeepAliveConfigDescriptor._();
+
   static const String limitPointer = '/limit';
 
   KeepAliveConfigCopyWith get copyWith => _KeepAliveConfigCopyWith(this);
@@ -244,4 +247,45 @@ abstract final class KeepAliveConfigFields {
 
   static KeepAliveConfig _setLimit(KeepAliveConfig root, int value) =>
       root.copyWith(limit: value);
+}
+
+/// The reflection-free value descriptor for [KeepAliveConfig] (arrrrny/zorphy#1167).
+final class _KeepAliveConfigDescriptor
+    implements ZorphyValueDescriptor<KeepAliveConfig> {
+  const _KeepAliveConfigDescriptor._();
+
+  String get typeName {
+    return 'KeepAliveConfig';
+  }
+
+  List<Field<KeepAliveConfig, Object?>> get fields {
+    return [
+      Field<KeepAliveConfig, Object?>(
+        'limit',
+        (entity) => entity.limit,
+        (entity, value) => entity.copyWith(limit: value as int),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(KeepAliveConfig entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<KeepAliveConfig> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return KeepAliveConfig.fromWire(raw, mode: mode);
+  }
+
+  Field<KeepAliveConfig, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

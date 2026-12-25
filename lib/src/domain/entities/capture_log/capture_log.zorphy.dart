@@ -10,6 +10,9 @@ final class CaptureLog implements ZorphyValueBase, ZorphyBoundedWireEncodable {
 
   static const CaptureLogLenses lenses = CaptureLogLenses();
 
+  static const ZorphyValueDescriptor<CaptureLog> descriptor =
+      _CaptureLogDescriptor._();
+
   static const String exchangesPointer = '/exchanges';
 
   CaptureLogCopyWith get copyWith => _CaptureLogCopyWith(this);
@@ -332,4 +335,45 @@ abstract final class CaptureLogFields {
     CaptureLog root,
     List<CapturedExchange> value,
   ) => root.copyWith(exchanges: value);
+}
+
+/// The reflection-free value descriptor for [CaptureLog] (arrrrny/zorphy#1167).
+final class _CaptureLogDescriptor implements ZorphyValueDescriptor<CaptureLog> {
+  const _CaptureLogDescriptor._();
+
+  String get typeName {
+    return 'CaptureLog';
+  }
+
+  List<Field<CaptureLog, Object?>> get fields {
+    return [
+      Field<CaptureLog, Object?>(
+        'exchanges',
+        (entity) => entity.exchanges,
+        (entity, value) =>
+            entity.copyWith(exchanges: value as List<CapturedExchange>),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(CaptureLog entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<CaptureLog> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return CaptureLog.fromWire(raw, mode: mode);
+  }
+
+  Field<CaptureLog, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

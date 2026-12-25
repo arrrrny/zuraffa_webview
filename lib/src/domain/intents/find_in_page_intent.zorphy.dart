@@ -310,3 +310,20 @@ class FindInPageIntentWireFixtures {
     return maps;
   }
 }
+
+final class FindInPageIntentWireCodecs {
+  FindInPageIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<FindInPageIntent> table =
+      ZorphyWireCodecTable<FindInPageIntent>(
+        <ZorphyWireCodecEntry<FindInPageIntent>>[
+          ZorphyWireCodecEntry<FindInPageIntent>(
+            typeName: 'find_in_page_intent',
+            matches: (Object? value) => value is FindInPageIntent,
+            encode: (FindInPageIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                FindInPageIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

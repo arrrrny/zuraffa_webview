@@ -1268,6 +1268,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<AuthChallengeResponse> Function({int count = 10}))
     maybeSingle (static method: AuthChallengeResponse? Function({int depth = 0, int seed = 0}))
     single (static method: AuthChallengeResponse Function({int depth = 0, int seed = 0}))
+  AuthChallengeResponseWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<AuthChallengeResponse>)
   AuthCredentials (class extends Object implements ZorphyEntityBase<({String host, String realm, String username})>, ZorphyBoundedWireEncodable, final):
     descriptor (static const getter: ZorphyCompositeKeyDescriptor<AuthCredentials, ({String host, String realm, String username})>)
     hostPointer (static const getter: String = '/host')
@@ -1367,7 +1369,10 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<BridgeDirection> Function({int count = 10}))
     maybeSingle (static method: BridgeDirection? Function({int depth = 0, int seed = 0}))
     single (static method: BridgeDirection Function({int depth = 0, int seed = 0}))
+  BridgeDirectionWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<BridgeDirection>)
   BridgeMessage (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
+    descriptor (static const getter: ZorphyValueDescriptor<BridgeMessage>)
     directionPointer (static const getter: String = '/direction')
     errorCodePointer (static const getter: String = '/errorCode')
     handlerPointer (static const getter: String = '/handler')
@@ -1510,6 +1515,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     onPressed (getter: void Function())
   BrowserChromeOptions (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
     backgroundColorPointer (static const getter: String = '/backgroundColor')
+    descriptor (static const getter: ZorphyValueDescriptor<BrowserChromeOptions>)
     foregroundColorPointer (static const getter: String = '/foregroundColor')
     lenses (static const getter: BrowserChromeOptionsLenses = BrowserChromeOptionsLenses())
     showCopyActionPointer (static const getter: String = '/showCopyAction')
@@ -1597,6 +1603,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<CancelPrintJobIntent> Function({int count = 10}))
     maybeSingle (static method: CancelPrintJobIntent? Function({int depth = 0, int seed = 0}))
     single (static method: CancelPrintJobIntent Function({int depth = 0, int seed = 0}))
+  CancelPrintJobIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<CancelPrintJobIntent>)
   CancelPrintJobIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -1669,6 +1677,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     clear (method: void Function())
     read (method: List<CapturedExchange> Function({int? limit}))
   CaptureLog (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
+    descriptor (static const getter: ZorphyValueDescriptor<CaptureLog>)
     exchangesPointer (static const getter: String = '/exchanges')
     lenses (static const getter: CaptureLogLenses = CaptureLogLenses())
     fromJson (static method: ZorphyBoundaryResult<CaptureLog> Function(Map<String, dynamic>))
@@ -1764,6 +1773,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<CaptureScreenshotIntent> Function({int count = 10}))
     maybeSingle (static method: CaptureScreenshotIntent? Function({int depth = 0, int seed = 0}))
     single (static method: CaptureScreenshotIntent Function({int depth = 0, int seed = 0}))
+  CaptureScreenshotIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<CaptureScreenshotIntent>)
   CaptureScreenshotIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -1783,6 +1794,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
   CapturedExchange (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
     bodyPointer (static const getter: String = '/body')
     contentTypePointer (static const getter: String = '/contentType')
+    descriptor (static const getter: ZorphyValueDescriptor<CapturedExchange>)
     durationMsPointer (static const getter: String = '/durationMs')
     idPointer (static const getter: String = '/id')
     lenses (static const getter: CapturedExchangeLenses = CapturedExchangeLenses())
@@ -1878,6 +1890,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<ClearFindIntent> Function({int count = 10}))
     maybeSingle (static method: ClearFindIntent? Function({int depth = 0, int seed = 0}))
     single (static method: ClearFindIntent Function({int depth = 0, int seed = 0}))
+  ClearFindIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<ClearFindIntent>)
   ClearFindIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -1908,6 +1922,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<ClearProxyIntent> Function({int count = 10}))
     maybeSingle (static method: ClearProxyIntent? Function({int depth = 0, int seed = 0}))
     single (static method: ClearProxyIntent Function({int depth = 0, int seed = 0}))
+  ClearProxyIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<ClearProxyIntent>)
   ClearProxyIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -1944,6 +1960,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<ClearStorageIntent> Function({int count = 10}))
     maybeSingle (static method: ClearStorageIntent? Function({int depth = 0, int seed = 0}))
     single (static method: ClearStorageIntent Function({int depth = 0, int seed = 0}))
+  ClearStorageIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<ClearStorageIntent>)
   ClearStorageIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -2060,6 +2078,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<CloseBrowserIntent> Function({int count = 10}))
     maybeSingle (static method: CloseBrowserIntent? Function({int depth = 0, int seed = 0}))
     single (static method: CloseBrowserIntent Function({int depth = 0, int seed = 0}))
+  CloseBrowserIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<CloseBrowserIntent>)
   CloseBrowserIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -2111,6 +2131,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<ConfigureTracingIntent> Function({int count = 10}))
     maybeSingle (static method: ConfigureTracingIntent? Function({int depth = 0, int seed = 0}))
     single (static method: ConfigureTracingIntent Function({int depth = 0, int seed = 0}))
+  ConfigureTracingIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<ConfigureTracingIntent>)
   ConfigureTracingIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -2118,6 +2140,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     new (constructor: ConfigureTracingUseCase Function(WebViewPlatformPort))
     execute (method: Future<TracingSettings> Function(ConfigureTracingIntent, ZfaContext))
   ConsoleMessage (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
+    descriptor (static const getter: ZorphyValueDescriptor<ConsoleMessage>)
     lenses (static const getter: ConsoleMessageLenses = ConsoleMessageLenses())
     levelPointer (static const getter: String = '/level')
     sourcePointer (static const getter: String = '/source')
@@ -2191,6 +2214,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     single (static method: ConsoleMessage Function({int depth = 0, int seed = 0}))
   ContentBlockerRule (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
     actionJsonPointer (static const getter: String = '/actionJson')
+    descriptor (static const getter: ZorphyValueDescriptor<ContentBlockerRule>)
     identifierPointer (static const getter: String = '/identifier')
     lenses (static const getter: ContentBlockerRuleLenses = ContentBlockerRuleLenses())
     triggerJsonPointer (static const getter: String = '/triggerJson')
@@ -2224,6 +2248,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     maybeSingle (static method: ContentBlockerRule? Function({int depth = 0, int seed = 0}))
     single (static method: ContentBlockerRule Function({int depth = 0, int seed = 0}))
   ContextMenuEntry (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
+    descriptor (static const getter: ZorphyValueDescriptor<ContextMenuEntry>)
     idPointer (static const getter: String = '/id')
     labelPointer (static const getter: String = '/label')
     lenses (static const getter: ContextMenuEntryLenses = ContextMenuEntryLenses())
@@ -2284,6 +2309,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     maybeSingle (static method: ContextMenuEntrySelected? Function({int depth = 0, int seed = 0}))
     single (static method: ContextMenuEntrySelected Function({int depth = 0, int seed = 0}))
   ContextMenuRequest (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
+    descriptor (static const getter: ZorphyValueDescriptor<ContextMenuRequest>)
     imageUrlPointer (static const getter: String = '/imageUrl')
     isEditablePointer (static const getter: String = '/isEditable')
     lenses (static const getter: ContextMenuRequestLenses = ContextMenuRequestLenses())
@@ -2414,6 +2440,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
   CookieCollection (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
     cookiesPointer (static const getter: String = '/cookies')
+    descriptor (static const getter: ZorphyValueDescriptor<CookieCollection>)
     lenses (static const getter: CookieCollectionLenses = CookieCollectionLenses())
     fromJson (static method: ZorphyBoundaryResult<CookieCollection> Function(Map<String, dynamic>))
     fromWire (static method: ZorphyBoundaryResult<CookieCollection> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
@@ -2543,6 +2570,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<CreateHeadlessWebViewIntent> Function({int count = 10}))
     maybeSingle (static method: CreateHeadlessWebViewIntent? Function({int depth = 0, int seed = 0}))
     single (static method: CreateHeadlessWebViewIntent Function({int depth = 0, int seed = 0}))
+  CreateHeadlessWebViewIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<CreateHeadlessWebViewIntent>)
   CreateHeadlessWebViewIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -2594,6 +2623,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<CreatePdfIntent> Function({int count = 10}))
     maybeSingle (static method: CreatePdfIntent? Function({int depth = 0, int seed = 0}))
     single (static method: CreatePdfIntent Function({int depth = 0, int seed = 0}))
+  CreatePdfIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<CreatePdfIntent>)
   CreatePdfIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -2633,6 +2664,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<CreateWebViewIntent> Function({int count = 10}))
     maybeSingle (static method: CreateWebViewIntent? Function({int depth = 0, int seed = 0}))
     single (static method: CreateWebViewIntent Function({int depth = 0, int seed = 0}))
+  CreateWebViewIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<CreateWebViewIntent>)
   CreateWebViewIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -2698,6 +2731,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<DeleteCookieIntent> Function({int count = 10}))
     maybeSingle (static method: DeleteCookieIntent? Function({int depth = 0, int seed = 0}))
     single (static method: DeleteCookieIntent Function({int depth = 0, int seed = 0}))
+  DeleteCookieIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<DeleteCookieIntent>)
   DeleteCookieIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -2731,6 +2766,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<DeleteCredentialsIntent> Function({int count = 10}))
     maybeSingle (static method: DeleteCredentialsIntent? Function({int depth = 0, int seed = 0}))
     single (static method: DeleteCredentialsIntent Function({int depth = 0, int seed = 0}))
+  DeleteCredentialsIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<DeleteCredentialsIntent>)
   DeleteCredentialsIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -2761,6 +2798,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<DisposeWebViewIntent> Function({int count = 10}))
     maybeSingle (static method: DisposeWebViewIntent? Function({int depth = 0, int seed = 0}))
     single (static method: DisposeWebViewIntent Function({int depth = 0, int seed = 0}))
+  DisposeWebViewIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<DisposeWebViewIntent>)
   DisposeWebViewIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -2856,6 +2895,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     maybeSingle (static method: DocumentStart? Function({int depth = 0, int seed = 0}))
     single (static method: DocumentStart Function({int depth = 0, int seed = 0}))
   DownloadProgress (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
+    descriptor (static const getter: ZorphyValueDescriptor<DownloadProgress>)
     donePointer (static const getter: String = '/done')
     downloadIdPointer (static const getter: String = '/downloadId')
     lenses (static const getter: DownloadProgressLenses = DownloadProgressLenses())
@@ -3053,6 +3093,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     maybeSingle (static method: DownloadRequested? Function({int depth = 0, int seed = 0}))
     single (static method: DownloadRequested Function({int depth = 0, int seed = 0}))
   DroppedFile (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
+    descriptor (static const getter: ZorphyValueDescriptor<DroppedFile>)
     lenses (static const getter: DroppedFileLenses = DroppedFileLenses())
     mimeTypePointer (static const getter: String = '/mimeType')
     pathPointer (static const getter: String = '/path')
@@ -3083,6 +3124,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     maybeSingle (static method: DroppedFile? Function({int depth = 0, int seed = 0}))
     single (static method: DroppedFile Function({int depth = 0, int seed = 0}))
   EffectiveSettings (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
+    descriptor (static const getter: ZorphyValueDescriptor<EffectiveSettings>)
     lenses (static const getter: EffectiveSettingsLenses = EffectiveSettingsLenses())
     reportPointer (static const getter: String = '/report')
     settingsPointer (static const getter: String = '/settings')
@@ -3113,6 +3155,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     maybeSingle (static method: EffectiveSettings? Function({int depth = 0, int seed = 0}))
     single (static method: EffectiveSettings Function({int depth = 0, int seed = 0}))
   EmbeddedViewSize (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
+    descriptor (static const getter: ZorphyValueDescriptor<EmbeddedViewSize>)
     devicePixelRatioPointer (static const getter: String = '/devicePixelRatio')
     heightPointer (static const getter: String = '/height')
     lenses (static const getter: EmbeddedViewSizeLenses = EmbeddedViewSizeLenses())
@@ -3190,6 +3233,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<EvaluateJavaScriptIntent> Function({int count = 10}))
     maybeSingle (static method: EvaluateJavaScriptIntent? Function({int depth = 0, int seed = 0}))
     single (static method: EvaluateJavaScriptIntent Function({int depth = 0, int seed = 0}))
+  EvaluateJavaScriptIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<EvaluateJavaScriptIntent>)
   EvaluateJavaScriptIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -3211,6 +3256,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
   FileChooserRequest (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
     acceptTypesJsonPointer (static const getter: String = '/acceptTypesJson')
     allowsMultiplePointer (static const getter: String = '/allowsMultiple')
+    descriptor (static const getter: ZorphyValueDescriptor<FileChooserRequest>)
     lenses (static const getter: FileChooserRequestLenses = FileChooserRequestLenses())
     fromJson (static method: ZorphyBoundaryResult<FileChooserRequest> Function(Map<String, dynamic>))
     fromWire (static method: ZorphyBoundaryResult<FileChooserRequest> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
@@ -3316,6 +3362,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<FindInPageIntent> Function({int count = 10}))
     maybeSingle (static method: FindInPageIntent? Function({int depth = 0, int seed = 0}))
     single (static method: FindInPageIntent Function({int depth = 0, int seed = 0}))
+  FindInPageIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<FindInPageIntent>)
   FindInPageIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -3346,6 +3394,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<FindNextIntent> Function({int count = 10}))
     maybeSingle (static method: FindNextIntent? Function({int depth = 0, int seed = 0}))
     single (static method: FindNextIntent Function({int depth = 0, int seed = 0}))
+  FindNextIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<FindNextIntent>)
   FindNextIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -3376,6 +3426,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<FindPreviousIntent> Function({int count = 10}))
     maybeSingle (static method: FindPreviousIntent? Function({int depth = 0, int seed = 0}))
     single (static method: FindPreviousIntent Function({int depth = 0, int seed = 0}))
+  FindPreviousIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<FindPreviousIntent>)
   FindPreviousIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -3384,6 +3436,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     execute (method: Future<FindSession> Function(FindPreviousIntent, ZfaContext))
   FindSession (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
     activeIndexPointer (static const getter: String = '/activeIndex')
+    descriptor (static const getter: ZorphyValueDescriptor<FindSession>)
     lenses (static const getter: FindSessionLenses = FindSessionLenses())
     matchCountPointer (static const getter: String = '/matchCount')
     queryPointer (static const getter: String = '/query')
@@ -3488,6 +3541,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<GoBackIntent> Function({int count = 10}))
     maybeSingle (static method: GoBackIntent? Function({int depth = 0, int seed = 0}))
     single (static method: GoBackIntent Function({int depth = 0, int seed = 0}))
+  GoBackIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<GoBackIntent>)
   GoBackIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -3518,6 +3573,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<GoForwardIntent> Function({int count = 10}))
     maybeSingle (static method: GoForwardIntent? Function({int depth = 0, int seed = 0}))
     single (static method: GoForwardIntent Function({int depth = 0, int seed = 0}))
+  GoForwardIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<GoForwardIntent>)
   GoForwardIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -3551,6 +3608,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<GoToHistoryEntryIntent> Function({int count = 10}))
     maybeSingle (static method: GoToHistoryEntryIntent? Function({int depth = 0, int seed = 0}))
     single (static method: GoToHistoryEntryIntent Function({int depth = 0, int seed = 0}))
+  GoToHistoryEntryIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<GoToHistoryEntryIntent>)
   GoToHistoryEntryIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -3929,6 +3988,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     new (constructor: InjectionContentResolver Function({AssetBundle? assets, Future<String> Function(Uri)? fetch}))
     fetch (getter: Future<String> Function(Uri)?)
     resolve (method: Future<Result<String, AppFailure>> Function(InjectionContent))
+  InjectionContentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<InjectionContent>)
   InterceptionAction (class extends Object implements ZorphyUnionBase, ZorphyBoundedWireEncodable, sealed (immediate subtypes: Allow, Block, Redirect)):
     uriPointer (static const getter: String = '/uri')
     fromJson (static method: ZorphyBoundaryResult<InterceptionAction> Function(Map<String, dynamic>))
@@ -3940,12 +4001,15 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<InterceptionAction> Function({int count = 10}))
     maybeSingle (static method: InterceptionAction? Function({int depth = 0, int seed = 0}))
     single (static method: InterceptionAction Function({int depth = 0, int seed = 0}))
+  InterceptionActionWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<InterceptionAction>)
   InterceptionEvaluator (class extends Object, final):
     new (constructor: InterceptionEvaluator Function({required bool enabled, required List<InterceptionRule> rules}))
     enabled (getter: bool)
     evaluate (method: InterceptionAction Function(Uri))
   InterceptionRule (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
     actionPointer (static const getter: String = '/action')
+    descriptor (static const getter: ZorphyValueDescriptor<InterceptionRule>)
     idPointer (static const getter: String = '/id')
     lenses (static const getter: InterceptionRuleLenses = InterceptionRuleLenses())
     positionPointer (static const getter: String = '/position')
@@ -4010,6 +4074,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     single (static method: JavaScriptBoolean Function({int depth = 0, int seed = 0}))
   JavaScriptDialog (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
     defaultTextPointer (static const getter: String = '/defaultText')
+    descriptor (static const getter: ZorphyValueDescriptor<JavaScriptDialog>)
     kindPointer (static const getter: String = '/kind')
     lenses (static const getter: JavaScriptDialogLenses = JavaScriptDialogLenses())
     messagePointer (static const getter: String = '/message')
@@ -4086,6 +4151,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     single (static method: JavaScriptDialogRequested Function({int depth = 0, int seed = 0}))
   JavaScriptDialogResponse (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
     acceptedPointer (static const getter: String = '/accepted')
+    descriptor (static const getter: ZorphyValueDescriptor<JavaScriptDialogResponse>)
     lenses (static const getter: JavaScriptDialogResponseLenses = JavaScriptDialogResponseLenses())
     textPointer (static const getter: String = '/text')
     fromJson (static method: ZorphyBoundaryResult<JavaScriptDialogResponse> Function(Map<String, dynamic>))
@@ -4300,6 +4366,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<JavaScriptResultTooLarge> Function({int count = 10}))
     maybeSingle (static method: JavaScriptResultTooLarge? Function({int depth = 0, int seed = 0}))
     single (static method: JavaScriptResultTooLarge Function({int depth = 0, int seed = 0}))
+  JavaScriptResultWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<JavaScriptResult>)
   JavaScriptString (class extends JavaScriptResult implements ZorphyUnionBase, ZorphyBoundedWireEncodable, final):
     lenses (static const getter: JavaScriptStringLenses = JavaScriptStringLenses())
     valuePointer (static const getter: String = '/value')
@@ -4327,6 +4395,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     maybeSingle (static method: JavaScriptString? Function({int depth = 0, int seed = 0}))
     single (static method: JavaScriptString Function({int depth = 0, int seed = 0}))
   KeepAliveConfig (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
+    descriptor (static const getter: ZorphyValueDescriptor<KeepAliveConfig>)
     lenses (static const getter: KeepAliveConfigLenses = KeepAliveConfigLenses())
     limitPointer (static const getter: String = '/limit')
     fromJson (static method: ZorphyBoundaryResult<KeepAliveConfig> Function(Map<String, dynamic>))
@@ -4398,6 +4467,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<ListPrintJobsIntent> Function({int count = 10}))
     maybeSingle (static method: ListPrintJobsIntent? Function({int depth = 0, int seed = 0}))
     single (static method: ListPrintJobsIntent Function({int depth = 0, int seed = 0}))
+  ListPrintJobsIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<ListPrintJobsIntent>)
   ListPrintJobsIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -4422,6 +4493,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<ListServiceWorkersIntent> Function({int count = 10}))
     maybeSingle (static method: ListServiceWorkersIntent? Function({int depth = 0, int seed = 0}))
     single (static method: ListServiceWorkersIntent Function({int depth = 0, int seed = 0}))
+  ListServiceWorkersIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<ListServiceWorkersIntent>)
   ListServiceWorkersIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -4515,6 +4588,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<LoadRequestIntent> Function({int count = 10}))
     maybeSingle (static method: LoadRequestIntent? Function({int depth = 0, int seed = 0}))
     single (static method: LoadRequestIntent Function({int depth = 0, int seed = 0}))
+  LoadRequestIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<LoadRequestIntent>)
   LoadRequestIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -4586,6 +4661,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     maybeSingle (static method: LoadStopped? Function({int depth = 0, int seed = 0}))
     single (static method: LoadStopped Function({int depth = 0, int seed = 0}))
   LocalhostServer (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
+    descriptor (static const getter: ZorphyValueDescriptor<LocalhostServer>)
     lenses (static const getter: LocalhostServerLenses = LocalhostServerLenses())
     portPointer (static const getter: String = '/port')
     rootPointer (static const getter: String = '/root')
@@ -4723,6 +4799,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<MediaCaptureState> Function({int count = 10}))
     maybeSingle (static method: MediaCaptureState? Function({int depth = 0, int seed = 0}))
     single (static method: MediaCaptureState Function({int depth = 0, int seed = 0}))
+  MediaCaptureStateWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<MediaCaptureState>)
   MediaCaptureStopped (class extends MediaCaptureState implements ZorphyUnionBase, ZorphyBoundedWireEncodable, final):
     cameraPointer (static const getter: String = '/camera')
     lenses (static const getter: MediaCaptureStoppedLenses = MediaCaptureStoppedLenses())
@@ -4763,6 +4841,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<MixedContentMode> Function({int count = 10}))
     maybeSingle (static method: MixedContentMode? Function({int depth = 0, int seed = 0}))
     single (static method: MixedContentMode Function({int depth = 0, int seed = 0}))
+  MixedContentModeWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<MixedContentMode>)
   NavigationRequested (class extends WebViewEvent implements ZorphyUnionBase, ZorphyBoundedWireEncodable, final):
     canShowMIMETypePointer (static const getter: String = '/canShowMIMEType')
     isMainFramePointer (static const getter: String = '/isMainFrame')
@@ -4824,6 +4904,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
   NavigationState (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
     canGoBackPointer (static const getter: String = '/canGoBack')
     canGoForwardPointer (static const getter: String = '/canGoForward')
+    descriptor (static const getter: ZorphyValueDescriptor<NavigationState>)
     isLoadingPointer (static const getter: String = '/isLoading')
     lenses (static const getter: NavigationStateLenses = NavigationStateLenses())
     progressPointer (static const getter: String = '/progress')
@@ -5125,6 +5206,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<NotificationPermissionRequested> Function({int count = 10}))
     maybeSingle (static method: NotificationPermissionRequested? Function({int depth = 0, int seed = 0}))
     single (static method: NotificationPermissionRequested Function({int depth = 0, int seed = 0}))
+  NotificationPermissionWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<NotificationPermission>)
   OpenBrowserIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     chromeJsonPointer (static const getter: String = '/chromeJson')
     descriptor (static const getter: ZorphyIntentDescriptor<OpenBrowserIntent>)
@@ -5152,6 +5235,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<OpenBrowserIntent> Function({int count = 10}))
     maybeSingle (static method: OpenBrowserIntent? Function({int depth = 0, int seed = 0}))
     single (static method: OpenBrowserIntent Function({int depth = 0, int seed = 0}))
+  OpenBrowserIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<OpenBrowserIntent>)
   OpenBrowserIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -5188,6 +5273,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<OpenWebArchiveIntent> Function({int count = 10}))
     maybeSingle (static method: OpenWebArchiveIntent? Function({int depth = 0, int seed = 0}))
     single (static method: OpenWebArchiveIntent Function({int depth = 0, int seed = 0}))
+  OpenWebArchiveIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<OpenWebArchiveIntent>)
   OpenWebArchiveIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -5195,6 +5282,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     new (constructor: OpenWebArchiveUseCase Function(WebViewPlatformPort))
     execute (method: Future<WebViewHandle> Function(OpenWebArchiveIntent, ZfaContext))
   PageInfo (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
+    descriptor (static const getter: ZorphyValueDescriptor<PageInfo>)
     hasOnlySecureContentPointer (static const getter: String = '/hasOnlySecureContent')
     isLoadingPointer (static const getter: String = '/isLoading')
     lenses (static const getter: PageInfoLenses = PageInfoLenses())
@@ -5394,6 +5482,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     single (static method: PasskeyFailed Function({int depth = 0, int seed = 0}))
   PasskeyRequest (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
     challengePointer (static const getter: String = '/challenge')
+    descriptor (static const getter: ZorphyValueDescriptor<PasskeyRequest>)
     kindPointer (static const getter: String = '/kind')
     lenses (static const getter: PasskeyRequestLenses = PasskeyRequestLenses())
     optionsJsonPointer (static const getter: String = '/optionsJson')
@@ -5481,8 +5570,11 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<PasskeyResult> Function({int count = 10}))
     maybeSingle (static method: PasskeyResult? Function({int depth = 0, int seed = 0}))
     single (static method: PasskeyResult Function({int depth = 0, int seed = 0}))
+  PasskeyResultWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<PasskeyResult>)
   PdfDocument (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
     bytesPointer (static const getter: String = '/bytes')
+    descriptor (static const getter: ZorphyValueDescriptor<PdfDocument>)
     lenses (static const getter: PdfDocumentLenses = PdfDocumentLenses())
     pageCountPointer (static const getter: String = '/pageCount')
     fromJson (static method: ZorphyBoundaryResult<PdfDocument> Function(Map<String, dynamic>))
@@ -5513,6 +5605,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     single (static method: PdfDocument Function({int depth = 0, int seed = 0}))
   PdfMargins (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
     bottomPointer (static const getter: String = '/bottom')
+    descriptor (static const getter: ZorphyValueDescriptor<PdfMargins>)
     leftPointer (static const getter: String = '/left')
     lenses (static const getter: PdfMarginsLenses = PdfMarginsLenses())
     rightPointer (static const getter: String = '/right')
@@ -5551,6 +5644,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     single (static method: PdfMargins Function({int depth = 0, int seed = 0}))
   PdfOptions (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
     backgroundPointer (static const getter: String = '/background')
+    descriptor (static const getter: ZorphyValueDescriptor<PdfOptions>)
     lenses (static const getter: PdfOptionsLenses = PdfOptionsLenses())
     marginsPointer (static const getter: String = '/margins')
     pageSizePointer (static const getter: String = '/pageSize')
@@ -5584,6 +5678,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     maybeSingle (static method: PdfOptions? Function({int depth = 0, int seed = 0}))
     single (static method: PdfOptions Function({int depth = 0, int seed = 0}))
   PdfPageSize (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
+    descriptor (static const getter: ZorphyValueDescriptor<PdfPageSize>)
     heightPointer (static const getter: String = '/height')
     lenses (static const getter: PdfPageSizeLenses = PdfPageSizeLenses())
     widthPointer (static const getter: String = '/width')
@@ -5644,6 +5739,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     maybeSingle (static method: PermissionError? Function({int depth = 0, int seed = 0}))
     single (static method: PermissionError Function({int depth = 0, int seed = 0}))
   PermissionRequest (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
+    descriptor (static const getter: ZorphyValueDescriptor<PermissionRequest>)
     lenses (static const getter: PermissionRequestLenses = PermissionRequestLenses())
     originPointer (static const getter: String = '/origin')
     resourcePointer (static const getter: String = '/resource')
@@ -5712,6 +5808,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     maybeSingle (static method: PermissionRequested? Function({int depth = 0, int seed = 0}))
     single (static method: PermissionRequested Function({int depth = 0, int seed = 0}))
   PlatformCapabilities (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
+    descriptor (static const getter: ZorphyValueDescriptor<PlatformCapabilities>)
     lenses (static const getter: PlatformCapabilitiesLenses = PlatformCapabilitiesLenses())
     notesPointer (static const getter: String = '/notes')
     platformPointer (static const getter: String = '/platform')
@@ -5910,6 +6007,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     state (static const getter: ZorphyField<PrintJob, PrintJobState>)
     webViewId (static const getter: ZorphyField<PrintJob, String>)
   PrintJobInfo (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
+    descriptor (static const getter: ZorphyValueDescriptor<PrintJobInfo>)
     idPointer (static const getter: String = '/id')
     lenses (static const getter: PrintJobInfoLenses = PrintJobInfoLenses())
     namePointer (static const getter: String = '/name')
@@ -5956,6 +6054,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     state (getter: ZorphyLens<PrintJob, PrintJobState>)
     webViewId (getter: ZorphyLens<PrintJob, String>)
   PrintJobList (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
+    descriptor (static const getter: ZorphyValueDescriptor<PrintJobList>)
     jobsPointer (static const getter: String = '/jobs')
     lenses (static const getter: PrintJobListLenses = PrintJobListLenses())
     fromJson (static method: ZorphyBoundaryResult<PrintJobList> Function(Map<String, dynamic>))
@@ -6098,6 +6197,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<PrintJobState> Function({int count = 10}))
     maybeSingle (static method: PrintJobState? Function({int depth = 0, int seed = 0}))
     single (static method: PrintJobState Function({int depth = 0, int seed = 0}))
+  PrintJobStateWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<PrintJobState>)
   PrintJobWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -6155,6 +6256,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<PrintPageIntent> Function({int count = 10}))
     maybeSingle (static method: PrintPageIntent? Function({int depth = 0, int seed = 0}))
     single (static method: PrintPageIntent Function({int depth = 0, int seed = 0}))
+  PrintPageIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<PrintPageIntent>)
   PrintPageIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -6163,6 +6266,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     execute (method: Future<PrintJob> Function(PrintPageIntent, ZfaContext))
   PrintSettings (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
     copiesPointer (static const getter: String = '/copies')
+    descriptor (static const getter: ZorphyValueDescriptor<PrintSettings>)
     lenses (static const getter: PrintSettingsLenses = PrintSettingsLenses())
     optionsPointer (static const getter: String = '/options')
     fromJson (static method: ZorphyBoundaryResult<PrintSettings> Function(Map<String, dynamic>))
@@ -6283,6 +6387,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     single (static method: ProgressChanged Function({int depth = 0, int seed = 0}))
   ProxySettings (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
     bypassListPointer (static const getter: String = '/bypassList')
+    descriptor (static const getter: ZorphyValueDescriptor<ProxySettings>)
     hostPointer (static const getter: String = '/host')
     lenses (static const getter: ProxySettingsLenses = ProxySettingsLenses())
     passwordPointer (static const getter: String = '/password')
@@ -6370,6 +6475,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<ReadCapturedExchangesIntent> Function({int count = 10}))
     maybeSingle (static method: ReadCapturedExchangesIntent? Function({int depth = 0, int seed = 0}))
     single (static method: ReadCapturedExchangesIntent Function({int depth = 0, int seed = 0}))
+  ReadCapturedExchangesIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<ReadCapturedExchangesIntent>)
   ReadCapturedExchangesIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -6403,6 +6510,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<ReadCookiesIntent> Function({int count = 10}))
     maybeSingle (static method: ReadCookiesIntent? Function({int depth = 0, int seed = 0}))
     single (static method: ReadCookiesIntent Function({int depth = 0, int seed = 0}))
+  ReadCookiesIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<ReadCookiesIntent>)
   ReadCookiesIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -6436,6 +6545,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<ReadCredentialsIntent> Function({int count = 10}))
     maybeSingle (static method: ReadCredentialsIntent? Function({int depth = 0, int seed = 0}))
     single (static method: ReadCredentialsIntent Function({int depth = 0, int seed = 0}))
+  ReadCredentialsIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<ReadCredentialsIntent>)
   ReadCredentialsIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -6466,6 +6577,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<ReadEffectiveSettingsIntent> Function({int count = 10}))
     maybeSingle (static method: ReadEffectiveSettingsIntent? Function({int depth = 0, int seed = 0}))
     single (static method: ReadEffectiveSettingsIntent Function({int depth = 0, int seed = 0}))
+  ReadEffectiveSettingsIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<ReadEffectiveSettingsIntent>)
   ReadEffectiveSettingsIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -6496,6 +6609,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<ReadNavigationStateIntent> Function({int count = 10}))
     maybeSingle (static method: ReadNavigationStateIntent? Function({int depth = 0, int seed = 0}))
     single (static method: ReadNavigationStateIntent Function({int depth = 0, int seed = 0}))
+  ReadNavigationStateIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<ReadNavigationStateIntent>)
   ReadNavigationStateIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -6526,6 +6641,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<ReadPageInfoIntent> Function({int count = 10}))
     maybeSingle (static method: ReadPageInfoIntent? Function({int depth = 0, int seed = 0}))
     single (static method: ReadPageInfoIntent Function({int depth = 0, int seed = 0}))
+  ReadPageInfoIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<ReadPageInfoIntent>)
   ReadPageInfoIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -6556,6 +6673,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<ReadProxyIntent> Function({int count = 10}))
     maybeSingle (static method: ReadProxyIntent? Function({int depth = 0, int seed = 0}))
     single (static method: ReadProxyIntent Function({int depth = 0, int seed = 0}))
+  ReadProxyIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<ReadProxyIntent>)
   ReadProxyIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -6592,6 +6711,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<ReadStorageIntent> Function({int count = 10}))
     maybeSingle (static method: ReadStorageIntent? Function({int depth = 0, int seed = 0}))
     single (static method: ReadStorageIntent Function({int depth = 0, int seed = 0}))
+  ReadStorageIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<ReadStorageIntent>)
   ReadStorageIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -6622,6 +6743,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<ReadWebHistoryIntent> Function({int count = 10}))
     maybeSingle (static method: ReadWebHistoryIntent? Function({int depth = 0, int seed = 0}))
     single (static method: ReadWebHistoryIntent Function({int depth = 0, int seed = 0}))
+  ReadWebHistoryIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<ReadWebHistoryIntent>)
   ReadWebHistoryIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -6678,6 +6801,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<ReloadFromOriginIntent> Function({int count = 10}))
     maybeSingle (static method: ReloadFromOriginIntent? Function({int depth = 0, int seed = 0}))
     single (static method: ReloadFromOriginIntent Function({int depth = 0, int seed = 0}))
+  ReloadFromOriginIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<ReloadFromOriginIntent>)
   ReloadFromOriginIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -6708,6 +6833,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<ReloadIntent> Function({int count = 10}))
     maybeSingle (static method: ReloadIntent? Function({int depth = 0, int seed = 0}))
     single (static method: ReloadIntent Function({int depth = 0, int seed = 0}))
+  ReloadIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<ReloadIntent>)
   ReloadIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -6846,6 +6973,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<SameSitePolicy> Function({int count = 10}))
     maybeSingle (static method: SameSitePolicy? Function({int depth = 0, int seed = 0}))
     single (static method: SameSitePolicy Function({int depth = 0, int seed = 0}))
+  SameSitePolicyWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<SameSitePolicy>)
   SaveWebArchiveIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<SaveWebArchiveIntent>)
     lenses (static const getter: SaveWebArchiveIntentLenses = SaveWebArchiveIntentLenses())
@@ -6870,6 +6999,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<SaveWebArchiveIntent> Function({int count = 10}))
     maybeSingle (static method: SaveWebArchiveIntent? Function({int depth = 0, int seed = 0}))
     single (static method: SaveWebArchiveIntent Function({int depth = 0, int seed = 0}))
+  SaveWebArchiveIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<SaveWebArchiveIntent>)
   SaveWebArchiveIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -6878,6 +7009,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     execute (method: Future<WebArchive> Function(SaveWebArchiveIntent, ZfaContext))
   Screenshot (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
     bytesPointer (static const getter: String = '/bytes')
+    descriptor (static const getter: ZorphyValueDescriptor<Screenshot>)
     heightPointer (static const getter: String = '/height')
     lenses (static const getter: ScreenshotLenses = ScreenshotLenses())
     widthPointer (static const getter: String = '/width')
@@ -6920,6 +7052,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<ScriptInjectionTime> Function({int count = 10}))
     maybeSingle (static method: ScriptInjectionTime? Function({int depth = 0, int seed = 0}))
     single (static method: ScriptInjectionTime Function({int depth = 0, int seed = 0}))
+  ScriptInjectionTimeWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<ScriptInjectionTime>)
   SecretRedactor (class extends Object, final):
     marker (static const getter: String = '[REDACTED]')
     new (const constructor: SecretRedactor Function())
@@ -7001,6 +7135,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     maybeSingle (static method: ServerTrustRequested? Function({int depth = 0, int seed = 0}))
     single (static method: ServerTrustRequested Function({int depth = 0, int seed = 0}))
   ServiceWorkerInfo (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
+    descriptor (static const getter: ZorphyValueDescriptor<ServiceWorkerInfo>)
     lenses (static const getter: ServiceWorkerInfoLenses = ServiceWorkerInfoLenses())
     originPointer (static const getter: String = '/origin')
     scopePointer (static const getter: String = '/scope')
@@ -7035,6 +7170,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     maybeSingle (static method: ServiceWorkerInfo? Function({int depth = 0, int seed = 0}))
     single (static method: ServiceWorkerInfo Function({int depth = 0, int seed = 0}))
   ServiceWorkerList (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
+    descriptor (static const getter: ZorphyValueDescriptor<ServiceWorkerList>)
     lenses (static const getter: ServiceWorkerListLenses = ServiceWorkerListLenses())
     workersPointer (static const getter: String = '/workers')
     fromJson (static method: ZorphyBoundaryResult<ServiceWorkerList> Function(Map<String, dynamic>))
@@ -7108,6 +7244,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<SetCookieIntent> Function({int count = 10}))
     maybeSingle (static method: SetCookieIntent? Function({int depth = 0, int seed = 0}))
     single (static method: SetCookieIntent Function({int depth = 0, int seed = 0}))
+  SetCookieIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<SetCookieIntent>)
   SetCookieIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -7153,6 +7291,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<SetProxyIntent> Function({int count = 10}))
     maybeSingle (static method: SetProxyIntent? Function({int depth = 0, int seed = 0}))
     single (static method: SetProxyIntent Function({int depth = 0, int seed = 0}))
+  SetProxyIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<SetProxyIntent>)
   SetProxyIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -7162,6 +7302,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
   SettingsReport (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
     appliedPointer (static const getter: String = '/applied')
     conflictsPointer (static const getter: String = '/conflicts')
+    descriptor (static const getter: ZorphyValueDescriptor<SettingsReport>)
     effectiveJsonPointer (static const getter: String = '/effectiveJson')
     ignoredPointer (static const getter: String = '/ignored')
     lenses (static const getter: SettingsReportLenses = SettingsReportLenses())
@@ -7309,6 +7450,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<StartCaptureIntent> Function({int count = 10}))
     maybeSingle (static method: StartCaptureIntent? Function({int depth = 0, int seed = 0}))
     single (static method: StartCaptureIntent Function({int depth = 0, int seed = 0}))
+  StartCaptureIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<StartCaptureIntent>)
   StartCaptureIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -7342,6 +7485,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<StartLocalhostServerIntent> Function({int count = 10}))
     maybeSingle (static method: StartLocalhostServerIntent? Function({int depth = 0, int seed = 0}))
     single (static method: StartLocalhostServerIntent Function({int depth = 0, int seed = 0}))
+  StartLocalhostServerIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<StartLocalhostServerIntent>)
   StartLocalhostServerIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -7366,6 +7511,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<StartTracingIntent> Function({int count = 10}))
     maybeSingle (static method: StartTracingIntent? Function({int depth = 0, int seed = 0}))
     single (static method: StartTracingIntent Function({int depth = 0, int seed = 0}))
+  StartTracingIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<StartTracingIntent>)
   StartTracingIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -7399,6 +7546,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<StartWebAuthSessionIntent> Function({int count = 10}))
     maybeSingle (static method: StartWebAuthSessionIntent? Function({int depth = 0, int seed = 0}))
     single (static method: StartWebAuthSessionIntent Function({int depth = 0, int seed = 0}))
+  StartWebAuthSessionIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<StartWebAuthSessionIntent>)
   StartWebAuthSessionIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -7429,6 +7578,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<StopCaptureIntent> Function({int count = 10}))
     maybeSingle (static method: StopCaptureIntent? Function({int depth = 0, int seed = 0}))
     single (static method: StopCaptureIntent Function({int depth = 0, int seed = 0}))
+  StopCaptureIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<StopCaptureIntent>)
   StopCaptureIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -7459,6 +7610,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<StopLoadingIntent> Function({int count = 10}))
     maybeSingle (static method: StopLoadingIntent? Function({int depth = 0, int seed = 0}))
     single (static method: StopLoadingIntent Function({int depth = 0, int seed = 0}))
+  StopLoadingIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<StopLoadingIntent>)
   StopLoadingIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -7483,6 +7636,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<StopLocalhostServerIntent> Function({int count = 10}))
     maybeSingle (static method: StopLocalhostServerIntent? Function({int depth = 0, int seed = 0}))
     single (static method: StopLocalhostServerIntent Function({int depth = 0, int seed = 0}))
+  StopLocalhostServerIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<StopLocalhostServerIntent>)
   StopLocalhostServerIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -7513,6 +7668,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<StopMediaCaptureIntent> Function({int count = 10}))
     maybeSingle (static method: StopMediaCaptureIntent? Function({int depth = 0, int seed = 0}))
     single (static method: StopMediaCaptureIntent Function({int depth = 0, int seed = 0}))
+  StopMediaCaptureIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<StopMediaCaptureIntent>)
   StopMediaCaptureIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -7537,6 +7694,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<StopTracingIntent> Function({int count = 10}))
     maybeSingle (static method: StopTracingIntent? Function({int depth = 0, int seed = 0}))
     single (static method: StopTracingIntent Function({int depth = 0, int seed = 0}))
+  StopTracingIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<StopTracingIntent>)
   StopTracingIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -7545,6 +7704,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     execute (method: Future<TracingSettings> Function(StopTracingIntent, ZfaContext))
   StorageSnapshot (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
     areaPointer (static const getter: String = '/area')
+    descriptor (static const getter: ZorphyValueDescriptor<StorageSnapshot>)
     entriesPointer (static const getter: String = '/entries')
     lenses (static const getter: StorageSnapshotLenses = StorageSnapshotLenses())
     fromJson (static method: ZorphyBoundaryResult<StorageSnapshot> Function(Map<String, dynamic>))
@@ -7606,6 +7766,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<StoreCredentialsIntent> Function({int count = 10}))
     maybeSingle (static method: StoreCredentialsIntent? Function({int depth = 0, int seed = 0}))
     single (static method: StoreCredentialsIntent Function({int depth = 0, int seed = 0}))
+  StoreCredentialsIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<StoreCredentialsIntent>)
   StoreCredentialsIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -7710,6 +7872,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     single (static method: TlsError Function({int depth = 0, int seed = 0}))
   TraceEvent (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
     categoryPointer (static const getter: String = '/category')
+    descriptor (static const getter: ZorphyValueDescriptor<TraceEvent>)
     lenses (static const getter: TraceEventLenses = TraceEventLenses())
     namePointer (static const getter: String = '/name')
     payloadJsonPointer (static const getter: String = '/payloadJson')
@@ -7748,6 +7911,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     single (static method: TraceEvent Function({int depth = 0, int seed = 0}))
   TracingSettings (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
     categoriesPointer (static const getter: String = '/categories')
+    descriptor (static const getter: ZorphyValueDescriptor<TracingSettings>)
     destinationPointer (static const getter: String = '/destination')
     lenses (static const getter: TracingSettingsLenses = TracingSettingsLenses())
     fromJson (static method: ZorphyBoundaryResult<TracingSettings> Function(Map<String, dynamic>))
@@ -7830,6 +7994,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<UnregisterServiceWorkerIntent> Function({int count = 10}))
     maybeSingle (static method: UnregisterServiceWorkerIntent? Function({int depth = 0, int seed = 0}))
     single (static method: UnregisterServiceWorkerIntent Function({int depth = 0, int seed = 0}))
+  UnregisterServiceWorkerIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<UnregisterServiceWorkerIntent>)
   UnregisterServiceWorkerIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -7855,6 +8021,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     maybeSingle (static method: UnspecifiedPolicy? Function({int depth = 0, int seed = 0}))
     single (static method: UnspecifiedPolicy Function({int depth = 0, int seed = 0}))
   UnsupportedSetting (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
+    descriptor (static const getter: ZorphyValueDescriptor<UnsupportedSetting>)
     lenses (static const getter: UnsupportedSettingLenses = UnsupportedSettingLenses())
     namePointer (static const getter: String = '/name')
     reasonPointer (static const getter: String = '/reason')
@@ -7913,6 +8080,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
   UserScript (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
     allowListPointer (static const getter: String = '/allowList')
     blockListPointer (static const getter: String = '/blockList')
+    descriptor (static const getter: ZorphyValueDescriptor<UserScript>)
     forMainFrameOnlyPointer (static const getter: String = '/forMainFrameOnly')
     idPointer (static const getter: String = '/id')
     injectionTimePointer (static const getter: String = '/injectionTime')
@@ -7945,6 +8113,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     injectionTime (static const getter: ZorphyField<UserScript, ScriptInjectionTime>)
     source (static const getter: ZorphyField<UserScript, String>)
   UserScriptGroup (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
+    descriptor (static const getter: ZorphyValueDescriptor<UserScriptGroup>)
     forMainFrameOnlyPointer (static const getter: String = '/forMainFrameOnly')
     idPointer (static const getter: String = '/id')
     injectionTimePointer (static const getter: String = '/injectionTime')
@@ -8000,6 +8169,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     single (static method: UserScript Function({int depth = 0, int seed = 0}))
   WebArchive (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
     bytesPointer (static const getter: String = '/bytes')
+    descriptor (static const getter: ZorphyValueDescriptor<WebArchive>)
     lenses (static const getter: WebArchiveLenses = WebArchiveLenses())
     mimeTypePointer (static const getter: String = '/mimeType')
     fromJson (static method: ZorphyBoundaryResult<WebArchive> Function(Map<String, dynamic>))
@@ -8031,6 +8201,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
   WebAuthSessionResult (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
     callbackUrlPointer (static const getter: String = '/callbackUrl')
     cancelledPointer (static const getter: String = '/cancelled')
+    descriptor (static const getter: ZorphyValueDescriptor<WebAuthSessionResult>)
     errorMessagePointer (static const getter: String = '/errorMessage')
     lenses (static const getter: WebAuthSessionResultLenses = WebAuthSessionResultLenses())
     fromJson (static method: ZorphyBoundaryResult<WebAuthSessionResult> Function(Map<String, dynamic>))
@@ -8064,6 +8235,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     single (static method: WebAuthSessionResult Function({int depth = 0, int seed = 0}))
   WebHistory (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
     currentIndexPointer (static const getter: String = '/currentIndex')
+    descriptor (static const getter: ZorphyValueDescriptor<WebHistory>)
     entriesPointer (static const getter: String = '/entries')
     lenses (static const getter: WebHistoryLenses = WebHistoryLenses())
     fromJson (static method: ZorphyBoundaryResult<WebHistory> Function(Map<String, dynamic>))
@@ -8081,6 +8253,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
   WebHistoryCopyWith (class extends Object, abstract, interface):
     call (method: WebHistory Function({int? currentIndex, List<WebHistoryEntry>? entries}))
   WebHistoryEntry (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
+    descriptor (static const getter: ZorphyValueDescriptor<WebHistoryEntry>)
     indexPointer (static const getter: String = '/index')
     isCurrentPointer (static const getter: String = '/isCurrent')
     lenses (static const getter: WebHistoryEntryLenses = WebHistoryEntryLenses())
@@ -8133,6 +8306,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
   WebMessage (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
     channelIdPointer (static const getter: String = '/channelId')
     dataJsonPointer (static const getter: String = '/dataJson')
+    descriptor (static const getter: ZorphyValueDescriptor<WebMessage>)
     lenses (static const getter: WebMessageLenses = WebMessageLenses())
     sourceFrameIdPointer (static const getter: String = '/sourceFrameId')
     sourceOriginPointer (static const getter: String = '/sourceOrigin')
@@ -8151,6 +8325,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     toString (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
   WebMessageChannel (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
+    descriptor (static const getter: ZorphyValueDescriptor<WebMessageChannel>)
     idPointer (static const getter: String = '/id')
     lenses (static const getter: WebMessageChannelLenses = WebMessageChannelLenses())
     webViewIdPointer (static const getter: String = '/webViewId')
@@ -8231,6 +8406,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
   WebNotification (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
     bodyPointer (static const getter: String = '/body')
     dataJsonPointer (static const getter: String = '/dataJson')
+    descriptor (static const getter: ZorphyValueDescriptor<WebNotification>)
     idPointer (static const getter: String = '/id')
     lenses (static const getter: WebNotificationLenses = WebNotificationLenses())
     titlePointer (static const getter: String = '/title')
@@ -8283,6 +8459,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<WebResourceError> Function({int count = 10}))
     maybeSingle (static method: WebResourceError? Function({int depth = 0, int seed = 0}))
     single (static method: WebResourceError Function({int depth = 0, int seed = 0}))
+  WebResourceErrorWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<WebResourceError>)
   WebView (class extends StatefulWidget, final):
     new (const constructor: WebView Function({WebViewController? controller, bool incognito = false, String? initialUrl, Key? key, required WebViewPlatformPort port, String profileId = 'default', String settingsJson = '{}', Widget Function(BuildContext, WebViewHandle)? surfaceBuilder}))
     controller (getter: WebViewController?)
@@ -8294,6 +8472,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     surfaceBuilder (getter: Widget Function(BuildContext, WebViewHandle)?)
     createState (method: State<WebView> Function())
   WebViewConfiguration (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
+    descriptor (static const getter: ZorphyValueDescriptor<WebViewConfiguration>)
     initialRequestPointer (static const getter: String = '/initialRequest')
     lenses (static const getter: WebViewConfigurationLenses = WebViewConfigurationLenses())
     profileIdPointer (static const getter: String = '/profileId')
@@ -8445,6 +8624,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     stream (getter: Stream<WebViewEvent>)
     dispose (method: Future<void> Function())
     inject (method: void Function(WebViewEvent))
+  WebViewEventWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<WebViewEvent>)
   WebViewFailureMapper (class extends Object, final):
     new (const constructor: WebViewFailureMapper Function({void Function(String)? diagnostics}))
     diagnostics (getter: void Function(String)?)
@@ -8518,6 +8699,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<WebViewHttpMethod> Function({int count = 10}))
     maybeSingle (static method: WebViewHttpMethod? Function({int depth = 0, int seed = 0}))
     single (static method: WebViewHttpMethod Function({int depth = 0, int seed = 0}))
+  WebViewHttpMethodWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<WebViewHttpMethod>)
   WebViewInputField (class extends StatefulWidget, final):
     new (const constructor: WebViewInputField Function({FocusNode? focusNode, Key? key, required void Function(String) onText}))
     focusNode (getter: FocusNode?)
@@ -8556,6 +8739,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<WebViewLoadType> Function({int count = 10}))
     maybeSingle (static method: WebViewLoadType? Function({int depth = 0, int seed = 0}))
     single (static method: WebViewLoadType Function({int depth = 0, int seed = 0}))
+  WebViewLoadTypeWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<WebViewLoadType>)
   WebViewModule (class extends ZfaModule, final):
     codec (static method: I Function(Map<String, Object?>) Function<I>(ZorphyBoundaryResult<I> Function(Map<String, Object?>)), visible for testing)
     new (constructor: WebViewModule Function({WebViewFailureMapper failureMapper = WebViewFailureMapper(), void Function(String)? onDisposed, void Function(String, ZfaContext)? onTelemetry, required WebViewPlatformPort port, ZfaTaskRetryPolicy? retryPolicy, TelemetryInstrumentation? telemetrySink}))
@@ -8684,6 +8869,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
   WebViewRequest (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
     baseUriPointer (static const getter: String = '/baseUri')
     bodyPointer (static const getter: String = '/body')
+    descriptor (static const getter: ZorphyValueDescriptor<WebViewRequest>)
     headersPointer (static const getter: String = '/headers')
     htmlPointer (static const getter: String = '/html')
     lenses (static const getter: WebViewRequestLenses = WebViewRequestLenses())
@@ -8789,6 +8975,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     defaultFontSizePointer (static const getter: String = '/defaultFontSize')
     defaultTextEncodingNamePointer (static const getter: String = '/defaultTextEncodingName')
     defaultVideoPosterPointer (static const getter: String = '/defaultVideoPoster')
+    descriptor (static const getter: ZorphyValueDescriptor<WebViewSettings>)
     disableContextMenuPointer (static const getter: String = '/disableContextMenu')
     disableDefaultErrorPagePointer (static const getter: String = '/disableDefaultErrorPage')
     disableHorizontalScrollPointer (static const getter: String = '/disableHorizontalScroll')
@@ -9402,6 +9589,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     maybeSingle (static method: WebViewSettings? Function({int depth = 0, int seed = 0}))
     single (static method: WebViewSettings Function({int depth = 0, int seed = 0}))
   WindowRequest (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
+    descriptor (static const getter: ZorphyValueDescriptor<WindowRequest>)
     lenses (static const getter: WindowRequestLenses = WindowRequestLenses())
     targetUrlPointer (static const getter: String = '/targetUrl')
     windowFeaturesJsonPointer (static const getter: String = '/windowFeaturesJson')
@@ -9502,6 +9690,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<WriteStorageIntent> Function({int count = 10}))
     maybeSingle (static method: WriteStorageIntent? Function({int depth = 0, int seed = 0}))
     single (static method: WriteStorageIntent Function({int depth = 0, int seed = 0}))
+  WriteStorageIntentWireCodecs (class extends Object, final):
+    table (static getter: ZorphyWireCodecTable<WriteStorageIntent>)
   WriteStorageIntentWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
@@ -11514,57 +11704,60 @@ package:flutter/src/widgets/icon_data.dart ({sdk: flutter}):
   IconData (referenced)
 package:listen/src/listen.dart:
   ChangeNotifier (referenced)
-package:zorphy_annotation/src/archetype_bases.dart (^3.9.5):
+package:zorphy_annotation/src/archetype_bases.dart (^3.11.3):
   ZorphyBoundedWireEncodable (referenced)
   ZorphyEntityBase (referenced)
   ZorphyIntentBase (referenced)
   ZorphyIntentDigestible (referenced)
   ZorphyUnionBase (referenced)
   ZorphyValueBase (referenced)
-package:zorphy_annotation/src/boundary.dart (^3.9.5):
+package:zorphy_annotation/src/boundary.dart (^3.11.3):
   ZorphyBoundaryResult (referenced)
-package:zorphy_annotation/src/lens.dart (^3.9.5):
+package:zorphy_annotation/src/lens.dart (^3.11.3):
   ZorphyLens (referenced)
-package:zorphy_annotation/src/patch.dart (^3.9.5):
+package:zorphy_annotation/src/patch.dart (^3.11.3):
   PatchValue (referenced)
   ZorphyPatch (referenced)
-package:zorphy_annotation/src/zorphy_entity_descriptor.dart (^3.9.5):
+package:zorphy_annotation/src/wire_codec_table.dart (^3.11.3):
+  ZorphyWireCodecTable (referenced)
+package:zorphy_annotation/src/zorphy_entity_descriptor.dart (^3.11.3):
   ZorphyCompositeKeyDescriptor (referenced)
   ZorphySingleKeyDescriptor (referenced)
-package:zorphy_annotation/src/zorphy_field.dart (^3.9.5):
+  ZorphyValueDescriptor (referenced)
+package:zorphy_annotation/src/zorphy_field.dart (^3.11.3):
   ZorphyField (referenced)
-package:zorphy_annotation/src/zorphy_intent_descriptor.dart (^3.9.5):
+package:zorphy_annotation/src/zorphy_intent_descriptor.dart (^3.11.3):
   ZorphyIntentDescriptor (referenced)
-package:zorphy_annotation/src/zorphy_query_predicates.dart (^3.9.5):
+package:zorphy_annotation/src/zorphy_query_predicates.dart (^3.11.3):
   ZorphyFilter (referenced)
   ZorphyKeySort (referenced)
-package:zorphy_annotation/src/zorphy_wire_mode.dart (^3.9.5):
+package:zorphy_annotation/src/zorphy_wire_mode.dart (^3.11.3):
   ZorphyWireMode (referenced)
-package:zuraffa/src/di/zuraffa_bootstrap.dart (^8.0.0-dev.58):
+package:zuraffa/src/di/zuraffa_bootstrap.dart (^8.0.0-dev.65):
   ZuraffaBootstrap (referenced)
-package:zuraffa_core/src/durable/module/zfa_module.dart (^8.0.0-dev.58):
+package:zuraffa_core/src/durable/module/zfa_module.dart (^8.0.0-dev.66):
   ZfaBootstrapBuilder (referenced)
   ZfaModule (referenced)
-package:zuraffa_core/src/durable/store/zfa_type_registry.dart (^8.0.0-dev.58):
+package:zuraffa_core/src/durable/store/zfa_type_registry.dart (^8.0.0-dev.66):
   ZfaTypeRegistry (referenced)
-package:zuraffa_core/src/runtime/context/zfa_context.dart (^8.0.0-dev.58):
+package:zuraffa_core/src/runtime/context/zfa_context.dart (^8.0.0-dev.66):
   ZfaContext (referenced)
-package:zuraffa_core/src/runtime/failure/app_failure.dart (^8.0.0-dev.58):
+package:zuraffa_core/src/runtime/failure/app_failure.dart (^8.0.0-dev.66):
   AppFailure (referenced)
-package:zuraffa_core/src/runtime/failure/result.dart (^8.0.0-dev.58):
+package:zuraffa_core/src/runtime/failure/result.dart (^8.0.0-dev.66):
   Result (referenced)
-package:zuraffa_core/src/runtime/service/telemetry_instrumentation.dart (^8.0.0-dev.58):
+package:zuraffa_core/src/runtime/service/telemetry_instrumentation.dart (^8.0.0-dev.66):
   TelemetryInstrumentation (referenced)
-package:zuraffa_core/src/runtime/service/zfa_services.dart (^8.0.0-dev.58):
+package:zuraffa_core/src/runtime/service/zfa_services.dart (^8.0.0-dev.66):
   SessionService (referenced)
-package:zuraffa_core/src/runtime/signals/zfa_signals.dart (^8.0.0-dev.58):
+package:zuraffa_core/src/runtime/signals/zfa_signals.dart (^8.0.0-dev.66):
   ZfaComputed (referenced)
   ZfaSignal (referenced)
-package:zuraffa_core/src/runtime/state/async_slice.dart (^8.0.0-dev.58):
+package:zuraffa_core/src/runtime/state/async_slice.dart (^8.0.0-dev.66):
   AsyncSlice (referenced)
-package:zuraffa_core/src/runtime/usecase/zfa_usecase.dart (^8.0.0-dev.58):
+package:zuraffa_core/src/runtime/usecase/zfa_usecase.dart (^8.0.0-dev.66):
   ZfaUseCase (referenced)
-package:zuraffa_core/src/runtime/zfa_pool.dart (^8.0.0-dev.58):
+package:zuraffa_core/src/runtime/zfa_pool.dart (^8.0.0-dev.66):
   ZfaPool (referenced)
-package:zuraffa_core/src/runtime/zfa_task_retry_policy.dart (^8.0.0-dev.58):
+package:zuraffa_core/src/runtime/zfa_task_retry_policy.dart (^8.0.0-dev.66):
   ZfaTaskRetryPolicy (referenced)

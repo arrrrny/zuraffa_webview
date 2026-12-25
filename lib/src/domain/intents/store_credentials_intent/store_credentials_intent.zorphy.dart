@@ -415,3 +415,20 @@ class StoreCredentialsIntentWireFixtures {
     return maps;
   }
 }
+
+final class StoreCredentialsIntentWireCodecs {
+  StoreCredentialsIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<StoreCredentialsIntent> table =
+      ZorphyWireCodecTable<StoreCredentialsIntent>(
+        <ZorphyWireCodecEntry<StoreCredentialsIntent>>[
+          ZorphyWireCodecEntry<StoreCredentialsIntent>(
+            typeName: 'store_credentials_intent',
+            matches: (Object? value) => value is StoreCredentialsIntent,
+            encode: (StoreCredentialsIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                StoreCredentialsIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

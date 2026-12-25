@@ -21,6 +21,9 @@ final class InterceptionRule
 
   static const InterceptionRuleLenses lenses = InterceptionRuleLenses();
 
+  static const ZorphyValueDescriptor<InterceptionRule> descriptor =
+      _InterceptionRuleDescriptor._();
+
   static const String idPointer = '/id';
 
   static const String positionPointer = '/position';
@@ -476,4 +479,60 @@ abstract final class InterceptionRuleFields {
     InterceptionRule root,
     InterceptionAction value,
   ) => root.copyWith(action: value);
+}
+
+/// The reflection-free value descriptor for [InterceptionRule] (arrrrny/zorphy#1167).
+final class _InterceptionRuleDescriptor
+    implements ZorphyValueDescriptor<InterceptionRule> {
+  const _InterceptionRuleDescriptor._();
+
+  String get typeName {
+    return 'InterceptionRule';
+  }
+
+  List<Field<InterceptionRule, Object?>> get fields {
+    return [
+      Field<InterceptionRule, Object?>(
+        'id',
+        (entity) => entity.id,
+        (entity, value) => entity.copyWith(id: value as String),
+      ),
+      Field<InterceptionRule, Object?>(
+        'position',
+        (entity) => entity.position,
+        (entity, value) => entity.copyWith(position: value as int),
+      ),
+      Field<InterceptionRule, Object?>(
+        'urlPattern',
+        (entity) => entity.urlPattern,
+        (entity, value) => entity.copyWith(urlPattern: value as String),
+      ),
+      Field<InterceptionRule, Object?>(
+        'action',
+        (entity) => entity.action,
+        (entity, value) => entity.copyWith(action: value as InterceptionAction),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(InterceptionRule entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<InterceptionRule> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return InterceptionRule.fromWire(raw, mode: mode);
+  }
+
+  Field<InterceptionRule, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }
