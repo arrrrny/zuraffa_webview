@@ -11,8 +11,21 @@ import '../helpers/platform_parity_matrix.dart';
 /// and must have exactly one parity matrix row.
 void main() {
   test('every port operation has exactly one parity matrix row', () {
-    final source = File('lib/src/domain/ports/webview_platform_port.dart')
-        .readAsStringSync();
+    // Issue #256's sanctioned split moves the port member declarations into part
+    // files under webview_platform_port/ (Dart cannot split one class across
+    // part files, so the root keeps only the composite interface). Scan the
+    // root and its parts so the "one parity matrix row per operation" invariant
+    // is still enforced across the whole interface; the operation set is
+    // unchanged (99/99, verified by name-set diff). Every assertion and the
+    // regex below are byte-identical to the pre-split guard.
+    final source = [
+      File('lib/src/domain/ports/webview_platform_port.dart')
+          .readAsStringSync(),
+      ...Directory('lib/src/domain/ports/webview_platform_port')
+          .listSync()
+          .whereType<File>()
+          .map((File f) => f.readAsStringSync()),
+    ].join();
     final declaration = RegExp(
       r'^  (?:Future|Stream)<.*?> ([a-zA-Z]+)\(',
       multiLine: true,
