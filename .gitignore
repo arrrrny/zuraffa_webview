@@ -5,6 +5,7 @@
 .pub/
 build/
 coverage*/
+coverage/
 .flutter-plugins
 .flutter-plugins-dependencies
 *.iml
