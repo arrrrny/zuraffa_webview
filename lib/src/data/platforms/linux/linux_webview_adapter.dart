@@ -52,8 +52,12 @@ PlatformCapabilities linuxWebViewCapabilities() =>
       supportsFileAccess: false,
       notes:
           'The WebKitGTK host runs headless; the embedded widget surface is '
-          'not wired yet. Capture and interception are not implemented. '
-          'supportZoom and mixedContentMode are not applied.',
+          'not wired yet (planned parity milestone: embed the widget). '
+          'Capture and interception are not implemented (planned parity '
+          'milestone). supportZoom and mixedContentMode are not applied. The '
+          'remaining not-declared operations are WebKitGTK/platform '
+          'limitations or the planned milestones above; see the Not declared '
+          'list.',
     );
 
 /// Builds the Linux adapter over its method channel.

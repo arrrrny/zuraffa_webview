@@ -40,9 +40,16 @@ PlatformCapabilities windowsWebViewCapabilities() =>
       supportsInterception: false,
       supportsFileAccess: false,
       notes:
-          'Cookie reads and writes are not exposed by the WebView2 wrapper; '
-          'only clearing is. History is recorded from the navigation stream, '
-          'so repeated URLs resolve to the nearest entry. Page progress is '
-          'derived (1 loaded, 0 loading). Storage is served through script '
-          'evaluation.',
+          'Cookie reads and writes are not exposed by the webview_windows '
+          '0.4.0 wrapper (it exposes no CookieManager/'
+          'CoreWebView2Controller cookie surface); only clearing is, and '
+          'cookie read/write/delete are not declared (current wrapper '
+          'limitation). Headless creation and bridge/capture are likewise '
+          'not exposed by the wrapper and are not declared. History is '
+          'recorded from the navigation stream, so repeated URLs resolve to '
+          'the nearest entry. Page progress is derived (1 loaded, 0 loading). '
+          'Storage is served through script evaluation. These are formally '
+          'scoped as the exact OS/wrapper limitation documented here so this '
+          'file is authoritative; they would become planned parity only if a '
+          'wrapper version exposes the WebView2 APIs.',
     );
