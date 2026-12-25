@@ -48,6 +48,9 @@ final class PlatformCapabilities
 
   static const PlatformCapabilitiesLenses lenses = PlatformCapabilitiesLenses();
 
+  static const ZorphyValueDescriptor<PlatformCapabilities> descriptor =
+      _PlatformCapabilitiesDescriptor._();
+
   static const String platformPointer = '/platform';
 
   static const String supportedOperationsPointer = '/supportedOperations';
@@ -865,4 +868,91 @@ abstract final class PlatformCapabilitiesFields {
     PlatformCapabilities root,
     String? value,
   ) => root.copyWith(notes: value);
+}
+
+/// The reflection-free value descriptor for [PlatformCapabilities] (arrrrny/zorphy#1167).
+final class _PlatformCapabilitiesDescriptor
+    implements ZorphyValueDescriptor<PlatformCapabilities> {
+  const _PlatformCapabilitiesDescriptor._();
+
+  String get typeName {
+    return 'PlatformCapabilities';
+  }
+
+  List<Field<PlatformCapabilities, Object?>> get fields {
+    return [
+      Field<PlatformCapabilities, Object?>(
+        'platform',
+        (entity) => entity.platform,
+        (entity, value) => entity.copyWith(platform: value as String),
+      ),
+      Field<PlatformCapabilities, Object?>(
+        'supportedOperations',
+        (entity) => entity.supportedOperations,
+        (entity, value) =>
+            entity.copyWith(supportedOperations: value as List<String>),
+      ),
+      Field<PlatformCapabilities, Object?>(
+        'supportsEmbedded',
+        (entity) => entity.supportsEmbedded,
+        (entity, value) => entity.copyWith(supportsEmbedded: value as bool),
+      ),
+      Field<PlatformCapabilities, Object?>(
+        'supportsHeadless',
+        (entity) => entity.supportsHeadless,
+        (entity, value) => entity.copyWith(supportsHeadless: value as bool),
+      ),
+      Field<PlatformCapabilities, Object?>(
+        'supportsBrowser',
+        (entity) => entity.supportsBrowser,
+        (entity, value) => entity.copyWith(supportsBrowser: value as bool),
+      ),
+      Field<PlatformCapabilities, Object?>(
+        'supportsBridge',
+        (entity) => entity.supportsBridge,
+        (entity, value) => entity.copyWith(supportsBridge: value as bool),
+      ),
+      Field<PlatformCapabilities, Object?>(
+        'supportsCapture',
+        (entity) => entity.supportsCapture,
+        (entity, value) => entity.copyWith(supportsCapture: value as bool),
+      ),
+      Field<PlatformCapabilities, Object?>(
+        'supportsInterception',
+        (entity) => entity.supportsInterception,
+        (entity, value) => entity.copyWith(supportsInterception: value as bool),
+      ),
+      Field<PlatformCapabilities, Object?>(
+        'supportsFileAccess',
+        (entity) => entity.supportsFileAccess,
+        (entity, value) => entity.copyWith(supportsFileAccess: value as bool),
+      ),
+      Field<PlatformCapabilities, Object?>(
+        'notes',
+        (entity) => entity.notes,
+        (entity, value) => entity.copyWith(notes: value as String?),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(PlatformCapabilities entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<PlatformCapabilities> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return PlatformCapabilities.fromWire(raw, mode: mode);
+  }
+
+  Field<PlatformCapabilities, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

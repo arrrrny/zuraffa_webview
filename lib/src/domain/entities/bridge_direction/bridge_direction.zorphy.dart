@@ -463,3 +463,27 @@ extension AppToPageMorphing on AppToPage {
     return PageToApp.fromTrusted();
   }
 }
+
+final class BridgeDirectionWireCodecs {
+  BridgeDirectionWireCodecs._();
+
+  static final ZorphyWireCodecTable<BridgeDirection> table =
+      ZorphyWireCodecTable<BridgeDirection>(
+        <ZorphyWireCodecEntry<BridgeDirection>>[
+          ZorphyWireCodecEntry<BridgeDirection>(
+            typeName: 'page_to_app',
+            matches: (Object? value) => value is PageToApp,
+            encode: (BridgeDirection value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                PageToApp.fromWire(wire).valueOrNull,
+          ),
+          ZorphyWireCodecEntry<BridgeDirection>(
+            typeName: 'app_to_page',
+            matches: (Object? value) => value is AppToPage,
+            encode: (BridgeDirection value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                AppToPage.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

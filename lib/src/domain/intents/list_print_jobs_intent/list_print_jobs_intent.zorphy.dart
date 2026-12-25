@@ -216,3 +216,20 @@ class ListPrintJobsIntentWireFixtures {
     return maps;
   }
 }
+
+final class ListPrintJobsIntentWireCodecs {
+  ListPrintJobsIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<ListPrintJobsIntent> table =
+      ZorphyWireCodecTable<ListPrintJobsIntent>(
+        <ZorphyWireCodecEntry<ListPrintJobsIntent>>[
+          ZorphyWireCodecEntry<ListPrintJobsIntent>(
+            typeName: 'list_print_jobs_intent',
+            matches: (Object? value) => value is ListPrintJobsIntent,
+            encode: (ListPrintJobsIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                ListPrintJobsIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

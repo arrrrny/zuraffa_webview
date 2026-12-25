@@ -1144,3 +1144,34 @@ extension MediaCaptureFailedMorphing on MediaCaptureFailed {
     );
   }
 }
+
+final class MediaCaptureStateWireCodecs {
+  MediaCaptureStateWireCodecs._();
+
+  static final ZorphyWireCodecTable<MediaCaptureState> table =
+      ZorphyWireCodecTable<MediaCaptureState>(
+        <ZorphyWireCodecEntry<MediaCaptureState>>[
+          ZorphyWireCodecEntry<MediaCaptureState>(
+            typeName: 'media_capture_started',
+            matches: (Object? value) => value is MediaCaptureStarted,
+            encode: (MediaCaptureState value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                MediaCaptureStarted.fromWire(wire).valueOrNull,
+          ),
+          ZorphyWireCodecEntry<MediaCaptureState>(
+            typeName: 'media_capture_stopped',
+            matches: (Object? value) => value is MediaCaptureStopped,
+            encode: (MediaCaptureState value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                MediaCaptureStopped.fromWire(wire).valueOrNull,
+          ),
+          ZorphyWireCodecEntry<MediaCaptureState>(
+            typeName: 'media_capture_failed',
+            matches: (Object? value) => value is MediaCaptureFailed,
+            encode: (MediaCaptureState value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                MediaCaptureFailed.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

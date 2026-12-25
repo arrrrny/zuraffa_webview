@@ -465,3 +465,27 @@ extension DocumentEndMorphing on DocumentEnd {
     return DocumentStart.fromTrusted();
   }
 }
+
+final class ScriptInjectionTimeWireCodecs {
+  ScriptInjectionTimeWireCodecs._();
+
+  static final ZorphyWireCodecTable<ScriptInjectionTime> table =
+      ZorphyWireCodecTable<ScriptInjectionTime>(
+        <ZorphyWireCodecEntry<ScriptInjectionTime>>[
+          ZorphyWireCodecEntry<ScriptInjectionTime>(
+            typeName: 'document_start',
+            matches: (Object? value) => value is DocumentStart,
+            encode: (ScriptInjectionTime value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                DocumentStart.fromWire(wire).valueOrNull,
+          ),
+          ZorphyWireCodecEntry<ScriptInjectionTime>(
+            typeName: 'document_end',
+            matches: (Object? value) => value is DocumentEnd,
+            encode: (ScriptInjectionTime value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                DocumentEnd.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

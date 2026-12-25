@@ -24,6 +24,9 @@ final class ContextMenuRequest
 
   static const ContextMenuRequestLenses lenses = ContextMenuRequestLenses();
 
+  static const ZorphyValueDescriptor<ContextMenuRequest> descriptor =
+      _ContextMenuRequestDescriptor._();
+
   static const String linkUrlPointer = '/linkUrl';
 
   static const String imageUrlPointer = '/imageUrl';
@@ -493,4 +496,65 @@ abstract final class ContextMenuRequestFields {
     ContextMenuRequest root,
     String value,
   ) => root.copyWith(pageUrl: value);
+}
+
+/// The reflection-free value descriptor for [ContextMenuRequest] (arrrrny/zorphy#1167).
+final class _ContextMenuRequestDescriptor
+    implements ZorphyValueDescriptor<ContextMenuRequest> {
+  const _ContextMenuRequestDescriptor._();
+
+  String get typeName {
+    return 'ContextMenuRequest';
+  }
+
+  List<Field<ContextMenuRequest, Object?>> get fields {
+    return [
+      Field<ContextMenuRequest, Object?>(
+        'linkUrl',
+        (entity) => entity.linkUrl,
+        (entity, value) => entity.copyWith(linkUrl: value as String),
+      ),
+      Field<ContextMenuRequest, Object?>(
+        'imageUrl',
+        (entity) => entity.imageUrl,
+        (entity, value) => entity.copyWith(imageUrl: value as String),
+      ),
+      Field<ContextMenuRequest, Object?>(
+        'selectionText',
+        (entity) => entity.selectionText,
+        (entity, value) => entity.copyWith(selectionText: value as String),
+      ),
+      Field<ContextMenuRequest, Object?>(
+        'isEditable',
+        (entity) => entity.isEditable,
+        (entity, value) => entity.copyWith(isEditable: value as bool),
+      ),
+      Field<ContextMenuRequest, Object?>(
+        'pageUrl',
+        (entity) => entity.pageUrl,
+        (entity, value) => entity.copyWith(pageUrl: value as String),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(ContextMenuRequest entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<ContextMenuRequest> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return ContextMenuRequest.fromWire(raw, mode: mode);
+  }
+
+  Field<ContextMenuRequest, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

@@ -36,6 +36,9 @@ final class UserScript implements ZorphyValueBase, ZorphyBoundedWireEncodable {
 
   static const UserScriptLenses lenses = UserScriptLenses();
 
+  static const ZorphyValueDescriptor<UserScript> descriptor =
+      _UserScriptDescriptor._();
+
   static const String idPointer = '/id';
 
   static const String sourcePointer = '/source';
@@ -672,4 +675,70 @@ abstract final class UserScriptFields {
 
   static UserScript _setForMainFrameOnly(UserScript root, bool? value) =>
       root.copyWith(forMainFrameOnly: value);
+}
+
+/// The reflection-free value descriptor for [UserScript] (arrrrny/zorphy#1167).
+final class _UserScriptDescriptor implements ZorphyValueDescriptor<UserScript> {
+  const _UserScriptDescriptor._();
+
+  String get typeName {
+    return 'UserScript';
+  }
+
+  List<Field<UserScript, Object?>> get fields {
+    return [
+      Field<UserScript, Object?>(
+        'id',
+        (entity) => entity.id,
+        (entity, value) => entity.copyWith(id: value as String),
+      ),
+      Field<UserScript, Object?>(
+        'source',
+        (entity) => entity.source,
+        (entity, value) => entity.copyWith(source: value as String),
+      ),
+      Field<UserScript, Object?>(
+        'injectionTime',
+        (entity) => entity.injectionTime,
+        (entity, value) =>
+            entity.copyWith(injectionTime: value as ScriptInjectionTime),
+      ),
+      Field<UserScript, Object?>(
+        'allowList',
+        (entity) => entity.allowList,
+        (entity, value) => entity.copyWith(allowList: value as List<String>),
+      ),
+      Field<UserScript, Object?>(
+        'blockList',
+        (entity) => entity.blockList,
+        (entity, value) => entity.copyWith(blockList: value as List<String>),
+      ),
+      Field<UserScript, Object?>(
+        'forMainFrameOnly',
+        (entity) => entity.forMainFrameOnly,
+        (entity, value) => entity.copyWith(forMainFrameOnly: value as bool?),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(UserScript entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<UserScript> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return UserScript.fromWire(raw, mode: mode);
+  }
+
+  Field<UserScript, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

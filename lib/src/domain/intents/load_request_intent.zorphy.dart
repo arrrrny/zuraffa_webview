@@ -612,3 +612,20 @@ class LoadRequestIntentWireFixtures {
     return maps;
   }
 }
+
+final class LoadRequestIntentWireCodecs {
+  LoadRequestIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<LoadRequestIntent> table =
+      ZorphyWireCodecTable<LoadRequestIntent>(
+        <ZorphyWireCodecEntry<LoadRequestIntent>>[
+          ZorphyWireCodecEntry<LoadRequestIntent>(
+            typeName: 'load_request_intent',
+            matches: (Object? value) => value is LoadRequestIntent,
+            encode: (LoadRequestIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                LoadRequestIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

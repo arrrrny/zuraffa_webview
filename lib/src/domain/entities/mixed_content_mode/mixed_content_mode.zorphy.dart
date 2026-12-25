@@ -662,3 +662,34 @@ extension AlwaysAllowMorphing on AlwaysAllow {
     return CompatibilityMode.fromTrusted();
   }
 }
+
+final class MixedContentModeWireCodecs {
+  MixedContentModeWireCodecs._();
+
+  static final ZorphyWireCodecTable<MixedContentMode> table =
+      ZorphyWireCodecTable<MixedContentMode>(
+        <ZorphyWireCodecEntry<MixedContentMode>>[
+          ZorphyWireCodecEntry<MixedContentMode>(
+            typeName: 'never_allow',
+            matches: (Object? value) => value is NeverAllow,
+            encode: (MixedContentMode value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                NeverAllow.fromWire(wire).valueOrNull,
+          ),
+          ZorphyWireCodecEntry<MixedContentMode>(
+            typeName: 'compatibility_mode',
+            matches: (Object? value) => value is CompatibilityMode,
+            encode: (MixedContentMode value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                CompatibilityMode.fromWire(wire).valueOrNull,
+          ),
+          ZorphyWireCodecEntry<MixedContentMode>(
+            typeName: 'always_allow',
+            matches: (Object? value) => value is AlwaysAllow,
+            encode: (MixedContentMode value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                AlwaysAllow.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

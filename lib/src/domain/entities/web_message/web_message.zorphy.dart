@@ -20,6 +20,9 @@ final class WebMessage implements ZorphyValueBase, ZorphyBoundedWireEncodable {
 
   static const WebMessageLenses lenses = WebMessageLenses();
 
+  static const ZorphyValueDescriptor<WebMessage> descriptor =
+      _WebMessageDescriptor._();
+
   static const String channelIdPointer = '/channelId';
 
   static const String dataJsonPointer = '/dataJson';
@@ -415,4 +418,59 @@ abstract final class WebMessageFields {
 
   static WebMessage _setSourceFrameId(WebMessage root, String value) =>
       root.copyWith(sourceFrameId: value);
+}
+
+/// The reflection-free value descriptor for [WebMessage] (arrrrny/zorphy#1167).
+final class _WebMessageDescriptor implements ZorphyValueDescriptor<WebMessage> {
+  const _WebMessageDescriptor._();
+
+  String get typeName {
+    return 'WebMessage';
+  }
+
+  List<Field<WebMessage, Object?>> get fields {
+    return [
+      Field<WebMessage, Object?>(
+        'channelId',
+        (entity) => entity.channelId,
+        (entity, value) => entity.copyWith(channelId: value as String),
+      ),
+      Field<WebMessage, Object?>(
+        'dataJson',
+        (entity) => entity.dataJson,
+        (entity, value) => entity.copyWith(dataJson: value as String),
+      ),
+      Field<WebMessage, Object?>(
+        'sourceOrigin',
+        (entity) => entity.sourceOrigin,
+        (entity, value) => entity.copyWith(sourceOrigin: value as String),
+      ),
+      Field<WebMessage, Object?>(
+        'sourceFrameId',
+        (entity) => entity.sourceFrameId,
+        (entity, value) => entity.copyWith(sourceFrameId: value as String),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(WebMessage entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<WebMessage> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return WebMessage.fromWire(raw, mode: mode);
+  }
+
+  Field<WebMessage, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

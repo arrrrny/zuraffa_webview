@@ -280,3 +280,20 @@ class CancelPrintJobIntentWireFixtures {
     return maps;
   }
 }
+
+final class CancelPrintJobIntentWireCodecs {
+  CancelPrintJobIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<CancelPrintJobIntent> table =
+      ZorphyWireCodecTable<CancelPrintJobIntent>(
+        <ZorphyWireCodecEntry<CancelPrintJobIntent>>[
+          ZorphyWireCodecEntry<CancelPrintJobIntent>(
+            typeName: 'cancel_print_job_intent',
+            matches: (Object? value) => value is CancelPrintJobIntent,
+            encode: (CancelPrintJobIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                CancelPrintJobIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

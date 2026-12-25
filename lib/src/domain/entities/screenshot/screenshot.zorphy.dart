@@ -17,6 +17,9 @@ final class Screenshot implements ZorphyValueBase, ZorphyBoundedWireEncodable {
 
   static const ScreenshotLenses lenses = ScreenshotLenses();
 
+  static const ZorphyValueDescriptor<Screenshot> descriptor =
+      _ScreenshotDescriptor._();
+
   static const String bytesPointer = '/bytes';
 
   static const String widthPointer = '/width';
@@ -371,4 +374,54 @@ abstract final class ScreenshotFields {
 
   static Screenshot _setHeight(Screenshot root, int value) =>
       root.copyWith(height: value);
+}
+
+/// The reflection-free value descriptor for [Screenshot] (arrrrny/zorphy#1167).
+final class _ScreenshotDescriptor implements ZorphyValueDescriptor<Screenshot> {
+  const _ScreenshotDescriptor._();
+
+  String get typeName {
+    return 'Screenshot';
+  }
+
+  List<Field<Screenshot, Object?>> get fields {
+    return [
+      Field<Screenshot, Object?>(
+        'bytes',
+        (entity) => entity.bytes,
+        (entity, value) => entity.copyWith(bytes: value as List<int>),
+      ),
+      Field<Screenshot, Object?>(
+        'width',
+        (entity) => entity.width,
+        (entity, value) => entity.copyWith(width: value as int),
+      ),
+      Field<Screenshot, Object?>(
+        'height',
+        (entity) => entity.height,
+        (entity, value) => entity.copyWith(height: value as int),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(Screenshot entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<Screenshot> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return Screenshot.fromWire(raw, mode: mode);
+  }
+
+  Field<Screenshot, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

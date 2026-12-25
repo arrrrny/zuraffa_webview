@@ -15,6 +15,9 @@ final class StorageSnapshot
 
   static const StorageSnapshotLenses lenses = StorageSnapshotLenses();
 
+  static const ZorphyValueDescriptor<StorageSnapshot> descriptor =
+      _StorageSnapshotDescriptor._();
+
   static const String areaPointer = '/area';
 
   static const String entriesPointer = '/entries';
@@ -341,4 +344,51 @@ abstract final class StorageSnapshotFields {
     StorageSnapshot root,
     Map<String, String> value,
   ) => root.copyWith(entries: value);
+}
+
+/// The reflection-free value descriptor for [StorageSnapshot] (arrrrny/zorphy#1167).
+final class _StorageSnapshotDescriptor
+    implements ZorphyValueDescriptor<StorageSnapshot> {
+  const _StorageSnapshotDescriptor._();
+
+  String get typeName {
+    return 'StorageSnapshot';
+  }
+
+  List<Field<StorageSnapshot, Object?>> get fields {
+    return [
+      Field<StorageSnapshot, Object?>(
+        'area',
+        (entity) => entity.area,
+        (entity, value) => entity.copyWith(area: value as String),
+      ),
+      Field<StorageSnapshot, Object?>(
+        'entries',
+        (entity) => entity.entries,
+        (entity, value) =>
+            entity.copyWith(entries: value as Map<String, String>),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(StorageSnapshot entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<StorageSnapshot> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return StorageSnapshot.fromWire(raw, mode: mode);
+  }
+
+  Field<StorageSnapshot, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

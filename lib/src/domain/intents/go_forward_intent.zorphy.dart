@@ -274,3 +274,20 @@ class GoForwardIntentWireFixtures {
     return maps;
   }
 }
+
+final class GoForwardIntentWireCodecs {
+  GoForwardIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<GoForwardIntent> table =
+      ZorphyWireCodecTable<GoForwardIntent>(
+        <ZorphyWireCodecEntry<GoForwardIntent>>[
+          ZorphyWireCodecEntry<GoForwardIntent>(
+            typeName: 'go_forward_intent',
+            matches: (Object? value) => value is GoForwardIntent,
+            encode: (GoForwardIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                GoForwardIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

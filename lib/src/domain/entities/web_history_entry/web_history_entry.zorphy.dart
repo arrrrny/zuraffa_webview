@@ -30,6 +30,9 @@ final class WebHistoryEntry
 
   static const WebHistoryEntryLenses lenses = WebHistoryEntryLenses();
 
+  static const ZorphyValueDescriptor<WebHistoryEntry> descriptor =
+      _WebHistoryEntryDescriptor._();
+
   static const String indexPointer = '/index';
 
   static const String urlPointer = '/url';
@@ -438,4 +441,60 @@ abstract final class WebHistoryEntryFields {
 
   static WebHistoryEntry _setIsCurrent(WebHistoryEntry root, bool value) =>
       root.copyWith(isCurrent: value);
+}
+
+/// The reflection-free value descriptor for [WebHistoryEntry] (arrrrny/zorphy#1167).
+final class _WebHistoryEntryDescriptor
+    implements ZorphyValueDescriptor<WebHistoryEntry> {
+  const _WebHistoryEntryDescriptor._();
+
+  String get typeName {
+    return 'WebHistoryEntry';
+  }
+
+  List<Field<WebHistoryEntry, Object?>> get fields {
+    return [
+      Field<WebHistoryEntry, Object?>(
+        'index',
+        (entity) => entity.index,
+        (entity, value) => entity.copyWith(index: value as int),
+      ),
+      Field<WebHistoryEntry, Object?>(
+        'url',
+        (entity) => entity.url,
+        (entity, value) => entity.copyWith(url: value as Uri?),
+      ),
+      Field<WebHistoryEntry, Object?>(
+        'title',
+        (entity) => entity.title,
+        (entity, value) => entity.copyWith(title: value as String?),
+      ),
+      Field<WebHistoryEntry, Object?>(
+        'isCurrent',
+        (entity) => entity.isCurrent,
+        (entity, value) => entity.copyWith(isCurrent: value as bool),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(WebHistoryEntry entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<WebHistoryEntry> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return WebHistoryEntry.fromWire(raw, mode: mode);
+  }
+
+  Field<WebHistoryEntry, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

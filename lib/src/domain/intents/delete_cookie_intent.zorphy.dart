@@ -429,3 +429,20 @@ class DeleteCookieIntentWireFixtures {
     return maps;
   }
 }
+
+final class DeleteCookieIntentWireCodecs {
+  DeleteCookieIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<DeleteCookieIntent> table =
+      ZorphyWireCodecTable<DeleteCookieIntent>(
+        <ZorphyWireCodecEntry<DeleteCookieIntent>>[
+          ZorphyWireCodecEntry<DeleteCookieIntent>(
+            typeName: 'delete_cookie_intent',
+            matches: (Object? value) => value is DeleteCookieIntent,
+            encode: (DeleteCookieIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                DeleteCookieIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

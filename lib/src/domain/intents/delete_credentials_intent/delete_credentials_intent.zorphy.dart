@@ -317,3 +317,20 @@ class DeleteCredentialsIntentWireFixtures {
     return maps;
   }
 }
+
+final class DeleteCredentialsIntentWireCodecs {
+  DeleteCredentialsIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<DeleteCredentialsIntent> table =
+      ZorphyWireCodecTable<DeleteCredentialsIntent>(
+        <ZorphyWireCodecEntry<DeleteCredentialsIntent>>[
+          ZorphyWireCodecEntry<DeleteCredentialsIntent>(
+            typeName: 'delete_credentials_intent',
+            matches: (Object? value) => value is DeleteCredentialsIntent,
+            encode: (DeleteCredentialsIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                DeleteCredentialsIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

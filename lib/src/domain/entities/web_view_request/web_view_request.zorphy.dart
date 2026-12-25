@@ -39,6 +39,9 @@ final class WebViewRequest
 
   static const WebViewRequestLenses lenses = WebViewRequestLenses();
 
+  static const ZorphyValueDescriptor<WebViewRequest> descriptor =
+      _WebViewRequestDescriptor._();
+
   static const String loadTypePointer = '/loadType';
 
   static const String uriPointer = '/uri';
@@ -743,4 +746,76 @@ abstract final class WebViewRequestFields {
 
   static WebViewRequest _setBaseUri(WebViewRequest root, Uri? value) =>
       root.copyWith(baseUri: value);
+}
+
+/// The reflection-free value descriptor for [WebViewRequest] (arrrrny/zorphy#1167).
+final class _WebViewRequestDescriptor
+    implements ZorphyValueDescriptor<WebViewRequest> {
+  const _WebViewRequestDescriptor._();
+
+  String get typeName {
+    return 'WebViewRequest';
+  }
+
+  List<Field<WebViewRequest, Object?>> get fields {
+    return [
+      Field<WebViewRequest, Object?>(
+        'loadType',
+        (entity) => entity.loadType,
+        (entity, value) => entity.copyWith(loadType: value as WebViewLoadType),
+      ),
+      Field<WebViewRequest, Object?>(
+        'uri',
+        (entity) => entity.uri,
+        (entity, value) => entity.copyWith(uri: value as Uri?),
+      ),
+      Field<WebViewRequest, Object?>(
+        'method',
+        (entity) => entity.method,
+        (entity, value) => entity.copyWith(method: value as WebViewHttpMethod),
+      ),
+      Field<WebViewRequest, Object?>(
+        'headers',
+        (entity) => entity.headers,
+        (entity, value) =>
+            entity.copyWith(headers: value as Map<String, String>),
+      ),
+      Field<WebViewRequest, Object?>(
+        'body',
+        (entity) => entity.body,
+        (entity, value) => entity.copyWith(body: value as String?),
+      ),
+      Field<WebViewRequest, Object?>(
+        'html',
+        (entity) => entity.html,
+        (entity, value) => entity.copyWith(html: value as String?),
+      ),
+      Field<WebViewRequest, Object?>(
+        'baseUri',
+        (entity) => entity.baseUri,
+        (entity, value) => entity.copyWith(baseUri: value as Uri?),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(WebViewRequest entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<WebViewRequest> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return WebViewRequest.fromWire(raw, mode: mode);
+  }
+
+  Field<WebViewRequest, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

@@ -11,6 +11,9 @@ final class CookieCollection
 
   static const CookieCollectionLenses lenses = CookieCollectionLenses();
 
+  static const ZorphyValueDescriptor<CookieCollection> descriptor =
+      _CookieCollectionDescriptor._();
+
   static const String cookiesPointer = '/cookies';
 
   CookieCollectionCopyWith get copyWith => _CookieCollectionCopyWith(this);
@@ -326,4 +329,45 @@ abstract final class CookieCollectionFields {
     CookieCollection root,
     List<Cookie> value,
   ) => root.copyWith(cookies: value);
+}
+
+/// The reflection-free value descriptor for [CookieCollection] (arrrrny/zorphy#1167).
+final class _CookieCollectionDescriptor
+    implements ZorphyValueDescriptor<CookieCollection> {
+  const _CookieCollectionDescriptor._();
+
+  String get typeName {
+    return 'CookieCollection';
+  }
+
+  List<Field<CookieCollection, Object?>> get fields {
+    return [
+      Field<CookieCollection, Object?>(
+        'cookies',
+        (entity) => entity.cookies,
+        (entity, value) => entity.copyWith(cookies: value as List<Cookie>),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(CookieCollection entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<CookieCollection> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return CookieCollection.fromWire(raw, mode: mode);
+  }
+
+  Field<CookieCollection, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

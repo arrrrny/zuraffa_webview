@@ -30963,3 +30963,277 @@ extension SafeBrowsingHitOccurredMorphing on SafeBrowsingHitOccurred {
     );
   }
 }
+
+final class WebViewEventWireCodecs {
+  WebViewEventWireCodecs._();
+
+  static final ZorphyWireCodecTable<WebViewEvent> table =
+      ZorphyWireCodecTable<WebViewEvent>(<ZorphyWireCodecEntry<WebViewEvent>>[
+        ZorphyWireCodecEntry<WebViewEvent>(
+          typeName: 'created',
+          matches: (Object? value) => value is Created,
+          encode: (WebViewEvent value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              Created.fromWire(wire).valueOrNull,
+        ),
+        ZorphyWireCodecEntry<WebViewEvent>(
+          typeName: 'load_started',
+          matches: (Object? value) => value is LoadStarted,
+          encode: (WebViewEvent value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              LoadStarted.fromWire(wire).valueOrNull,
+        ),
+        ZorphyWireCodecEntry<WebViewEvent>(
+          typeName: 'progress_changed',
+          matches: (Object? value) => value is ProgressChanged,
+          encode: (WebViewEvent value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              ProgressChanged.fromWire(wire).valueOrNull,
+        ),
+        ZorphyWireCodecEntry<WebViewEvent>(
+          typeName: 'load_stopped',
+          matches: (Object? value) => value is LoadStopped,
+          encode: (WebViewEvent value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              LoadStopped.fromWire(wire).valueOrNull,
+        ),
+        ZorphyWireCodecEntry<WebViewEvent>(
+          typeName: 'load_failed',
+          matches: (Object? value) => value is LoadFailed,
+          encode: (WebViewEvent value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              LoadFailed.fromWire(wire).valueOrNull,
+        ),
+        ZorphyWireCodecEntry<WebViewEvent>(
+          typeName: 'navigation_state_changed',
+          matches: (Object? value) => value is NavigationStateChanged,
+          encode: (WebViewEvent value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              NavigationStateChanged.fromWire(wire).valueOrNull,
+        ),
+        ZorphyWireCodecEntry<WebViewEvent>(
+          typeName: 'bridge_message_received',
+          matches: (Object? value) => value is BridgeMessageReceived,
+          encode: (WebViewEvent value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              BridgeMessageReceived.fromWire(wire).valueOrNull,
+        ),
+        ZorphyWireCodecEntry<WebViewEvent>(
+          typeName: 'capture_recorded',
+          matches: (Object? value) => value is CaptureRecorded,
+          encode: (WebViewEvent value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              CaptureRecorded.fromWire(wire).valueOrNull,
+        ),
+        ZorphyWireCodecEntry<WebViewEvent>(
+          typeName: 'disposed',
+          matches: (Object? value) => value is Disposed,
+          encode: (WebViewEvent value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              Disposed.fromWire(wire).valueOrNull,
+        ),
+        ZorphyWireCodecEntry<WebViewEvent>(
+          typeName: 'page_title_changed',
+          matches: (Object? value) => value is PageTitleChanged,
+          encode: (WebViewEvent value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              PageTitleChanged.fromWire(wire).valueOrNull,
+        ),
+        ZorphyWireCodecEntry<WebViewEvent>(
+          typeName: 'page_url_changed',
+          matches: (Object? value) => value is PageUrlChanged,
+          encode: (WebViewEvent value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              PageUrlChanged.fromWire(wire).valueOrNull,
+        ),
+        ZorphyWireCodecEntry<WebViewEvent>(
+          typeName: 'history_changed',
+          matches: (Object? value) => value is HistoryChanged,
+          encode: (WebViewEvent value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              HistoryChanged.fromWire(wire).valueOrNull,
+        ),
+        ZorphyWireCodecEntry<WebViewEvent>(
+          typeName: 'web_message_received',
+          matches: (Object? value) => value is WebMessageReceived,
+          encode: (WebViewEvent value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              WebMessageReceived.fromWire(wire).valueOrNull,
+        ),
+        ZorphyWireCodecEntry<WebViewEvent>(
+          typeName: 'print_job_state_changed',
+          matches: (Object? value) => value is PrintJobStateChanged,
+          encode: (WebViewEvent value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              PrintJobStateChanged.fromWire(wire).valueOrNull,
+        ),
+        ZorphyWireCodecEntry<WebViewEvent>(
+          typeName: 'media_capture_state_changed',
+          matches: (Object? value) => value is MediaCaptureStateChanged,
+          encode: (WebViewEvent value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              MediaCaptureStateChanged.fromWire(wire).valueOrNull,
+        ),
+        ZorphyWireCodecEntry<WebViewEvent>(
+          typeName: 'passkey_requested',
+          matches: (Object? value) => value is PasskeyRequested,
+          encode: (WebViewEvent value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              PasskeyRequested.fromWire(wire).valueOrNull,
+        ),
+        ZorphyWireCodecEntry<WebViewEvent>(
+          typeName: 'notification_permission_requested',
+          matches: (Object? value) => value is NotificationPermissionRequested,
+          encode: (WebViewEvent value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              NotificationPermissionRequested.fromWire(wire).valueOrNull,
+        ),
+        ZorphyWireCodecEntry<WebViewEvent>(
+          typeName: 'notification_clicked',
+          matches: (Object? value) => value is NotificationClicked,
+          encode: (WebViewEvent value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              NotificationClicked.fromWire(wire).valueOrNull,
+        ),
+        ZorphyWireCodecEntry<WebViewEvent>(
+          typeName: 'java_script_dialog_requested',
+          matches: (Object? value) => value is JavaScriptDialogRequested,
+          encode: (WebViewEvent value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              JavaScriptDialogRequested.fromWire(wire).valueOrNull,
+        ),
+        ZorphyWireCodecEntry<WebViewEvent>(
+          typeName: 'console_message_logged',
+          matches: (Object? value) => value is ConsoleMessageLogged,
+          encode: (WebViewEvent value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              ConsoleMessageLogged.fromWire(wire).valueOrNull,
+        ),
+        ZorphyWireCodecEntry<WebViewEvent>(
+          typeName: 'http_error_received',
+          matches: (Object? value) => value is HttpErrorReceived,
+          encode: (WebViewEvent value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              HttpErrorReceived.fromWire(wire).valueOrNull,
+        ),
+        ZorphyWireCodecEntry<WebViewEvent>(
+          typeName: 'network_error_received',
+          matches: (Object? value) => value is NetworkErrorReceived,
+          encode: (WebViewEvent value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              NetworkErrorReceived.fromWire(wire).valueOrNull,
+        ),
+        ZorphyWireCodecEntry<WebViewEvent>(
+          typeName: 'process_terminated',
+          matches: (Object? value) => value is ProcessTerminated,
+          encode: (WebViewEvent value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              ProcessTerminated.fromWire(wire).valueOrNull,
+        ),
+        ZorphyWireCodecEntry<WebViewEvent>(
+          typeName: 'process_unresponsive',
+          matches: (Object? value) => value is ProcessUnresponsive,
+          encode: (WebViewEvent value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              ProcessUnresponsive.fromWire(wire).valueOrNull,
+        ),
+        ZorphyWireCodecEntry<WebViewEvent>(
+          typeName: 'permission_requested',
+          matches: (Object? value) => value is PermissionRequested,
+          encode: (WebViewEvent value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              PermissionRequested.fromWire(wire).valueOrNull,
+        ),
+        ZorphyWireCodecEntry<WebViewEvent>(
+          typeName: 'window_requested',
+          matches: (Object? value) => value is WindowRequested,
+          encode: (WebViewEvent value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              WindowRequested.fromWire(wire).valueOrNull,
+        ),
+        ZorphyWireCodecEntry<WebViewEvent>(
+          typeName: 'navigation_requested',
+          matches: (Object? value) => value is NavigationRequested,
+          encode: (WebViewEvent value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              NavigationRequested.fromWire(wire).valueOrNull,
+        ),
+        ZorphyWireCodecEntry<WebViewEvent>(
+          typeName: 'file_chooser_requested',
+          matches: (Object? value) => value is FileChooserRequested,
+          encode: (WebViewEvent value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              FileChooserRequested.fromWire(wire).valueOrNull,
+        ),
+        ZorphyWireCodecEntry<WebViewEvent>(
+          typeName: 'fullscreen_changed',
+          matches: (Object? value) => value is FullscreenChanged,
+          encode: (WebViewEvent value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              FullscreenChanged.fromWire(wire).valueOrNull,
+        ),
+        ZorphyWireCodecEntry<WebViewEvent>(
+          typeName: 'download_requested',
+          matches: (Object? value) => value is DownloadRequested,
+          encode: (WebViewEvent value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              DownloadRequested.fromWire(wire).valueOrNull,
+        ),
+        ZorphyWireCodecEntry<WebViewEvent>(
+          typeName: 'download_progress_changed',
+          matches: (Object? value) => value is DownloadProgressChanged,
+          encode: (WebViewEvent value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              DownloadProgressChanged.fromWire(wire).valueOrNull,
+        ),
+        ZorphyWireCodecEntry<WebViewEvent>(
+          typeName: 'context_menu_requested',
+          matches: (Object? value) => value is ContextMenuRequested,
+          encode: (WebViewEvent value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              ContextMenuRequested.fromWire(wire).valueOrNull,
+        ),
+        ZorphyWireCodecEntry<WebViewEvent>(
+          typeName: 'context_menu_entry_selected',
+          matches: (Object? value) => value is ContextMenuEntrySelected,
+          encode: (WebViewEvent value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              ContextMenuEntrySelected.fromWire(wire).valueOrNull,
+        ),
+        ZorphyWireCodecEntry<WebViewEvent>(
+          typeName: 'http_auth_requested',
+          matches: (Object? value) => value is HttpAuthRequested,
+          encode: (WebViewEvent value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              HttpAuthRequested.fromWire(wire).valueOrNull,
+        ),
+        ZorphyWireCodecEntry<WebViewEvent>(
+          typeName: 'client_cert_requested',
+          matches: (Object? value) => value is ClientCertRequested,
+          encode: (WebViewEvent value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              ClientCertRequested.fromWire(wire).valueOrNull,
+        ),
+        ZorphyWireCodecEntry<WebViewEvent>(
+          typeName: 'server_trust_requested',
+          matches: (Object? value) => value is ServerTrustRequested,
+          encode: (WebViewEvent value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              ServerTrustRequested.fromWire(wire).valueOrNull,
+        ),
+        ZorphyWireCodecEntry<WebViewEvent>(
+          typeName: 'ssl_error_occurred',
+          matches: (Object? value) => value is SslErrorOccurred,
+          encode: (WebViewEvent value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              SslErrorOccurred.fromWire(wire).valueOrNull,
+        ),
+        ZorphyWireCodecEntry<WebViewEvent>(
+          typeName: 'safe_browsing_hit_occurred',
+          matches: (Object? value) => value is SafeBrowsingHitOccurred,
+          encode: (WebViewEvent value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              SafeBrowsingHitOccurred.fromWire(wire).valueOrNull,
+        ),
+      ]);
+}

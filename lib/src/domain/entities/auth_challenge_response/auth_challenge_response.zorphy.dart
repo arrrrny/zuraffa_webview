@@ -2714,3 +2714,83 @@ extension SafeBrowsingBlockedMorphing on SafeBrowsingBlocked {
     return SafeBrowsingAllowed.fromTrusted();
   }
 }
+
+final class AuthChallengeResponseWireCodecs {
+  AuthChallengeResponseWireCodecs._();
+
+  static final ZorphyWireCodecTable<AuthChallengeResponse> table =
+      ZorphyWireCodecTable<AuthChallengeResponse>(
+        <ZorphyWireCodecEntry<AuthChallengeResponse>>[
+          ZorphyWireCodecEntry<AuthChallengeResponse>(
+            typeName: 'http_auth_provided',
+            matches: (Object? value) => value is HttpAuthProvided,
+            encode: (AuthChallengeResponse value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                HttpAuthProvided.fromWire(wire).valueOrNull,
+          ),
+          ZorphyWireCodecEntry<AuthChallengeResponse>(
+            typeName: 'http_auth_cancelled',
+            matches: (Object? value) => value is HttpAuthCancelled,
+            encode: (AuthChallengeResponse value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                HttpAuthCancelled.fromWire(wire).valueOrNull,
+          ),
+          ZorphyWireCodecEntry<AuthChallengeResponse>(
+            typeName: 'client_cert_provided',
+            matches: (Object? value) => value is ClientCertProvided,
+            encode: (AuthChallengeResponse value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                ClientCertProvided.fromWire(wire).valueOrNull,
+          ),
+          ZorphyWireCodecEntry<AuthChallengeResponse>(
+            typeName: 'client_cert_cancelled',
+            matches: (Object? value) => value is ClientCertCancelled,
+            encode: (AuthChallengeResponse value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                ClientCertCancelled.fromWire(wire).valueOrNull,
+          ),
+          ZorphyWireCodecEntry<AuthChallengeResponse>(
+            typeName: 'server_trust_accepted',
+            matches: (Object? value) => value is ServerTrustAccepted,
+            encode: (AuthChallengeResponse value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                ServerTrustAccepted.fromWire(wire).valueOrNull,
+          ),
+          ZorphyWireCodecEntry<AuthChallengeResponse>(
+            typeName: 'server_trust_rejected',
+            matches: (Object? value) => value is ServerTrustRejected,
+            encode: (AuthChallengeResponse value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                ServerTrustRejected.fromWire(wire).valueOrNull,
+          ),
+          ZorphyWireCodecEntry<AuthChallengeResponse>(
+            typeName: 'ssl_error_proceeded',
+            matches: (Object? value) => value is SslErrorProceeded,
+            encode: (AuthChallengeResponse value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                SslErrorProceeded.fromWire(wire).valueOrNull,
+          ),
+          ZorphyWireCodecEntry<AuthChallengeResponse>(
+            typeName: 'ssl_error_cancelled',
+            matches: (Object? value) => value is SslErrorCancelled,
+            encode: (AuthChallengeResponse value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                SslErrorCancelled.fromWire(wire).valueOrNull,
+          ),
+          ZorphyWireCodecEntry<AuthChallengeResponse>(
+            typeName: 'safe_browsing_allowed',
+            matches: (Object? value) => value is SafeBrowsingAllowed,
+            encode: (AuthChallengeResponse value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                SafeBrowsingAllowed.fromWire(wire).valueOrNull,
+          ),
+          ZorphyWireCodecEntry<AuthChallengeResponse>(
+            typeName: 'safe_browsing_blocked',
+            matches: (Object? value) => value is SafeBrowsingBlocked,
+            encode: (AuthChallengeResponse value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                SafeBrowsingBlocked.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

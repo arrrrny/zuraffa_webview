@@ -493,3 +493,20 @@ class CaptureScreenshotIntentWireFixtures {
     return maps;
   }
 }
+
+final class CaptureScreenshotIntentWireCodecs {
+  CaptureScreenshotIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<CaptureScreenshotIntent> table =
+      ZorphyWireCodecTable<CaptureScreenshotIntent>(
+        <ZorphyWireCodecEntry<CaptureScreenshotIntent>>[
+          ZorphyWireCodecEntry<CaptureScreenshotIntent>(
+            typeName: 'capture_screenshot_intent',
+            matches: (Object? value) => value is CaptureScreenshotIntent,
+            encode: (CaptureScreenshotIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                CaptureScreenshotIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

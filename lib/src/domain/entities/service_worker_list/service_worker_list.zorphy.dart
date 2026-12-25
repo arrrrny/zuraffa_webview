@@ -11,6 +11,9 @@ final class ServiceWorkerList
 
   static const ServiceWorkerListLenses lenses = ServiceWorkerListLenses();
 
+  static const ZorphyValueDescriptor<ServiceWorkerList> descriptor =
+      _ServiceWorkerListDescriptor._();
+
   static const String workersPointer = '/workers';
 
   ServiceWorkerListCopyWith get copyWith => _ServiceWorkerListCopyWith(this);
@@ -333,4 +336,46 @@ abstract final class ServiceWorkerListFields {
     ServiceWorkerList root,
     List<ServiceWorkerInfo> value,
   ) => root.copyWith(workers: value);
+}
+
+/// The reflection-free value descriptor for [ServiceWorkerList] (arrrrny/zorphy#1167).
+final class _ServiceWorkerListDescriptor
+    implements ZorphyValueDescriptor<ServiceWorkerList> {
+  const _ServiceWorkerListDescriptor._();
+
+  String get typeName {
+    return 'ServiceWorkerList';
+  }
+
+  List<Field<ServiceWorkerList, Object?>> get fields {
+    return [
+      Field<ServiceWorkerList, Object?>(
+        'workers',
+        (entity) => entity.workers,
+        (entity, value) =>
+            entity.copyWith(workers: value as List<ServiceWorkerInfo>),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(ServiceWorkerList entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<ServiceWorkerList> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return ServiceWorkerList.fromWire(raw, mode: mode);
+  }
+
+  Field<ServiceWorkerList, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

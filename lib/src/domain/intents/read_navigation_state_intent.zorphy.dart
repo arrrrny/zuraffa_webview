@@ -286,3 +286,20 @@ class ReadNavigationStateIntentWireFixtures {
     return maps;
   }
 }
+
+final class ReadNavigationStateIntentWireCodecs {
+  ReadNavigationStateIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<ReadNavigationStateIntent> table =
+      ZorphyWireCodecTable<ReadNavigationStateIntent>(
+        <ZorphyWireCodecEntry<ReadNavigationStateIntent>>[
+          ZorphyWireCodecEntry<ReadNavigationStateIntent>(
+            typeName: 'read_navigation_state_intent',
+            matches: (Object? value) => value is ReadNavigationStateIntent,
+            encode: (ReadNavigationStateIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                ReadNavigationStateIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

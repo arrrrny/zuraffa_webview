@@ -284,3 +284,20 @@ class ReadWebHistoryIntentWireFixtures {
     return maps;
   }
 }
+
+final class ReadWebHistoryIntentWireCodecs {
+  ReadWebHistoryIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<ReadWebHistoryIntent> table =
+      ZorphyWireCodecTable<ReadWebHistoryIntent>(
+        <ZorphyWireCodecEntry<ReadWebHistoryIntent>>[
+          ZorphyWireCodecEntry<ReadWebHistoryIntent>(
+            typeName: 'read_web_history_intent',
+            matches: (Object? value) => value is ReadWebHistoryIntent,
+            encode: (ReadWebHistoryIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                ReadWebHistoryIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

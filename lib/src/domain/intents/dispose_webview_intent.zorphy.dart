@@ -284,3 +284,20 @@ class DisposeWebViewIntentWireFixtures {
     return maps;
   }
 }
+
+final class DisposeWebViewIntentWireCodecs {
+  DisposeWebViewIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<DisposeWebViewIntent> table =
+      ZorphyWireCodecTable<DisposeWebViewIntent>(
+        <ZorphyWireCodecEntry<DisposeWebViewIntent>>[
+          ZorphyWireCodecEntry<DisposeWebViewIntent>(
+            typeName: 'dispose_web_view_intent',
+            matches: (Object? value) => value is DisposeWebViewIntent,
+            encode: (DisposeWebViewIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                DisposeWebViewIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

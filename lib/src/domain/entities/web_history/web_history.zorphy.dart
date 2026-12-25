@@ -14,6 +14,9 @@ final class WebHistory implements ZorphyValueBase, ZorphyBoundedWireEncodable {
 
   static const WebHistoryLenses lenses = WebHistoryLenses();
 
+  static const ZorphyValueDescriptor<WebHistory> descriptor =
+      _WebHistoryDescriptor._();
+
   static const String currentIndexPointer = '/currentIndex';
 
   static const String entriesPointer = '/entries';
@@ -388,4 +391,50 @@ abstract final class WebHistoryFields {
 
   static WebHistory _setEntries(WebHistory root, List<WebHistoryEntry> value) =>
       root.copyWith(entries: value);
+}
+
+/// The reflection-free value descriptor for [WebHistory] (arrrrny/zorphy#1167).
+final class _WebHistoryDescriptor implements ZorphyValueDescriptor<WebHistory> {
+  const _WebHistoryDescriptor._();
+
+  String get typeName {
+    return 'WebHistory';
+  }
+
+  List<Field<WebHistory, Object?>> get fields {
+    return [
+      Field<WebHistory, Object?>(
+        'currentIndex',
+        (entity) => entity.currentIndex,
+        (entity, value) => entity.copyWith(currentIndex: value as int),
+      ),
+      Field<WebHistory, Object?>(
+        'entries',
+        (entity) => entity.entries,
+        (entity, value) =>
+            entity.copyWith(entries: value as List<WebHistoryEntry>),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(WebHistory entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<WebHistory> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return WebHistory.fromWire(raw, mode: mode);
+  }
+
+  Field<WebHistory, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

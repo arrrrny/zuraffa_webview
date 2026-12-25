@@ -290,3 +290,20 @@ class ReadProxyIntentWireFixtures {
     return maps;
   }
 }
+
+final class ReadProxyIntentWireCodecs {
+  ReadProxyIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<ReadProxyIntent> table =
+      ZorphyWireCodecTable<ReadProxyIntent>(
+        <ZorphyWireCodecEntry<ReadProxyIntent>>[
+          ZorphyWireCodecEntry<ReadProxyIntent>(
+            typeName: 'read_proxy_intent',
+            matches: (Object? value) => value is ReadProxyIntent,
+            encode: (ReadProxyIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                ReadProxyIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

@@ -17,6 +17,9 @@ final class PdfOptions implements ZorphyValueBase, ZorphyBoundedWireEncodable {
 
   static const PdfOptionsLenses lenses = PdfOptionsLenses();
 
+  static const ZorphyValueDescriptor<PdfOptions> descriptor =
+      _PdfOptionsDescriptor._();
+
   static const String pageSizePointer = '/pageSize';
 
   static const String marginsPointer = '/margins';
@@ -447,4 +450,54 @@ abstract final class PdfOptionsFields {
 
   static PdfOptions _setBackground(PdfOptions root, bool value) =>
       root.copyWith(background: value);
+}
+
+/// The reflection-free value descriptor for [PdfOptions] (arrrrny/zorphy#1167).
+final class _PdfOptionsDescriptor implements ZorphyValueDescriptor<PdfOptions> {
+  const _PdfOptionsDescriptor._();
+
+  String get typeName {
+    return 'PdfOptions';
+  }
+
+  List<Field<PdfOptions, Object?>> get fields {
+    return [
+      Field<PdfOptions, Object?>(
+        'pageSize',
+        (entity) => entity.pageSize,
+        (entity, value) => entity.copyWith(pageSize: value as PdfPageSize),
+      ),
+      Field<PdfOptions, Object?>(
+        'margins',
+        (entity) => entity.margins,
+        (entity, value) => entity.copyWith(margins: value as PdfMargins),
+      ),
+      Field<PdfOptions, Object?>(
+        'background',
+        (entity) => entity.background,
+        (entity, value) => entity.copyWith(background: value as bool),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(PdfOptions entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<PdfOptions> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return PdfOptions.fromWire(raw, mode: mode);
+  }
+
+  Field<PdfOptions, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

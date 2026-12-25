@@ -15,6 +15,9 @@ final class EffectiveSettings
 
   static const EffectiveSettingsLenses lenses = EffectiveSettingsLenses();
 
+  static const ZorphyValueDescriptor<EffectiveSettings> descriptor =
+      _EffectiveSettingsDescriptor._();
+
   static const String settingsPointer = '/settings';
 
   static const String reportPointer = '/report';
@@ -387,4 +390,50 @@ abstract final class EffectiveSettingsFields {
     EffectiveSettings root,
     SettingsReport value,
   ) => root.copyWith(report: value);
+}
+
+/// The reflection-free value descriptor for [EffectiveSettings] (arrrrny/zorphy#1167).
+final class _EffectiveSettingsDescriptor
+    implements ZorphyValueDescriptor<EffectiveSettings> {
+  const _EffectiveSettingsDescriptor._();
+
+  String get typeName {
+    return 'EffectiveSettings';
+  }
+
+  List<Field<EffectiveSettings, Object?>> get fields {
+    return [
+      Field<EffectiveSettings, Object?>(
+        'settings',
+        (entity) => entity.settings,
+        (entity, value) => entity.copyWith(settings: value as WebViewSettings),
+      ),
+      Field<EffectiveSettings, Object?>(
+        'report',
+        (entity) => entity.report,
+        (entity, value) => entity.copyWith(report: value as SettingsReport),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(EffectiveSettings entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<EffectiveSettings> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return EffectiveSettings.fromWire(raw, mode: mode);
+  }
+
+  Field<EffectiveSettings, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

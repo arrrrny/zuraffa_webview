@@ -278,3 +278,20 @@ class FindPreviousIntentWireFixtures {
     return maps;
   }
 }
+
+final class FindPreviousIntentWireCodecs {
+  FindPreviousIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<FindPreviousIntent> table =
+      ZorphyWireCodecTable<FindPreviousIntent>(
+        <ZorphyWireCodecEntry<FindPreviousIntent>>[
+          ZorphyWireCodecEntry<FindPreviousIntent>(
+            typeName: 'find_previous_intent',
+            matches: (Object? value) => value is FindPreviousIntent,
+            encode: (FindPreviousIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                FindPreviousIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

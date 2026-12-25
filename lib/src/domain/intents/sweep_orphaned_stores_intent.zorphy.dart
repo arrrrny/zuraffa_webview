@@ -74,7 +74,8 @@ final class SweepOrphanedStoresIntent
         ZorphyIntentBase,
         ZorphyBoundedWireEncodable,
         ZorphyIntentDigestible {
-  SweepOrphanedStoresIntent({required this.activeProfileIds});
+  SweepOrphanedStoresIntent({required List<String> activeProfileIds})
+    : activeProfileIds = List<String>.unmodifiable(activeProfileIds);
 
   final List<String> activeProfileIds;
 
@@ -332,4 +333,21 @@ class SweepOrphanedStoresIntentWireFixtures {
     );
     return maps;
   }
+}
+
+final class SweepOrphanedStoresIntentWireCodecs {
+  SweepOrphanedStoresIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<SweepOrphanedStoresIntent> table =
+      ZorphyWireCodecTable<SweepOrphanedStoresIntent>(
+        <ZorphyWireCodecEntry<SweepOrphanedStoresIntent>>[
+          ZorphyWireCodecEntry<SweepOrphanedStoresIntent>(
+            typeName: 'sweep_orphaned_stores_intent',
+            matches: (Object? value) => value is SweepOrphanedStoresIntent,
+            encode: (SweepOrphanedStoresIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                SweepOrphanedStoresIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
 }

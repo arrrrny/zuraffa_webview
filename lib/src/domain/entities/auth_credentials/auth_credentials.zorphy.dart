@@ -804,7 +804,10 @@ final class AuthCredentialsKeyField {
 /// The reflection-free descriptor for [AuthCredentials] (issue #251).
 final class _AuthCredentialsDescriptor
     implements
-        ZorphyCompositeKeyDescriptor<AuthCredentials, AuthCredentialsKey> {
+        ZorphyCompositeKeyDescriptor<AuthCredentials, AuthCredentialsKey>,
+        ZorphyPatchWireDecodable<AuthCredentials>,
+        ZorphyKeyMapDigestible<AuthCredentials>,
+        ZorphyCompositeKeyDigestible<AuthCredentials, AuthCredentialsKey> {
   const _AuthCredentialsDescriptor._();
 
   String get typeName {
@@ -867,6 +870,12 @@ final class _AuthCredentialsDescriptor
     final text = value == null ? '' : value.toString();
     final tag = value == null ? '~' : '=';
     return '${field.length}:$field^@$tag${text.length}:$text|';
+  }
+
+  String keyDigestOf(AuthCredentialsKey key) {
+    return _keySegment('host', key.host) +
+        _keySegment('realm', key.realm) +
+        _keySegment('username', key.username);
   }
 
   Object? keyComponent(AuthCredentials entity, String field) {
@@ -981,6 +990,34 @@ final class _AuthCredentialsDescriptor
     ZorphyWireMode mode = ZorphyWireMode.tolerant,
   }) {
     return AuthCredentials.fromWire(raw, mode: mode);
+  }
+
+  ZorphyBoundaryResult<ZorphyPatch<AuthCredentials>> patchFromWire(
+    Map<String, Object?> raw,
+  ) {
+    return AuthCredentialsPatch.fromWire(raw)
+        .fold<ZorphyBoundaryResult<ZorphyPatch<AuthCredentials>>>(
+          (value) => BoundaryOk<ZorphyPatch<AuthCredentials>>(value),
+          (error) => BoundaryErr<ZorphyPatch<AuthCredentials>>(
+            targetType: error.targetType,
+            violations: error.violations,
+          ),
+        );
+  }
+
+  ZorphyBoundaryResult<String> keyDigestFromMap(Map<String, Object?> key) {
+    final decoded = decodeKey(key);
+    return decoded.fold<ZorphyBoundaryResult<String>>(
+      (value) => BoundaryOk<String>(
+        _keySegment('host', value.host) +
+            _keySegment('realm', value.realm) +
+            _keySegment('username', value.username),
+      ),
+      (error) => BoundaryErr<String>(
+        targetType: error.targetType,
+        violations: error.violations,
+      ),
+    );
   }
 
   Field<AuthCredentials, Object?>? fieldByPath(String jsonPointer) {

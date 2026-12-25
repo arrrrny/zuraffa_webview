@@ -103,9 +103,9 @@ final class OpenWebArchiveIntent
         ZorphyIntentDigestible {
   OpenWebArchiveIntent({
     required this.webViewId,
-    required this.data,
+    required List<int> data,
     required this.mimeType,
-  });
+  }) : data = List<int>.unmodifiable(data);
 
   final String webViewId;
 
@@ -409,4 +409,21 @@ class OpenWebArchiveIntentWireFixtures {
     maps.add(Map<String, Object?>.of(base)..['mimeType'] = 12345);
     return maps;
   }
+}
+
+final class OpenWebArchiveIntentWireCodecs {
+  OpenWebArchiveIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<OpenWebArchiveIntent> table =
+      ZorphyWireCodecTable<OpenWebArchiveIntent>(
+        <ZorphyWireCodecEntry<OpenWebArchiveIntent>>[
+          ZorphyWireCodecEntry<OpenWebArchiveIntent>(
+            typeName: 'open_web_archive_intent',
+            matches: (Object? value) => value is OpenWebArchiveIntent,
+            encode: (OpenWebArchiveIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                OpenWebArchiveIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
 }

@@ -398,3 +398,20 @@ class StartCaptureIntentWireFixtures {
     return maps;
   }
 }
+
+final class StartCaptureIntentWireCodecs {
+  StartCaptureIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<StartCaptureIntent> table =
+      ZorphyWireCodecTable<StartCaptureIntent>(
+        <ZorphyWireCodecEntry<StartCaptureIntent>>[
+          ZorphyWireCodecEntry<StartCaptureIntent>(
+            typeName: 'start_capture_intent',
+            matches: (Object? value) => value is StartCaptureIntent,
+            encode: (StartCaptureIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                StartCaptureIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

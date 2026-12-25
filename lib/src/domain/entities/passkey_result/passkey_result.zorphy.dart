@@ -921,3 +921,32 @@ extension PasskeyFailedMorphing on PasskeyFailed {
     return PasskeyCancelled.fromTrusted();
   }
 }
+
+final class PasskeyResultWireCodecs {
+  PasskeyResultWireCodecs._();
+
+  static final ZorphyWireCodecTable<PasskeyResult> table =
+      ZorphyWireCodecTable<PasskeyResult>(<ZorphyWireCodecEntry<PasskeyResult>>[
+        ZorphyWireCodecEntry<PasskeyResult>(
+          typeName: 'passkey_credential',
+          matches: (Object? value) => value is PasskeyCredential,
+          encode: (PasskeyResult value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              PasskeyCredential.fromWire(wire).valueOrNull,
+        ),
+        ZorphyWireCodecEntry<PasskeyResult>(
+          typeName: 'passkey_cancelled',
+          matches: (Object? value) => value is PasskeyCancelled,
+          encode: (PasskeyResult value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              PasskeyCancelled.fromWire(wire).valueOrNull,
+        ),
+        ZorphyWireCodecEntry<PasskeyResult>(
+          typeName: 'passkey_failed',
+          matches: (Object? value) => value is PasskeyFailed,
+          encode: (PasskeyResult value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              PasskeyFailed.fromWire(wire).valueOrNull,
+        ),
+      ]);
+}

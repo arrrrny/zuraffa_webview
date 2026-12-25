@@ -848,3 +848,41 @@ extension HtmlStringMorphing on HtmlString {
     return File.fromTrusted();
   }
 }
+
+final class WebViewLoadTypeWireCodecs {
+  WebViewLoadTypeWireCodecs._();
+
+  static final ZorphyWireCodecTable<WebViewLoadType> table =
+      ZorphyWireCodecTable<WebViewLoadType>(
+        <ZorphyWireCodecEntry<WebViewLoadType>>[
+          ZorphyWireCodecEntry<WebViewLoadType>(
+            typeName: 'remote',
+            matches: (Object? value) => value is Remote,
+            encode: (WebViewLoadType value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                Remote.fromWire(wire).valueOrNull,
+          ),
+          ZorphyWireCodecEntry<WebViewLoadType>(
+            typeName: 'asset',
+            matches: (Object? value) => value is Asset,
+            encode: (WebViewLoadType value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                Asset.fromWire(wire).valueOrNull,
+          ),
+          ZorphyWireCodecEntry<WebViewLoadType>(
+            typeName: 'file',
+            matches: (Object? value) => value is File,
+            encode: (WebViewLoadType value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                File.fromWire(wire).valueOrNull,
+          ),
+          ZorphyWireCodecEntry<WebViewLoadType>(
+            typeName: 'html_string',
+            matches: (Object? value) => value is HtmlString,
+            encode: (WebViewLoadType value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                HtmlString.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

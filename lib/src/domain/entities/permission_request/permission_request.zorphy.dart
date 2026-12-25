@@ -15,6 +15,9 @@ final class PermissionRequest
 
   static const PermissionRequestLenses lenses = PermissionRequestLenses();
 
+  static const ZorphyValueDescriptor<PermissionRequest> descriptor =
+      _PermissionRequestDescriptor._();
+
   static const String resourcePointer = '/resource';
 
   static const String originPointer = '/origin';
@@ -300,4 +303,50 @@ abstract final class PermissionRequestFields {
 
   static PermissionRequest _setOrigin(PermissionRequest root, String value) =>
       root.copyWith(origin: value);
+}
+
+/// The reflection-free value descriptor for [PermissionRequest] (arrrrny/zorphy#1167).
+final class _PermissionRequestDescriptor
+    implements ZorphyValueDescriptor<PermissionRequest> {
+  const _PermissionRequestDescriptor._();
+
+  String get typeName {
+    return 'PermissionRequest';
+  }
+
+  List<Field<PermissionRequest, Object?>> get fields {
+    return [
+      Field<PermissionRequest, Object?>(
+        'resource',
+        (entity) => entity.resource,
+        (entity, value) => entity.copyWith(resource: value as String),
+      ),
+      Field<PermissionRequest, Object?>(
+        'origin',
+        (entity) => entity.origin,
+        (entity, value) => entity.copyWith(origin: value as String),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(PermissionRequest entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<PermissionRequest> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return PermissionRequest.fromWire(raw, mode: mode);
+  }
+
+  Field<PermissionRequest, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

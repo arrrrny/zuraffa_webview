@@ -24,6 +24,9 @@ final class TracingSettings
 
   static const TracingSettingsLenses lenses = TracingSettingsLenses();
 
+  static const ZorphyValueDescriptor<TracingSettings> descriptor =
+      _TracingSettingsDescriptor._();
+
   static const String categoriesPointer = '/categories';
 
   static const String destinationPointer = '/destination';
@@ -364,4 +367,50 @@ abstract final class TracingSettingsFields {
 
   static TracingSettings _setDestination(TracingSettings root, String? value) =>
       root.copyWith(destination: value);
+}
+
+/// The reflection-free value descriptor for [TracingSettings] (arrrrny/zorphy#1167).
+final class _TracingSettingsDescriptor
+    implements ZorphyValueDescriptor<TracingSettings> {
+  const _TracingSettingsDescriptor._();
+
+  String get typeName {
+    return 'TracingSettings';
+  }
+
+  List<Field<TracingSettings, Object?>> get fields {
+    return [
+      Field<TracingSettings, Object?>(
+        'categories',
+        (entity) => entity.categories,
+        (entity, value) => entity.copyWith(categories: value as List<String>),
+      ),
+      Field<TracingSettings, Object?>(
+        'destination',
+        (entity) => entity.destination,
+        (entity, value) => entity.copyWith(destination: value as String?),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(TracingSettings entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<TracingSettings> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return TracingSettings.fromWire(raw, mode: mode);
+  }
+
+  Field<TracingSettings, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

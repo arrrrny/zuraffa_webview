@@ -365,3 +365,20 @@ class ReadStorageIntentWireFixtures {
     return maps;
   }
 }
+
+final class ReadStorageIntentWireCodecs {
+  ReadStorageIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<ReadStorageIntent> table =
+      ZorphyWireCodecTable<ReadStorageIntent>(
+        <ZorphyWireCodecEntry<ReadStorageIntent>>[
+          ZorphyWireCodecEntry<ReadStorageIntent>(
+            typeName: 'read_storage_intent',
+            matches: (Object? value) => value is ReadStorageIntent,
+            encode: (ReadStorageIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                ReadStorageIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

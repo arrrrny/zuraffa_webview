@@ -15,6 +15,9 @@ final class UnsupportedSetting
 
   static const UnsupportedSettingLenses lenses = UnsupportedSettingLenses();
 
+  static const ZorphyValueDescriptor<UnsupportedSetting> descriptor =
+      _UnsupportedSettingDescriptor._();
+
   static const String namePointer = '/name';
 
   static const String reasonPointer = '/reason';
@@ -299,4 +302,50 @@ abstract final class UnsupportedSettingFields {
 
   static UnsupportedSetting _setReason(UnsupportedSetting root, String value) =>
       root.copyWith(reason: value);
+}
+
+/// The reflection-free value descriptor for [UnsupportedSetting] (arrrrny/zorphy#1167).
+final class _UnsupportedSettingDescriptor
+    implements ZorphyValueDescriptor<UnsupportedSetting> {
+  const _UnsupportedSettingDescriptor._();
+
+  String get typeName {
+    return 'UnsupportedSetting';
+  }
+
+  List<Field<UnsupportedSetting, Object?>> get fields {
+    return [
+      Field<UnsupportedSetting, Object?>(
+        'name',
+        (entity) => entity.name,
+        (entity, value) => entity.copyWith(name: value as String),
+      ),
+      Field<UnsupportedSetting, Object?>(
+        'reason',
+        (entity) => entity.reason,
+        (entity, value) => entity.copyWith(reason: value as String),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(UnsupportedSetting entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<UnsupportedSetting> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return UnsupportedSetting.fromWire(raw, mode: mode);
+  }
+
+  Field<UnsupportedSetting, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

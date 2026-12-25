@@ -18,6 +18,9 @@ final class EmbeddedViewSize
 
   static const EmbeddedViewSizeLenses lenses = EmbeddedViewSizeLenses();
 
+  static const ZorphyValueDescriptor<EmbeddedViewSize> descriptor =
+      _EmbeddedViewSizeDescriptor._();
+
   static const String widthPointer = '/width';
 
   static const String heightPointer = '/height';
@@ -383,4 +386,55 @@ abstract final class EmbeddedViewSizeFields {
     EmbeddedViewSize root,
     double value,
   ) => root.copyWith(devicePixelRatio: value);
+}
+
+/// The reflection-free value descriptor for [EmbeddedViewSize] (arrrrny/zorphy#1167).
+final class _EmbeddedViewSizeDescriptor
+    implements ZorphyValueDescriptor<EmbeddedViewSize> {
+  const _EmbeddedViewSizeDescriptor._();
+
+  String get typeName {
+    return 'EmbeddedViewSize';
+  }
+
+  List<Field<EmbeddedViewSize, Object?>> get fields {
+    return [
+      Field<EmbeddedViewSize, Object?>(
+        'width',
+        (entity) => entity.width,
+        (entity, value) => entity.copyWith(width: value as int),
+      ),
+      Field<EmbeddedViewSize, Object?>(
+        'height',
+        (entity) => entity.height,
+        (entity, value) => entity.copyWith(height: value as int),
+      ),
+      Field<EmbeddedViewSize, Object?>(
+        'devicePixelRatio',
+        (entity) => entity.devicePixelRatio,
+        (entity, value) => entity.copyWith(devicePixelRatio: value as double),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(EmbeddedViewSize entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<EmbeddedViewSize> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return EmbeddedViewSize.fromWire(raw, mode: mode);
+  }
+
+  Field<EmbeddedViewSize, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

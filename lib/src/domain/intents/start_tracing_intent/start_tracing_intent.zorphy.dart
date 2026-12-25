@@ -214,3 +214,20 @@ class StartTracingIntentWireFixtures {
     return maps;
   }
 }
+
+final class StartTracingIntentWireCodecs {
+  StartTracingIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<StartTracingIntent> table =
+      ZorphyWireCodecTable<StartTracingIntent>(
+        <ZorphyWireCodecEntry<StartTracingIntent>>[
+          ZorphyWireCodecEntry<StartTracingIntent>(
+            typeName: 'start_tracing_intent',
+            matches: (Object? value) => value is StartTracingIntent,
+            encode: (StartTracingIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                StartTracingIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

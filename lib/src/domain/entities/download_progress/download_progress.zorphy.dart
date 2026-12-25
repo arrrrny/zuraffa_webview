@@ -21,6 +21,9 @@ final class DownloadProgress
 
   static const DownloadProgressLenses lenses = DownloadProgressLenses();
 
+  static const ZorphyValueDescriptor<DownloadProgress> descriptor =
+      _DownloadProgressDescriptor._();
+
   static const String downloadIdPointer = '/downloadId';
 
   static const String receivedBytesPointer = '/receivedBytes';
@@ -416,4 +419,60 @@ abstract final class DownloadProgressFields {
 
   static DownloadProgress _setDone(DownloadProgress root, bool value) =>
       root.copyWith(done: value);
+}
+
+/// The reflection-free value descriptor for [DownloadProgress] (arrrrny/zorphy#1167).
+final class _DownloadProgressDescriptor
+    implements ZorphyValueDescriptor<DownloadProgress> {
+  const _DownloadProgressDescriptor._();
+
+  String get typeName {
+    return 'DownloadProgress';
+  }
+
+  List<Field<DownloadProgress, Object?>> get fields {
+    return [
+      Field<DownloadProgress, Object?>(
+        'downloadId',
+        (entity) => entity.downloadId,
+        (entity, value) => entity.copyWith(downloadId: value as String),
+      ),
+      Field<DownloadProgress, Object?>(
+        'receivedBytes',
+        (entity) => entity.receivedBytes,
+        (entity, value) => entity.copyWith(receivedBytes: value as int),
+      ),
+      Field<DownloadProgress, Object?>(
+        'totalBytes',
+        (entity) => entity.totalBytes,
+        (entity, value) => entity.copyWith(totalBytes: value as int),
+      ),
+      Field<DownloadProgress, Object?>(
+        'done',
+        (entity) => entity.done,
+        (entity, value) => entity.copyWith(done: value as bool),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(DownloadProgress entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<DownloadProgress> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return DownloadProgress.fromWire(raw, mode: mode);
+  }
+
+  Field<DownloadProgress, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

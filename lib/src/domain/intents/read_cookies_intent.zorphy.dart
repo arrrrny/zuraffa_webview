@@ -312,3 +312,20 @@ class ReadCookiesIntentWireFixtures {
     return maps;
   }
 }
+
+final class ReadCookiesIntentWireCodecs {
+  ReadCookiesIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<ReadCookiesIntent> table =
+      ZorphyWireCodecTable<ReadCookiesIntent>(
+        <ZorphyWireCodecEntry<ReadCookiesIntent>>[
+          ZorphyWireCodecEntry<ReadCookiesIntent>(
+            typeName: 'read_cookies_intent',
+            matches: (Object? value) => value is ReadCookiesIntent,
+            encode: (ReadCookiesIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                ReadCookiesIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

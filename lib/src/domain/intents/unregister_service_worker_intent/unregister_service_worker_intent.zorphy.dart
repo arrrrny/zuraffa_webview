@@ -284,3 +284,20 @@ class UnregisterServiceWorkerIntentWireFixtures {
     return maps;
   }
 }
+
+final class UnregisterServiceWorkerIntentWireCodecs {
+  UnregisterServiceWorkerIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<UnregisterServiceWorkerIntent> table =
+      ZorphyWireCodecTable<UnregisterServiceWorkerIntent>(
+        <ZorphyWireCodecEntry<UnregisterServiceWorkerIntent>>[
+          ZorphyWireCodecEntry<UnregisterServiceWorkerIntent>(
+            typeName: 'unregister_service_worker_intent',
+            matches: (Object? value) => value is UnregisterServiceWorkerIntent,
+            encode: (UnregisterServiceWorkerIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                UnregisterServiceWorkerIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

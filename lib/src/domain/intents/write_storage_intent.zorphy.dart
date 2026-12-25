@@ -427,3 +427,20 @@ class WriteStorageIntentWireFixtures {
     return maps;
   }
 }
+
+final class WriteStorageIntentWireCodecs {
+  WriteStorageIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<WriteStorageIntent> table =
+      ZorphyWireCodecTable<WriteStorageIntent>(
+        <ZorphyWireCodecEntry<WriteStorageIntent>>[
+          ZorphyWireCodecEntry<WriteStorageIntent>(
+            typeName: 'write_storage_intent',
+            matches: (Object? value) => value is WriteStorageIntent,
+            encode: (WriteStorageIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                WriteStorageIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

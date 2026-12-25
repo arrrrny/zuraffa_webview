@@ -324,3 +324,20 @@ class StartWebAuthSessionIntentWireFixtures {
     return maps;
   }
 }
+
+final class StartWebAuthSessionIntentWireCodecs {
+  StartWebAuthSessionIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<StartWebAuthSessionIntent> table =
+      ZorphyWireCodecTable<StartWebAuthSessionIntent>(
+        <ZorphyWireCodecEntry<StartWebAuthSessionIntent>>[
+          ZorphyWireCodecEntry<StartWebAuthSessionIntent>(
+            typeName: 'start_web_auth_session_intent',
+            matches: (Object? value) => value is StartWebAuthSessionIntent,
+            encode: (StartWebAuthSessionIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                StartWebAuthSessionIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

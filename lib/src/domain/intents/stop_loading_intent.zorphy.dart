@@ -278,3 +278,20 @@ class StopLoadingIntentWireFixtures {
     return maps;
   }
 }
+
+final class StopLoadingIntentWireCodecs {
+  StopLoadingIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<StopLoadingIntent> table =
+      ZorphyWireCodecTable<StopLoadingIntent>(
+        <ZorphyWireCodecEntry<StopLoadingIntent>>[
+          ZorphyWireCodecEntry<StopLoadingIntent>(
+            typeName: 'stop_loading_intent',
+            matches: (Object? value) => value is StopLoadingIntent,
+            encode: (StopLoadingIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                StopLoadingIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

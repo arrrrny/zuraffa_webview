@@ -331,3 +331,20 @@ class OpenBrowserIntentWireFixtures {
     return maps;
   }
 }
+
+final class OpenBrowserIntentWireCodecs {
+  OpenBrowserIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<OpenBrowserIntent> table =
+      ZorphyWireCodecTable<OpenBrowserIntent>(
+        <ZorphyWireCodecEntry<OpenBrowserIntent>>[
+          ZorphyWireCodecEntry<OpenBrowserIntent>(
+            typeName: 'open_browser_intent',
+            matches: (Object? value) => value is OpenBrowserIntent,
+            encode: (OpenBrowserIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                OpenBrowserIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

@@ -371,3 +371,20 @@ class ClearStorageIntentWireFixtures {
     return maps;
   }
 }
+
+final class ClearStorageIntentWireCodecs {
+  ClearStorageIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<ClearStorageIntent> table =
+      ZorphyWireCodecTable<ClearStorageIntent>(
+        <ZorphyWireCodecEntry<ClearStorageIntent>>[
+          ZorphyWireCodecEntry<ClearStorageIntent>(
+            typeName: 'clear_storage_intent',
+            matches: (Object? value) => value is ClearStorageIntent,
+            encode: (ClearStorageIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                ClearStorageIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

@@ -322,3 +322,20 @@ class ApplySettingsIntentWireFixtures {
     return maps;
   }
 }
+
+final class ApplySettingsIntentWireCodecs {
+  ApplySettingsIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<ApplySettingsIntent> table =
+      ZorphyWireCodecTable<ApplySettingsIntent>(
+        <ZorphyWireCodecEntry<ApplySettingsIntent>>[
+          ZorphyWireCodecEntry<ApplySettingsIntent>(
+            typeName: 'apply_settings_intent',
+            matches: (Object? value) => value is ApplySettingsIntent,
+            encode: (ApplySettingsIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                ApplySettingsIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

@@ -47507,6 +47507,12 @@ final class _WebViewSettingsProfileDescriptor
         ZorphyCompositeKeyDescriptor<
           WebViewSettingsProfile,
           WebViewSettingsProfileKey
+        >,
+        ZorphyPatchWireDecodable<WebViewSettingsProfile>,
+        ZorphyKeyMapDigestible<WebViewSettingsProfile>,
+        ZorphyCompositeKeyDigestible<
+          WebViewSettingsProfile,
+          WebViewSettingsProfileKey
         > {
   const _WebViewSettingsProfileDescriptor._();
 
@@ -47587,6 +47593,14 @@ final class _WebViewSettingsProfileDescriptor
     final text = value == null ? '' : value.toString();
     final tag = value == null ? '~' : '=';
     return '${field.length}:$field^@$tag${text.length}:$text|';
+  }
+
+  String keyDigestOf(WebViewSettingsProfileKey key) {
+    return _keySegment(
+          'persistentStoreIdentifier',
+          key.persistentStoreIdentifier,
+        ) +
+        _keySegment('userAgent', key.userAgent);
   }
 
   Object? keyComponent(WebViewSettingsProfile entity, String field) {
@@ -48562,6 +48576,36 @@ final class _WebViewSettingsProfileDescriptor
     ZorphyWireMode mode = ZorphyWireMode.tolerant,
   }) {
     return WebViewSettingsProfile.fromWire(raw, mode: mode);
+  }
+
+  ZorphyBoundaryResult<ZorphyPatch<WebViewSettingsProfile>> patchFromWire(
+    Map<String, Object?> raw,
+  ) {
+    return WebViewSettingsProfilePatch.fromWire(raw)
+        .fold<ZorphyBoundaryResult<ZorphyPatch<WebViewSettingsProfile>>>(
+          (value) => BoundaryOk<ZorphyPatch<WebViewSettingsProfile>>(value),
+          (error) => BoundaryErr<ZorphyPatch<WebViewSettingsProfile>>(
+            targetType: error.targetType,
+            violations: error.violations,
+          ),
+        );
+  }
+
+  ZorphyBoundaryResult<String> keyDigestFromMap(Map<String, Object?> key) {
+    final decoded = decodeKey(key);
+    return decoded.fold<ZorphyBoundaryResult<String>>(
+      (value) => BoundaryOk<String>(
+        _keySegment(
+              'persistentStoreIdentifier',
+              value.persistentStoreIdentifier,
+            ) +
+            _keySegment('userAgent', value.userAgent),
+      ),
+      (error) => BoundaryErr<String>(
+        targetType: error.targetType,
+        violations: error.violations,
+      ),
+    );
   }
 
   Field<WebViewSettingsProfile, Object?>? fieldByPath(String jsonPointer) {

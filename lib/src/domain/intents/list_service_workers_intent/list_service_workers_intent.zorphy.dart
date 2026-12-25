@@ -220,3 +220,20 @@ class ListServiceWorkersIntentWireFixtures {
     return maps;
   }
 }
+
+final class ListServiceWorkersIntentWireCodecs {
+  ListServiceWorkersIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<ListServiceWorkersIntent> table =
+      ZorphyWireCodecTable<ListServiceWorkersIntent>(
+        <ZorphyWireCodecEntry<ListServiceWorkersIntent>>[
+          ZorphyWireCodecEntry<ListServiceWorkersIntent>(
+            typeName: 'list_service_workers_intent',
+            matches: (Object? value) => value is ListServiceWorkersIntent,
+            encode: (ListServiceWorkersIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                ListServiceWorkersIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

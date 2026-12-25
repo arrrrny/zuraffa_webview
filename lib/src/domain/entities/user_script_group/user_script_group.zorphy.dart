@@ -25,6 +25,9 @@ final class UserScriptGroup
 
   static const UserScriptGroupLenses lenses = UserScriptGroupLenses();
 
+  static const ZorphyValueDescriptor<UserScriptGroup> descriptor =
+      _UserScriptGroupDescriptor._();
+
   static const String idPointer = '/id';
 
   static const String injectionTimePointer = '/injectionTime';
@@ -649,4 +652,68 @@ abstract final class UserScriptGroupFields {
     UserScriptGroup root,
     List<InjectionContent> value,
   ) => root.copyWith(styles: value);
+}
+
+/// The reflection-free value descriptor for [UserScriptGroup] (arrrrny/zorphy#1167).
+final class _UserScriptGroupDescriptor
+    implements ZorphyValueDescriptor<UserScriptGroup> {
+  const _UserScriptGroupDescriptor._();
+
+  String get typeName {
+    return 'UserScriptGroup';
+  }
+
+  List<Field<UserScriptGroup, Object?>> get fields {
+    return [
+      Field<UserScriptGroup, Object?>(
+        'id',
+        (entity) => entity.id,
+        (entity, value) => entity.copyWith(id: value as String),
+      ),
+      Field<UserScriptGroup, Object?>(
+        'injectionTime',
+        (entity) => entity.injectionTime,
+        (entity, value) =>
+            entity.copyWith(injectionTime: value as ScriptInjectionTime),
+      ),
+      Field<UserScriptGroup, Object?>(
+        'forMainFrameOnly',
+        (entity) => entity.forMainFrameOnly,
+        (entity, value) => entity.copyWith(forMainFrameOnly: value as bool),
+      ),
+      Field<UserScriptGroup, Object?>(
+        'scripts',
+        (entity) => entity.scripts,
+        (entity, value) =>
+            entity.copyWith(scripts: value as List<InjectionContent>),
+      ),
+      Field<UserScriptGroup, Object?>(
+        'styles',
+        (entity) => entity.styles,
+        (entity, value) =>
+            entity.copyWith(styles: value as List<InjectionContent>),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(UserScriptGroup entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<UserScriptGroup> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return UserScriptGroup.fromWire(raw, mode: mode);
+  }
+
+  Field<UserScriptGroup, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

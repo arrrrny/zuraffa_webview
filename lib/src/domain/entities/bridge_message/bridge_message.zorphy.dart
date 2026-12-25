@@ -39,6 +39,9 @@ final class BridgeMessage
 
   static const BridgeMessageLenses lenses = BridgeMessageLenses();
 
+  static const ZorphyValueDescriptor<BridgeMessage> descriptor =
+      _BridgeMessageDescriptor._();
+
   static const String idPointer = '/id';
 
   static const String handlerPointer = '/handler';
@@ -672,4 +675,75 @@ abstract final class BridgeMessageFields {
 
   static BridgeMessage _setErrorCode(BridgeMessage root, String? value) =>
       root.copyWith(errorCode: value);
+}
+
+/// The reflection-free value descriptor for [BridgeMessage] (arrrrny/zorphy#1167).
+final class _BridgeMessageDescriptor
+    implements ZorphyValueDescriptor<BridgeMessage> {
+  const _BridgeMessageDescriptor._();
+
+  String get typeName {
+    return 'BridgeMessage';
+  }
+
+  List<Field<BridgeMessage, Object?>> get fields {
+    return [
+      Field<BridgeMessage, Object?>(
+        'id',
+        (entity) => entity.id,
+        (entity, value) => entity.copyWith(id: value as String),
+      ),
+      Field<BridgeMessage, Object?>(
+        'handler',
+        (entity) => entity.handler,
+        (entity, value) => entity.copyWith(handler: value as String),
+      ),
+      Field<BridgeMessage, Object?>(
+        'origin',
+        (entity) => entity.origin,
+        (entity, value) => entity.copyWith(origin: value as String),
+      ),
+      Field<BridgeMessage, Object?>(
+        'payloadJson',
+        (entity) => entity.payloadJson,
+        (entity, value) => entity.copyWith(payloadJson: value as String),
+      ),
+      Field<BridgeMessage, Object?>(
+        'direction',
+        (entity) => entity.direction,
+        (entity, value) => entity.copyWith(direction: value as BridgeDirection),
+      ),
+      Field<BridgeMessage, Object?>(
+        'replyTo',
+        (entity) => entity.replyTo,
+        (entity, value) => entity.copyWith(replyTo: value as String?),
+      ),
+      Field<BridgeMessage, Object?>(
+        'errorCode',
+        (entity) => entity.errorCode,
+        (entity, value) => entity.copyWith(errorCode: value as String?),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(BridgeMessage entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<BridgeMessage> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return BridgeMessage.fromWire(raw, mode: mode);
+  }
+
+  Field<BridgeMessage, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

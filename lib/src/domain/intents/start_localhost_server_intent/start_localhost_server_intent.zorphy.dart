@@ -320,3 +320,20 @@ class StartLocalhostServerIntentWireFixtures {
     return maps;
   }
 }
+
+final class StartLocalhostServerIntentWireCodecs {
+  StartLocalhostServerIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<StartLocalhostServerIntent> table =
+      ZorphyWireCodecTable<StartLocalhostServerIntent>(
+        <ZorphyWireCodecEntry<StartLocalhostServerIntent>>[
+          ZorphyWireCodecEntry<StartLocalhostServerIntent>(
+            typeName: 'start_localhost_server_intent',
+            matches: (Object? value) => value is StartLocalhostServerIntent,
+            encode: (StartLocalhostServerIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                StartLocalhostServerIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

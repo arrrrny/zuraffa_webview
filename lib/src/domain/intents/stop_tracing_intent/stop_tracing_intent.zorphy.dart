@@ -214,3 +214,20 @@ class StopTracingIntentWireFixtures {
     return maps;
   }
 }
+
+final class StopTracingIntentWireCodecs {
+  StopTracingIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<StopTracingIntent> table =
+      ZorphyWireCodecTable<StopTracingIntent>(
+        <ZorphyWireCodecEntry<StopTracingIntent>>[
+          ZorphyWireCodecEntry<StopTracingIntent>(
+            typeName: 'stop_tracing_intent',
+            matches: (Object? value) => value is StopTracingIntent,
+            encode: (StopTracingIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                StopTracingIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

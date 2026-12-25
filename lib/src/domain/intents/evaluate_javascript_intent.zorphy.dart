@@ -325,3 +325,20 @@ class EvaluateJavaScriptIntentWireFixtures {
     return maps;
   }
 }
+
+final class EvaluateJavaScriptIntentWireCodecs {
+  EvaluateJavaScriptIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<EvaluateJavaScriptIntent> table =
+      ZorphyWireCodecTable<EvaluateJavaScriptIntent>(
+        <ZorphyWireCodecEntry<EvaluateJavaScriptIntent>>[
+          ZorphyWireCodecEntry<EvaluateJavaScriptIntent>(
+            typeName: 'evaluate_java_script_intent',
+            matches: (Object? value) => value is EvaluateJavaScriptIntent,
+            encode: (EvaluateJavaScriptIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                EvaluateJavaScriptIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

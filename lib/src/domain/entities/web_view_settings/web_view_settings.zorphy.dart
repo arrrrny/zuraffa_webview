@@ -517,6 +517,9 @@ final class WebViewSettings
 
   static const WebViewSettingsLenses lenses = WebViewSettingsLenses();
 
+  static const ZorphyValueDescriptor<WebViewSettings> descriptor =
+      _WebViewSettingsDescriptor._();
+
   static const String javaScriptEnabledPointer = '/javaScriptEnabled';
 
   static const String domStorageEnabledPointer = '/domStorageEnabled';
@@ -11268,4 +11271,933 @@ abstract final class WebViewSettingsFields {
     WebViewSettings root,
     String? value,
   ) => root.copyWith(networkCapture: value);
+}
+
+/// The reflection-free value descriptor for [WebViewSettings] (arrrrny/zorphy#1167).
+final class _WebViewSettingsDescriptor
+    implements ZorphyValueDescriptor<WebViewSettings> {
+  const _WebViewSettingsDescriptor._();
+
+  String get typeName {
+    return 'WebViewSettings';
+  }
+
+  List<Field<WebViewSettings, Object?>> get fields {
+    return [
+      Field<WebViewSettings, Object?>(
+        'javaScriptEnabled',
+        (entity) => entity.javaScriptEnabled,
+        (entity, value) => entity.copyWith(javaScriptEnabled: value as bool),
+      ),
+      Field<WebViewSettings, Object?>(
+        'domStorageEnabled',
+        (entity) => entity.domStorageEnabled,
+        (entity, value) => entity.copyWith(domStorageEnabled: value as bool),
+      ),
+      Field<WebViewSettings, Object?>(
+        'userAgent',
+        (entity) => entity.userAgent,
+        (entity, value) => entity.copyWith(userAgent: value as String?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'mediaPlaybackRequiresUserGesture',
+        (entity) => entity.mediaPlaybackRequiresUserGesture,
+        (entity, value) =>
+            entity.copyWith(mediaPlaybackRequiresUserGesture: value as bool),
+      ),
+      Field<WebViewSettings, Object?>(
+        'mixedContentMode',
+        (entity) => entity.mixedContentMode,
+        (entity, value) =>
+            entity.copyWith(mixedContentMode: value as MixedContentMode),
+      ),
+      Field<WebViewSettings, Object?>(
+        'supportZoom',
+        (entity) => entity.supportZoom,
+        (entity, value) => entity.copyWith(supportZoom: value as bool),
+      ),
+      Field<WebViewSettings, Object?>(
+        'backgroundColor',
+        (entity) => entity.backgroundColor,
+        (entity, value) => entity.copyWith(backgroundColor: value as int),
+      ),
+      Field<WebViewSettings, Object?>(
+        'debuggingEnabled',
+        (entity) => entity.debuggingEnabled,
+        (entity, value) => entity.copyWith(debuggingEnabled: value as bool),
+      ),
+      Field<WebViewSettings, Object?>(
+        'bridgeEnabled',
+        (entity) => entity.bridgeEnabled,
+        (entity, value) => entity.copyWith(bridgeEnabled: value as bool),
+      ),
+      Field<WebViewSettings, Object?>(
+        'bridgeAllowedOrigins',
+        (entity) => entity.bridgeAllowedOrigins,
+        (entity, value) =>
+            entity.copyWith(bridgeAllowedOrigins: value as List<String>),
+      ),
+      Field<WebViewSettings, Object?>(
+        'captureEnabled',
+        (entity) => entity.captureEnabled,
+        (entity, value) => entity.copyWith(captureEnabled: value as bool),
+      ),
+      Field<WebViewSettings, Object?>(
+        'useShouldOverrideUrlLoading',
+        (entity) => entity.useShouldOverrideUrlLoading,
+        (entity, value) =>
+            entity.copyWith(useShouldOverrideUrlLoading: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'useOnLoadResource',
+        (entity) => entity.useOnLoadResource,
+        (entity, value) => entity.copyWith(useOnLoadResource: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'useOnDownloadStart',
+        (entity) => entity.useOnDownloadStart,
+        (entity, value) => entity.copyWith(useOnDownloadStart: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'applicationNameForUserAgent',
+        (entity) => entity.applicationNameForUserAgent,
+        (entity, value) =>
+            entity.copyWith(applicationNameForUserAgent: value as String?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'javaScriptCanOpenWindowsAutomatically',
+        (entity) => entity.javaScriptCanOpenWindowsAutomatically,
+        (entity, value) => entity.copyWith(
+          javaScriptCanOpenWindowsAutomatically: value as bool?,
+        ),
+      ),
+      Field<WebViewSettings, Object?>(
+        'minimumFontSize',
+        (entity) => entity.minimumFontSize,
+        (entity, value) => entity.copyWith(minimumFontSize: value as int?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'verticalScrollBarEnabled',
+        (entity) => entity.verticalScrollBarEnabled,
+        (entity, value) =>
+            entity.copyWith(verticalScrollBarEnabled: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'horizontalScrollBarEnabled',
+        (entity) => entity.horizontalScrollBarEnabled,
+        (entity, value) =>
+            entity.copyWith(horizontalScrollBarEnabled: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'resourceCustomSchemes',
+        (entity) => entity.resourceCustomSchemes,
+        (entity, value) =>
+            entity.copyWith(resourceCustomSchemes: value as List<String>?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'contentBlockers',
+        (entity) => entity.contentBlockers,
+        (entity, value) =>
+            entity.copyWith(contentBlockers: value as List<String>?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'preferredContentMode',
+        (entity) => entity.preferredContentMode,
+        (entity, value) =>
+            entity.copyWith(preferredContentMode: value as String?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'useShouldInterceptAjaxRequest',
+        (entity) => entity.useShouldInterceptAjaxRequest,
+        (entity, value) =>
+            entity.copyWith(useShouldInterceptAjaxRequest: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'interceptOnlyAsyncAjaxRequests',
+        (entity) => entity.interceptOnlyAsyncAjaxRequests,
+        (entity, value) =>
+            entity.copyWith(interceptOnlyAsyncAjaxRequests: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'useShouldInterceptFetchRequest',
+        (entity) => entity.useShouldInterceptFetchRequest,
+        (entity, value) =>
+            entity.copyWith(useShouldInterceptFetchRequest: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'incognito',
+        (entity) => entity.incognito,
+        (entity, value) => entity.copyWith(incognito: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'persistentStoreIdentifier',
+        (entity) => entity.persistentStoreIdentifier,
+        (entity, value) =>
+            entity.copyWith(persistentStoreIdentifier: value as String?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'cacheEnabled',
+        (entity) => entity.cacheEnabled,
+        (entity, value) => entity.copyWith(cacheEnabled: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'transparentBackground',
+        (entity) => entity.transparentBackground,
+        (entity, value) =>
+            entity.copyWith(transparentBackground: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'disableVerticalScroll',
+        (entity) => entity.disableVerticalScroll,
+        (entity, value) =>
+            entity.copyWith(disableVerticalScroll: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'disableHorizontalScroll',
+        (entity) => entity.disableHorizontalScroll,
+        (entity, value) =>
+            entity.copyWith(disableHorizontalScroll: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'disableContextMenu',
+        (entity) => entity.disableContextMenu,
+        (entity, value) => entity.copyWith(disableContextMenu: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'stylusHandwritingEnabled',
+        (entity) => entity.stylusHandwritingEnabled,
+        (entity, value) =>
+            entity.copyWith(stylusHandwritingEnabled: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'allowFileAccessFromFileURLs',
+        (entity) => entity.allowFileAccessFromFileURLs,
+        (entity, value) =>
+            entity.copyWith(allowFileAccessFromFileURLs: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'allowUniversalAccessFromFileURLs',
+        (entity) => entity.allowUniversalAccessFromFileURLs,
+        (entity, value) =>
+            entity.copyWith(allowUniversalAccessFromFileURLs: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'builtInZoomControls',
+        (entity) => entity.builtInZoomControls,
+        (entity, value) => entity.copyWith(builtInZoomControls: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'displayZoomControls',
+        (entity) => entity.displayZoomControls,
+        (entity, value) => entity.copyWith(displayZoomControls: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'databaseEnabled',
+        (entity) => entity.databaseEnabled,
+        (entity, value) => entity.copyWith(databaseEnabled: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'useWideViewPort',
+        (entity) => entity.useWideViewPort,
+        (entity, value) => entity.copyWith(useWideViewPort: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'safeBrowsingEnabled',
+        (entity) => entity.safeBrowsingEnabled,
+        (entity, value) => entity.copyWith(safeBrowsingEnabled: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'allowContentAccess',
+        (entity) => entity.allowContentAccess,
+        (entity, value) => entity.copyWith(allowContentAccess: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'allowFileAccess',
+        (entity) => entity.allowFileAccess,
+        (entity, value) => entity.copyWith(allowFileAccess: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'blockNetworkImage',
+        (entity) => entity.blockNetworkImage,
+        (entity, value) => entity.copyWith(blockNetworkImage: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'blockNetworkLoads',
+        (entity) => entity.blockNetworkLoads,
+        (entity, value) => entity.copyWith(blockNetworkLoads: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'cacheMode',
+        (entity) => entity.cacheMode,
+        (entity, value) => entity.copyWith(cacheMode: value as String?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'cursiveFontFamily',
+        (entity) => entity.cursiveFontFamily,
+        (entity, value) => entity.copyWith(cursiveFontFamily: value as String?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'defaultFixedFontSize',
+        (entity) => entity.defaultFixedFontSize,
+        (entity, value) => entity.copyWith(defaultFixedFontSize: value as int?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'defaultFontSize',
+        (entity) => entity.defaultFontSize,
+        (entity, value) => entity.copyWith(defaultFontSize: value as int?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'defaultTextEncodingName',
+        (entity) => entity.defaultTextEncodingName,
+        (entity, value) =>
+            entity.copyWith(defaultTextEncodingName: value as String?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'disabledActionModeMenuItems',
+        (entity) => entity.disabledActionModeMenuItems,
+        (entity, value) =>
+            entity.copyWith(disabledActionModeMenuItems: value as String?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'fantasyFontFamily',
+        (entity) => entity.fantasyFontFamily,
+        (entity, value) => entity.copyWith(fantasyFontFamily: value as String?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'fixedFontFamily',
+        (entity) => entity.fixedFontFamily,
+        (entity, value) => entity.copyWith(fixedFontFamily: value as String?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'forceDark',
+        (entity) => entity.forceDark,
+        (entity, value) => entity.copyWith(forceDark: value as String?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'forceDarkStrategy',
+        (entity) => entity.forceDarkStrategy,
+        (entity, value) => entity.copyWith(forceDarkStrategy: value as String?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'geolocationEnabled',
+        (entity) => entity.geolocationEnabled,
+        (entity, value) => entity.copyWith(geolocationEnabled: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'layoutAlgorithm',
+        (entity) => entity.layoutAlgorithm,
+        (entity, value) => entity.copyWith(layoutAlgorithm: value as String?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'loadWithOverviewMode',
+        (entity) => entity.loadWithOverviewMode,
+        (entity, value) =>
+            entity.copyWith(loadWithOverviewMode: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'loadsImagesAutomatically',
+        (entity) => entity.loadsImagesAutomatically,
+        (entity, value) =>
+            entity.copyWith(loadsImagesAutomatically: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'minimumLogicalFontSize',
+        (entity) => entity.minimumLogicalFontSize,
+        (entity, value) =>
+            entity.copyWith(minimumLogicalFontSize: value as int?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'needInitialFocus',
+        (entity) => entity.needInitialFocus,
+        (entity, value) => entity.copyWith(needInitialFocus: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'offscreenPreRaster',
+        (entity) => entity.offscreenPreRaster,
+        (entity, value) => entity.copyWith(offscreenPreRaster: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'sansSerifFontFamily',
+        (entity) => entity.sansSerifFontFamily,
+        (entity, value) =>
+            entity.copyWith(sansSerifFontFamily: value as String?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'serifFontFamily',
+        (entity) => entity.serifFontFamily,
+        (entity, value) => entity.copyWith(serifFontFamily: value as String?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'standardFontFamily',
+        (entity) => entity.standardFontFamily,
+        (entity, value) =>
+            entity.copyWith(standardFontFamily: value as String?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'saveFormData',
+        (entity) => entity.saveFormData,
+        (entity, value) => entity.copyWith(saveFormData: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'thirdPartyCookiesEnabled',
+        (entity) => entity.thirdPartyCookiesEnabled,
+        (entity, value) =>
+            entity.copyWith(thirdPartyCookiesEnabled: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'hardwareAcceleration',
+        (entity) => entity.hardwareAcceleration,
+        (entity, value) =>
+            entity.copyWith(hardwareAcceleration: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'initialScale',
+        (entity) => entity.initialScale,
+        (entity, value) => entity.copyWith(initialScale: value as int?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'supportMultipleWindows',
+        (entity) => entity.supportMultipleWindows,
+        (entity, value) =>
+            entity.copyWith(supportMultipleWindows: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'regexToCancelSubFramesLoading',
+        (entity) => entity.regexToCancelSubFramesLoading,
+        (entity, value) =>
+            entity.copyWith(regexToCancelSubFramesLoading: value as String?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'regexToCancelOverrideUrlLoading',
+        (entity) => entity.regexToCancelOverrideUrlLoading,
+        (entity, value) =>
+            entity.copyWith(regexToCancelOverrideUrlLoading: value as String?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'useHybridComposition',
+        (entity) => entity.useHybridComposition,
+        (entity, value) =>
+            entity.copyWith(useHybridComposition: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'useShouldInterceptRequest',
+        (entity) => entity.useShouldInterceptRequest,
+        (entity, value) =>
+            entity.copyWith(useShouldInterceptRequest: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'useOnRenderProcessGone',
+        (entity) => entity.useOnRenderProcessGone,
+        (entity, value) =>
+            entity.copyWith(useOnRenderProcessGone: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'overScrollMode',
+        (entity) => entity.overScrollMode,
+        (entity, value) => entity.copyWith(overScrollMode: value as String?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'networkAvailable',
+        (entity) => entity.networkAvailable,
+        (entity, value) => entity.copyWith(networkAvailable: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'scrollBarStyle',
+        (entity) => entity.scrollBarStyle,
+        (entity, value) => entity.copyWith(scrollBarStyle: value as String?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'verticalScrollbarPosition',
+        (entity) => entity.verticalScrollbarPosition,
+        (entity, value) =>
+            entity.copyWith(verticalScrollbarPosition: value as String?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'scrollBarDefaultDelayBeforeFade',
+        (entity) => entity.scrollBarDefaultDelayBeforeFade,
+        (entity, value) =>
+            entity.copyWith(scrollBarDefaultDelayBeforeFade: value as int?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'scrollbarFadingEnabled',
+        (entity) => entity.scrollbarFadingEnabled,
+        (entity, value) =>
+            entity.copyWith(scrollbarFadingEnabled: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'scrollBarFadeDuration',
+        (entity) => entity.scrollBarFadeDuration,
+        (entity, value) =>
+            entity.copyWith(scrollBarFadeDuration: value as int?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'rendererPriorityPolicy',
+        (entity) => entity.rendererPriorityPolicy,
+        (entity, value) =>
+            entity.copyWith(rendererPriorityPolicy: value as String?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'disableDefaultErrorPage',
+        (entity) => entity.disableDefaultErrorPage,
+        (entity, value) =>
+            entity.copyWith(disableDefaultErrorPage: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'verticalScrollbarThumbColor',
+        (entity) => entity.verticalScrollbarThumbColor,
+        (entity, value) =>
+            entity.copyWith(verticalScrollbarThumbColor: value as int?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'verticalScrollbarTrackColor',
+        (entity) => entity.verticalScrollbarTrackColor,
+        (entity, value) =>
+            entity.copyWith(verticalScrollbarTrackColor: value as int?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'horizontalScrollbarThumbColor',
+        (entity) => entity.horizontalScrollbarThumbColor,
+        (entity, value) =>
+            entity.copyWith(horizontalScrollbarThumbColor: value as int?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'horizontalScrollbarTrackColor',
+        (entity) => entity.horizontalScrollbarTrackColor,
+        (entity, value) =>
+            entity.copyWith(horizontalScrollbarTrackColor: value as int?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'algorithmicDarkeningAllowed',
+        (entity) => entity.algorithmicDarkeningAllowed,
+        (entity, value) =>
+            entity.copyWith(algorithmicDarkeningAllowed: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'paymentRequestEnabled',
+        (entity) => entity.paymentRequestEnabled,
+        (entity, value) =>
+            entity.copyWith(paymentRequestEnabled: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'webAuthenticationSupport',
+        (entity) => entity.webAuthenticationSupport,
+        (entity, value) =>
+            entity.copyWith(webAuthenticationSupport: value as String?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'enterpriseAuthenticationAppLinkPolicyEnabled',
+        (entity) => entity.enterpriseAuthenticationAppLinkPolicyEnabled,
+        (entity, value) => entity.copyWith(
+          enterpriseAuthenticationAppLinkPolicyEnabled: value as bool?,
+        ),
+      ),
+      Field<WebViewSettings, Object?>(
+        'defaultVideoPoster',
+        (entity) => entity.defaultVideoPoster,
+        (entity, value) =>
+            entity.copyWith(defaultVideoPoster: value as String?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'requestedWithHeaderOriginAllowList',
+        (entity) => entity.requestedWithHeaderOriginAllowList,
+        (entity, value) => entity.copyWith(
+          requestedWithHeaderOriginAllowList: value as List<String>?,
+        ),
+      ),
+      Field<WebViewSettings, Object?>(
+        'disallowOverScroll',
+        (entity) => entity.disallowOverScroll,
+        (entity, value) => entity.copyWith(disallowOverScroll: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'enableViewportScale',
+        (entity) => entity.enableViewportScale,
+        (entity, value) => entity.copyWith(enableViewportScale: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'suppressesIncrementalRendering',
+        (entity) => entity.suppressesIncrementalRendering,
+        (entity, value) =>
+            entity.copyWith(suppressesIncrementalRendering: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'allowsAirPlayForMediaPlayback',
+        (entity) => entity.allowsAirPlayForMediaPlayback,
+        (entity, value) =>
+            entity.copyWith(allowsAirPlayForMediaPlayback: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'allowsBackForwardNavigationGestures',
+        (entity) => entity.allowsBackForwardNavigationGestures,
+        (entity, value) => entity.copyWith(
+          allowsBackForwardNavigationGestures: value as bool?,
+        ),
+      ),
+      Field<WebViewSettings, Object?>(
+        'allowsLinkPreview',
+        (entity) => entity.allowsLinkPreview,
+        (entity, value) => entity.copyWith(allowsLinkPreview: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'ignoresViewportScaleLimits',
+        (entity) => entity.ignoresViewportScaleLimits,
+        (entity, value) =>
+            entity.copyWith(ignoresViewportScaleLimits: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'allowsInlineMediaPlayback',
+        (entity) => entity.allowsInlineMediaPlayback,
+        (entity, value) =>
+            entity.copyWith(allowsInlineMediaPlayback: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'allowsPictureInPictureMediaPlayback',
+        (entity) => entity.allowsPictureInPictureMediaPlayback,
+        (entity, value) => entity.copyWith(
+          allowsPictureInPictureMediaPlayback: value as bool?,
+        ),
+      ),
+      Field<WebViewSettings, Object?>(
+        'isFraudulentWebsiteWarningEnabled',
+        (entity) => entity.isFraudulentWebsiteWarningEnabled,
+        (entity, value) =>
+            entity.copyWith(isFraudulentWebsiteWarningEnabled: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'selectionGranularity',
+        (entity) => entity.selectionGranularity,
+        (entity, value) =>
+            entity.copyWith(selectionGranularity: value as String?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'dataDetectorTypes',
+        (entity) => entity.dataDetectorTypes,
+        (entity, value) =>
+            entity.copyWith(dataDetectorTypes: value as List<String>?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'sharedCookiesEnabled',
+        (entity) => entity.sharedCookiesEnabled,
+        (entity, value) =>
+            entity.copyWith(sharedCookiesEnabled: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'automaticallyAdjustsScrollIndicatorInsets',
+        (entity) => entity.automaticallyAdjustsScrollIndicatorInsets,
+        (entity, value) => entity.copyWith(
+          automaticallyAdjustsScrollIndicatorInsets: value as bool?,
+        ),
+      ),
+      Field<WebViewSettings, Object?>(
+        'accessibilityIgnoresInvertColors',
+        (entity) => entity.accessibilityIgnoresInvertColors,
+        (entity, value) =>
+            entity.copyWith(accessibilityIgnoresInvertColors: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'decelerationRate',
+        (entity) => entity.decelerationRate,
+        (entity, value) => entity.copyWith(decelerationRate: value as String?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'alwaysBounceVertical',
+        (entity) => entity.alwaysBounceVertical,
+        (entity, value) =>
+            entity.copyWith(alwaysBounceVertical: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'alwaysBounceHorizontal',
+        (entity) => entity.alwaysBounceHorizontal,
+        (entity, value) =>
+            entity.copyWith(alwaysBounceHorizontal: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'bouncesHorizontally',
+        (entity) => entity.bouncesHorizontally,
+        (entity, value) => entity.copyWith(bouncesHorizontally: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'bouncesVertically',
+        (entity) => entity.bouncesVertically,
+        (entity, value) => entity.copyWith(bouncesVertically: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'scrollsToTop',
+        (entity) => entity.scrollsToTop,
+        (entity, value) => entity.copyWith(scrollsToTop: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'isPagingEnabled',
+        (entity) => entity.isPagingEnabled,
+        (entity, value) => entity.copyWith(isPagingEnabled: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'maximumZoomScale',
+        (entity) => entity.maximumZoomScale,
+        (entity, value) => entity.copyWith(maximumZoomScale: value as double?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'minimumZoomScale',
+        (entity) => entity.minimumZoomScale,
+        (entity, value) => entity.copyWith(minimumZoomScale: value as double?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'contentInsetAdjustmentBehavior',
+        (entity) => entity.contentInsetAdjustmentBehavior,
+        (entity, value) =>
+            entity.copyWith(contentInsetAdjustmentBehavior: value as String?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'isDirectionalLockEnabled',
+        (entity) => entity.isDirectionalLockEnabled,
+        (entity, value) =>
+            entity.copyWith(isDirectionalLockEnabled: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'mediaType',
+        (entity) => entity.mediaType,
+        (entity, value) => entity.copyWith(mediaType: value as String?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'pageZoom',
+        (entity) => entity.pageZoom,
+        (entity, value) => entity.copyWith(pageZoom: value as double?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'limitsNavigationsToAppBoundDomains',
+        (entity) => entity.limitsNavigationsToAppBoundDomains,
+        (entity, value) =>
+            entity.copyWith(limitsNavigationsToAppBoundDomains: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'useOnNavigationResponse',
+        (entity) => entity.useOnNavigationResponse,
+        (entity, value) =>
+            entity.copyWith(useOnNavigationResponse: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'applePayAPIEnabled',
+        (entity) => entity.applePayAPIEnabled,
+        (entity, value) => entity.copyWith(applePayAPIEnabled: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'allowingReadAccessTo',
+        (entity) => entity.allowingReadAccessTo,
+        (entity, value) =>
+            entity.copyWith(allowingReadAccessTo: value as String?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'disableLongPressContextMenuOnLinks',
+        (entity) => entity.disableLongPressContextMenuOnLinks,
+        (entity, value) =>
+            entity.copyWith(disableLongPressContextMenuOnLinks: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'disableInputAccessoryView',
+        (entity) => entity.disableInputAccessoryView,
+        (entity, value) =>
+            entity.copyWith(disableInputAccessoryView: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'underPageBackgroundColor',
+        (entity) => entity.underPageBackgroundColor,
+        (entity, value) =>
+            entity.copyWith(underPageBackgroundColor: value as int?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'isTextInteractionEnabled',
+        (entity) => entity.isTextInteractionEnabled,
+        (entity, value) =>
+            entity.copyWith(isTextInteractionEnabled: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'isSiteSpecificQuirksModeEnabled',
+        (entity) => entity.isSiteSpecificQuirksModeEnabled,
+        (entity, value) =>
+            entity.copyWith(isSiteSpecificQuirksModeEnabled: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'upgradeKnownHostsToHTTPS',
+        (entity) => entity.upgradeKnownHostsToHTTPS,
+        (entity, value) =>
+            entity.copyWith(upgradeKnownHostsToHTTPS: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'isElementFullscreenEnabled',
+        (entity) => entity.isElementFullscreenEnabled,
+        (entity, value) =>
+            entity.copyWith(isElementFullscreenEnabled: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'isFindInteractionEnabled',
+        (entity) => entity.isFindInteractionEnabled,
+        (entity, value) =>
+            entity.copyWith(isFindInteractionEnabled: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'minimumViewportInset',
+        (entity) => entity.minimumViewportInset,
+        (entity, value) =>
+            entity.copyWith(minimumViewportInset: value as String?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'maximumViewportInset',
+        (entity) => entity.maximumViewportInset,
+        (entity, value) =>
+            entity.copyWith(maximumViewportInset: value as String?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'isInspectable',
+        (entity) => entity.isInspectable,
+        (entity, value) => entity.copyWith(isInspectable: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'shouldPrintBackgrounds',
+        (entity) => entity.shouldPrintBackgrounds,
+        (entity, value) =>
+            entity.copyWith(shouldPrintBackgrounds: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'allowBackgroundAudioPlaying',
+        (entity) => entity.allowBackgroundAudioPlaying,
+        (entity, value) =>
+            entity.copyWith(allowBackgroundAudioPlaying: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'webViewAssetLoader',
+        (entity) => entity.webViewAssetLoader,
+        (entity, value) =>
+            entity.copyWith(webViewAssetLoader: value as String?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'iframeAllow',
+        (entity) => entity.iframeAllow,
+        (entity, value) => entity.copyWith(iframeAllow: value as String?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'iframeAllowFullscreen',
+        (entity) => entity.iframeAllowFullscreen,
+        (entity, value) =>
+            entity.copyWith(iframeAllowFullscreen: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'iframeSandbox',
+        (entity) => entity.iframeSandbox,
+        (entity, value) => entity.copyWith(iframeSandbox: value as String?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'iframeReferrerPolicy',
+        (entity) => entity.iframeReferrerPolicy,
+        (entity, value) =>
+            entity.copyWith(iframeReferrerPolicy: value as String?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'iframeName',
+        (entity) => entity.iframeName,
+        (entity, value) => entity.copyWith(iframeName: value as String?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'iframeCsp',
+        (entity) => entity.iframeCsp,
+        (entity, value) => entity.copyWith(iframeCsp: value as String?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'dismissDialogues',
+        (entity) => entity.dismissDialogues,
+        (entity, value) => entity.copyWith(dismissDialogues: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'consoleLogEnabled',
+        (entity) => entity.consoleLogEnabled,
+        (entity, value) => entity.copyWith(consoleLogEnabled: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'passkeyBridgeEnabled',
+        (entity) => entity.passkeyBridgeEnabled,
+        (entity, value) =>
+            entity.copyWith(passkeyBridgeEnabled: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'insetsForWebContentToIgnore',
+        (entity) => entity.insetsForWebContentToIgnore,
+        (entity, value) => entity.copyWith(
+          insetsForWebContentToIgnore: value as List<String>?,
+        ),
+      ),
+      Field<WebViewSettings, Object?>(
+        'useNetworkCapture',
+        (entity) => entity.useNetworkCapture,
+        (entity, value) => entity.copyWith(useNetworkCapture: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'networkCaptureMaxBodySize',
+        (entity) => entity.networkCaptureMaxBodySize,
+        (entity, value) =>
+            entity.copyWith(networkCaptureMaxBodySize: value as int?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'networkCaptureBodies',
+        (entity) => entity.networkCaptureBodies,
+        (entity, value) =>
+            entity.copyWith(networkCaptureBodies: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'networkCaptureBinaryBodies',
+        (entity) => entity.networkCaptureBinaryBodies,
+        (entity, value) =>
+            entity.copyWith(networkCaptureBinaryBodies: value as bool?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'networkCaptureUrlPatterns',
+        (entity) => entity.networkCaptureUrlPatterns,
+        (entity, value) =>
+            entity.copyWith(networkCaptureUrlPatterns: value as List<String>?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'networkCaptureUrlPatternType',
+        (entity) => entity.networkCaptureUrlPatternType,
+        (entity, value) =>
+            entity.copyWith(networkCaptureUrlPatternType: value as String?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'networkCaptureResourceTypes',
+        (entity) => entity.networkCaptureResourceTypes,
+        (entity, value) => entity.copyWith(
+          networkCaptureResourceTypes: value as List<String>?,
+        ),
+      ),
+      Field<WebViewSettings, Object?>(
+        'networkCaptureMimeTypes',
+        (entity) => entity.networkCaptureMimeTypes,
+        (entity, value) =>
+            entity.copyWith(networkCaptureMimeTypes: value as List<String>?),
+      ),
+      Field<WebViewSettings, Object?>(
+        'networkCapture',
+        (entity) => entity.networkCapture,
+        (entity, value) => entity.copyWith(networkCapture: value as String?),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(WebViewSettings entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<WebViewSettings> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return WebViewSettings.fromWire(raw, mode: mode);
+  }
+
+  Field<WebViewSettings, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

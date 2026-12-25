@@ -465,3 +465,20 @@ class CreateHeadlessWebViewIntentWireFixtures {
     return maps;
   }
 }
+
+final class CreateHeadlessWebViewIntentWireCodecs {
+  CreateHeadlessWebViewIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<CreateHeadlessWebViewIntent> table =
+      ZorphyWireCodecTable<CreateHeadlessWebViewIntent>(
+        <ZorphyWireCodecEntry<CreateHeadlessWebViewIntent>>[
+          ZorphyWireCodecEntry<CreateHeadlessWebViewIntent>(
+            typeName: 'create_headless_web_view_intent',
+            matches: (Object? value) => value is CreateHeadlessWebViewIntent,
+            encode: (CreateHeadlessWebViewIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                CreateHeadlessWebViewIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

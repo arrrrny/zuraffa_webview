@@ -454,3 +454,27 @@ extension PostMorphing on Post {
     return Get.fromTrusted();
   }
 }
+
+final class WebViewHttpMethodWireCodecs {
+  WebViewHttpMethodWireCodecs._();
+
+  static final ZorphyWireCodecTable<WebViewHttpMethod> table =
+      ZorphyWireCodecTable<WebViewHttpMethod>(
+        <ZorphyWireCodecEntry<WebViewHttpMethod>>[
+          ZorphyWireCodecEntry<WebViewHttpMethod>(
+            typeName: 'get',
+            matches: (Object? value) => value is Get,
+            encode: (WebViewHttpMethod value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                Get.fromWire(wire).valueOrNull,
+          ),
+          ZorphyWireCodecEntry<WebViewHttpMethod>(
+            typeName: 'post',
+            matches: (Object? value) => value is Post,
+            encode: (WebViewHttpMethod value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                Post.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

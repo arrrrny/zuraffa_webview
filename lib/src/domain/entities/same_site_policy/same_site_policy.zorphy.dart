@@ -861,3 +861,41 @@ extension UnspecifiedPolicyMorphing on UnspecifiedPolicy {
     return StrictPolicy.fromTrusted();
   }
 }
+
+final class SameSitePolicyWireCodecs {
+  SameSitePolicyWireCodecs._();
+
+  static final ZorphyWireCodecTable<SameSitePolicy> table =
+      ZorphyWireCodecTable<SameSitePolicy>(
+        <ZorphyWireCodecEntry<SameSitePolicy>>[
+          ZorphyWireCodecEntry<SameSitePolicy>(
+            typeName: 'none_policy',
+            matches: (Object? value) => value is NonePolicy,
+            encode: (SameSitePolicy value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                NonePolicy.fromWire(wire).valueOrNull,
+          ),
+          ZorphyWireCodecEntry<SameSitePolicy>(
+            typeName: 'lax_policy',
+            matches: (Object? value) => value is LaxPolicy,
+            encode: (SameSitePolicy value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                LaxPolicy.fromWire(wire).valueOrNull,
+          ),
+          ZorphyWireCodecEntry<SameSitePolicy>(
+            typeName: 'strict_policy',
+            matches: (Object? value) => value is StrictPolicy,
+            encode: (SameSitePolicy value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                StrictPolicy.fromWire(wire).valueOrNull,
+          ),
+          ZorphyWireCodecEntry<SameSitePolicy>(
+            typeName: 'unspecified_policy',
+            matches: (Object? value) => value is UnspecifiedPolicy,
+            encode: (SameSitePolicy value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                UnspecifiedPolicy.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}

@@ -832,7 +832,10 @@ final class PendingCredentialKeyField {
 /// The reflection-free descriptor for [PendingCredential] (issue #251).
 final class _PendingCredentialDescriptor
     implements
-        ZorphyCompositeKeyDescriptor<PendingCredential, PendingCredentialKey> {
+        ZorphyCompositeKeyDescriptor<PendingCredential, PendingCredentialKey>,
+        ZorphyPatchWireDecodable<PendingCredential>,
+        ZorphyKeyMapDigestible<PendingCredential>,
+        ZorphyCompositeKeyDigestible<PendingCredential, PendingCredentialKey> {
   const _PendingCredentialDescriptor._();
 
   String get typeName {
@@ -895,6 +898,12 @@ final class _PendingCredentialDescriptor
     final text = value == null ? '' : value.toString();
     final tag = value == null ? '~' : '=';
     return '${field.length}:$field^@$tag${text.length}:$text|';
+  }
+
+  String keyDigestOf(PendingCredentialKey key) {
+    return _keySegment('webViewId', key.webViewId) +
+        _keySegment('family', key.family) +
+        _keySegment('challengeId', key.challengeId);
   }
 
   Object? keyComponent(PendingCredential entity, String field) {
@@ -1011,6 +1020,34 @@ final class _PendingCredentialDescriptor
     ZorphyWireMode mode = ZorphyWireMode.tolerant,
   }) {
     return PendingCredential.fromWire(raw, mode: mode);
+  }
+
+  ZorphyBoundaryResult<ZorphyPatch<PendingCredential>> patchFromWire(
+    Map<String, Object?> raw,
+  ) {
+    return PendingCredentialPatch.fromWire(raw)
+        .fold<ZorphyBoundaryResult<ZorphyPatch<PendingCredential>>>(
+          (value) => BoundaryOk<ZorphyPatch<PendingCredential>>(value),
+          (error) => BoundaryErr<ZorphyPatch<PendingCredential>>(
+            targetType: error.targetType,
+            violations: error.violations,
+          ),
+        );
+  }
+
+  ZorphyBoundaryResult<String> keyDigestFromMap(Map<String, Object?> key) {
+    final decoded = decodeKey(key);
+    return decoded.fold<ZorphyBoundaryResult<String>>(
+      (value) => BoundaryOk<String>(
+        _keySegment('webViewId', value.webViewId) +
+            _keySegment('family', value.family) +
+            _keySegment('challengeId', value.challengeId),
+      ),
+      (error) => BoundaryErr<String>(
+        targetType: error.targetType,
+        violations: error.violations,
+      ),
+    );
   }
 
   Field<PendingCredential, Object?>? fieldByPath(String jsonPointer) {

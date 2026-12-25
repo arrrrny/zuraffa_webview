@@ -1359,7 +1359,11 @@ final class CookieKeyField {
 
 /// The reflection-free descriptor for [Cookie] (issue #251).
 final class _CookieDescriptor
-    implements ZorphyCompositeKeyDescriptor<Cookie, CookieKey> {
+    implements
+        ZorphyCompositeKeyDescriptor<Cookie, CookieKey>,
+        ZorphyPatchWireDecodable<Cookie>,
+        ZorphyKeyMapDigestible<Cookie>,
+        ZorphyCompositeKeyDigestible<Cookie, CookieKey> {
   const _CookieDescriptor._();
 
   String get typeName {
@@ -1422,6 +1426,12 @@ final class _CookieDescriptor
     final text = value == null ? '' : value.toString();
     final tag = value == null ? '~' : '=';
     return '${field.length}:$field^@$tag${text.length}:$text|';
+  }
+
+  String keyDigestOf(CookieKey key) {
+    return _keySegment('domain', key.domain) +
+        _keySegment('path', key.path) +
+        _keySegment('name', key.name);
   }
 
   Object? keyComponent(Cookie entity, String field) {
@@ -1550,6 +1560,34 @@ final class _CookieDescriptor
     ZorphyWireMode mode = ZorphyWireMode.tolerant,
   }) {
     return Cookie.fromWire(raw, mode: mode);
+  }
+
+  ZorphyBoundaryResult<ZorphyPatch<Cookie>> patchFromWire(
+    Map<String, Object?> raw,
+  ) {
+    return CookiePatch.fromWire(raw)
+        .fold<ZorphyBoundaryResult<ZorphyPatch<Cookie>>>(
+          (value) => BoundaryOk<ZorphyPatch<Cookie>>(value),
+          (error) => BoundaryErr<ZorphyPatch<Cookie>>(
+            targetType: error.targetType,
+            violations: error.violations,
+          ),
+        );
+  }
+
+  ZorphyBoundaryResult<String> keyDigestFromMap(Map<String, Object?> key) {
+    final decoded = decodeKey(key);
+    return decoded.fold<ZorphyBoundaryResult<String>>(
+      (value) => BoundaryOk<String>(
+        _keySegment('domain', value.domain) +
+            _keySegment('path', value.path) +
+            _keySegment('name', value.name),
+      ),
+      (error) => BoundaryErr<String>(
+        targetType: error.targetType,
+        violations: error.violations,
+      ),
+    );
   }
 
   Field<Cookie, Object?>? fieldByPath(String jsonPointer) {

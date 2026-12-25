@@ -64,7 +64,7 @@ jobs:
           channel: stable
       - name: Install zfa
         run: |
-          dart pub global activate zuraffa_codegen 8.0.0-dev.45
+          dart pub global activate zuraffa_codegen 8.0.0-dev.65
           echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
       - run: flutter pub get
       - name: Zuraffa three-layer skew

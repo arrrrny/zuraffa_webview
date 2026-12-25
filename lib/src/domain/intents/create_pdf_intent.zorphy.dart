@@ -598,3 +598,20 @@ class CreatePdfIntentWireFixtures {
     return maps;
   }
 }
+
+final class CreatePdfIntentWireCodecs {
+  CreatePdfIntentWireCodecs._();
+
+  static final ZorphyWireCodecTable<CreatePdfIntent> table =
+      ZorphyWireCodecTable<CreatePdfIntent>(
+        <ZorphyWireCodecEntry<CreatePdfIntent>>[
+          ZorphyWireCodecEntry<CreatePdfIntent>(
+            typeName: 'create_pdf_intent',
+            matches: (Object? value) => value is CreatePdfIntent,
+            encode: (CreatePdfIntent value) => value.toWire(),
+            decode: (Map<String, Object?> wire) =>
+                CreatePdfIntent.fromWire(wire).valueOrNull,
+          ),
+        ],
+      );
+}
