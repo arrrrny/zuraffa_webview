@@ -25,7 +25,11 @@ void main() {
       persistence: InMemoryPersistenceDescriptor(),
     );
 
-    expect(result.isOk, isTrue, reason: 'bootstrap should succeed with the dependency resolved');
+    expect(
+      result.isOk,
+      isTrue,
+      reason: 'bootstrap should succeed with the dependency resolved',
+    );
     expect(webview.isStarted, isTrue);
     // The dependency starts before the dependent, so the consumer observes the
     // webview module already started when its own start runs.
