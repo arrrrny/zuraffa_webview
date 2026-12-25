@@ -33,7 +33,7 @@ Pure structural split: the 689-LOC library root becomes an imports + `part`
 directives root, and its two top-level declarations move verbatim into cohesive
 sibling part files under `lib/src/di/webview_module/`. No behavior, logic, name,
 or import path changes. `WebViewModule` (the ZfaModule that registers every
-WebView use case) moves to `webview_module/webview_module.dart`; the private
+WebView use case) moves to `webview_module/module.dart`; the private
 `_PipelineUseCase` pipeline wrapper moves to
 `webview_module/pipeline_use_case.dart`. A Dart class cannot span parts, so the
 two declarations are the smallest cohesive units; the registration call sites
@@ -65,7 +65,7 @@ refactor the issue forbids.
 
 - `lib/src/di/webview_module.dart` — rewritten as the library root: the 135
   existing imports + two `part` directives (was 689 LOC with both classes inline).
-- `lib/src/di/webview_module/webview_module.dart` (new) — `part of
+- `lib/src/di/webview_module/module.dart` (new) — `part of
   '../webview_module.dart';` + the verbatim `WebViewModule` declaration (~530 LOC).
 - `lib/src/di/webview_module/pipeline_use_case.dart` (new) — `part of
   '../webview_module.dart';` + the verbatim `_PipelineUseCase` declaration (~24 LOC).
@@ -83,14 +83,14 @@ refactor the issue forbids.
 
 **Preferred**: 3-file split, behavior byte-identical.
 
-1. Create `lib/src/di/webview_module/webview_module.dart` containing
+1. Create `lib/src/di/webview_module/module.dart` containing
    `part of '../webview_module.dart';` followed by the exact `WebViewModule`
    declaration (doc comment + class body) copied from the current root.
 2. Create `lib/src/di/webview_module/pipeline_use_case.dart` containing
    `part of '../webview_module.dart';` followed by the exact `_PipelineUseCase`
    declaration.
 3. Rewrite `lib/src/di/webview_module.dart` to keep the 135 imports verbatim and
-   append `part 'webview_module/webview_module.dart';` and
+   append `part 'webview_module/module.dart';` and
    `part 'webview_module/pipeline_use_case.dart';`, removing both inline
    declarations. The root keeps the single library identity; every public import
    path and symbol is unchanged.
