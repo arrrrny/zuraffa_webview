@@ -22,9 +22,12 @@ fail() { echo "coverage: FAIL - $*" >&2; exit 1; }
 [ -f "$floor_file" ] || fail "coverage floor '$floor_file' not found"
 
 floor_percent="$(sed -n 's/^floor_percent=//p' "$floor_file" | head -n1 | tr -d '[:space:]')"
-case "$floor_percent" in
-  ''|*[!0-9.]*) fail "coverage floor unreadable in $floor_file (expected 'floor_percent=<number>')" ;;
-esac
+# Strict numeric pattern: digits with an optional single 1-2dp fraction.
+# Rejects multi-dot values like `1.2.3`/`..` that awk would silently misparse
+# as a smaller floor — fail-open in a gate that must fail closed.
+if ! [[ "$floor_percent" =~ ^[0-9]+(\.[0-9]{1,2})?$ ]]; then
+  fail "coverage floor unreadable in $floor_file (expected 'floor_percent=<number>')"
+fi
 
 exclude='(\.zorphy\.dart|\.g\.dart|/domain/usecases/|webview_platform_surface\.dart|webview_windows_[a-z_]+\.dart)'
 
@@ -41,7 +44,7 @@ read -r hit total < <(awk -F: '/^LF:/{lf+=$2} /^LH:/{lh+=$2} END{print lh, lf}' 
 [ "$total" -gt 0 ] || fail "no executable lines in the filtered report (total == 0)"
 
 # Integer-hundredths comparison (exact — no float rounding):
-#   floor_h = floor_percent * 100 (exact: the floor is 2dp),
+#   floor_h = floor_percent * 100 (exact: the floor is at most 2dp),
 #   meas_h  = trunc(hit/total*10000) = trunc(measured% * 100).
 # Because floor_h is an integer, meas_h < floor_h  <=>  measured% < floor%.
 read -r floor_h meas_h < <(awk -v hit="$hit" -v total="$total" -v floor="$floor_percent" 'BEGIN{
