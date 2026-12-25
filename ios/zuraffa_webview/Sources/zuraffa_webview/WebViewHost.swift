@@ -515,6 +515,15 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     if settings["webAuthenticationSupport"] != nil {
       applied.append("webAuthenticationSupport")
     }
+    // The adapter enforces these two (origin allow-list in BridgeProtocol and
+    // the capture orchestration), so they are part of the applied configuration
+    // even though the native host does not read them directly (issue 254).
+    if settings["bridgeAllowedOrigins"] != nil {
+      applied.append("bridgeAllowedOrigins")
+    }
+    if settings["captureEnabled"] != nil {
+      applied.append("captureEnabled")
+    }
     let webView = WKWebView(frame: .zero, configuration: configuration)
     webView.navigationDelegate = self
     webView.uiDelegate = self

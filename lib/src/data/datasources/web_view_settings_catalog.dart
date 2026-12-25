@@ -185,6 +185,11 @@ abstract final class WebViewSettingsCatalog {
     'allowFileAccessFromFileURLs',
     'incognito',
     'bridgeEnabled',
+    // Dart-enforced on macOS (origin allow-list in BridgeProtocol, capture
+    // orchestration in host_webview_media.dart), so the host reports them
+    // applied too; the Swift host records them in createView (issue 254).
+    'bridgeAllowedOrigins',
+    'captureEnabled',
     'limitsNavigationsToAppBoundDomains',
     'isTextInteractionEnabled',
     'isElementFullscreenEnabled',

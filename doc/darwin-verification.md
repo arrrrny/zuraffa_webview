@@ -38,25 +38,36 @@ PR [#237](https://github.com/arrrrny/zuraffa_webview/pull/237).
 ## The settings report (from #232)
 
 The tour printed these on macOS 26.7.3 and an iPhone 17 Pro simulator
-(iOS 26.5):
+(iOS 26.5) — the pre-fix report that issue #254 corrects:
 
 ```text
 macOS: platform=macos applied=[bridgeEnabled, mediaPlaybackRequiresUserGesture] unsupported=[bridgeAllowedOrigins, captureEnabled] ignored=[]
 iOS:   platform=ios  applied=[bridgeAllowedOrigins, bridgeEnabled, captureEnabled, mediaPlaybackRequiresUserGesture] unsupported=[] ignored=[]
 ```
 
-`doc/webview-settings.md` (generated from the settings catalog) likewise lists
-`captureEnabled` and `bridgeAllowedOrigins` as `unsupported` in the macOS
-column. The macOS host reports `captureEnabled` as unsupported, which is the
-setting the acceptance criterion names as the documented blocker; it is
-recorded here.
+Issue #254 fixes the macOS half of that mismatch: the settings catalog now
+honors `bridgeAllowedOrigins` and `captureEnabled` on macOS — they are
+Dart-enforced (the origin allow-list in `BridgeProtocol`, the capture
+orchestration in `host_webview_media.dart`), so reporting them `unsupported`
+was a reporting bug, not a capability gap — and the macOS/iOS Swift hosts
+record both as applied in `createView`. After the fix the macOS plan report
+shows both as `applied`, identical to iOS, and `doc/webview-settings.md`
+lists them as `creation-only` (not `unsupported`) in the macOS column. A
+re-run of the tour on a Darwin host should therefore show them applied; the
+pre-fix block above is retained as the evidence of the bug.
+
+`doc/webview-settings.md` (generated from the settings catalog) previously
+listed `captureEnabled` and `bridgeAllowedOrigins` as `unsupported` in the
+macOS column; that is corrected by the #254 fix.
 
 The report is not the whole story, and a Darwin run should settle it: capture
 instrumentation posts through the page bridge, and `startCapture` refuses with
 `webview.bridgeDisabled` unless `bridgeEnabled` is on
 (`lib/src/data/platforms/host/host_webview_media.dart`). macOS reports
-`bridgeEnabled` as applied, so the unsupported `captureEnabled` alone does not
-prove why the exchange never arrived.
+`bridgeEnabled` as applied, so the unsupported `captureEnabled` alone did not
+prove why the exchange never arrived — and the #254 regression test pins that
+`startCapture` returns `webview.bridgeDisabled` with `bridgeEnabled: false`
+and records exchanges with `bridgeEnabled: true` + `captureEnabled: true`.
 
 ## Evidence already on master
 
@@ -90,4 +101,9 @@ table in the tracking issue and tick the two boxes there.
 ## Ownership
 
 The rows stay unticked until that Darwin run happens; they are owned by the
-release lane, not by an implementation task on a Linux host.
+release lane, not by an implementation task on a Linux host. The settings
+report mismatch itself (#254 — macOS reporting `bridgeAllowedOrigins` and
+`captureEnabled` `unsupported`) is fixed by the implementation PR and does
+not gate either row; the two rows remain blocked only by the external
+constraints above (no Darwin runtime on Linux hosts and the unreachable
+`flutter_intercept_app` parity tour).
