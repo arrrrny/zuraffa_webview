@@ -9,6 +9,8 @@
 # manifest - removing a row means killing every survivor it brings in.
 #
 # Format: <path><TAB><reason>. Sorted.
+lib/src/data/platforms/host/host_webview_delegates/auth_challenges.dart	not yet surveyed (split target of #257; pure relocation of host_webview_delegates.dart, itself outside the curated mutation scope)
+lib/src/data/platforms/host/host_webview_delegates/ui_responses.dart	not yet surveyed (split target of #257; pure relocation of host_webview_delegates.dart, itself outside the curated mutation scope)
 lib/src/domain/entities/auth_challenge_response/auth_challenge_response.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
 lib/src/domain/entities/auth_credentials/auth_credentials.dart	widening backlog: 2 measured mutants, not yet surveyed
 lib/src/domain/entities/bridge_direction/bridge_direction.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
@@ -140,7 +142,7 @@ lib/src/domain/intents/stop_tracing_intent/stop_tracing_intent.dart	no mutants m
 lib/src/domain/intents/store_credentials_intent/store_credentials_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
 lib/src/domain/intents/unregister_service_worker_intent/unregister_service_worker_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
 lib/src/domain/intents/write_storage_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
-lib/src/domain/ports/webview_platform_port.dart	widening backlog: 62 measured mutants, not yet surveyed
+lib/src/domain/ports/webview_platform_port.dart	no mutants measured (thin library root after the split: method declarations moved to the scoped part files)
 lib/src/domain/usecases/cancel_print_job.dart	widening backlog: 1 measured mutants, not yet surveyed
 lib/src/domain/usecases/capture_screenshot.dart	widening backlog: 1 measured mutants, not yet surveyed
 lib/src/domain/usecases/clear_find.dart	widening backlog: 1 measured mutants, not yet surveyed

@@ -110,12 +110,13 @@ void main() {
         );
       }
       // The macOS Swift host reads 15 keys in `configure`, 9 in `applyLive`,
-      // `bridgeEnabled` in `createView` and `webAuthenticationSupport` in the
-      // passkey shim install: keep the mapping pinned so a host edit must
+      // `bridgeEnabled`/`webAuthenticationSupport` in `createView`, and the two
+      // Dart-enforced settings `bridgeAllowedOrigins`/`captureEnabled` in
+      // `createView` (issue 254): keep the mapping pinned so a host edit must
       // update it.
-      expect(WebViewSettingsCatalog.macosCreationSettings, hasLength(17));
+      expect(WebViewSettingsCatalog.macosCreationSettings, hasLength(19));
       expect(runtime, hasLength(9));
-      expect(applied, hasLength(26));
+      expect(applied, hasLength(28));
     });
 
     test(
