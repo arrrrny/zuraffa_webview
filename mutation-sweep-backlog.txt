@@ -69,6 +69,7 @@ lib/src/domain/entities/service_worker_info/service_worker_info.dart	no mutants 
 lib/src/domain/entities/service_worker_list/service_worker_list.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
 lib/src/domain/entities/settings_report/settings_report.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
 lib/src/domain/entities/storage_snapshot/storage_snapshot.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/entities/swept_stores_result/swept_stores_result.dart	no mutants measured (abstract/interface file: no executable logic); a zero-mutant scoped file grades as missing evidence
 lib/src/domain/entities/trace_event/trace_event.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
 lib/src/domain/entities/tracing_settings/tracing_settings.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
 lib/src/domain/entities/unsupported_setting/unsupported_setting.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
@@ -142,8 +143,12 @@ lib/src/domain/intents/stop_localhost_server_intent/stop_localhost_server_intent
 lib/src/domain/intents/stop_media_capture_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
 lib/src/domain/intents/stop_tracing_intent/stop_tracing_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
 lib/src/domain/intents/store_credentials_intent/store_credentials_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/intents/sweep_orphaned_stores_intent.dart	no mutants measured (abstract/interface file: no executable logic); a zero-mutant scoped file grades as missing evidence
 lib/src/domain/intents/unregister_service_worker_intent/unregister_service_worker_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
 lib/src/domain/intents/write_storage_intent.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/ports/headless_view_pool_port.dart	no mutants measured (abstract/interface file: no executable logic); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/ports/print_job_registry.dart	no mutants measured (abstract/interface file: no executable logic); a zero-mutant scoped file grades as missing evidence
+lib/src/domain/ports/profile_store_key_resolver.dart	no mutants measured (abstract/interface file: no executable logic); a zero-mutant scoped file grades as missing evidence
 lib/src/domain/ports/webview_platform_port.dart	no mutants measured (thin library root after the split: method declarations moved to the scoped part files)
 lib/src/domain/usecases/cancel_print_job.dart	widening backlog: 1 measured mutants, not yet surveyed
 lib/src/domain/usecases/capture_screenshot.dart	widening backlog: 1 measured mutants, not yet surveyed
@@ -191,6 +196,7 @@ lib/src/domain/usecases/stop_localhost_server.dart	widening backlog: 1 measured 
 lib/src/domain/usecases/stop_media_capture.dart	widening backlog: 1 measured mutants, not yet surveyed
 lib/src/domain/usecases/stop_tracing.dart	widening backlog: 1 measured mutants, not yet surveyed
 lib/src/domain/usecases/store_credentials.dart	widening backlog: 1 measured mutants, not yet surveyed
+lib/src/domain/usecases/sweep_orphaned_stores.dart	not yet surveyed
 lib/src/domain/usecases/unregister_service_worker.dart	widening backlog: 1 measured mutants, not yet surveyed
 lib/src/domain/usecases/write_storage.dart	widening backlog: 1 measured mutants, not yet surveyed
 lib/src/domain/webview_error_codes.dart	no mutants measured (value/barrel file); a zero-mutant scoped file grades as missing evidence

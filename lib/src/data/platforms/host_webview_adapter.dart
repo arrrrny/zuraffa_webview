@@ -146,3 +146,5 @@ part 'host/host_webview_delegates/ui_responses.dart';
 part 'host/host_webview_services.dart';
 part 'host/host_webview_media.dart';
 part 'host/host_webview_core.dart';
+part 'host/host_webview_core_lifecycle.dart';
+part 'host/host_webview_core_settings.dart';
