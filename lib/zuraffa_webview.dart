@@ -13,6 +13,8 @@ export 'src/data/platforms/ios/ios_webview_adapter.dart';
 export 'src/data/platforms/linux/linux_webview_adapter.dart';
 export 'src/data/platforms/windows/windows_webview_adapter.dart';
 export 'src/data/platforms/macos/macos_webview_adapter.dart';
+export 'src/data/platforms/webview_content_host.dart';
+export 'src/data/platforms/windows/webview_windows_content_host.dart';
 export 'src/data/datasources/webview_event_stream.dart';
 
 // Domain vocabulary (all Zorphy-generated).
@@ -71,6 +73,9 @@ export 'src/domain/entities/web_view_settings/web_view_settings.dart';
 
 // The single platform port.
 export 'src/domain/ports/webview_platform_port.dart';
+export 'src/domain/ports/headless_view_pool_port.dart';
+export 'src/domain/ports/print_job_registry.dart';
+export 'src/domain/ports/profile_store_key_resolver.dart';
 
 // Intents and generated use cases.
 export 'src/domain/intents/create_webview_intent.dart';
@@ -81,6 +86,8 @@ export 'src/domain/intents/load_request_intent.dart';
 export 'src/domain/intents/read_navigation_state_intent.dart';
 export 'src/domain/intents/reload_intent.dart';
 export 'src/domain/intents/stop_loading_intent.dart';
+export 'src/domain/intents/apply_settings_intent.dart';
+export 'src/domain/intents/sweep_orphaned_stores_intent.dart';
 export 'src/domain/usecases/create_web_view.dart';
 export 'src/domain/usecases/dispose_web_view.dart';
 export 'src/domain/usecases/go_back.dart';
@@ -131,10 +138,12 @@ export 'src/data/datasources/secret_redactor.dart';
 export 'src/data/datasources/webview_failure_mapper.dart';
 export 'src/data/datasources/webview_lifecycle_owner.dart';
 export 'src/data/datasources/web_view_session_data_source.dart';
+export 'src/data/datasources/credential_challenge_registry.dart';
 export 'src/presentation/browser/in_app_browser.dart';
 export 'src/presentation/webview/headless_webview.dart';
 export 'src/domain/entities/capture_log/capture_log.dart';
 export 'src/domain/entities/storage_snapshot/storage_snapshot.dart';
+export 'src/domain/entities/swept_stores_result/swept_stores_result.dart';
 export 'src/domain/intents/create_headless_webview_intent.dart';
 export 'src/domain/intents/read_cookies_intent.dart';
 export 'src/domain/intents/set_cookie_intent.dart';
