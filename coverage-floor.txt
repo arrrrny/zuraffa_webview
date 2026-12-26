@@ -1,0 +1,15 @@
+# coverage-floor.txt — fail-closed line-coverage floor for zuraffa_webview
+# Ratchet-only: this value never decreases. Raise it when coverage grows;
+# CI fails when the measured coverage drops below it.
+#
+# Scope: lib/ hand-written Dart, excluding generated *.g.dart / *.zorphy.dart /
+# *.g.theme.dart, generated domain/usecases/, webview_platform_surface.dart and
+# webview_windows_*.dart — per AGENTS.md the platform surface and the Windows /
+# Linux Dart hosts cannot execute on the VM gate (they are validated on their
+# own runners), so they are not part of the measured denominator.
+#
+# Measured on ubuntu-latest (GitHub Actions) at commit
+# c9eee1836929a5a54cca7fa429e118df27cbb675 (base): 100.00% line coverage of
+# the scoped hand-written lib (the repo's established 100% gate). The exact
+# covered/total line counts are confirmed by the CI coverage run on this PR.
+floor_percent=100.00

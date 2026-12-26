@@ -139,6 +139,8 @@ part 'host/host_webview_navigation.dart';
 part 'host/host_webview_storage.dart';
 part 'host/host_webview_bridge.dart';
 part 'host/host_webview_delegates.dart';
+part 'host/host_webview_delegates/auth_challenges.dart';
+part 'host/host_webview_delegates/ui_responses.dart';
 part 'host/host_webview_services.dart';
 part 'host/host_webview_media.dart';
 part 'host/host_webview_core.dart';
