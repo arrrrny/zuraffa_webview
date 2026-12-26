@@ -9,5 +9,13 @@ PATH="${PUB_CACHE:-$HOME/.pub-cache}/bin:$PATH"
 export PATH
 . "$(dirname "$0")/zci_engine.sh"
 zci_engine_guard || exit 2
+# #281: the Coverage step needs more than the engine's default 45m per-step
+# ceiling on 2-core merge-lane hosts, which truncated the full-coverage gate
+# (SIGTERM at 2700s). Raise the default per-step ceiling unless the caller
+# passes one explicitly; STEP_TIMEOUT overrides the default.
+case " $* " in
+  *" --step-timeout "*|*" --timeout "*) ;;
+  *) set -- --step-timeout "${STEP_TIMEOUT:-90m}" "$@" ;;
+esac
 if command -v local_ci >/dev/null 2>&1; then exec local_ci "$@"; fi
 exec zci "$@"
