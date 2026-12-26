@@ -45,7 +45,7 @@ enum _AuthChallengeKind {
   safeBrowsing,
 }
 
-extension _HostWebViewDelegatesPending on HostWebViewAdapter {
+extension _HostWebViewDelegatesPending on _HostWebViewAdapterBase {
   // ---- pending-event lifecycle, generic dispatch and challenge tracking ----
 
   /// Remembers [requestId] as answerable and arms its default-answer timer.

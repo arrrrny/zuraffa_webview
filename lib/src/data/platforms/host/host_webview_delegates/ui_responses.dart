@@ -1,6 +1,6 @@
 part of '../../host_webview_adapter.dart';
 
-extension _HostWebViewDelegatesUI on HostWebViewAdapter {
+extension _HostWebViewDelegatesUI on _HostWebViewAdapterBase {
   // ---- UI respond impls: dialogs, permissions, windows, navigation, file choosers, downloads, context menus, content blockers ----
 
   Future<Result<void, AppFailure>> _respondToJavaScriptDialogImpl(
