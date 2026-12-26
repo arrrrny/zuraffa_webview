@@ -1,6 +1,6 @@
 part of '../host_webview_adapter.dart';
 
-extension _HostWebViewNavigation on HostWebViewAdapter {
+extension _HostWebViewNavigation on _HostWebViewAdapterBase {
   // ---- Navigation and view lifecycle ----
 
   Future<Result<WebViewHandle, AppFailure>> _createViewImpl(

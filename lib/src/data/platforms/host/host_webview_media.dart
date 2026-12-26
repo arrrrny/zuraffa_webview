@@ -3,7 +3,7 @@ part of '../host_webview_adapter.dart';
 /// The user-script id that keeps the capture wrappers installed per document.
 const String _captureScriptId = 'zuraffa.capture.instrumentation';
 
-extension _HostWebViewMedia on HostWebViewAdapter {
+extension _HostWebViewMedia on _HostWebViewAdapterBase {
   // ---- Media, print and capture (spec 008) ----
 
   Future<Result<CaptureLog, AppFailure>> _startCaptureImpl(

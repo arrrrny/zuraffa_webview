@@ -1,6 +1,6 @@
 part of '../host_webview_adapter.dart';
 
-extension _HostWebViewBridge on HostWebViewAdapter {
+extension _HostWebViewBridge on _HostWebViewAdapterBase {
   // ---- JavaScript, injection, bridge, messaging and capture ----
 
   WebViewEventStream _eventStream(String webViewId) => _events.putIfAbsent(
