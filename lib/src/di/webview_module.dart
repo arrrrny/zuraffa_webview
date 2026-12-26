@@ -134,35 +134,5 @@ import '../domain/usecases/save_web_archive.dart';
 import '../domain/usecases/stop_media_capture.dart';
 import '../domain/usecases/sweep_orphaned_stores.dart';
 
-/// Registers every WebView use case on a bootstrapped Zuraffa application.
-///
-/// It is also the package's [ZfaModule]: it owns the persisted
-/// [WebViewHandle] descriptor and contributes the failure classifier and
-/// cleanup reactions to the bootstrap. Headless admission belongs to the
-/// platform adapter's own pool. Every capability arrives through the
-/// constructor-injected [port].
-
-part 'webview_module_class.dart';
-
-/// Runs a use case through its [ZfaPipeline] onion.
-///
-/// [ZfaUseCase.call] already owns the cancellation checkpoint and the
-/// typed-failure boundary, so [execute] only has to unwrap the pipeline's
-/// [Result] back into the value-or-throw shape the base class expects.
-final class _PipelineUseCase<I extends ZorphyIntentBase, O>
-    extends ZfaUseCase<I, O> {
-  _PipelineUseCase(this._pipeline, this._inner);
-
-  final ZfaPipeline<I, O> _pipeline;
-  final ZfaUseCase<I, O> _inner;
-
-  @override
-  Future<O> execute(I intent, ZfaContext ctx) async {
-    final result = await _pipeline.run(
-      intent,
-      ctx,
-      handler: (input, context) => _inner.call(input, context),
-    );
-    return result.fold((value) => value, (failure) => throw failure);
-  }
-}
+part 'webview_module/module.dart';
+part 'webview_module/pipeline_use_case.dart';

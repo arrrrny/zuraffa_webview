@@ -1,5 +1,12 @@
-part of 'webview_module.dart';
+part of '../webview_module.dart';
 
+/// Registers every WebView use case on a bootstrapped Zuraffa application.
+///
+/// It is also the package's [ZfaModule]: it owns the persisted
+/// [WebViewHandle] descriptor and contributes the failure classifier and
+/// cleanup reactions to the bootstrap. Headless admission belongs to the
+/// platform adapter's own pool. Every capability arrives through the
+/// constructor-injected [port].
 final class WebViewModule extends ZfaModule {
   WebViewModule({
     required this.port,
@@ -115,17 +122,8 @@ final class WebViewModule extends ZfaModule {
   ) =>
       (wire) => fromWire(wire).getOrThrow();
 
-  /// Registers every WebView use case on [bootstrap], grouped by domain so a
-  /// reviewer can read one capability group per registrar.
+  /// Registers every WebView use case on [bootstrap].
   void register(ZuraffaBootstrap bootstrap) {
-    _registerNavigationUseCases(bootstrap);
-    _registerStorageUseCases(bootstrap);
-    _registerBridgeCaptureUseCases(bootstrap);
-    _registerDelegateMediaUseCases(bootstrap);
-  }
-
-  /// Registers the navigation use cases: view creation/headless creation, disposal, the navigation flow and history.
-  void _registerNavigationUseCases(ZuraffaBootstrap bootstrap) {
     _register<CreateWebViewIntent, WebViewHandle>(
       bootstrap,
       CreateWebViewIntent.descriptor.intentName,
@@ -180,34 +178,12 @@ final class WebViewModule extends ZfaModule {
       GoForwardIntent.fromWire,
       GoForwardUseCase(port),
     );
-    _register<ReadWebHistoryIntent, WebHistory>(
+    _register<EvaluateJavaScriptIntent, JavaScriptResult>(
       bootstrap,
-      'ReadWebHistoryIntent',
-      ReadWebHistoryIntent.fromWire,
-      ReadWebHistoryUseCase(port),
+      EvaluateJavaScriptIntent.descriptor.intentName,
+      EvaluateJavaScriptIntent.fromWire,
+      EvaluateJavaScriptUseCase(port),
     );
-    _register<GoToHistoryEntryIntent, NavigationState>(
-      bootstrap,
-      'GoToHistoryEntryIntent',
-      GoToHistoryEntryIntent.fromWire,
-      GoToHistoryEntryUseCase(port),
-    );
-    _register<ReloadFromOriginIntent, NavigationState>(
-      bootstrap,
-      'ReloadFromOriginIntent',
-      ReloadFromOriginIntent.fromWire,
-      ReloadFromOriginUseCase(port),
-    );
-    _register<ReadPageInfoIntent, PageInfo>(
-      bootstrap,
-      'ReadPageInfoIntent',
-      ReadPageInfoIntent.fromWire,
-      ReadPageInfoUseCase(port),
-    );
-  }
-
-  /// Registers the cookie and storage use cases.
-  void _registerStorageUseCases(ZuraffaBootstrap bootstrap) {
     _register<SetCookieIntent, Cookie>(
       bootstrap,
       SetCookieIntent.descriptor.intentName,
@@ -244,16 +220,6 @@ final class WebViewModule extends ZfaModule {
       ClearStorageIntent.fromWire,
       ClearStorageUseCase(port),
     );
-  }
-
-  /// Registers the bridge, capture, screenshot, settings and orphaned-store use cases.
-  void _registerBridgeCaptureUseCases(ZuraffaBootstrap bootstrap) {
-    _register<EvaluateJavaScriptIntent, JavaScriptResult>(
-      bootstrap,
-      EvaluateJavaScriptIntent.descriptor.intentName,
-      EvaluateJavaScriptIntent.fromWire,
-      EvaluateJavaScriptUseCase(port),
-    );
     _register<StartCaptureIntent, CaptureLog>(
       bootstrap,
       StartCaptureIntent.descriptor.intentName,
@@ -278,40 +244,6 @@ final class WebViewModule extends ZfaModule {
       OpenBrowserIntent.fromWire,
       OpenBrowserUseCase(port),
     );
-    _register<CloseBrowserIntent, WebViewHandle>(
-      bootstrap,
-      CloseBrowserIntent.descriptor.intentName,
-      CloseBrowserIntent.fromWire,
-      CloseBrowserUseCase(port),
-    );
-    _register<ApplySettingsIntent, WebViewHandle>(
-      bootstrap,
-      'ApplySettingsIntent',
-      ApplySettingsIntent.fromWire,
-      ApplySettingsUseCase(port),
-    );
-    _register<CaptureScreenshotIntent, Screenshot>(
-      bootstrap,
-      'CaptureScreenshotIntent',
-      CaptureScreenshotIntent.fromWire,
-      CaptureScreenshotUseCase(port),
-    );
-    _register<StopMediaCaptureIntent, MediaCaptureState>(
-      bootstrap,
-      'StopMediaCaptureIntent',
-      StopMediaCaptureIntent.fromWire,
-      StopMediaCaptureUseCase(port),
-    );
-    _register<SweepOrphanedStoresIntent, SweptStoresResult>(
-      bootstrap,
-      'SweepOrphanedStoresIntent',
-      SweepOrphanedStoresIntent.fromWire,
-      SweepOrphanedStoresUseCase(port),
-    );
-  }
-
-  /// Registers the proxy, credentials, localhost server, service worker, tracing, web-auth, print, find, PDF, archive and browser use cases.
-  void _registerDelegateMediaUseCases(ZuraffaBootstrap bootstrap) {
     _register<SetProxyIntent, ProxySettings>(
       bootstrap,
       SetProxyIntent.descriptor.intentName,
@@ -408,6 +340,24 @@ final class WebViewModule extends ZfaModule {
       CancelPrintJobIntent.fromWire,
       CancelPrintJobUseCase(port),
     );
+    _register<CloseBrowserIntent, WebViewHandle>(
+      bootstrap,
+      CloseBrowserIntent.descriptor.intentName,
+      CloseBrowserIntent.fromWire,
+      CloseBrowserUseCase(port),
+    );
+    _register<ApplySettingsIntent, WebViewHandle>(
+      bootstrap,
+      'ApplySettingsIntent',
+      ApplySettingsIntent.fromWire,
+      ApplySettingsUseCase(port),
+    );
+    _register<CaptureScreenshotIntent, Screenshot>(
+      bootstrap,
+      'CaptureScreenshotIntent',
+      CaptureScreenshotIntent.fromWire,
+      CaptureScreenshotUseCase(port),
+    );
     _register<FindInPageIntent, FindSession>(
       bootstrap,
       'FindInPageIntent',
@@ -455,6 +405,42 @@ final class WebViewModule extends ZfaModule {
       'OpenWebArchiveIntent',
       OpenWebArchiveIntent.fromWire,
       OpenWebArchiveUseCase(port),
+    );
+    _register<ReadWebHistoryIntent, WebHistory>(
+      bootstrap,
+      'ReadWebHistoryIntent',
+      ReadWebHistoryIntent.fromWire,
+      ReadWebHistoryUseCase(port),
+    );
+    _register<GoToHistoryEntryIntent, NavigationState>(
+      bootstrap,
+      'GoToHistoryEntryIntent',
+      GoToHistoryEntryIntent.fromWire,
+      GoToHistoryEntryUseCase(port),
+    );
+    _register<ReloadFromOriginIntent, NavigationState>(
+      bootstrap,
+      'ReloadFromOriginIntent',
+      ReloadFromOriginIntent.fromWire,
+      ReloadFromOriginUseCase(port),
+    );
+    _register<ReadPageInfoIntent, PageInfo>(
+      bootstrap,
+      'ReadPageInfoIntent',
+      ReadPageInfoIntent.fromWire,
+      ReadPageInfoUseCase(port),
+    );
+    _register<StopMediaCaptureIntent, MediaCaptureState>(
+      bootstrap,
+      'StopMediaCaptureIntent',
+      StopMediaCaptureIntent.fromWire,
+      StopMediaCaptureUseCase(port),
+    );
+    _register<SweepOrphanedStoresIntent, SweptStoresResult>(
+      bootstrap,
+      'SweepOrphanedStoresIntent',
+      SweepOrphanedStoresIntent.fromWire,
+      SweepOrphanedStoresUseCase(port),
     );
   }
 
