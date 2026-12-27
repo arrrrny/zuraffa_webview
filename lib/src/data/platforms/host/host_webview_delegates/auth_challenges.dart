@@ -1,6 +1,6 @@
 part of '../../host_webview_adapter.dart';
 
-extension _HostWebViewDelegatesAuth on HostWebViewAdapter {
+extension _HostWebViewDelegatesAuth on _HostWebViewAdapterBase {
   // ---- passkeys, notification permission, auth challenges and the wire encoder ----
 
   Future<Result<void, AppFailure>> _respondToPasskeyImpl(

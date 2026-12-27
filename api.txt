@@ -3677,19 +3677,9 @@ package:zuraffa_webview/zuraffa_webview.dart:
     list (static method: List<HistoryChanged> Function({int count = 10}))
     maybeSingle (static method: HistoryChanged? Function({int depth = 0, int seed = 0}))
     single (static method: HistoryChanged Function({int depth = 0, int seed = 0}))
-  HostWebViewAdapter (class extends Object with _WebViewLifecycleOps, _WebViewSettingsOps implements WebViewPlatformPort, final):
+  HostWebViewAdapter (class extends _HostWebViewAdapterBase implements WebViewPlatformPort, final):
     maxJavaScriptResultBytes (static const getter: int = 1048576)
     new (constructor: HostWebViewAdapter Function(WebViewContentHost, {DateTime Function()? clock, CredentialChallengeRegistry? credentialChallenges, Duration defaultResponseTimeout = Duration(minutes: 5), HeadlessViewPool? headless, InjectionContentResolver? injectionResolver, Duration navigationTimeout = Duration(seconds: 30), Timer Function(Duration, void Function())? timerFactory}))
-    capabilities (getter: PlatformCapabilities)
-    headlessResumed (getter: Stream<String>)
-    platform (getter: String)
-    profileStoreKeys (getter: ProfileStoreKeyResolver)
-    traceEvents (getter: Stream<TraceEvent>)
-    createPrintJobRegistry (method: PrintJobRegistry Function())
-    eventsOf (method: Stream<WebViewEvent> Function(String))
-    headlessStateOf (method: HeadlessViewState? Function(String))
-    initialNavigationStateOf (method: NavigationState Function(String))
-    webMessagesOf (method: Stream<WebMessage> Function(String))
   HtmlString (class extends WebViewLoadType implements ZorphyUnionBase, ZorphyBoundedWireEncodable, final):
     fromJson (static method: ZorphyBoundaryResult<HtmlString> Function(Map<String, dynamic>))
     fromWire (static method: ZorphyBoundaryResult<HtmlString> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
@@ -11451,8 +11441,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
 package:zuraffa_webview/src/data/datasources/credential_challenge_registry.dart:
   CredentialChallengeRegistry (non-public)
 package:zuraffa_webview/src/data/platforms/host_webview_adapter.dart:
-  _WebViewLifecycleOps (non-public)
-  _WebViewSettingsOps (non-public)
+  _HostWebViewAdapterBase (non-public)
 package:zuraffa_webview/src/data/platforms/webview_content_host.dart:
   WebViewContentHost (non-public)
 package:zuraffa_webview/src/data/platforms/windows/webview_windows_content_host.dart:

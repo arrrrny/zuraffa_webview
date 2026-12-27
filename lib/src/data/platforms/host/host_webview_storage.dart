@@ -2,7 +2,7 @@ part of '../host_webview_adapter.dart';
 
 const Set<String> _storageAreas = {'local', 'session'};
 
-extension _HostWebViewStorage on HostWebViewAdapter {
+extension _HostWebViewStorage on _HostWebViewAdapterBase {
   // ---- Settings, cookies and DOM storage ----
 
   Future<Result<EffectiveSettings, AppFailure>> _readEffectiveSettingsImpl(
