@@ -126,4 +126,4 @@ part 'webview_platform_port/services.dart';
 /// the same value; adapters MUST NOT deduplicate or collapse requests on it.
 
 abstract interface class WebViewPlatformPort
-    implements _InteractionPort, _ContentPort, _ServicesPort {}
+    implements InteractionPort, ContentPort, ServicesPort {}
