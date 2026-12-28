@@ -154,7 +154,7 @@ committing the #285 mixin-flattening golden.
 - Green: same command after the change.
 - `dart run api_summary --check --allow-non-public-types` — exit 0 (repo gate
   + refreshed golden).
-- `dart run api_summary --check` — records the remaining 5 library-private
+- `dart run api_summary --check` — records the remaining 6 library-private
   `extends`/`with` false positives on the stale standalone 1.3.1.
 - Throwaway copy: `dart run zuraffa_ci:api_summary --write && dart run
   zuraffa_ci:api_summary --check` (no opt-out) — exit 0, zero non-public

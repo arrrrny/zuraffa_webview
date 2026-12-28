@@ -92,7 +92,21 @@ void main() {
       ServicesPort,
     ];
 
-    expect(types, hasLength(13));
+    expect(types.map((type) => type.toString()), <String>[
+      'ApplySettingsIntent',
+      'CredentialChallengeRegistry',
+      'PendingCredential',
+      'HeadlessViewPoolPort',
+      'PrintJobRegistry',
+      'ProfileStoreKeyResolver',
+      'SweepOrphanedStoresIntent',
+      'SweptStoresResult',
+      'WebViewContentHost',
+      'WebviewWindowsContentHost',
+      'ContentPort',
+      'InteractionPort',
+      'ServicesPort',
+    ]);
   });
 }
 
