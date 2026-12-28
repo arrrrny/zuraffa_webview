@@ -12,7 +12,9 @@ export 'src/data/platforms/android/android_webview_adapter.dart';
 export 'src/data/platforms/ios/ios_webview_adapter.dart';
 export 'src/data/platforms/linux/linux_webview_adapter.dart';
 export 'src/data/platforms/windows/windows_webview_adapter.dart';
+export 'src/data/platforms/windows/webview_windows_content_host.dart';
 export 'src/data/platforms/macos/macos_webview_adapter.dart';
+export 'src/data/platforms/webview_content_host.dart';
 export 'src/data/datasources/webview_event_stream.dart';
 
 // Domain vocabulary (all Zorphy-generated).
@@ -45,6 +47,7 @@ export 'src/domain/entities/mixed_content_mode/mixed_content_mode.dart';
 export 'src/domain/entities/navigation_state/navigation_state.dart';
 export 'src/domain/entities/effective_settings/effective_settings.dart';
 export 'src/domain/entities/page_info/page_info.dart';
+export 'src/domain/entities/pending_credential/pending_credential.dart';
 export 'src/domain/entities/settings_report/settings_report.dart';
 export 'src/domain/entities/unsupported_setting/unsupported_setting.dart';
 export 'src/domain/entities/notification_permission/notification_permission.dart';
@@ -71,6 +74,9 @@ export 'src/domain/entities/web_view_settings/web_view_settings.dart';
 
 // The single platform port.
 export 'src/domain/ports/webview_platform_port.dart';
+export 'src/domain/ports/headless_view_pool_port.dart';
+export 'src/domain/ports/print_job_registry.dart';
+export 'src/domain/ports/profile_store_key_resolver.dart';
 
 // Intents and generated use cases.
 export 'src/domain/intents/create_webview_intent.dart';
@@ -91,6 +97,7 @@ export 'src/domain/usecases/reload.dart';
 export 'src/domain/usecases/stop_loading.dart';
 export 'src/domain/intents/go_to_history_entry_intent.dart';
 export 'src/domain/intents/read_effective_settings_intent.dart';
+export 'src/domain/intents/apply_settings_intent.dart';
 export 'src/domain/intents/read_page_info_intent.dart';
 export 'src/domain/intents/read_web_history_intent.dart';
 export 'src/domain/intents/reload_from_origin_intent.dart';
@@ -123,6 +130,7 @@ export 'src/data/datasources/capture_recorder.dart';
 export 'src/data/datasources/capture_session.dart';
 export 'src/data/datasources/cookie_jar.dart';
 export 'src/data/datasources/profile_store_registry.dart';
+export 'src/data/datasources/credential_challenge_registry.dart';
 export 'src/data/datasources/headless_view_pool.dart';
 export 'src/data/datasources/interception_evaluator.dart';
 export 'src/data/datasources/injection_content_resolver.dart';
@@ -223,7 +231,9 @@ export 'src/domain/intents/start_web_auth_session_intent/start_web_auth_session_
 export 'src/domain/intents/stop_localhost_server_intent/stop_localhost_server_intent.dart';
 export 'src/domain/intents/stop_tracing_intent/stop_tracing_intent.dart';
 export 'src/domain/intents/store_credentials_intent/store_credentials_intent.dart';
+export 'src/domain/intents/sweep_orphaned_stores_intent.dart';
 export 'src/domain/intents/unregister_service_worker_intent/unregister_service_worker_intent.dart';
+export 'src/domain/entities/swept_stores_result/swept_stores_result.dart';
 export 'src/domain/usecases/cancel_print_job.dart';
 export 'src/domain/usecases/clear_proxy.dart';
 export 'src/domain/usecases/configure_tracing.dart';

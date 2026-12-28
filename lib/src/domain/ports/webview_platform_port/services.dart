@@ -1,7 +1,7 @@
 part of '../webview_platform_port.dart';
 
 /// Platform services: settings, proxy, credentials, localhost server, service workers, tracing, web auth, print jobs, PDF/screenshot/archive outputs, find and orphaned-store sweep.
-abstract interface class _ServicesPort {
+abstract interface class ServicesPort {
   /// Applies a settings change to [ApplySettingsIntent.webViewId].
   ///
   /// Only the fields that changed are sent to the host (FR-012).

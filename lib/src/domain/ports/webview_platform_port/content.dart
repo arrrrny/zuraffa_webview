@@ -1,7 +1,7 @@
 part of '../webview_platform_port.dart';
 
 /// Page content: scripting, interception rules, bridge handlers, messaging channels, cookies, web storage and capture/media.
-abstract interface class _ContentPort {
+abstract interface class ContentPort {
   /// Evaluates [EvaluateJavaScriptIntent.script] in its view.
   Future<Result<JavaScriptResult, AppFailure>> evaluateJavaScript(
     EvaluateJavaScriptIntent intent, {

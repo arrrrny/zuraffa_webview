@@ -12,11 +12,12 @@ import '../../domain/entities/user_script/user_script.dart';
 import '../../domain/entities/web_notification/web_notification.dart';
 import '../../domain/entities/web_view_event/web_view_event.dart';
 
-/// The browser-DOM edge of the Web adapter.
+/// The content-host contract a platform adapter drives the engine through.
 ///
-/// The production implementation drives a real iframe through `package:web`;
+/// The Web implementation drives a real iframe through `package:web`, the
+/// Windows implementation (`WebviewWindowsContentHost`) wraps WebView2, and
 /// tests inject a deterministic double. Every method returns a typed result, so
-/// the browser exception vocabulary never leaves this seam.
+/// the engine exception vocabulary never leaves this seam.
 abstract interface class WebViewContentHost {
   /// What the browser engine can do on this page.
   PlatformCapabilities get capabilities;

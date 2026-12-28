@@ -74,6 +74,40 @@ void main() {
 
     expect(collection.cookies.single.name, 'session');
   });
+
+  test('the signature types and port facets are nameable from the barrel', () {
+    final types = <Type>[
+      ApplySettingsIntent,
+      CredentialChallengeRegistry,
+      PendingCredential,
+      HeadlessViewPoolPort,
+      PrintJobRegistry,
+      ProfileStoreKeyResolver,
+      SweepOrphanedStoresIntent,
+      SweptStoresResult,
+      WebViewContentHost,
+      WebviewWindowsContentHost,
+      ContentPort,
+      InteractionPort,
+      ServicesPort,
+    ];
+
+    expect(types.map((type) => type.toString()), <String>[
+      'ApplySettingsIntent',
+      'CredentialChallengeRegistry',
+      'PendingCredential',
+      'HeadlessViewPoolPort',
+      'PrintJobRegistry',
+      'ProfileStoreKeyResolver',
+      'SweepOrphanedStoresIntent',
+      'SweptStoresResult',
+      'WebViewContentHost',
+      'WebviewWindowsContentHost',
+      'ContentPort',
+      'InteractionPort',
+      'ServicesPort',
+    ]);
+  });
 }
 
 /// A minimal module that depends on `zuraffa_webview`, used to prove the

@@ -1,7 +1,7 @@
 part of '../webview_platform_port.dart';
 
 /// View interaction: navigation, browser/history, headless views, disposal, and answers to platform requests (passkey, auth challenges, dialogs, permissions, windows, navigation, file chooser, download, context menu, content blockers, notifications, dropped files, view size, text insertion).
-abstract interface class _InteractionPort {
+abstract interface class InteractionPort {
   /// The event stream of [webViewId], in engine order.
   ///
   /// The stream is closed when the view is disposed and emits nothing after.
