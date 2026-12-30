@@ -217,9 +217,9 @@ final class WebAuthSessionResult
 
 abstract interface class WebAuthSessionResultCopyWith {
   WebAuthSessionResult call({
-    String? callbackUrl,
+    Object? callbackUrl = _sentinel,
     bool? cancelled,
-    String? errorMessage,
+    Object? errorMessage = _sentinel,
   });
 }
 

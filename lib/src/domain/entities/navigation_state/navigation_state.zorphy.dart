@@ -273,8 +273,8 @@ final class NavigationState
 
 abstract interface class NavigationStateCopyWith {
   NavigationState call({
-    Uri? url,
-    String? title,
+    Object? url = _sentinel,
+    Object? title = _sentinel,
     bool? isLoading,
     double? progress,
     bool? canGoBack,

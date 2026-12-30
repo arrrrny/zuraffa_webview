@@ -277,9 +277,9 @@ final class PageInfo implements ZorphyValueBase, ZorphyBoundedWireEncodable {
 
 abstract interface class PageInfoCopyWith {
   PageInfo call({
-    Uri? url,
-    Uri? originalUrl,
-    String? title,
+    Object? url = _sentinel,
+    Object? originalUrl = _sentinel,
+    Object? title = _sentinel,
     double? progress,
     bool? isLoading,
     bool? hasOnlySecureContent,

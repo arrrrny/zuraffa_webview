@@ -490,13 +490,13 @@ abstract interface class CapturedExchangeCopyWith {
     Uri? requestUri,
     String? method,
     Map<String, String>? requestHeaders,
-    int? statusCode,
+    Object? statusCode = _sentinel,
     Map<String, String>? responseHeaders,
-    String? contentType,
+    Object? contentType = _sentinel,
     int? sizeBytes,
     DateTime? startedAt,
     int? durationMs,
-    String? body,
+    Object? body = _sentinel,
     List<String>? redactedFields,
   });
 }

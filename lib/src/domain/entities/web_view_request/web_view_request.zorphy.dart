@@ -369,12 +369,12 @@ final class WebViewRequest
 abstract interface class WebViewRequestCopyWith {
   WebViewRequest call({
     WebViewLoadType? loadType,
-    Uri? uri,
+    Object? uri = _sentinel,
     WebViewHttpMethod? method,
     Map<String, String>? headers,
-    String? body,
-    String? html,
-    Uri? baseUri,
+    Object? body = _sentinel,
+    Object? html = _sentinel,
+    Object? baseUri = _sentinel,
   });
 }
 

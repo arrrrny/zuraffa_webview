@@ -332,8 +332,8 @@ abstract interface class BridgeMessageCopyWith {
     String? origin,
     String? payloadJson,
     BridgeDirection? direction,
-    String? replyTo,
-    String? errorCode,
+    Object? replyTo = _sentinel,
+    Object? errorCode = _sentinel,
   });
 }
 

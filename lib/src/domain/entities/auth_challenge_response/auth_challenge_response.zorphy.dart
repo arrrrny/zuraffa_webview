@@ -734,7 +734,10 @@ final class ClientCertProvided extends AuthChallengeResponse
 }
 
 abstract interface class ClientCertProvidedCopyWith {
-  ClientCertProvided call({String? certificateChainJson, String? keyJson});
+  ClientCertProvided call({
+    String? certificateChainJson,
+    Object? keyJson = _sentinel,
+  });
 }
 
 final class _ClientCertProvidedCopyWith implements ClientCertProvidedCopyWith {

@@ -229,7 +229,7 @@ abstract interface class TraceEventCopyWith {
     String? name,
     String? category,
     int? timestampMicros,
-    String? payloadJson,
+    Object? payloadJson = _sentinel,
   });
 }
 

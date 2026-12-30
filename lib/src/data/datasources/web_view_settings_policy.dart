@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:zorphy_annotation/zorphy_annotation.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 
 import '../../domain/entities/mixed_content_mode/mixed_content_mode.dart';

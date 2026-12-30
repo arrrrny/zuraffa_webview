@@ -279,7 +279,7 @@ abstract interface class PasskeyRequestCopyWith {
     String? kind,
     String? relyingParty,
     String? challenge,
-    String? userJson,
+    Object? userJson = _sentinel,
     String? optionsJson,
   });
 }

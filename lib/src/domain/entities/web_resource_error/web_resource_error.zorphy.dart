@@ -509,7 +509,7 @@ final class NetworkError extends WebResourceError
 }
 
 abstract interface class NetworkErrorCopyWith {
-  NetworkError call({String? message, int? statusCode});
+  NetworkError call({String? message, Object? statusCode = _sentinel});
 }
 
 final class _NetworkErrorCopyWith implements NetworkErrorCopyWith {
@@ -1517,7 +1517,7 @@ final class PermissionError extends WebResourceError
 }
 
 abstract interface class PermissionErrorCopyWith {
-  PermissionError call({String? message, String? origin});
+  PermissionError call({String? message, Object? origin = _sentinel});
 }
 
 final class _PermissionErrorCopyWith implements PermissionErrorCopyWith {
@@ -2391,7 +2391,10 @@ final class UnknownPlatformError extends WebResourceError
 }
 
 abstract interface class UnknownPlatformErrorCopyWith {
-  UnknownPlatformError call({String? message, String? platformCode});
+  UnknownPlatformError call({
+    String? message,
+    Object? platformCode = _sentinel,
+  });
 }
 
 final class _UnknownPlatformErrorCopyWith

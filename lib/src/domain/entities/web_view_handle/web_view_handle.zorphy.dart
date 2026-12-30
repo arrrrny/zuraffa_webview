@@ -195,7 +195,7 @@ final class WebViewHandle
 }
 
 abstract interface class WebViewHandleCopyWith {
-  WebViewHandle call({String? id, SettingsReport? settingsReport});
+  WebViewHandle call({String? id, Object? settingsReport = _sentinel});
 }
 
 final class _WebViewHandleCopyWith implements WebViewHandleCopyWith {

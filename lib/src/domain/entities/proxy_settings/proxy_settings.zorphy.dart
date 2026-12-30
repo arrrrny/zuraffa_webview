@@ -280,10 +280,10 @@ final class ProxySettings
 
 abstract interface class ProxySettingsCopyWith {
   ProxySettings call({
-    String? host,
-    int? port,
-    String? username,
-    String? password,
+    Object? host = _sentinel,
+    Object? port = _sentinel,
+    Object? username = _sentinel,
+    Object? password = _sentinel,
     List<String>? bypassList,
   });
 }

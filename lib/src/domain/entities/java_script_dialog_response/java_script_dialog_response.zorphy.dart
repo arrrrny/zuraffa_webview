@@ -181,7 +181,7 @@ final class JavaScriptDialogResponse
 }
 
 abstract interface class JavaScriptDialogResponseCopyWith {
-  JavaScriptDialogResponse call({bool? accepted, String? text});
+  JavaScriptDialogResponse call({bool? accepted, Object? text = _sentinel});
 }
 
 final class _JavaScriptDialogResponseCopyWith

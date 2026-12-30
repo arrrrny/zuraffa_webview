@@ -1448,7 +1448,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     toString (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
   BridgeMessageCopyWith (class extends Object, abstract, interface):
-    call (method: BridgeMessage Function({BridgeDirection? direction, String? errorCode, String? handler, String? id, String? origin, String? payloadJson, String? replyTo}))
+    call (method: BridgeMessage Function({BridgeDirection? direction, Object? errorCode, String? handler, String? id, String? origin, String? payloadJson, Object? replyTo}))
   BridgeMessageFields (class extends Object, abstract, final):
     all (static getter: List<ZorphyField<BridgeMessage, Object?>>)
     direction (static const getter: ZorphyField<BridgeMessage, BridgeDirection>)
@@ -1588,7 +1588,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     toString (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
   BrowserChromeOptionsCopyWith (class extends Object, abstract, interface):
-    call (method: BrowserChromeOptions Function({int? backgroundColor, int? foregroundColor, bool? showCopyAction, bool? showShareAction, bool? showToolbar, String? title}))
+    call (method: BrowserChromeOptions Function({int? backgroundColor, int? foregroundColor, bool? showCopyAction, bool? showShareAction, bool? showToolbar, Object? title}))
   BrowserChromeOptionsFields (class extends Object, abstract, final):
     all (static getter: List<ZorphyField<BrowserChromeOptions, Object?>>)
     backgroundColor (static const getter: ZorphyField<BrowserChromeOptions, int>)
@@ -1882,7 +1882,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     toString (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
   CapturedExchangeCopyWith (class extends Object, abstract, interface):
-    call (method: CapturedExchange Function({String? body, String? contentType, int? durationMs, String? id, String? method, List<String>? redactedFields, Map<String, String>? requestHeaders, Uri? requestUri, Map<String, String>? responseHeaders, int? sizeBytes, DateTime? startedAt, int? statusCode, String? webViewId}))
+    call (method: CapturedExchange Function({Object? body, Object? contentType, int? durationMs, String? id, String? method, List<String>? redactedFields, Map<String, String>? requestHeaders, Uri? requestUri, Map<String, String>? responseHeaders, int? sizeBytes, DateTime? startedAt, Object? statusCode, String? webViewId}))
   CapturedExchangeFields (class extends Object, abstract, final):
     all (static getter: List<ZorphyField<CapturedExchange, Object?>>)
     body (static const getter: ZorphyField<CapturedExchange, String?>)
@@ -2057,7 +2057,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     toString (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
   ClientCertProvidedCopyWith (class extends Object, abstract, interface):
-    call (method: ClientCertProvided Function({String? certificateChainJson, String? keyJson}))
+    call (method: ClientCertProvided Function({String? certificateChainJson, Object? keyJson}))
   ClientCertProvidedFields (class extends Object, abstract, final):
     all (static getter: List<ZorphyField<ClientCertProvided, Object?>>)
     certificateChainJson (static const getter: ZorphyField<ClientCertProvided, String>)
@@ -2554,7 +2554,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     maybeSingle (static method: CookieCollection? Function({int depth = 0, int seed = 0}))
     single (static method: CookieCollection Function({int depth = 0, int seed = 0}))
   CookieCopyWith (class extends Object, abstract, interface):
-    call (method: Cookie Function({String? domain, DateTime? expiresAt, bool? httpOnly, String? name, String? path, SameSitePolicy? sameSite, bool? secure, String? value}))
+    call (method: Cookie Function({String? domain, Object? expiresAt, bool? httpOnly, String? name, String? path, SameSitePolicy? sameSite, bool? secure, String? value}))
   CookieFields (class extends Object, abstract, final):
     all (static getter: List<ZorphyField<Cookie, Object?>>)
     domain (static const getter: ZorphyField<Cookie, String>)
@@ -4324,7 +4324,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     toString (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
   JavaScriptDialogResponseCopyWith (class extends Object, abstract, interface):
-    call (method: JavaScriptDialogResponse Function({bool? accepted, String? text}))
+    call (method: JavaScriptDialogResponse Function({bool? accepted, Object? text}))
   JavaScriptDialogResponseFields (class extends Object, abstract, final):
     accepted (static const getter: ZorphyField<JavaScriptDialogResponse, bool>)
     all (static getter: List<ZorphyField<JavaScriptDialogResponse, Object?>>)
@@ -4372,7 +4372,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     toString (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
   JavaScriptExceptionCopyWith (class extends Object, abstract, interface):
-    call (method: JavaScriptException Function({String? message, String? stack}))
+    call (method: JavaScriptException Function({String? message, Object? stack}))
   JavaScriptExceptionFields (class extends Object, abstract, final):
     all (static getter: List<ZorphyField<JavaScriptException, Object?>>)
     message (static const getter: ZorphyField<JavaScriptException, String>)
@@ -4683,7 +4683,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     toString (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
   LoadFailedCopyWith (class extends Object, abstract, interface):
-    call (method: LoadFailed Function({String? code, bool? isMainFrame, String? message, int? statusCode, String? webViewId}))
+    call (method: LoadFailed Function({String? code, Object? isMainFrame, String? message, Object? statusCode, String? webViewId}))
   LoadFailedFields (class extends Object, abstract, final):
     all (static getter: List<ZorphyField<LoadFailed, Object?>>)
     code (static const getter: ZorphyField<LoadFailed, String>)
@@ -4805,7 +4805,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     toString (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
   LoadStoppedCopyWith (class extends Object, abstract, interface):
-    call (method: LoadStopped Function({String? title, Uri? url, String? webViewId}))
+    call (method: LoadStopped Function({Object? title, Object? url, String? webViewId}))
   LoadStoppedFields (class extends Object, abstract, final):
     all (static getter: List<ZorphyField<LoadStopped, Object?>>)
     title (static const getter: ZorphyField<LoadStopped, String?>)
@@ -5117,7 +5117,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     maybeSingle (static method: NavigationStateChanged? Function({int depth = 0, int seed = 0}))
     single (static method: NavigationStateChanged Function({int depth = 0, int seed = 0}))
   NavigationStateCopyWith (class extends Object, abstract, interface):
-    call (method: NavigationState Function({bool? canGoBack, bool? canGoForward, bool? isLoading, double? progress, String? title, Uri? url}))
+    call (method: NavigationState Function({bool? canGoBack, bool? canGoForward, bool? isLoading, double? progress, Object? title, Object? url}))
   NavigationStateFields (class extends Object, abstract, final):
     all (static getter: List<ZorphyField<NavigationState, Object?>>)
     canGoBack (static const getter: ZorphyField<NavigationState, bool>)
@@ -5155,7 +5155,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     toString (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
   NetworkErrorCopyWith (class extends Object, abstract, interface):
-    call (method: NetworkError Function({String? message, int? statusCode}))
+    call (method: NetworkError Function({String? message, Object? statusCode}))
   NetworkErrorFields (class extends Object, abstract, final):
     all (static getter: List<ZorphyField<NetworkError, Object?>>)
     message (static const getter: ZorphyField<NetworkError, String>)
@@ -5189,7 +5189,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     toString (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
   NetworkErrorReceivedCopyWith (class extends Object, abstract, interface):
-    call (method: NetworkErrorReceived Function({String? code, String? description, Uri? url, String? webViewId}))
+    call (method: NetworkErrorReceived Function({String? code, String? description, Object? url, String? webViewId}))
   NetworkErrorReceivedFields (class extends Object, abstract, final):
     all (static getter: List<ZorphyField<NetworkErrorReceived, Object?>>)
     code (static const getter: ZorphyField<NetworkErrorReceived, String>)
@@ -5469,7 +5469,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     toString (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
   PageInfoCopyWith (class extends Object, abstract, interface):
-    call (method: PageInfo Function({bool? hasOnlySecureContent, bool? isLoading, Uri? originalUrl, double? progress, String? title, Uri? url}))
+    call (method: PageInfo Function({bool? hasOnlySecureContent, bool? isLoading, Object? originalUrl, double? progress, Object? title, Object? url}))
   PageInfoFields (class extends Object, abstract, final):
     all (static getter: List<ZorphyField<PageInfo, Object?>>)
     hasOnlySecureContent (static const getter: ZorphyField<PageInfo, bool>)
@@ -5668,7 +5668,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     toString (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
   PasskeyRequestCopyWith (class extends Object, abstract, interface):
-    call (method: PasskeyRequest Function({String? challenge, String? kind, String? optionsJson, String? relyingParty, String? requestId, String? userJson}))
+    call (method: PasskeyRequest Function({String? challenge, String? kind, String? optionsJson, String? relyingParty, String? requestId, Object? userJson}))
   PasskeyRequestFields (class extends Object, abstract, final):
     all (static getter: List<ZorphyField<PasskeyRequest, Object?>>)
     challenge (static const getter: ZorphyField<PasskeyRequest, String>)
@@ -5963,7 +5963,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     toString (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
   PermissionErrorCopyWith (class extends Object, abstract, interface):
-    call (method: PermissionError Function({String? message, String? origin}))
+    call (method: PermissionError Function({String? message, Object? origin}))
   PermissionErrorFields (class extends Object, abstract, final):
     all (static getter: List<ZorphyField<PermissionError, Object?>>)
     message (static const getter: ZorphyField<PermissionError, String>)
@@ -6079,7 +6079,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     toString (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
   PlatformCapabilitiesCopyWith (class extends Object, abstract, interface):
-    call (method: PlatformCapabilities Function({String? notes, String? platform, List<String>? supportedOperations, bool? supportsBridge, bool? supportsBrowser, bool? supportsCapture, bool? supportsEmbedded, bool? supportsFileAccess, bool? supportsHeadless, bool? supportsInterception}))
+    call (method: PlatformCapabilities Function({Object? notes, String? platform, List<String>? supportedOperations, bool? supportsBridge, bool? supportsBrowser, bool? supportsCapture, bool? supportsEmbedded, bool? supportsFileAccess, bool? supportsHeadless, bool? supportsInterception}))
   PlatformCapabilitiesFields (class extends Object, abstract, final):
     all (static getter: List<ZorphyField<PlatformCapabilities, Object?>>)
     notes (static const getter: ZorphyField<PlatformCapabilities, String?>)
@@ -6657,7 +6657,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     toString (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
   ProxySettingsCopyWith (class extends Object, abstract, interface):
-    call (method: ProxySettings Function({List<String>? bypassList, String? host, String? password, int? port, String? username}))
+    call (method: ProxySettings Function({List<String>? bypassList, Object? host, Object? password, Object? port, Object? username}))
   ProxySettingsFields (class extends Object, abstract, final):
     all (static getter: List<ZorphyField<ProxySettings, Object?>>)
     bypassList (static const getter: ZorphyField<ProxySettings, List<String>>)
@@ -8259,7 +8259,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     toString (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
   TraceEventCopyWith (class extends Object, abstract, interface):
-    call (method: TraceEvent Function({String? category, String? name, String? payloadJson, int? timestampMicros}))
+    call (method: TraceEvent Function({String? category, String? name, Object? payloadJson, int? timestampMicros}))
   TraceEventFields (class extends Object, abstract, final):
     all (static getter: List<ZorphyField<TraceEvent, Object?>>)
     category (static const getter: ZorphyField<TraceEvent, String>)
@@ -8294,7 +8294,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     toString (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
   TracingSettingsCopyWith (class extends Object, abstract, interface):
-    call (method: TracingSettings Function({List<String>? categories, String? destination}))
+    call (method: TracingSettings Function({List<String>? categories, Object? destination}))
   TracingSettingsFields (class extends Object, abstract, final):
     all (static getter: List<ZorphyField<TracingSettings, Object?>>)
     categories (static const getter: ZorphyField<TracingSettings, List<String>>)
@@ -8324,7 +8324,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     toString (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
   UnknownPlatformErrorCopyWith (class extends Object, abstract, interface):
-    call (method: UnknownPlatformError Function({String? message, String? platformCode}))
+    call (method: UnknownPlatformError Function({String? message, Object? platformCode}))
   UnknownPlatformErrorFields (class extends Object, abstract, final):
     all (static getter: List<ZorphyField<UnknownPlatformError, Object?>>)
     message (static const getter: ZorphyField<UnknownPlatformError, String>)
@@ -8471,7 +8471,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     toString (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
   UserScriptCopyWith (class extends Object, abstract, interface):
-    call (method: UserScript Function({List<String>? allowList, List<String>? blockList, bool? forMainFrameOnly, String? id, ScriptInjectionTime? injectionTime, String? source}))
+    call (method: UserScript Function({List<String>? allowList, List<String>? blockList, Object? forMainFrameOnly, String? id, ScriptInjectionTime? injectionTime, String? source}))
   UserScriptFields (class extends Object, abstract, final):
     all (static getter: List<ZorphyField<UserScript, Object?>>)
     allowList (static const getter: ZorphyField<UserScript, List<String>>)
@@ -8586,7 +8586,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     toString (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
   WebAuthSessionResultCopyWith (class extends Object, abstract, interface):
-    call (method: WebAuthSessionResult Function({String? callbackUrl, bool? cancelled, String? errorMessage}))
+    call (method: WebAuthSessionResult Function({Object? callbackUrl, bool? cancelled, Object? errorMessage}))
   WebAuthSessionResultFields (class extends Object, abstract, final):
     all (static getter: List<ZorphyField<WebAuthSessionResult, Object?>>)
     callbackUrl (static const getter: ZorphyField<WebAuthSessionResult, String?>)
@@ -8642,7 +8642,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     toString (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
   WebHistoryEntryCopyWith (class extends Object, abstract, interface):
-    call (method: WebHistoryEntry Function({int? index, bool? isCurrent, String? title, Uri? url}))
+    call (method: WebHistoryEntry Function({int? index, bool? isCurrent, Object? title, Object? url}))
   WebHistoryEntryFields (class extends Object, abstract, final):
     all (static getter: List<ZorphyField<WebHistoryEntry, Object?>>)
     index (static const getter: ZorphyField<WebHistoryEntry, int>)
@@ -8859,7 +8859,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     toString (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
   WebViewConfigurationCopyWith (class extends Object, abstract, interface):
-    call (method: WebViewConfiguration Function({WebViewRequest? initialRequest, String? profileId, WebViewSettings? settings}))
+    call (method: WebViewConfiguration Function({Object? initialRequest, String? profileId, WebViewSettings? settings}))
   WebViewConfigurationFields (class extends Object, abstract, final):
     all (static getter: List<ZorphyField<WebViewConfiguration, Object?>>)
     initialRequest (static const getter: ZorphyField<WebViewConfiguration, WebViewRequest?>)
@@ -9193,7 +9193,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     toString (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
   WebViewHandleCopyWith (class extends Object, abstract, interface):
-    call (method: WebViewHandle Function({String? id, SettingsReport? settingsReport}))
+    call (method: WebViewHandle Function({String? id, Object? settingsReport}))
   WebViewHandleFields (class extends Object, abstract, final):
     all (static getter: List<ZorphyField<WebViewHandle, Object?>>)
     id (static const getter: ZorphyField<WebViewHandle, String>)
@@ -9431,7 +9431,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     toString (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
   WebViewRequestCopyWith (class extends Object, abstract, interface):
-    call (method: WebViewRequest Function({Uri? baseUri, String? body, Map<String, String>? headers, String? html, WebViewLoadType? loadType, WebViewHttpMethod? method, Uri? uri}))
+    call (method: WebViewRequest Function({Object? baseUri, Object? body, Map<String, String>? headers, Object? html, WebViewLoadType? loadType, WebViewHttpMethod? method, Object? uri}))
   WebViewRequestFields (class extends Object, abstract, final):
     all (static getter: List<ZorphyField<WebViewRequest, Object?>>)
     baseUri (static const getter: ZorphyField<WebViewRequest, Uri?>)
@@ -9800,7 +9800,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     toString (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
   WebViewSettingsCopyWith (class extends Object, abstract, interface):
-    call (method: WebViewSettings Function({bool? accessibilityIgnoresInvertColors, bool? algorithmicDarkeningAllowed, bool? allowBackgroundAudioPlaying, bool? allowContentAccess, bool? allowFileAccess, bool? allowFileAccessFromFileURLs, bool? allowUniversalAccessFromFileURLs, String? allowingReadAccessTo, bool? allowsAirPlayForMediaPlayback, bool? allowsBackForwardNavigationGestures, bool? allowsInlineMediaPlayback, bool? allowsLinkPreview, bool? allowsPictureInPictureMediaPlayback, bool? alwaysBounceHorizontal, bool? alwaysBounceVertical, bool? applePayAPIEnabled, String? applicationNameForUserAgent, bool? automaticallyAdjustsScrollIndicatorInsets, int? backgroundColor, bool? blockNetworkImage, bool? blockNetworkLoads, bool? bouncesHorizontally, bool? bouncesVertically, List<String>? bridgeAllowedOrigins, bool? bridgeEnabled, bool? builtInZoomControls, bool? cacheEnabled, String? cacheMode, bool? captureEnabled, bool? consoleLogEnabled, List<String>? contentBlockers, String? contentInsetAdjustmentBehavior, String? cursiveFontFamily, List<String>? dataDetectorTypes, bool? databaseEnabled, bool? debuggingEnabled, String? decelerationRate, int? defaultFixedFontSize, int? defaultFontSize, String? defaultTextEncodingName, String? defaultVideoPoster, bool? disableContextMenu, bool? disableDefaultErrorPage, bool? disableHorizontalScroll, bool? disableInputAccessoryView, bool? disableLongPressContextMenuOnLinks, bool? disableVerticalScroll, String? disabledActionModeMenuItems, bool? disallowOverScroll, bool? dismissDialogues, bool? displayZoomControls, bool? domStorageEnabled, bool? enableViewportScale, bool? enterpriseAuthenticationAppLinkPolicyEnabled, String? fantasyFontFamily, String? fixedFontFamily, String? forceDark, String? forceDarkStrategy, bool? geolocationEnabled, bool? hardwareAcceleration, bool? horizontalScrollBarEnabled, int? horizontalScrollbarThumbColor, int? horizontalScrollbarTrackColor, String? iframeAllow, bool? iframeAllowFullscreen, String? iframeCsp, String? iframeName, String? iframeReferrerPolicy, String? iframeSandbox, bool? ignoresViewportScaleLimits, bool? incognito, int? initialScale, List<String>? insetsForWebContentToIgnore, bool? interceptOnlyAsyncAjaxRequests, bool? isDirectionalLockEnabled, bool? isElementFullscreenEnabled, bool? isFindInteractionEnabled, bool? isFraudulentWebsiteWarningEnabled, bool? isInspectable, bool? isPagingEnabled, bool? isSiteSpecificQuirksModeEnabled, bool? isTextInteractionEnabled, bool? javaScriptCanOpenWindowsAutomatically, bool? javaScriptEnabled, String? layoutAlgorithm, bool? limitsNavigationsToAppBoundDomains, bool? loadWithOverviewMode, bool? loadsImagesAutomatically, String? maximumViewportInset, double? maximumZoomScale, bool? mediaPlaybackRequiresUserGesture, String? mediaType, int? minimumFontSize, int? minimumLogicalFontSize, String? minimumViewportInset, double? minimumZoomScale, MixedContentMode? mixedContentMode, bool? needInitialFocus, bool? networkAvailable, String? networkCapture, bool? networkCaptureBinaryBodies, bool? networkCaptureBodies, int? networkCaptureMaxBodySize, List<String>? networkCaptureMimeTypes, List<String>? networkCaptureResourceTypes, String? networkCaptureUrlPatternType, List<String>? networkCaptureUrlPatterns, bool? offscreenPreRaster, String? overScrollMode, double? pageZoom, bool? passkeyBridgeEnabled, bool? paymentRequestEnabled, String? persistentStoreIdentifier, String? preferredContentMode, String? regexToCancelOverrideUrlLoading, String? regexToCancelSubFramesLoading, String? rendererPriorityPolicy, List<String>? requestedWithHeaderOriginAllowList, List<String>? resourceCustomSchemes, bool? safeBrowsingEnabled, String? sansSerifFontFamily, bool? saveFormData, int? scrollBarDefaultDelayBeforeFade, int? scrollBarFadeDuration, String? scrollBarStyle, bool? scrollbarFadingEnabled, bool? scrollsToTop, String? selectionGranularity, String? serifFontFamily, bool? sharedCookiesEnabled, bool? shouldPrintBackgrounds, String? standardFontFamily, bool? stylusHandwritingEnabled, bool? supportMultipleWindows, bool? supportZoom, bool? suppressesIncrementalRendering, bool? thirdPartyCookiesEnabled, bool? transparentBackground, int? underPageBackgroundColor, bool? upgradeKnownHostsToHTTPS, bool? useHybridComposition, bool? useNetworkCapture, bool? useOnDownloadStart, bool? useOnLoadResource, bool? useOnNavigationResponse, bool? useOnRenderProcessGone, bool? useShouldInterceptAjaxRequest, bool? useShouldInterceptFetchRequest, bool? useShouldInterceptRequest, bool? useShouldOverrideUrlLoading, bool? useWideViewPort, String? userAgent, bool? verticalScrollBarEnabled, String? verticalScrollbarPosition, int? verticalScrollbarThumbColor, int? verticalScrollbarTrackColor, String? webAuthenticationSupport, String? webViewAssetLoader}))
+    call (method: WebViewSettings Function({Object? accessibilityIgnoresInvertColors, Object? algorithmicDarkeningAllowed, Object? allowBackgroundAudioPlaying, Object? allowContentAccess, Object? allowFileAccess, Object? allowFileAccessFromFileURLs, Object? allowUniversalAccessFromFileURLs, Object? allowingReadAccessTo, Object? allowsAirPlayForMediaPlayback, Object? allowsBackForwardNavigationGestures, Object? allowsInlineMediaPlayback, Object? allowsLinkPreview, Object? allowsPictureInPictureMediaPlayback, Object? alwaysBounceHorizontal, Object? alwaysBounceVertical, Object? applePayAPIEnabled, Object? applicationNameForUserAgent, Object? automaticallyAdjustsScrollIndicatorInsets, int? backgroundColor, Object? blockNetworkImage, Object? blockNetworkLoads, Object? bouncesHorizontally, Object? bouncesVertically, List<String>? bridgeAllowedOrigins, bool? bridgeEnabled, Object? builtInZoomControls, Object? cacheEnabled, Object? cacheMode, bool? captureEnabled, Object? consoleLogEnabled, Object? contentBlockers, Object? contentInsetAdjustmentBehavior, Object? cursiveFontFamily, Object? dataDetectorTypes, Object? databaseEnabled, bool? debuggingEnabled, Object? decelerationRate, Object? defaultFixedFontSize, Object? defaultFontSize, Object? defaultTextEncodingName, Object? defaultVideoPoster, Object? disableContextMenu, Object? disableDefaultErrorPage, Object? disableHorizontalScroll, Object? disableInputAccessoryView, Object? disableLongPressContextMenuOnLinks, Object? disableVerticalScroll, Object? disabledActionModeMenuItems, Object? disallowOverScroll, Object? dismissDialogues, Object? displayZoomControls, bool? domStorageEnabled, Object? enableViewportScale, Object? enterpriseAuthenticationAppLinkPolicyEnabled, Object? fantasyFontFamily, Object? fixedFontFamily, Object? forceDark, Object? forceDarkStrategy, Object? geolocationEnabled, Object? hardwareAcceleration, Object? horizontalScrollBarEnabled, Object? horizontalScrollbarThumbColor, Object? horizontalScrollbarTrackColor, Object? iframeAllow, Object? iframeAllowFullscreen, Object? iframeCsp, Object? iframeName, Object? iframeReferrerPolicy, Object? iframeSandbox, Object? ignoresViewportScaleLimits, Object? incognito, Object? initialScale, Object? insetsForWebContentToIgnore, Object? interceptOnlyAsyncAjaxRequests, Object? isDirectionalLockEnabled, Object? isElementFullscreenEnabled, Object? isFindInteractionEnabled, Object? isFraudulentWebsiteWarningEnabled, Object? isInspectable, Object? isPagingEnabled, Object? isSiteSpecificQuirksModeEnabled, Object? isTextInteractionEnabled, Object? javaScriptCanOpenWindowsAutomatically, bool? javaScriptEnabled, Object? layoutAlgorithm, Object? limitsNavigationsToAppBoundDomains, Object? loadWithOverviewMode, Object? loadsImagesAutomatically, Object? maximumViewportInset, Object? maximumZoomScale, bool? mediaPlaybackRequiresUserGesture, Object? mediaType, Object? minimumFontSize, Object? minimumLogicalFontSize, Object? minimumViewportInset, Object? minimumZoomScale, MixedContentMode? mixedContentMode, Object? needInitialFocus, Object? networkAvailable, Object? networkCapture, Object? networkCaptureBinaryBodies, Object? networkCaptureBodies, Object? networkCaptureMaxBodySize, Object? networkCaptureMimeTypes, Object? networkCaptureResourceTypes, Object? networkCaptureUrlPatternType, Object? networkCaptureUrlPatterns, Object? offscreenPreRaster, Object? overScrollMode, Object? pageZoom, Object? passkeyBridgeEnabled, Object? paymentRequestEnabled, Object? persistentStoreIdentifier, Object? preferredContentMode, Object? regexToCancelOverrideUrlLoading, Object? regexToCancelSubFramesLoading, Object? rendererPriorityPolicy, Object? requestedWithHeaderOriginAllowList, Object? resourceCustomSchemes, Object? safeBrowsingEnabled, Object? sansSerifFontFamily, Object? saveFormData, Object? scrollBarDefaultDelayBeforeFade, Object? scrollBarFadeDuration, Object? scrollBarStyle, Object? scrollbarFadingEnabled, Object? scrollsToTop, Object? selectionGranularity, Object? serifFontFamily, Object? sharedCookiesEnabled, Object? shouldPrintBackgrounds, Object? standardFontFamily, Object? stylusHandwritingEnabled, Object? supportMultipleWindows, bool? supportZoom, Object? suppressesIncrementalRendering, Object? thirdPartyCookiesEnabled, Object? transparentBackground, Object? underPageBackgroundColor, Object? upgradeKnownHostsToHTTPS, Object? useHybridComposition, Object? useNetworkCapture, Object? useOnDownloadStart, Object? useOnLoadResource, Object? useOnNavigationResponse, Object? useOnRenderProcessGone, Object? useShouldInterceptAjaxRequest, Object? useShouldInterceptFetchRequest, Object? useShouldInterceptRequest, Object? useShouldOverrideUrlLoading, Object? useWideViewPort, Object? userAgent, Object? verticalScrollBarEnabled, Object? verticalScrollbarPosition, Object? verticalScrollbarThumbColor, Object? verticalScrollbarTrackColor, Object? webAuthenticationSupport, Object? webViewAssetLoader}))
   WebViewSettingsFields (class extends Object, abstract, final):
     accessibilityIgnoresInvertColors (static const getter: ZorphyField<WebViewSettings, bool?>)
     algorithmicDarkeningAllowed (static const getter: ZorphyField<WebViewSettings, bool?>)
@@ -12308,63 +12308,63 @@ package:listen/src/listen.dart:
   ChangeNotifier (referenced)
 package:webview_windows/src/webview.dart (^0.4.0):
   WebviewController (referenced)
-package:zorphy_annotation/src/archetype_bases.dart (^3.11.6):
+package:zorphy_annotation/src/archetype_bases.dart (^3.11.8):
   ZorphyBoundedWireEncodable (referenced)
   ZorphyEntityBase (referenced)
   ZorphyIntentBase (referenced)
   ZorphyIntentDigestible (referenced)
   ZorphyUnionBase (referenced)
   ZorphyValueBase (referenced)
-package:zorphy_annotation/src/boundary.dart (^3.11.6):
+package:zorphy_annotation/src/boundary.dart (^3.11.8):
   ZorphyBoundaryResult (referenced)
-package:zorphy_annotation/src/lens.dart (^3.11.6):
+package:zorphy_annotation/src/lens.dart (^3.11.8):
   ZorphyLens (referenced)
-package:zorphy_annotation/src/patch.dart (^3.11.6):
+package:zorphy_annotation/src/patch.dart (^3.11.8):
   PatchValue (referenced)
   ZorphyPatch (referenced)
-package:zorphy_annotation/src/wire_codec_table.dart (^3.11.6):
+package:zorphy_annotation/src/wire_codec_table.dart (^3.11.8):
   ZorphyWireCodecTable (referenced)
-package:zorphy_annotation/src/zorphy_entity_descriptor.dart (^3.11.6):
+package:zorphy_annotation/src/zorphy_entity_descriptor.dart (^3.11.8):
   ZorphyCompositeKeyDescriptor (referenced)
   ZorphySingleKeyDescriptor (referenced)
   ZorphyValueDescriptor (referenced)
-package:zorphy_annotation/src/zorphy_field.dart (^3.11.6):
+package:zorphy_annotation/src/zorphy_field.dart (^3.11.8):
   ZorphyField (referenced)
   ZorphyIndex (referenced)
-package:zorphy_annotation/src/zorphy_intent_descriptor.dart (^3.11.6):
+package:zorphy_annotation/src/zorphy_intent_descriptor.dart (^3.11.8):
   ZorphyIntentDescriptor (referenced)
-package:zorphy_annotation/src/zorphy_query_predicates.dart (^3.11.6):
+package:zorphy_annotation/src/zorphy_query_predicates.dart (^3.11.8):
   ZorphyFilter (referenced)
   ZorphyKeySort (referenced)
-package:zorphy_annotation/src/zorphy_wire_mode.dart (^3.11.6):
+package:zorphy_annotation/src/zorphy_wire_mode.dart (^3.11.8):
   ZorphyWireMode (referenced)
-package:zuraffa/src/di/zuraffa_bootstrap.dart (^8.0.0-dev.70):
+package:zuraffa/src/di/zuraffa_bootstrap.dart (^8.0.0-dev.72):
   ZuraffaBootstrap (referenced)
-package:zuraffa_core/src/durable/module/zfa_module.dart (^8.0.0-dev.70):
+package:zuraffa_core/src/durable/module/zfa_module.dart (^8.0.0-dev.72):
   ZfaBootstrapBuilder (referenced)
   ZfaModule (referenced)
-package:zuraffa_core/src/durable/store/zfa_store.dart (^8.0.0-dev.70):
+package:zuraffa_core/src/durable/store/zfa_store.dart (^8.0.0-dev.72):
   ZfaStore (referenced)
-package:zuraffa_core/src/durable/store/zfa_type_registry.dart (^8.0.0-dev.70):
+package:zuraffa_core/src/durable/store/zfa_type_registry.dart (^8.0.0-dev.72):
   ZfaTypeRegistry (referenced)
-package:zuraffa_core/src/runtime/context/zfa_context.dart (^8.0.0-dev.70):
+package:zuraffa_core/src/runtime/context/zfa_context.dart (^8.0.0-dev.72):
   ZfaContext (referenced)
-package:zuraffa_core/src/runtime/failure/app_failure.dart (^8.0.0-dev.70):
+package:zuraffa_core/src/runtime/failure/app_failure.dart (^8.0.0-dev.72):
   AppFailure (referenced)
-package:zuraffa_core/src/runtime/failure/result.dart (^8.0.0-dev.70):
+package:zuraffa_core/src/runtime/failure/result.dart (^8.0.0-dev.72):
   Result (referenced)
-package:zuraffa_core/src/runtime/service/telemetry_instrumentation.dart (^8.0.0-dev.70):
+package:zuraffa_core/src/runtime/service/telemetry_instrumentation.dart (^8.0.0-dev.72):
   TelemetryInstrumentation (referenced)
-package:zuraffa_core/src/runtime/service/zfa_services.dart (^8.0.0-dev.70):
+package:zuraffa_core/src/runtime/service/zfa_services.dart (^8.0.0-dev.72):
   SessionService (referenced)
-package:zuraffa_core/src/runtime/signals/zfa_signals.dart (^8.0.0-dev.70):
+package:zuraffa_core/src/runtime/signals/zfa_signals.dart (^8.0.0-dev.72):
   ZfaComputed (referenced)
   ZfaSignal (referenced)
-package:zuraffa_core/src/runtime/state/async_slice.dart (^8.0.0-dev.70):
+package:zuraffa_core/src/runtime/state/async_slice.dart (^8.0.0-dev.72):
   AsyncSlice (referenced)
-package:zuraffa_core/src/runtime/usecase/zfa_usecase.dart (^8.0.0-dev.70):
+package:zuraffa_core/src/runtime/usecase/zfa_usecase.dart (^8.0.0-dev.72):
   ZfaUseCase (referenced)
-package:zuraffa_core/src/runtime/zfa_pool.dart (^8.0.0-dev.70):
+package:zuraffa_core/src/runtime/zfa_pool.dart (^8.0.0-dev.72):
   ZfaPool (referenced)
-package:zuraffa_core/src/runtime/zfa_task_retry_policy.dart (^8.0.0-dev.70):
+package:zuraffa_core/src/runtime/zfa_task_retry_policy.dart (^8.0.0-dev.72):
   ZfaTaskRetryPolicy (referenced)

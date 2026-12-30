@@ -216,7 +216,12 @@ final class WebHistoryEntry
 }
 
 abstract interface class WebHistoryEntryCopyWith {
-  WebHistoryEntry call({int? index, Uri? url, String? title, bool? isCurrent});
+  WebHistoryEntry call({
+    int? index,
+    Object? url = _sentinel,
+    Object? title = _sentinel,
+    bool? isCurrent,
+  });
 }
 
 final class _WebHistoryEntryCopyWith implements WebHistoryEntryCopyWith {

@@ -201,7 +201,10 @@ final class TracingSettings
 }
 
 abstract interface class TracingSettingsCopyWith {
-  TracingSettings call({List<String>? categories, String? destination});
+  TracingSettings call({
+    List<String>? categories,
+    Object? destination = _sentinel,
+  });
 }
 
 final class _TracingSettingsCopyWith implements TracingSettingsCopyWith {

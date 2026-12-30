@@ -2298,7 +2298,11 @@ final class LoadStopped extends WebViewEvent
 }
 
 abstract interface class LoadStoppedCopyWith {
-  LoadStopped call({String? webViewId, Uri? url, String? title});
+  LoadStopped call({
+    String? webViewId,
+    Object? url = _sentinel,
+    Object? title = _sentinel,
+  });
 }
 
 final class _LoadStoppedCopyWith implements LoadStoppedCopyWith {
@@ -2566,8 +2570,8 @@ abstract interface class LoadFailedCopyWith {
     String? webViewId,
     String? code,
     String? message,
-    int? statusCode,
-    bool? isMainFrame,
+    Object? statusCode = _sentinel,
+    Object? isMainFrame = _sentinel,
   });
 }
 
@@ -6173,7 +6177,7 @@ final class NetworkErrorReceived extends WebViewEvent
 abstract interface class NetworkErrorReceivedCopyWith {
   NetworkErrorReceived call({
     String? webViewId,
-    Uri? url,
+    Object? url = _sentinel,
     String? code,
     String? description,
   });

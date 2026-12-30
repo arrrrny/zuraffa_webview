@@ -353,7 +353,7 @@ abstract interface class CookieCopyWith {
     String? value,
     String? domain,
     String? path,
-    DateTime? expiresAt,
+    Object? expiresAt = _sentinel,
     bool? secure,
     bool? httpOnly,
     SameSitePolicy? sameSite,

@@ -263,7 +263,7 @@ final class WebViewConfiguration
 abstract interface class WebViewConfigurationCopyWith {
   WebViewConfiguration call({
     WebViewSettings? settings,
-    WebViewRequest? initialRequest,
+    Object? initialRequest = _sentinel,
     String? profileId,
   });
 }

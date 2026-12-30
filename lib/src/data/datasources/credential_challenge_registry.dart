@@ -1,4 +1,3 @@
-import 'package:zorphy_annotation/zorphy_annotation.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 
 import '../../domain/entities/pending_credential/pending_credential.dart';

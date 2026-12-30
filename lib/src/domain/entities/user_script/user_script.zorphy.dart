@@ -339,7 +339,7 @@ abstract interface class UserScriptCopyWith {
     ScriptInjectionTime? injectionTime,
     List<String>? allowList,
     List<String>? blockList,
-    bool? forMainFrameOnly,
+    Object? forMainFrameOnly = _sentinel,
   });
 }
 

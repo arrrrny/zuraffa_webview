@@ -274,7 +274,7 @@ final class BrowserChromeOptions
 
 abstract interface class BrowserChromeOptionsCopyWith {
   BrowserChromeOptions call({
-    String? title,
+    Object? title = _sentinel,
     bool? showToolbar,
     int? backgroundColor,
     int? foregroundColor,

@@ -388,7 +388,7 @@ abstract interface class PlatformCapabilitiesCopyWith {
     bool? supportsCapture,
     bool? supportsInterception,
     bool? supportsFileAccess,
-    String? notes,
+    Object? notes = _sentinel,
   });
 }
 

@@ -1332,7 +1332,7 @@ final class JavaScriptException extends JavaScriptResult
 }
 
 abstract interface class JavaScriptExceptionCopyWith {
-  JavaScriptException call({String? message, String? stack});
+  JavaScriptException call({String? message, Object? stack = _sentinel});
 }
 
 final class _JavaScriptExceptionCopyWith
