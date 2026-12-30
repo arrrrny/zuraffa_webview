@@ -1,6 +1,6 @@
 name: zuraffa_webview
 description: "Enterprise-grade Flutter WebView plugin built on Zuraffa and Zorphy with Clean Architecture boundaries."
-version: 8.0.0-dev.70
+version: 8.0.0-dev.72
 homepage: https://github.com/arrrrny/zuraffa_webview
 repository: https://github.com/arrrrny/zuraffa_webview
 
@@ -18,8 +18,8 @@ dependencies:
   plugin_platform_interface: ^2.0.2
   zuraffa_core: ^8.0.0-dev.70
   zorphy_annotation: ^3.11.6
-  zuraffa_flutter: ^8.0.0-dev.70
-  zuraffa: ^8.0.0-dev.70
+  zuraffa_flutter: ^8.0.0-dev.72
+  zuraffa: ^8.0.0-dev.72
   webview_windows: ^0.4.0
 dev_dependencies:
   flutter_test:
@@ -93,6 +93,10 @@ flutter:
   #
   # For details regarding fonts in packages, see
   # https://flutter.dev/to/font-from-package
+
+# Fleet dev policy: sibling fleet checkouts resolve
+# not-yet-published constraints locally (dev mode;
+# stripped on publish).
 
 # Fleet dev policy: sibling fleet checkouts resolve
 # not-yet-published constraints locally (dev mode;
