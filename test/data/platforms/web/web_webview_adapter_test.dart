@@ -901,7 +901,7 @@ void main() {
         'value': 'v',
         'domain': 'a.test',
         'path': '/',
-        'expiresAt': '2027-01-01T00:00:00.000Z',
+        'expiresAt': '2030-01-01T00:00:00.000Z',
         'secure': true,
         'httpOnly': true,
         'sameSite': 'lax',
@@ -919,7 +919,7 @@ void main() {
     expect(cookie.value, 'v');
     expect(cookie.domain, 'a.test');
     expect(cookie.path, '/');
-    expect(cookie.expiresAt, DateTime.utc(2027));
+    expect(cookie.expiresAt, DateTime.utc(2030));
     expect(cookie.secure, isTrue);
     expect(cookie.httpOnly, isTrue);
     expect(cookie.sameSite, isA<LaxPolicy>());
