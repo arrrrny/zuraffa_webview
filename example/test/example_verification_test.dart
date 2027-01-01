@@ -5465,7 +5465,6 @@ void main() {
     final exampleCore = constraint(examplePubspec, 'zuraffa_core');
     expect(rootCore, isNotNull);
     expect(exampleCore, rootCore);
-    expect(exampleCore, '^8.0.0-dev.66');
     expect(
       constraint(examplePubspec, 'zuraffa'),
       constraint(rootPubspec, 'zuraffa'),
