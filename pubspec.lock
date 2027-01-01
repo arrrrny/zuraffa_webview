@@ -25,14 +25,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.2.1"
-  api_summary:
-    dependency: "direct dev"
-    description:
-      name: api_summary
-      sha256: a4441eaaef100560f0d371d8afd437ac8b650500774bfde7675e59b2ea30d94c
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.3.1"
   archive:
     dependency: transitive
     description:
@@ -913,10 +905,10 @@ packages:
     dependency: "direct dev"
     description:
       name: zuraffa_ci
-      sha256: "04231de6e1e7b08d7d9bffeddd12ddd090c1fd2b7940fcd7aac6bfec44cdc71f"
+      sha256: "253ac38c722dd2caa94d273213480d2c3cc3469cd13c69c6e38ca48854d166bc"
       url: "https://pub.dev"
     source: hosted
-    version: "1.5.7"
+    version: "1.5.10"
   zuraffa_core:
     dependency: "direct main"
     description:

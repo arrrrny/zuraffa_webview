@@ -1610,6 +1610,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   CancelPrintJobUseCase (class extends ZfaUseCase<CancelPrintJobIntent, PrintJobList>, final):
     new (constructor: CancelPrintJobUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<PrintJobList, AppFailure>> Function(CancelPrintJobIntent, ZfaContext))
     execute (method: Future<PrintJobList> Function(CancelPrintJobIntent, ZfaContext))
   CancelledError (class extends WebResourceError implements ZorphyUnionBase, ZorphyBoundedWireEncodable, final):
     lenses (static const getter: CancelledErrorLenses = CancelledErrorLenses())
@@ -1780,6 +1781,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   CaptureScreenshotUseCase (class extends ZfaUseCase<CaptureScreenshotIntent, Screenshot>, final):
     new (constructor: CaptureScreenshotUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<Screenshot, AppFailure>> Function(CaptureScreenshotIntent, ZfaContext))
     execute (method: Future<Screenshot> Function(CaptureScreenshotIntent, ZfaContext))
   CaptureSession (class extends Object, final):
     new (constructor: CaptureSession Function({int bodyByteLimit = 524288, int capacity = 200, required String webViewId}))
@@ -1897,6 +1899,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   ClearFindUseCase (class extends ZfaUseCase<ClearFindIntent, FindSession>, final):
     new (constructor: ClearFindUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<FindSession, AppFailure>> Function(ClearFindIntent, ZfaContext))
     execute (method: Future<FindSession> Function(ClearFindIntent, ZfaContext))
   ClearProxyIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<ClearProxyIntent>)
@@ -1929,6 +1932,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   ClearProxyUseCase (class extends ZfaUseCase<ClearProxyIntent, ProxySettings>, final):
     new (constructor: ClearProxyUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<ProxySettings, AppFailure>> Function(ClearProxyIntent, ZfaContext))
     execute (method: Future<ProxySettings> Function(ClearProxyIntent, ZfaContext))
   ClearStorageIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     areaPointer (static const getter: String = '/area')
@@ -1967,6 +1971,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   ClearStorageUseCase (class extends ZfaUseCase<ClearStorageIntent, StorageSnapshot>, final):
     new (constructor: ClearStorageUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<StorageSnapshot, AppFailure>> Function(ClearStorageIntent, ZfaContext))
     execute (method: Future<StorageSnapshot> Function(ClearStorageIntent, ZfaContext))
   ClientCertCancelled (class extends AuthChallengeResponse implements ZorphyUnionBase, ZorphyBoundedWireEncodable, final):
     fromJson (static method: ZorphyBoundaryResult<ClientCertCancelled> Function(Map<String, dynamic>))
@@ -2085,6 +2090,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   CloseBrowserUseCase (class extends ZfaUseCase<CloseBrowserIntent, WebViewHandle>, final):
     new (constructor: CloseBrowserUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<WebViewHandle, AppFailure>> Function(CloseBrowserIntent, ZfaContext))
     execute (method: Future<WebViewHandle> Function(CloseBrowserIntent, ZfaContext))
   CompatibilityMode (class extends MixedContentMode implements ZorphyUnionBase, ZorphyBoundedWireEncodable, final):
     fromJson (static method: ZorphyBoundaryResult<CompatibilityMode> Function(Map<String, dynamic>))
@@ -2138,6 +2144,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   ConfigureTracingUseCase (class extends ZfaUseCase<ConfigureTracingIntent, TracingSettings>, final):
     new (constructor: ConfigureTracingUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<TracingSettings, AppFailure>> Function(ConfigureTracingIntent, ZfaContext))
     execute (method: Future<TracingSettings> Function(ConfigureTracingIntent, ZfaContext))
   ConsoleMessage (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
     descriptor (static const getter: ZorphyValueDescriptor<ConsoleMessage>)
@@ -2577,6 +2584,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   CreateHeadlessWebViewUseCase (class extends ZfaUseCase<CreateHeadlessWebViewIntent, WebViewHandle>, final):
     new (constructor: CreateHeadlessWebViewUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<WebViewHandle, AppFailure>> Function(CreateHeadlessWebViewIntent, ZfaContext))
     execute (method: Future<WebViewHandle> Function(CreateHeadlessWebViewIntent, ZfaContext))
   CreatePdfIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     backgroundPointer (static const getter: String = '/background')
@@ -2630,6 +2638,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   CreatePdfUseCase (class extends ZfaUseCase<CreatePdfIntent, PdfDocument>, final):
     new (constructor: CreatePdfUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<PdfDocument, AppFailure>> Function(CreatePdfIntent, ZfaContext))
     execute (method: Future<PdfDocument> Function(CreatePdfIntent, ZfaContext))
   CreateWebViewIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<CreateWebViewIntent>)
@@ -2671,6 +2680,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   CreateWebViewUseCase (class extends ZfaUseCase<CreateWebViewIntent, WebViewHandle>, final):
     new (constructor: CreateWebViewUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<WebViewHandle, AppFailure>> Function(CreateWebViewIntent, ZfaContext))
     execute (method: Future<WebViewHandle> Function(CreateWebViewIntent, ZfaContext))
   Created (class extends WebViewEvent implements ZorphyUnionBase, ZorphyBoundedWireEncodable, final):
     lenses (static const getter: CreatedLenses = CreatedLenses())
@@ -2738,6 +2748,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   DeleteCookieUseCase (class extends ZfaUseCase<DeleteCookieIntent, WebViewHandle>, final):
     new (constructor: DeleteCookieUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<WebViewHandle, AppFailure>> Function(DeleteCookieIntent, ZfaContext))
     execute (method: Future<WebViewHandle> Function(DeleteCookieIntent, ZfaContext))
   DeleteCredentialsIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<DeleteCredentialsIntent>)
@@ -2773,6 +2784,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   DeleteCredentialsUseCase (class extends ZfaUseCase<DeleteCredentialsIntent, AuthCredentials>, final):
     new (constructor: DeleteCredentialsUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<AuthCredentials, AppFailure>> Function(DeleteCredentialsIntent, ZfaContext))
     execute (method: Future<AuthCredentials> Function(DeleteCredentialsIntent, ZfaContext))
   DisposeWebViewIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<DisposeWebViewIntent>)
@@ -2805,6 +2817,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   DisposeWebViewUseCase (class extends ZfaUseCase<DisposeWebViewIntent, WebViewHandle>, final):
     new (constructor: DisposeWebViewUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<WebViewHandle, AppFailure>> Function(DisposeWebViewIntent, ZfaContext))
     execute (method: Future<WebViewHandle> Function(DisposeWebViewIntent, ZfaContext))
   Disposed (class extends WebViewEvent implements ZorphyUnionBase, ZorphyBoundedWireEncodable, final):
     lenses (static const getter: DisposedLenses = DisposedLenses())
@@ -3197,6 +3210,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     contextMenuHandler (getter: WebViewContextMenuHandler?)
     controller (getter: WebViewController)
     enableInputCapture (getter: bool)
+    hashCode (getter: int, non-virtual)
+    key (getter: Key?)
     nativeDrops (getter: Stream<DroppedFile>?)
     onFileDropped (getter: void Function(DroppedFile)?)
     onFileRejected (getter: void Function(DroppedFile)?)
@@ -3205,7 +3220,16 @@ package:zuraffa_webview/zuraffa_webview.dart:
     scrollPolicy (getter: WebViewScrollPolicy)
     supportedMimeTypes (getter: Set<String>?)
     surfaceBuilder (getter: Widget Function(BuildContext, WebViewHandle)?)
+    == (method: bool Function(Object), non-virtual)
+    createElement (method: StatefulElement Function())
     createState (method: State<EmbeddedWebView> Function())
+    debugDescribeChildren (method: List<DiagnosticsNode> Function(), protected)
+    debugFillProperties (method: void Function(DiagnosticPropertiesBuilder))
+    toDiagnosticsNode (method: DiagnosticsNode Function({String? name, DiagnosticsTreeStyle? style}))
+    toString (method: String Function({DiagnosticLevel minLevel = DiagnosticLevel.info}))
+    toStringDeep (method: String Function({DiagnosticLevel minLevel = DiagnosticLevel.debug, String prefixLineOne = '', String? prefixOtherLines, int wrapWidth = 65}))
+    toStringShallow (method: String Function({String joiner = ', ', DiagnosticLevel minLevel = DiagnosticLevel.debug}))
+    toStringShort (method: String Function())
   EvaluateJavaScriptIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<EvaluateJavaScriptIntent>)
     lenses (static const getter: EvaluateJavaScriptIntentLenses = EvaluateJavaScriptIntentLenses())
@@ -3240,6 +3264,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   EvaluateJavaScriptUseCase (class extends ZfaUseCase<EvaluateJavaScriptIntent, JavaScriptResult>, final):
     new (constructor: EvaluateJavaScriptUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<JavaScriptResult, AppFailure>> Function(EvaluateJavaScriptIntent, ZfaContext))
     execute (method: Future<JavaScriptResult> Function(EvaluateJavaScriptIntent, ZfaContext))
   File (class extends WebViewLoadType implements ZorphyUnionBase, ZorphyBoundedWireEncodable, final):
     fromJson (static method: ZorphyBoundaryResult<File> Function(Map<String, dynamic>))
@@ -3369,6 +3394,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   FindInPageUseCase (class extends ZfaUseCase<FindInPageIntent, FindSession>, final):
     new (constructor: FindInPageUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<FindSession, AppFailure>> Function(FindInPageIntent, ZfaContext))
     execute (method: Future<FindSession> Function(FindInPageIntent, ZfaContext))
   FindNextIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<FindNextIntent>)
@@ -3401,6 +3427,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   FindNextUseCase (class extends ZfaUseCase<FindNextIntent, FindSession>, final):
     new (constructor: FindNextUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<FindSession, AppFailure>> Function(FindNextIntent, ZfaContext))
     execute (method: Future<FindSession> Function(FindNextIntent, ZfaContext))
   FindPreviousIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<FindPreviousIntent>)
@@ -3433,6 +3460,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   FindPreviousUseCase (class extends ZfaUseCase<FindPreviousIntent, FindSession>, final):
     new (constructor: FindPreviousUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<FindSession, AppFailure>> Function(FindPreviousIntent, ZfaContext))
     execute (method: Future<FindSession> Function(FindPreviousIntent, ZfaContext))
   FindSession (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
     activeIndexPointer (static const getter: String = '/activeIndex')
@@ -3548,6 +3576,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   GoBackUseCase (class extends ZfaUseCase<GoBackIntent, NavigationState>, final):
     new (constructor: GoBackUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<NavigationState, AppFailure>> Function(GoBackIntent, ZfaContext))
     execute (method: Future<NavigationState> Function(GoBackIntent, ZfaContext))
   GoForwardIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<GoForwardIntent>)
@@ -3580,6 +3609,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   GoForwardUseCase (class extends ZfaUseCase<GoForwardIntent, NavigationState>, final):
     new (constructor: GoForwardUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<NavigationState, AppFailure>> Function(GoForwardIntent, ZfaContext))
     execute (method: Future<NavigationState> Function(GoForwardIntent, ZfaContext))
   GoToHistoryEntryIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<GoToHistoryEntryIntent>)
@@ -3615,6 +3645,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   GoToHistoryEntryUseCase (class extends ZfaUseCase<GoToHistoryEntryIntent, NavigationState>, final):
     new (constructor: GoToHistoryEntryUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<NavigationState, AppFailure>> Function(GoToHistoryEntryIntent, ZfaContext))
     execute (method: Future<NavigationState> Function(GoToHistoryEntryIntent, ZfaContext))
   HeadlessViewPool (class extends Object implements HeadlessViewPoolPort, final):
     new (constructor: HeadlessViewPool Function({int maxLiveInstances = 3, ZfaPool? pool}))
@@ -3638,7 +3669,18 @@ package:zuraffa_webview/zuraffa_webview.dart:
   HeadlessWebView (class extends StatefulWidget, final):
     new (const constructor: HeadlessWebView Function({required WebViewController controller, Key? key}))
     controller (getter: WebViewController)
+    hashCode (getter: int, non-virtual)
+    key (getter: Key?)
+    == (method: bool Function(Object), non-virtual)
+    createElement (method: StatefulElement Function())
     createState (method: State<HeadlessWebView> Function())
+    debugDescribeChildren (method: List<DiagnosticsNode> Function(), protected)
+    debugFillProperties (method: void Function(DiagnosticPropertiesBuilder))
+    toDiagnosticsNode (method: DiagnosticsNode Function({String? name, DiagnosticsTreeStyle? style}))
+    toString (method: String Function({DiagnosticLevel minLevel = DiagnosticLevel.info}))
+    toStringDeep (method: String Function({DiagnosticLevel minLevel = DiagnosticLevel.debug, String prefixLineOne = '', String? prefixOtherLines, int wrapWidth = 65}))
+    toStringShallow (method: String Function({String joiner = ', ', DiagnosticLevel minLevel = DiagnosticLevel.debug}))
+    toStringShort (method: String Function())
   HeadlessWebViewSettings (class extends Object, final):
     new (constructor: HeadlessWebViewSettings Function(HeadlessViewPoolPort))
     maxLiveInstances (getter: int)
@@ -3685,11 +3727,102 @@ package:zuraffa_webview/zuraffa_webview.dart:
     platform (getter: String)
     profileStoreKeys (getter: ProfileStoreKeyResolver)
     traceEvents (getter: Stream<TraceEvent>)
+    addContentBlockerRules (method: Future<Result<void, AppFailure>> Function(String, List<ContentBlockerRule>))
+    addUserScript (method: Future<Result<void, AppFailure>> Function(String, UserScript))
+    addUserScriptGroup (method: Future<Result<void, AppFailure>> Function(String, UserScriptGroup))
+    applySettings (method: Future<Result<WebViewHandle, AppFailure>> Function(ApplySettingsIntent, {required ZfaContext context, required String requestId}))
+    cancelPrintJob (method: Future<Result<PrintJobList, AppFailure>> Function(CancelPrintJobIntent, {required ZfaContext context, required String requestId}))
+    captureScreenshot (method: Future<Result<Screenshot, AppFailure>> Function(CaptureScreenshotIntent, {required ZfaContext context, required String requestId}))
+    clearCookies (method: Future<Result<void, AppFailure>> Function(String))
+    clearFind (method: Future<Result<FindSession, AppFailure>> Function(ClearFindIntent, {required ZfaContext context, required String requestId}))
+    clearProxy (method: Future<Result<ProxySettings, AppFailure>> Function(ClearProxyIntent, {required ZfaContext context, required String requestId}))
+    clearStorage (method: Future<Result<StorageSnapshot, AppFailure>> Function(ClearStorageIntent, {required ZfaContext context, required String requestId}))
+    closeBrowser (method: Future<Result<WebViewHandle, AppFailure>> Function(CloseBrowserIntent, {required ZfaContext context, required String requestId}))
+    closeWebMessageChannel (method: Future<Result<void, AppFailure>> Function(String, String))
+    configureTracing (method: Future<Result<TracingSettings, AppFailure>> Function(ConfigureTracingIntent, {required ZfaContext context, required String requestId}))
+    createHeadlessView (method: Future<Result<WebViewHandle, AppFailure>> Function(CreateHeadlessWebViewIntent, {required ZfaContext context, required String requestId}))
+    createPdf (method: Future<Result<PdfDocument, AppFailure>> Function(CreatePdfIntent, {required ZfaContext context, required String requestId}))
     createPrintJobRegistry (method: PrintJobRegistry Function())
+    createView (method: Future<Result<WebViewHandle, AppFailure>> Function(CreateWebViewIntent, {required ZfaContext context, required String requestId}))
+    createWebMessageChannel (method: Future<Result<WebMessageChannel, AppFailure>> Function(String))
+    deleteAllStorage (method: Future<Result<void, AppFailure>> Function(String))
+    deleteCookie (method: Future<Result<WebViewHandle, AppFailure>> Function(DeleteCookieIntent, {required ZfaContext context, required String requestId}))
+    deleteCredentials (method: Future<Result<AuthCredentials, AppFailure>> Function(DeleteCredentialsIntent, {required ZfaContext context, required String requestId}))
+    deleteOriginStorage (method: Future<Result<void, AppFailure>> Function(String, String, {String? area}))
+    disposeView (method: Future<Result<WebViewHandle, AppFailure>> Function(DisposeWebViewIntent, {required ZfaContext context, required String requestId}))
+    evaluateJavaScript (method: Future<Result<JavaScriptResult, AppFailure>> Function(EvaluateJavaScriptIntent, {required ZfaContext context, required String requestId}))
     eventsOf (method: Stream<WebViewEvent> Function(String))
+    findInPage (method: Future<Result<FindSession, AppFailure>> Function(FindInPageIntent, {required ZfaContext context, required String requestId}))
+    findNext (method: Future<Result<FindSession, AppFailure>> Function(FindNextIntent, {required ZfaContext context, required String requestId}))
+    findPrevious (method: Future<Result<FindSession, AppFailure>> Function(FindPreviousIntent, {required ZfaContext context, required String requestId}))
+    goBack (method: Future<Result<NavigationState, AppFailure>> Function(GoBackIntent, {required ZfaContext context, required String requestId}))
+    goForward (method: Future<Result<NavigationState, AppFailure>> Function(GoForwardIntent, {required ZfaContext context, required String requestId}))
+    goToHistoryEntry (method: Future<Result<NavigationState, AppFailure>> Function(GoToHistoryEntryIntent, {required ZfaContext context, required String requestId}))
     headlessStateOf (method: HeadlessViewState? Function(String))
     initialNavigationStateOf (method: NavigationState Function(String))
+    injectJavaScript (method: Future<Result<void, AppFailure>> Function(String, InjectionContent, {required ScriptInjectionTime injectionTime}))
+    injectStyle (method: Future<Result<void, AppFailure>> Function(String, InjectionContent, {required ScriptInjectionTime injectionTime}))
+    insertText (method: Future<Result<void, AppFailure>> Function(String, String))
+    listPrintJobs (method: Future<Result<PrintJobList, AppFailure>> Function(ListPrintJobsIntent, {required ZfaContext context, required String requestId}))
+    listServiceWorkers (method: Future<Result<ServiceWorkerList, AppFailure>> Function(ListServiceWorkersIntent, {required ZfaContext context, required String requestId}))
+    listStorageOrigins (method: Future<Result<List<String>, AppFailure>> Function(String, {String? area}))
+    loadRequest (method: Future<Result<NavigationState, AppFailure>> Function(LoadRequestIntent, {required ZfaContext context, required String requestId}))
+    openBrowser (method: Future<Result<WebViewHandle, AppFailure>> Function(OpenBrowserIntent, {required ZfaContext context, required String requestId}))
+    openWebArchive (method: Future<Result<WebViewHandle, AppFailure>> Function(OpenWebArchiveIntent, {required ZfaContext context, required String requestId}))
+    postWebMessage (method: Future<Result<void, AppFailure>> Function(String, String, String))
+    printPage (method: Future<Result<PrintJob, AppFailure>> Function(PrintPageIntent, {required ZfaContext context, required String requestId}))
+    readCapturedExchanges (method: Future<Result<CaptureLog, AppFailure>> Function(ReadCapturedExchangesIntent, {required ZfaContext context, required String requestId}))
+    readCookies (method: Future<Result<CookieCollection, AppFailure>> Function(ReadCookiesIntent, {required ZfaContext context, required String requestId}))
+    readCredentials (method: Future<Result<AuthCredentials, AppFailure>> Function(ReadCredentialsIntent, {required ZfaContext context, required String requestId}))
+    readEffectiveSettings (method: Future<Result<EffectiveSettings, AppFailure>> Function(ReadEffectiveSettingsIntent, {required ZfaContext context, required String requestId}))
+    readNavigationState (method: Future<Result<NavigationState, AppFailure>> Function(ReadNavigationStateIntent, {required ZfaContext context, required String requestId}))
+    readOriginStorage (method: Future<Result<StorageSnapshot, AppFailure>> Function(String, String, String))
+    readPageInfo (method: Future<Result<PageInfo, AppFailure>> Function(ReadPageInfoIntent, {required ZfaContext context, required String requestId}))
+    readProxy (method: Future<Result<ProxySettings, AppFailure>> Function(ReadProxyIntent, {required ZfaContext context, required String requestId}))
+    readStorage (method: Future<Result<StorageSnapshot, AppFailure>> Function(ReadStorageIntent, {required ZfaContext context, required String requestId}))
+    readWebHistory (method: Future<Result<WebHistory, AppFailure>> Function(ReadWebHistoryIntent, {required ZfaContext context, required String requestId}))
+    registerBridgeHandler (method: Future<Result<void, AppFailure>> Function(String, String, Future<String> Function(String)))
+    reload (method: Future<Result<NavigationState, AppFailure>> Function(ReloadIntent, {required ZfaContext context, required String requestId}))
+    reloadFromOrigin (method: Future<Result<NavigationState, AppFailure>> Function(ReloadFromOriginIntent, {required ZfaContext context, required String requestId}))
+    removeContentBlockerRules (method: Future<Result<void, AppFailure>> Function(String, List<String>))
+    removeUserScript (method: Future<Result<void, AppFailure>> Function(String, String))
+    removeUserScriptGroup (method: Future<Result<void, AppFailure>> Function(String, String))
+    reportViewSize (method: Future<Result<void, AppFailure>> Function(String, {required double devicePixelRatio, required int height, required int width}))
+    respondToAuthChallenge (method: Future<Result<void, AppFailure>> Function(String, String, AuthChallengeResponse))
+    respondToContextMenu (method: Future<Result<void, AppFailure>> Function(String, String))
+    respondToDownload (method: Future<Result<void, AppFailure>> Function(String, String, bool, {String? destinationPath}))
+    respondToFileChooser (method: Future<Result<void, AppFailure>> Function(String, String, List<String>))
+    respondToJavaScriptDialog (method: Future<Result<void, AppFailure>> Function(String, String, JavaScriptDialogResponse))
+    respondToNavigation (method: Future<Result<void, AppFailure>> Function(String, String, bool, {bool download = false}))
+    respondToNotificationPermission (method: Future<Result<void, AppFailure>> Function(String, String, NotificationPermission))
+    respondToPasskey (method: Future<Result<void, AppFailure>> Function(String, String, PasskeyResult))
+    respondToPermission (method: Future<Result<void, AppFailure>> Function(String, String, bool))
+    respondToWindow (method: Future<Result<WebViewHandle?, AppFailure>> Function(String, String, bool))
+    saveWebArchive (method: Future<Result<WebArchive, AppFailure>> Function(SaveWebArchiveIntent, {required ZfaContext context, required String requestId}))
+    sendBridgeMessage (method: Future<Result<void, AppFailure>> Function(String, String, String))
+    setContextMenuEntries (method: Future<Result<void, AppFailure>> Function(String, List<({String id, String label})>))
+    setCookie (method: Future<Result<Cookie, AppFailure>> Function(SetCookieIntent, {required ZfaContext context, required String requestId}))
+    setInterceptionRules (method: Future<Result<void, AppFailure>> Function(String, List<InterceptionRule>))
+    setProxy (method: Future<Result<ProxySettings, AppFailure>> Function(SetProxyIntent, {required ZfaContext context, required String requestId}))
+    setPullToRefresh (method: Future<Result<void, AppFailure>> Function(String, bool))
+    showNotification (method: Future<Result<void, AppFailure>> Function(String, WebNotification))
+    startCapture (method: Future<Result<CaptureLog, AppFailure>> Function(StartCaptureIntent, {required ZfaContext context, required String requestId}))
+    startLocalhostServer (method: Future<Result<LocalhostServer, AppFailure>> Function(StartLocalhostServerIntent, {required ZfaContext context, required String requestId}))
+    startTracing (method: Future<Result<TracingSettings, AppFailure>> Function(StartTracingIntent, {required ZfaContext context, required String requestId}))
+    startWebAuthSession (method: Future<Result<WebAuthSessionResult, AppFailure>> Function(StartWebAuthSessionIntent, {required ZfaContext context, required String requestId}))
+    stopCapture (method: Future<Result<CaptureLog, AppFailure>> Function(StopCaptureIntent, {required ZfaContext context, required String requestId}))
+    stopLoading (method: Future<Result<NavigationState, AppFailure>> Function(StopLoadingIntent, {required ZfaContext context, required String requestId}))
+    stopLocalhostServer (method: Future<Result<LocalhostServer, AppFailure>> Function(StopLocalhostServerIntent, {required ZfaContext context, required String requestId}))
+    stopMediaCapture (method: Future<Result<MediaCaptureState, AppFailure>> Function(StopMediaCaptureIntent, {required ZfaContext context, required String requestId}))
+    stopTracing (method: Future<Result<TracingSettings, AppFailure>> Function(StopTracingIntent, {required ZfaContext context, required String requestId}))
+    storeCredentials (method: Future<Result<AuthCredentials, AppFailure>> Function(StoreCredentialsIntent, {required ZfaContext context, required String requestId}))
+    sweepOrphanedStores (method: Future<Result<SweptStoresResult, AppFailure>> Function(SweepOrphanedStoresIntent, {required ZfaContext context, required String requestId}))
+    takeDroppedFiles (method: Future<Result<List<DroppedFile>, AppFailure>> Function(String))
+    unregisterBridgeHandler (method: Future<Result<void, AppFailure>> Function(String, String))
+    unregisterServiceWorker (method: Future<Result<ServiceWorkerList, AppFailure>> Function(UnregisterServiceWorkerIntent, {required ZfaContext context, required String requestId}))
+    userScripts (method: Future<Result<List<UserScript>, AppFailure>> Function(String))
     webMessagesOf (method: Stream<WebMessage> Function(String))
+    writeStorage (method: Future<Result<StorageSnapshot, AppFailure>> Function(WriteStorageIntent, {required ZfaContext context, required String requestId}))
   HtmlString (class extends WebViewLoadType implements ZorphyUnionBase, ZorphyBoundedWireEncodable, final):
     fromJson (static method: ZorphyBoundaryResult<HtmlString> Function(Map<String, dynamic>))
     fromWire (static method: ZorphyBoundaryResult<HtmlString> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
@@ -3871,6 +4004,8 @@ package:zuraffa_webview/zuraffa_webview.dart:
     actions (getter: List<BrowserAction>)
     chrome (getter: BrowserChromeOptions?)
     controller (getter: WebViewController)
+    hashCode (getter: int, non-virtual)
+    key (getter: Key?)
     menuItems (getter: List<BrowserMenuItem>)
     onCopy (getter: void Function()?)
     onDismiss (getter: void Function()?)
@@ -3878,7 +4013,16 @@ package:zuraffa_webview/zuraffa_webview.dart:
     onShare (getter: void Function()?)
     presentationStyle (getter: BrowserPresentationStyle)
     surface (getter: Widget?)
+    == (method: bool Function(Object), non-virtual)
+    createElement (method: StatefulElement Function())
     createState (method: State<InAppBrowser> Function())
+    debugDescribeChildren (method: List<DiagnosticsNode> Function(), protected)
+    debugFillProperties (method: void Function(DiagnosticPropertiesBuilder))
+    toDiagnosticsNode (method: DiagnosticsNode Function({String? name, DiagnosticsTreeStyle? style}))
+    toString (method: String Function({DiagnosticLevel minLevel = DiagnosticLevel.info}))
+    toStringDeep (method: String Function({DiagnosticLevel minLevel = DiagnosticLevel.debug, String prefixLineOne = '', String? prefixOtherLines, int wrapWidth = 65}))
+    toStringShallow (method: String Function({String joiner = ', ', DiagnosticLevel minLevel = DiagnosticLevel.debug}))
+    toStringShort (method: String Function())
   InjectionContent (class extends Object implements ZorphyUnionBase, ZorphyBoundedWireEncodable, sealed (immediate subtypes: AssetInjection, StringInjection, UrlInjection)):
     assetPathPointer (static const getter: String = '/assetPath')
     contentPointer (static const getter: String = '/content')
@@ -4383,6 +4527,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   ListPrintJobsUseCase (class extends ZfaUseCase<ListPrintJobsIntent, PrintJobList>, final):
     new (constructor: ListPrintJobsUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<PrintJobList, AppFailure>> Function(ListPrintJobsIntent, ZfaContext))
     execute (method: Future<PrintJobList> Function(ListPrintJobsIntent, ZfaContext))
   ListServiceWorkersIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<ListServiceWorkersIntent>)
@@ -4409,6 +4554,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   ListServiceWorkersUseCase (class extends ZfaUseCase<ListServiceWorkersIntent, ServiceWorkerList>, final):
     new (constructor: ListServiceWorkersUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<ServiceWorkerList, AppFailure>> Function(ListServiceWorkersIntent, ZfaContext))
     execute (method: Future<ServiceWorkerList> Function(ListServiceWorkersIntent, ZfaContext))
   LoadFailed (class extends WebViewEvent implements ZorphyUnionBase, ZorphyBoundedWireEncodable, final):
     codePointer (static const getter: String = '/code')
@@ -4504,6 +4650,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   LoadRequestUseCase (class extends ZfaUseCase<LoadRequestIntent, NavigationState>, final):
     new (constructor: LoadRequestUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<NavigationState, AppFailure>> Function(LoadRequestIntent, ZfaContext))
     execute (method: Future<NavigationState> Function(LoadRequestIntent, ZfaContext))
   LoadStarted (class extends WebViewEvent implements ZorphyUnionBase, ZorphyBoundedWireEncodable, final):
     lenses (static const getter: LoadStartedLenses = LoadStartedLenses())
@@ -5151,6 +5298,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   OpenBrowserUseCase (class extends ZfaUseCase<OpenBrowserIntent, WebViewHandle>, final):
     new (constructor: OpenBrowserUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<WebViewHandle, AppFailure>> Function(OpenBrowserIntent, ZfaContext))
     execute (method: Future<WebViewHandle> Function(OpenBrowserIntent, ZfaContext))
   OpenWebArchiveIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     dataPointer (static const getter: String = '/data')
@@ -5189,6 +5337,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   OpenWebArchiveUseCase (class extends ZfaUseCase<OpenWebArchiveIntent, WebViewHandle>, final):
     new (constructor: OpenWebArchiveUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<WebViewHandle, AppFailure>> Function(OpenWebArchiveIntent, ZfaContext))
     execute (method: Future<WebViewHandle> Function(OpenWebArchiveIntent, ZfaContext))
   PageInfo (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
     descriptor (static const getter: ZorphyValueDescriptor<PageInfo>)
@@ -6172,6 +6321,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   PrintPageUseCase (class extends ZfaUseCase<PrintPageIntent, PrintJob>, final):
     new (constructor: PrintPageUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<PrintJob, AppFailure>> Function(PrintPageIntent, ZfaContext))
     execute (method: Future<PrintJob> Function(PrintPageIntent, ZfaContext))
   PrintSettings (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
     copiesPointer (static const getter: String = '/copies')
@@ -6344,14 +6494,18 @@ package:zuraffa_webview/zuraffa_webview.dart:
     dragOffset (getter: double)
     enabled (getter: bool)
     enabled= (setter: bool)
+    hasListeners (getter: bool, protected)
     maxDistance (getter: double)
     onRefresh (getter: Future<void> Function())
     phase (getter: PullToRefreshPhase)
     triggerDistance (getter: double)
+    addListener (method: void Function(void Function()))
     dispose (method: void Function())
     drag (method: void Function(double))
+    notifyListeners (method: void Function(), protected, visible for testing)
     refresh (method: Future<void> Function())
     release (method: Future<bool> Function())
+    removeListener (method: void Function(void Function()))
   PullToRefreshPhase (enum):
     armed (enum constant: PullToRefreshPhase)
     idle (enum constant: PullToRefreshPhase)
@@ -6391,6 +6545,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   ReadCapturedExchangesUseCase (class extends ZfaUseCase<ReadCapturedExchangesIntent, CaptureLog>, final):
     new (constructor: ReadCapturedExchangesUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<CaptureLog, AppFailure>> Function(ReadCapturedExchangesIntent, ZfaContext))
     execute (method: Future<CaptureLog> Function(ReadCapturedExchangesIntent, ZfaContext))
   ReadCookiesIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<ReadCookiesIntent>)
@@ -6426,6 +6581,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   ReadCookiesUseCase (class extends ZfaUseCase<ReadCookiesIntent, CookieCollection>, final):
     new (constructor: ReadCookiesUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<CookieCollection, AppFailure>> Function(ReadCookiesIntent, ZfaContext))
     execute (method: Future<CookieCollection> Function(ReadCookiesIntent, ZfaContext))
   ReadCredentialsIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<ReadCredentialsIntent>)
@@ -6461,6 +6617,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   ReadCredentialsUseCase (class extends ZfaUseCase<ReadCredentialsIntent, AuthCredentials>, final):
     new (constructor: ReadCredentialsUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<AuthCredentials, AppFailure>> Function(ReadCredentialsIntent, ZfaContext))
     execute (method: Future<AuthCredentials> Function(ReadCredentialsIntent, ZfaContext))
   ReadEffectiveSettingsIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<ReadEffectiveSettingsIntent>)
@@ -6493,6 +6650,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   ReadEffectiveSettingsUseCase (class extends ZfaUseCase<ReadEffectiveSettingsIntent, EffectiveSettings>, final):
     new (constructor: ReadEffectiveSettingsUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<EffectiveSettings, AppFailure>> Function(ReadEffectiveSettingsIntent, ZfaContext))
     execute (method: Future<EffectiveSettings> Function(ReadEffectiveSettingsIntent, ZfaContext))
   ReadNavigationStateIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<ReadNavigationStateIntent>)
@@ -6525,6 +6683,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   ReadNavigationStateUseCase (class extends ZfaUseCase<ReadNavigationStateIntent, NavigationState>, final):
     new (constructor: ReadNavigationStateUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<NavigationState, AppFailure>> Function(ReadNavigationStateIntent, ZfaContext))
     execute (method: Future<NavigationState> Function(ReadNavigationStateIntent, ZfaContext))
   ReadPageInfoIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<ReadPageInfoIntent>)
@@ -6557,6 +6716,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   ReadPageInfoUseCase (class extends ZfaUseCase<ReadPageInfoIntent, PageInfo>, final):
     new (constructor: ReadPageInfoUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<PageInfo, AppFailure>> Function(ReadPageInfoIntent, ZfaContext))
     execute (method: Future<PageInfo> Function(ReadPageInfoIntent, ZfaContext))
   ReadProxyIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<ReadProxyIntent>)
@@ -6589,6 +6749,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   ReadProxyUseCase (class extends ZfaUseCase<ReadProxyIntent, ProxySettings>, final):
     new (constructor: ReadProxyUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<ProxySettings, AppFailure>> Function(ReadProxyIntent, ZfaContext))
     execute (method: Future<ProxySettings> Function(ReadProxyIntent, ZfaContext))
   ReadStorageIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     areaPointer (static const getter: String = '/area')
@@ -6627,6 +6788,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   ReadStorageUseCase (class extends ZfaUseCase<ReadStorageIntent, StorageSnapshot>, final):
     new (constructor: ReadStorageUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<StorageSnapshot, AppFailure>> Function(ReadStorageIntent, ZfaContext))
     execute (method: Future<StorageSnapshot> Function(ReadStorageIntent, ZfaContext))
   ReadWebHistoryIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<ReadWebHistoryIntent>)
@@ -6659,6 +6821,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   ReadWebHistoryUseCase (class extends ZfaUseCase<ReadWebHistoryIntent, WebHistory>, final):
     new (constructor: ReadWebHistoryUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<WebHistory, AppFailure>> Function(ReadWebHistoryIntent, ZfaContext))
     execute (method: Future<WebHistory> Function(ReadWebHistoryIntent, ZfaContext))
   Redirect (class extends InterceptionAction implements ZorphyUnionBase, ZorphyBoundedWireEncodable, final):
     lenses (static const getter: RedirectLenses = RedirectLenses())
@@ -6717,6 +6880,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   ReloadFromOriginUseCase (class extends ZfaUseCase<ReloadFromOriginIntent, NavigationState>, final):
     new (constructor: ReloadFromOriginUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<NavigationState, AppFailure>> Function(ReloadFromOriginIntent, ZfaContext))
     execute (method: Future<NavigationState> Function(ReloadFromOriginIntent, ZfaContext))
   ReloadIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<ReloadIntent>)
@@ -6749,6 +6913,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   ReloadUseCase (class extends ZfaUseCase<ReloadIntent, NavigationState>, final):
     new (constructor: ReloadUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<NavigationState, AppFailure>> Function(ReloadIntent, ZfaContext))
     execute (method: Future<NavigationState> Function(ReloadIntent, ZfaContext))
   Remote (class extends WebViewLoadType implements ZorphyUnionBase, ZorphyBoundedWireEncodable, final):
     fromJson (static method: ZorphyBoundaryResult<Remote> Function(Map<String, dynamic>))
@@ -6915,6 +7080,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   SaveWebArchiveUseCase (class extends ZfaUseCase<SaveWebArchiveIntent, WebArchive>, final):
     new (constructor: SaveWebArchiveUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<WebArchive, AppFailure>> Function(SaveWebArchiveIntent, ZfaContext))
     execute (method: Future<WebArchive> Function(SaveWebArchiveIntent, ZfaContext))
   Screenshot (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
     bytesPointer (static const getter: String = '/bytes')
@@ -7160,6 +7326,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   SetCookieUseCase (class extends ZfaUseCase<SetCookieIntent, Cookie>, final):
     new (constructor: SetCookieUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<Cookie, AppFailure>> Function(SetCookieIntent, ZfaContext))
     execute (method: Future<Cookie> Function(SetCookieIntent, ZfaContext))
   SetProxyIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     bypassListPointer (static const getter: String = '/bypassList')
@@ -7207,6 +7374,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   SetProxyUseCase (class extends ZfaUseCase<SetProxyIntent, ProxySettings>, final):
     new (constructor: SetProxyUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<ProxySettings, AppFailure>> Function(SetProxyIntent, ZfaContext))
     execute (method: Future<ProxySettings> Function(SetProxyIntent, ZfaContext))
   SettingsReport (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
     appliedPointer (static const getter: String = '/applied')
@@ -7366,6 +7534,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   StartCaptureUseCase (class extends ZfaUseCase<StartCaptureIntent, CaptureLog>, final):
     new (constructor: StartCaptureUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<CaptureLog, AppFailure>> Function(StartCaptureIntent, ZfaContext))
     execute (method: Future<CaptureLog> Function(StartCaptureIntent, ZfaContext))
   StartLocalhostServerIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<StartLocalhostServerIntent>)
@@ -7401,6 +7570,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   StartLocalhostServerUseCase (class extends ZfaUseCase<StartLocalhostServerIntent, LocalhostServer>, final):
     new (constructor: StartLocalhostServerUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<LocalhostServer, AppFailure>> Function(StartLocalhostServerIntent, ZfaContext))
     execute (method: Future<LocalhostServer> Function(StartLocalhostServerIntent, ZfaContext))
   StartTracingIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<StartTracingIntent>)
@@ -7427,6 +7597,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   StartTracingUseCase (class extends ZfaUseCase<StartTracingIntent, TracingSettings>, final):
     new (constructor: StartTracingUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<TracingSettings, AppFailure>> Function(StartTracingIntent, ZfaContext))
     execute (method: Future<TracingSettings> Function(StartTracingIntent, ZfaContext))
   StartWebAuthSessionIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     callbackSchemePointer (static const getter: String = '/callbackScheme')
@@ -7462,6 +7633,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   StartWebAuthSessionUseCase (class extends ZfaUseCase<StartWebAuthSessionIntent, WebAuthSessionResult>, final):
     new (constructor: StartWebAuthSessionUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<WebAuthSessionResult, AppFailure>> Function(StartWebAuthSessionIntent, ZfaContext))
     execute (method: Future<WebAuthSessionResult> Function(StartWebAuthSessionIntent, ZfaContext))
   StopCaptureIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<StopCaptureIntent>)
@@ -7494,6 +7666,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   StopCaptureUseCase (class extends ZfaUseCase<StopCaptureIntent, CaptureLog>, final):
     new (constructor: StopCaptureUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<CaptureLog, AppFailure>> Function(StopCaptureIntent, ZfaContext))
     execute (method: Future<CaptureLog> Function(StopCaptureIntent, ZfaContext))
   StopLoadingIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<StopLoadingIntent>)
@@ -7526,6 +7699,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   StopLoadingUseCase (class extends ZfaUseCase<StopLoadingIntent, NavigationState>, final):
     new (constructor: StopLoadingUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<NavigationState, AppFailure>> Function(StopLoadingIntent, ZfaContext))
     execute (method: Future<NavigationState> Function(StopLoadingIntent, ZfaContext))
   StopLocalhostServerIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<StopLocalhostServerIntent>)
@@ -7552,6 +7726,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   StopLocalhostServerUseCase (class extends ZfaUseCase<StopLocalhostServerIntent, LocalhostServer>, final):
     new (constructor: StopLocalhostServerUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<LocalhostServer, AppFailure>> Function(StopLocalhostServerIntent, ZfaContext))
     execute (method: Future<LocalhostServer> Function(StopLocalhostServerIntent, ZfaContext))
   StopMediaCaptureIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<StopMediaCaptureIntent>)
@@ -7584,6 +7759,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   StopMediaCaptureUseCase (class extends ZfaUseCase<StopMediaCaptureIntent, MediaCaptureState>, final):
     new (constructor: StopMediaCaptureUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<MediaCaptureState, AppFailure>> Function(StopMediaCaptureIntent, ZfaContext))
     execute (method: Future<MediaCaptureState> Function(StopMediaCaptureIntent, ZfaContext))
   StopTracingIntent (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, final):
     descriptor (static const getter: ZorphyIntentDescriptor<StopTracingIntent>)
@@ -7610,6 +7786,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   StopTracingUseCase (class extends ZfaUseCase<StopTracingIntent, TracingSettings>, final):
     new (constructor: StopTracingUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<TracingSettings, AppFailure>> Function(StopTracingIntent, ZfaContext))
     execute (method: Future<TracingSettings> Function(StopTracingIntent, ZfaContext))
   StorageSnapshot (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
     areaPointer (static const getter: String = '/area')
@@ -7682,6 +7859,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   StoreCredentialsUseCase (class extends ZfaUseCase<StoreCredentialsIntent, AuthCredentials>, final):
     new (constructor: StoreCredentialsUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<AuthCredentials, AppFailure>> Function(StoreCredentialsIntent, ZfaContext))
     execute (method: Future<AuthCredentials> Function(StoreCredentialsIntent, ZfaContext))
   StrictPolicy (class extends SameSitePolicy implements ZorphyUnionBase, ZorphyBoundedWireEncodable, final):
     fromJson (static method: ZorphyBoundaryResult<StrictPolicy> Function(Map<String, dynamic>))
@@ -7910,6 +8088,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   UnregisterServiceWorkerUseCase (class extends ZfaUseCase<UnregisterServiceWorkerIntent, ServiceWorkerList>, final):
     new (constructor: UnregisterServiceWorkerUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<ServiceWorkerList, AppFailure>> Function(UnregisterServiceWorkerIntent, ZfaContext))
     execute (method: Future<ServiceWorkerList> Function(UnregisterServiceWorkerIntent, ZfaContext))
   UnspecifiedPolicy (class extends SameSitePolicy implements ZorphyUnionBase, ZorphyBoundedWireEncodable, final):
     fromJson (static method: ZorphyBoundaryResult<UnspecifiedPolicy> Function(Map<String, dynamic>))
@@ -8373,13 +8552,24 @@ package:zuraffa_webview/zuraffa_webview.dart:
   WebView (class extends StatefulWidget, final):
     new (const constructor: WebView Function({WebViewController? controller, bool incognito = false, String? initialUrl, Key? key, required WebViewPlatformPort port, String profileId = 'default', String settingsJson = '{}', Widget Function(BuildContext, WebViewHandle)? surfaceBuilder}))
     controller (getter: WebViewController?)
+    hashCode (getter: int, non-virtual)
     incognito (getter: bool)
     initialUrl (getter: String?)
+    key (getter: Key?)
     port (getter: WebViewPlatformPort)
     profileId (getter: String)
     settingsJson (getter: String)
     surfaceBuilder (getter: Widget Function(BuildContext, WebViewHandle)?)
+    == (method: bool Function(Object), non-virtual)
+    createElement (method: StatefulElement Function())
     createState (method: State<WebView> Function())
+    debugDescribeChildren (method: List<DiagnosticsNode> Function(), protected)
+    debugFillProperties (method: void Function(DiagnosticPropertiesBuilder))
+    toDiagnosticsNode (method: DiagnosticsNode Function({String? name, DiagnosticsTreeStyle? style}))
+    toString (method: String Function({DiagnosticLevel minLevel = DiagnosticLevel.info}))
+    toStringDeep (method: String Function({DiagnosticLevel minLevel = DiagnosticLevel.debug, String prefixLineOne = '', String? prefixOtherLines, int wrapWidth = 65}))
+    toStringShallow (method: String Function({String joiner = ', ', DiagnosticLevel minLevel = DiagnosticLevel.debug}))
+    toStringShort (method: String Function())
   WebViewConfiguration (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
     descriptor (static const getter: ZorphyValueDescriptor<WebViewConfiguration>)
     initialRequestPointer (static const getter: String = '/initialRequest')
@@ -8429,9 +8619,20 @@ package:zuraffa_webview/zuraffa_webview.dart:
     new (const constructor: WebViewContextMenuRegion Function({List<WebViewContextMenuAction> actions = [], required Widget child, Key? key, required void Function(WebViewContextMenuStandard) onStandard, List<WebViewContextMenuStandard> standardEntries = [WebViewContextMenuStandard.cut, WebViewContextMenuStandard.copy, WebViewContextMenuStandard.paste, WebViewContextMenuStandard.selectAll]}))
     actions (getter: List<WebViewContextMenuAction>)
     child (getter: Widget)
+    hashCode (getter: int, non-virtual)
+    key (getter: Key?)
     onStandard (getter: void Function(WebViewContextMenuStandard))
     standardEntries (getter: List<WebViewContextMenuStandard>)
+    == (method: bool Function(Object), non-virtual)
     build (method: Widget Function(BuildContext))
+    createElement (method: StatelessElement Function())
+    debugDescribeChildren (method: List<DiagnosticsNode> Function(), protected)
+    debugFillProperties (method: void Function(DiagnosticPropertiesBuilder))
+    toDiagnosticsNode (method: DiagnosticsNode Function({String? name, DiagnosticsTreeStyle? style}))
+    toString (method: String Function({DiagnosticLevel minLevel = DiagnosticLevel.info}))
+    toStringDeep (method: String Function({DiagnosticLevel minLevel = DiagnosticLevel.debug, String prefixLineOne = '', String? prefixOtherLines, int wrapWidth = 65}))
+    toStringShallow (method: String Function({String joiner = ', ', DiagnosticLevel minLevel = DiagnosticLevel.debug}))
+    toStringShort (method: String Function())
   WebViewContextMenuStandard (enum):
     copy (enum constant: WebViewContextMenuStandard)
     cut (enum constant: WebViewContextMenuStandard)
@@ -8446,16 +8647,103 @@ package:zuraffa_webview/zuraffa_webview.dart:
     canGoBack (getter: ZfaComputed<bool>)
     canGoForward (getter: ZfaComputed<bool>)
     capabilities (getter: PlatformCapabilities)
+    clientCertRequests (getter: Stream<ClientCertRequested>)
     events (getter: Stream<WebViewEvent>)
+    findSession (getter: FindSession?)
     handle (getter: WebViewHandle)
+    httpAuthRequests (getter: Stream<HttpAuthRequested>)
     isDisposed (getter: bool)
     isLoading (getter: ZfaComputed<bool>)
+    mediaCaptureState (getter: MediaCaptureState?)
+    navigationRequests (getter: Stream<NavigationRequested>)
     navigationSlice (getter: ZfaSignal<AsyncSlice<NavigationState>>)
     navigationState (getter: ZfaSignal<NavigationState>)
+    notificationClicks (getter: Stream<WebNotification>)
+    notificationPermissionRequests (getter: Stream<NotificationPermissionRequested>)
     pageInfo (getter: ZfaSignal<PageInfo?>)
+    passkeyRequests (getter: Stream<PasskeyRequest>)
+    printJobChanges (getter: Stream<PrintJob>)
+    printJobs (getter: List<PrintJob>)
+    safeBrowsingHits (getter: Stream<SafeBrowsingHitOccurred>)
+    serverTrustRequests (getter: Stream<ServerTrustRequested>)
+    settingsReport (getter: SettingsReport?)
+    sslErrors (getter: Stream<SslErrorOccurred>)
     state (getter: ZfaSignal<NavigationState>)
     webHistory (getter: ZfaSignal<WebHistory?>)
+    webMessages (getter: Stream<WebMessage>)
+    addContentBlockerRules (method: Future<Result<void, AppFailure>> Function(List<ContentBlockerRule>))
+    addUserScript (method: Future<Result<void, AppFailure>> Function(UserScript))
+    addUserScriptGroup (method: Future<Result<void, AppFailure>> Function(UserScriptGroup))
+    applySettings (method: Future<Result<WebViewHandle, AppFailure>> Function({required String settingsJson}))
+    captureScreenshot (method: Future<Result<Screenshot, AppFailure>> Function({int? height, int? width, int? x, int? y}))
+    clearCookies (method: Future<Result<void, AppFailure>> Function())
+    clearFind (method: Future<Result<FindSession, AppFailure>> Function())
+    clearStorage (method: Future<Result<StorageSnapshot, AppFailure>> Function({required String area, String? origin}))
+    closeBrowser (method: Future<Result<WebViewHandle, AppFailure>> Function())
+    closeWebMessageChannel (method: Future<Result<void, AppFailure>> Function({required String channelId}))
+    createPdf (method: Future<Result<PdfDocument, AppFailure>> Function(PdfOptions))
+    createWebMessageChannel (method: Future<Result<WebMessageChannel, AppFailure>> Function())
+    deleteAllStorage (method: Future<Result<void, AppFailure>> Function())
+    deleteCookie (method: Future<Result<WebViewHandle, AppFailure>> Function({String? domain, required String name, String? path}))
+    deleteOriginStorage (method: Future<Result<void, AppFailure>> Function({String? area, required String origin}))
+    dispatch (method: Future<Result<NavigationState?, AppFailure>> Function(ZorphyIntentBase, ZfaContext))
     dispose (method: Future<Result<WebViewHandle, AppFailure>> Function())
+    evaluateJavaScript (method: Future<Result<JavaScriptResult, AppFailure>> Function({List<Object?> arguments = [], required String script}))
+    findInPage (method: Future<Result<FindSession, AppFailure>> Function(String))
+    findNext (method: Future<Result<FindSession, AppFailure>> Function())
+    findPrevious (method: Future<Result<FindSession, AppFailure>> Function())
+    goBack (method: Future<Result<NavigationState, AppFailure>> Function())
+    goForward (method: Future<Result<NavigationState, AppFailure>> Function())
+    goToHistoryEntry (method: Future<Result<NavigationState, AppFailure>> Function(int))
+    injectJavaScript (method: Future<Result<void, AppFailure>> Function({required InjectionContent content, ScriptInjectionTime injectionTime = DocumentEnd()}))
+    injectStyleSheet (method: Future<Result<void, AppFailure>> Function({required InjectionContent content, ScriptInjectionTime injectionTime = DocumentEnd()}))
+    insertText (method: Future<Result<void, AppFailure>> Function(String))
+    listStorageOrigins (method: Future<Result<List<String>, AppFailure>> Function({String? area}))
+    loadRequest (method: Future<Result<NavigationState, AppFailure>> Function({String? baseUri, String? body, String headersJson = '{}', String? html, String loadType = 'remote', String method = 'get', String? uri}))
+    openWebArchive (method: Future<Result<WebViewHandle, AppFailure>> Function(WebArchive))
+    postWebMessage (method: Future<Result<void, AppFailure>> Function({required String channelId, required Object? data}))
+    printPage (method: Future<Result<PrintJob, AppFailure>> Function({String? frameName, required String jobName, required PrintSettings settings}))
+    readCapturedExchanges (method: Future<Result<CaptureLog, AppFailure>> Function({int? limit}))
+    readCookies (method: Future<Result<CookieCollection, AppFailure>> Function({required Uri url}))
+    readEffectiveSettings (method: Future<Result<EffectiveSettings, AppFailure>> Function())
+    readNavigationState (method: Future<Result<NavigationState, AppFailure>> Function())
+    readOriginStorage (method: Future<Result<StorageSnapshot, AppFailure>> Function({required String area, required String origin}))
+    readPageInfo (method: Future<Result<PageInfo, AppFailure>> Function())
+    readStorage (method: Future<Result<StorageSnapshot, AppFailure>> Function({required String area, String? origin}))
+    readWebHistory (method: Future<Result<WebHistory, AppFailure>> Function())
+    registerBridgeHandler (method: Future<Result<void, AppFailure>> Function({required String handler, required Future<String> Function(String) onCall}))
+    registerJavaScriptHandler (method: Future<Result<void, AppFailure>> Function({required String name, required Future<Object?> Function(Object?) onMessage}))
+    reload (method: Future<Result<NavigationState, AppFailure>> Function())
+    reloadFromOrigin (method: Future<Result<NavigationState, AppFailure>> Function())
+    removeContentBlockerRules (method: Future<Result<void, AppFailure>> Function(List<String>))
+    removeUserScript (method: Future<Result<void, AppFailure>> Function(String))
+    removeUserScriptGroup (method: Future<Result<void, AppFailure>> Function(String))
+    reportViewSize (method: Future<Result<void, AppFailure>> Function({required double devicePixelRatio, required int height, required int width}))
+    respondToAuthChallenge (method: Future<Result<void, AppFailure>> Function({required String challengeId, required AuthChallengeResponse response}))
+    respondToContextMenu (method: Future<Result<void, AppFailure>> Function({required String requestId}))
+    respondToDownload (method: Future<Result<void, AppFailure>> Function({required bool allow, String? destinationPath, required String requestId}))
+    respondToFileChooser (method: Future<Result<void, AppFailure>> Function({required List<String> paths, required String requestId}))
+    respondToJavaScriptDialog (method: Future<Result<void, AppFailure>> Function({required String requestId, required JavaScriptDialogResponse response}))
+    respondToNavigation (method: Future<Result<void, AppFailure>> Function({required bool allow, bool download = false, required String requestId}))
+    respondToNotificationPermission (method: Future<Result<void, AppFailure>> Function({required NotificationPermission permission, required String requestId}))
+    respondToPasskey (method: Future<Result<void, AppFailure>> Function({required String requestId, required PasskeyResult result}))
+    respondToPermission (method: Future<Result<void, AppFailure>> Function({required bool granted, required String requestId}))
+    respondToWindow (method: Future<Result<WebViewController?, AppFailure>> Function({required bool allow, required String requestId}))
+    saveWebArchive (method: Future<Result<WebArchive, AppFailure>> Function())
+    sendBridgeMessage (method: Future<Result<void, AppFailure>> Function({required String handler, required String payloadJson}))
+    setContextMenuEntries (method: Future<Result<void, AppFailure>> Function(List<({String id, String label})>))
+    setCookie (method: Future<Result<Cookie, AppFailure>> Function({required String domain, DateTime? expiresAt, bool httpOnly = false, required String name, required String path, String sameSite = 'unspecified', bool secure = false, required String value}))
+    setPullToRefresh (method: Future<Result<void, AppFailure>> Function(bool))
+    showNotification (method: Future<Result<void, AppFailure>> Function(WebNotification))
+    startCapture (method: Future<Result<CaptureLog, AppFailure>> Function({int? bodyByteLimit, int? capacity}))
+    stopCapture (method: Future<Result<CaptureLog, AppFailure>> Function())
+    stopLoading (method: Future<Result<NavigationState, AppFailure>> Function())
+    stopMediaCapture (method: Future<Result<MediaCaptureState, AppFailure>> Function())
+    takeDroppedFiles (method: Future<Result<List<DroppedFile>, AppFailure>> Function())
+    unregisterBridgeHandler (method: Future<Result<void, AppFailure>> Function({required String handler}))
+    unregisterJavaScriptHandler (method: Future<Result<void, AppFailure>> Function({required String name}))
+    userScripts (method: Future<Result<List<UserScript>, AppFailure>> Function())
+    writeStorage (method: Future<Result<StorageSnapshot, AppFailure>> Function({required String area, required Map<String, String> entries, String? origin}))
   WebViewEvent (class extends Object implements ZorphyUnionBase, ZorphyBoundedWireEncodable, sealed (immediate subtypes: BridgeMessageReceived, CaptureRecorded, ClientCertRequested, ConsoleMessageLogged, ContextMenuEntrySelected, ContextMenuRequested, Created, Disposed, DownloadProgressChanged, DownloadRequested, FileChooserRequested, FullscreenChanged, HistoryChanged, HttpAuthRequested, HttpErrorReceived, JavaScriptDialogRequested, LoadFailed, LoadStarted, LoadStopped, MediaCaptureStateChanged, NavigationRequested, NavigationStateChanged, NetworkErrorReceived, NotificationClicked, NotificationPermissionRequested, PageTitleChanged, PageUrlChanged, PasskeyRequested, PermissionRequested, PrintJobStateChanged, ProcessTerminated, ProcessUnresponsive, ProgressChanged, SafeBrowsingHitOccurred, ServerTrustRequested, SslErrorOccurred, WebMessageReceived, WindowRequested)):
     acceptTypesJsonPointer (static const getter: String = '/acceptTypesJson')
     allowsMultiplePointer (static const getter: String = '/allowsMultiple')
@@ -8544,8 +8832,19 @@ package:zuraffa_webview/zuraffa_webview.dart:
     new (const constructor: WebViewFileDropRegion Function({required Widget child, required FileDropController controller, Key? key, Stream<DroppedFile>? nativeDrops}))
     child (getter: Widget)
     controller (getter: FileDropController)
+    hashCode (getter: int, non-virtual)
+    key (getter: Key?)
     nativeDrops (getter: Stream<DroppedFile>?)
+    == (method: bool Function(Object), non-virtual)
+    createElement (method: StatefulElement Function())
     createState (method: State<WebViewFileDropRegion> Function())
+    debugDescribeChildren (method: List<DiagnosticsNode> Function(), protected)
+    debugFillProperties (method: void Function(DiagnosticPropertiesBuilder))
+    toDiagnosticsNode (method: DiagnosticsNode Function({String? name, DiagnosticsTreeStyle? style}))
+    toString (method: String Function({DiagnosticLevel minLevel = DiagnosticLevel.info}))
+    toStringDeep (method: String Function({DiagnosticLevel minLevel = DiagnosticLevel.debug, String prefixLineOne = '', String? prefixOtherLines, int wrapWidth = 65}))
+    toStringShallow (method: String Function({String joiner = ', ', DiagnosticLevel minLevel = DiagnosticLevel.debug}))
+    toStringShort (method: String Function())
   WebViewHandle (class extends Object implements ZorphyEntityBase<String>, ZorphyBoundedWireEncodable, final):
     descriptor (static const getter: ZorphySingleKeyDescriptor<WebViewHandle>)
     idPointer (static const getter: String = '/id')
@@ -8613,8 +8912,19 @@ package:zuraffa_webview/zuraffa_webview.dart:
   WebViewInputField (class extends StatefulWidget, final):
     new (const constructor: WebViewInputField Function({FocusNode? focusNode, Key? key, required void Function(String) onText}))
     focusNode (getter: FocusNode?)
+    hashCode (getter: int, non-virtual)
+    key (getter: Key?)
     onText (getter: void Function(String))
+    == (method: bool Function(Object), non-virtual)
+    createElement (method: StatefulElement Function())
     createState (method: State<WebViewInputField> Function())
+    debugDescribeChildren (method: List<DiagnosticsNode> Function(), protected)
+    debugFillProperties (method: void Function(DiagnosticPropertiesBuilder))
+    toDiagnosticsNode (method: DiagnosticsNode Function({String? name, DiagnosticsTreeStyle? style}))
+    toString (method: String Function({DiagnosticLevel minLevel = DiagnosticLevel.info}))
+    toStringDeep (method: String Function({DiagnosticLevel minLevel = DiagnosticLevel.debug, String prefixLineOne = '', String? prefixOtherLines, int wrapWidth = 65}))
+    toStringShallow (method: String Function({String joiner = ', ', DiagnosticLevel minLevel = DiagnosticLevel.debug}))
+    toStringShort (method: String Function())
   WebViewInputRelay (class extends Object, final):
     new (constructor: WebViewInputRelay Function())
     isComposing (getter: bool)
@@ -8669,13 +8979,123 @@ package:zuraffa_webview/zuraffa_webview.dart:
     registerDescriptors (method: void Function(ZfaTypeRegistry))
     start (method: Future<Result<void, AppFailure>> Function(ZfaContext))
     stop (method: Future<void> Function())
-  WebViewPlatformPort (class extends Object implements _InteractionPort, _ContentPort, _ServicesPort, abstract, interface)
+  WebViewPlatformPort (class extends Object implements _InteractionPort, _ContentPort, _ServicesPort, abstract, interface):
+    capabilities (getter: PlatformCapabilities)
+    platform (getter: String)
+    profileStoreKeys (getter: ProfileStoreKeyResolver)
+    traceEvents (getter: Stream<TraceEvent>)
+    addContentBlockerRules (method: Future<Result<void, AppFailure>> Function(String, List<ContentBlockerRule>))
+    addUserScript (method: Future<Result<void, AppFailure>> Function(String, UserScript))
+    addUserScriptGroup (method: Future<Result<void, AppFailure>> Function(String, UserScriptGroup))
+    applySettings (method: Future<Result<WebViewHandle, AppFailure>> Function(ApplySettingsIntent, {required ZfaContext context, required String requestId}))
+    cancelPrintJob (method: Future<Result<PrintJobList, AppFailure>> Function(CancelPrintJobIntent, {required ZfaContext context, required String requestId}))
+    captureScreenshot (method: Future<Result<Screenshot, AppFailure>> Function(CaptureScreenshotIntent, {required ZfaContext context, required String requestId}))
+    clearCookies (method: Future<Result<void, AppFailure>> Function(String))
+    clearFind (method: Future<Result<FindSession, AppFailure>> Function(ClearFindIntent, {required ZfaContext context, required String requestId}))
+    clearProxy (method: Future<Result<ProxySettings, AppFailure>> Function(ClearProxyIntent, {required ZfaContext context, required String requestId}))
+    clearStorage (method: Future<Result<StorageSnapshot, AppFailure>> Function(ClearStorageIntent, {required ZfaContext context, required String requestId}))
+    closeBrowser (method: Future<Result<WebViewHandle, AppFailure>> Function(CloseBrowserIntent, {required ZfaContext context, required String requestId}))
+    closeWebMessageChannel (method: Future<Result<void, AppFailure>> Function(String, String))
+    configureTracing (method: Future<Result<TracingSettings, AppFailure>> Function(ConfigureTracingIntent, {required ZfaContext context, required String requestId}))
+    createHeadlessView (method: Future<Result<WebViewHandle, AppFailure>> Function(CreateHeadlessWebViewIntent, {required ZfaContext context, required String requestId}))
+    createPdf (method: Future<Result<PdfDocument, AppFailure>> Function(CreatePdfIntent, {required ZfaContext context, required String requestId}))
+    createPrintJobRegistry (method: PrintJobRegistry Function())
+    createView (method: Future<Result<WebViewHandle, AppFailure>> Function(CreateWebViewIntent, {required ZfaContext context, required String requestId}))
+    createWebMessageChannel (method: Future<Result<WebMessageChannel, AppFailure>> Function(String))
+    deleteAllStorage (method: Future<Result<void, AppFailure>> Function(String))
+    deleteCookie (method: Future<Result<WebViewHandle, AppFailure>> Function(DeleteCookieIntent, {required ZfaContext context, required String requestId}))
+    deleteCredentials (method: Future<Result<AuthCredentials, AppFailure>> Function(DeleteCredentialsIntent, {required ZfaContext context, required String requestId}))
+    deleteOriginStorage (method: Future<Result<void, AppFailure>> Function(String, String, {String? area}))
+    disposeView (method: Future<Result<WebViewHandle, AppFailure>> Function(DisposeWebViewIntent, {required ZfaContext context, required String requestId}))
+    evaluateJavaScript (method: Future<Result<JavaScriptResult, AppFailure>> Function(EvaluateJavaScriptIntent, {required ZfaContext context, required String requestId}))
+    eventsOf (method: Stream<WebViewEvent> Function(String))
+    findInPage (method: Future<Result<FindSession, AppFailure>> Function(FindInPageIntent, {required ZfaContext context, required String requestId}))
+    findNext (method: Future<Result<FindSession, AppFailure>> Function(FindNextIntent, {required ZfaContext context, required String requestId}))
+    findPrevious (method: Future<Result<FindSession, AppFailure>> Function(FindPreviousIntent, {required ZfaContext context, required String requestId}))
+    goBack (method: Future<Result<NavigationState, AppFailure>> Function(GoBackIntent, {required ZfaContext context, required String requestId}))
+    goForward (method: Future<Result<NavigationState, AppFailure>> Function(GoForwardIntent, {required ZfaContext context, required String requestId}))
+    goToHistoryEntry (method: Future<Result<NavigationState, AppFailure>> Function(GoToHistoryEntryIntent, {required ZfaContext context, required String requestId}))
+    initialNavigationStateOf (method: NavigationState Function(String))
+    injectJavaScript (method: Future<Result<void, AppFailure>> Function(String, InjectionContent, {required ScriptInjectionTime injectionTime}))
+    injectStyle (method: Future<Result<void, AppFailure>> Function(String, InjectionContent, {required ScriptInjectionTime injectionTime}))
+    insertText (method: Future<Result<void, AppFailure>> Function(String, String))
+    listPrintJobs (method: Future<Result<PrintJobList, AppFailure>> Function(ListPrintJobsIntent, {required ZfaContext context, required String requestId}))
+    listServiceWorkers (method: Future<Result<ServiceWorkerList, AppFailure>> Function(ListServiceWorkersIntent, {required ZfaContext context, required String requestId}))
+    listStorageOrigins (method: Future<Result<List<String>, AppFailure>> Function(String, {String? area}))
+    loadRequest (method: Future<Result<NavigationState, AppFailure>> Function(LoadRequestIntent, {required ZfaContext context, required String requestId}))
+    openBrowser (method: Future<Result<WebViewHandle, AppFailure>> Function(OpenBrowserIntent, {required ZfaContext context, required String requestId}))
+    openWebArchive (method: Future<Result<WebViewHandle, AppFailure>> Function(OpenWebArchiveIntent, {required ZfaContext context, required String requestId}))
+    postWebMessage (method: Future<Result<void, AppFailure>> Function(String, String, String))
+    printPage (method: Future<Result<PrintJob, AppFailure>> Function(PrintPageIntent, {required ZfaContext context, required String requestId}))
+    readCapturedExchanges (method: Future<Result<CaptureLog, AppFailure>> Function(ReadCapturedExchangesIntent, {required ZfaContext context, required String requestId}))
+    readCookies (method: Future<Result<CookieCollection, AppFailure>> Function(ReadCookiesIntent, {required ZfaContext context, required String requestId}))
+    readCredentials (method: Future<Result<AuthCredentials, AppFailure>> Function(ReadCredentialsIntent, {required ZfaContext context, required String requestId}))
+    readEffectiveSettings (method: Future<Result<EffectiveSettings, AppFailure>> Function(ReadEffectiveSettingsIntent, {required ZfaContext context, required String requestId}))
+    readNavigationState (method: Future<Result<NavigationState, AppFailure>> Function(ReadNavigationStateIntent, {required ZfaContext context, required String requestId}))
+    readOriginStorage (method: Future<Result<StorageSnapshot, AppFailure>> Function(String, String, String))
+    readPageInfo (method: Future<Result<PageInfo, AppFailure>> Function(ReadPageInfoIntent, {required ZfaContext context, required String requestId}))
+    readProxy (method: Future<Result<ProxySettings, AppFailure>> Function(ReadProxyIntent, {required ZfaContext context, required String requestId}))
+    readStorage (method: Future<Result<StorageSnapshot, AppFailure>> Function(ReadStorageIntent, {required ZfaContext context, required String requestId}))
+    readWebHistory (method: Future<Result<WebHistory, AppFailure>> Function(ReadWebHistoryIntent, {required ZfaContext context, required String requestId}))
+    registerBridgeHandler (method: Future<Result<void, AppFailure>> Function(String, String, Future<String> Function(String)))
+    reload (method: Future<Result<NavigationState, AppFailure>> Function(ReloadIntent, {required ZfaContext context, required String requestId}))
+    reloadFromOrigin (method: Future<Result<NavigationState, AppFailure>> Function(ReloadFromOriginIntent, {required ZfaContext context, required String requestId}))
+    removeContentBlockerRules (method: Future<Result<void, AppFailure>> Function(String, List<String>))
+    removeUserScript (method: Future<Result<void, AppFailure>> Function(String, String))
+    removeUserScriptGroup (method: Future<Result<void, AppFailure>> Function(String, String))
+    reportViewSize (method: Future<Result<void, AppFailure>> Function(String, {required double devicePixelRatio, required int height, required int width}))
+    respondToAuthChallenge (method: Future<Result<void, AppFailure>> Function(String, String, AuthChallengeResponse))
+    respondToContextMenu (method: Future<Result<void, AppFailure>> Function(String, String))
+    respondToDownload (method: Future<Result<void, AppFailure>> Function(String, String, bool, {String? destinationPath}))
+    respondToFileChooser (method: Future<Result<void, AppFailure>> Function(String, String, List<String>))
+    respondToJavaScriptDialog (method: Future<Result<void, AppFailure>> Function(String, String, JavaScriptDialogResponse))
+    respondToNavigation (method: Future<Result<void, AppFailure>> Function(String, String, bool, {bool download = false}))
+    respondToNotificationPermission (method: Future<Result<void, AppFailure>> Function(String, String, NotificationPermission))
+    respondToPasskey (method: Future<Result<void, AppFailure>> Function(String, String, PasskeyResult))
+    respondToPermission (method: Future<Result<void, AppFailure>> Function(String, String, bool))
+    respondToWindow (method: Future<Result<WebViewHandle?, AppFailure>> Function(String, String, bool))
+    saveWebArchive (method: Future<Result<WebArchive, AppFailure>> Function(SaveWebArchiveIntent, {required ZfaContext context, required String requestId}))
+    sendBridgeMessage (method: Future<Result<void, AppFailure>> Function(String, String, String))
+    setContextMenuEntries (method: Future<Result<void, AppFailure>> Function(String, List<({String id, String label})>))
+    setCookie (method: Future<Result<Cookie, AppFailure>> Function(SetCookieIntent, {required ZfaContext context, required String requestId}))
+    setInterceptionRules (method: Future<Result<void, AppFailure>> Function(String, List<InterceptionRule>))
+    setProxy (method: Future<Result<ProxySettings, AppFailure>> Function(SetProxyIntent, {required ZfaContext context, required String requestId}))
+    setPullToRefresh (method: Future<Result<void, AppFailure>> Function(String, bool))
+    showNotification (method: Future<Result<void, AppFailure>> Function(String, WebNotification))
+    startCapture (method: Future<Result<CaptureLog, AppFailure>> Function(StartCaptureIntent, {required ZfaContext context, required String requestId}))
+    startLocalhostServer (method: Future<Result<LocalhostServer, AppFailure>> Function(StartLocalhostServerIntent, {required ZfaContext context, required String requestId}))
+    startTracing (method: Future<Result<TracingSettings, AppFailure>> Function(StartTracingIntent, {required ZfaContext context, required String requestId}))
+    startWebAuthSession (method: Future<Result<WebAuthSessionResult, AppFailure>> Function(StartWebAuthSessionIntent, {required ZfaContext context, required String requestId}))
+    stopCapture (method: Future<Result<CaptureLog, AppFailure>> Function(StopCaptureIntent, {required ZfaContext context, required String requestId}))
+    stopLoading (method: Future<Result<NavigationState, AppFailure>> Function(StopLoadingIntent, {required ZfaContext context, required String requestId}))
+    stopLocalhostServer (method: Future<Result<LocalhostServer, AppFailure>> Function(StopLocalhostServerIntent, {required ZfaContext context, required String requestId}))
+    stopMediaCapture (method: Future<Result<MediaCaptureState, AppFailure>> Function(StopMediaCaptureIntent, {required ZfaContext context, required String requestId}))
+    stopTracing (method: Future<Result<TracingSettings, AppFailure>> Function(StopTracingIntent, {required ZfaContext context, required String requestId}))
+    storeCredentials (method: Future<Result<AuthCredentials, AppFailure>> Function(StoreCredentialsIntent, {required ZfaContext context, required String requestId}))
+    sweepOrphanedStores (method: Future<Result<SweptStoresResult, AppFailure>> Function(SweepOrphanedStoresIntent, {required ZfaContext context, required String requestId}))
+    takeDroppedFiles (method: Future<Result<List<DroppedFile>, AppFailure>> Function(String))
+    unregisterBridgeHandler (method: Future<Result<void, AppFailure>> Function(String, String))
+    unregisterServiceWorker (method: Future<Result<ServiceWorkerList, AppFailure>> Function(UnregisterServiceWorkerIntent, {required ZfaContext context, required String requestId}))
+    userScripts (method: Future<Result<List<UserScript>, AppFailure>> Function(String))
+    webMessagesOf (method: Stream<WebMessage> Function(String))
+    writeStorage (method: Future<Result<StorageSnapshot, AppFailure>> Function(WriteStorageIntent, {required ZfaContext context, required String requestId}))
   WebViewPullToRefresh (class extends StatelessWidget, final):
     new (const constructor: WebViewPullToRefresh Function({required Widget child, required PullToRefreshController controller, Key? key, void Function()? onDragStart}))
     child (getter: Widget)
     controller (getter: PullToRefreshController)
+    hashCode (getter: int, non-virtual)
+    key (getter: Key?)
     onDragStart (getter: void Function()?)
+    == (method: bool Function(Object), non-virtual)
     build (method: Widget Function(BuildContext))
+    createElement (method: StatelessElement Function())
+    debugDescribeChildren (method: List<DiagnosticsNode> Function(), protected)
+    debugFillProperties (method: void Function(DiagnosticPropertiesBuilder))
+    toDiagnosticsNode (method: DiagnosticsNode Function({String? name, DiagnosticsTreeStyle? style}))
+    toString (method: String Function({DiagnosticLevel minLevel = DiagnosticLevel.info}))
+    toStringDeep (method: String Function({DiagnosticLevel minLevel = DiagnosticLevel.debug, String prefixLineOne = '', String? prefixOtherLines, int wrapWidth = 65}))
+    toStringShallow (method: String Function({String joiner = ', ', DiagnosticLevel minLevel = DiagnosticLevel.debug}))
+    toStringShort (method: String Function())
   WebViewRequest (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
     baseUriPointer (static const getter: String = '/baseUri')
     bodyPointer (static const getter: String = '/body')
@@ -9507,6 +9927,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   WriteStorageUseCase (class extends ZfaUseCase<WriteStorageIntent, StorageSnapshot>, final):
     new (constructor: WriteStorageUseCase Function(WebViewPlatformPort))
+    call (method: Future<Result<StorageSnapshot, AppFailure>> Function(WriteStorageIntent, ZfaContext))
     execute (method: Future<StorageSnapshot> Function(WriteStorageIntent, ZfaContext))
   AllowMorphing (extension on Allow):
     changeToBlock (method: Block Function())
@@ -11457,6 +11878,12 @@ package:zuraffa_webview/src/data/platforms/webview_content_host.dart:
   WebViewContentHost (non-public)
 package:zuraffa_webview/src/data/platforms/windows/webview_windows_content_host.dart:
   WebviewWindowsContentHost (non-public)
+package:zuraffa_webview/src/domain/entities/swept_stores_result/swept_stores_result.dart:
+  SweptStoresResult (non-public)
+package:zuraffa_webview/src/domain/intents/apply_settings_intent.dart:
+  ApplySettingsIntent (non-public)
+package:zuraffa_webview/src/domain/intents/sweep_orphaned_stores_intent.dart:
+  SweepOrphanedStoresIntent (non-public)
 package:zuraffa_webview/src/domain/ports/headless_view_pool_port.dart:
   HeadlessViewPoolPort (non-public)
 package:zuraffa_webview/src/domain/ports/print_job_registry.dart:
@@ -11491,6 +11918,11 @@ dart:core:
   bool (referenced)
   double (referenced)
   int (referenced)
+package:flutter/src/foundation/diagnostics.dart ({sdk: flutter}):
+  DiagnosticLevel (referenced)
+  DiagnosticPropertiesBuilder (referenced)
+  DiagnosticsNode (referenced)
+  DiagnosticsTreeStyle (referenced)
 package:flutter/src/foundation/key.dart ({sdk: flutter}):
   Key (referenced)
 package:flutter/src/services/asset_bundle.dart ({sdk: flutter}):
@@ -11508,7 +11940,9 @@ package:flutter/src/widgets/focus_manager.dart ({sdk: flutter}):
 package:flutter/src/widgets/framework.dart ({sdk: flutter}):
   BuildContext (referenced)
   State (referenced)
+  StatefulElement (referenced)
   StatefulWidget (referenced)
+  StatelessElement (referenced)
   StatelessWidget (referenced)
   Widget (referenced)
 package:flutter/src/widgets/icon_data.dart ({sdk: flutter}):
