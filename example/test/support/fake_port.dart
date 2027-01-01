@@ -3,13 +3,6 @@ import 'dart:async';
 import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/zuraffa_webview.dart';
 
-// WORKAROUND(arrrrny/zuraffa_webview#287): https://github.com/arrrrny/zuraffa_webview/issues/287 — .workarounds/zuraffa-webview-287/workaround.md — the public port interface names
-// these non-exported types, so implementing it needs the source libraries
-// until the barrel completion decision lands.
-import 'package:zuraffa_webview/src/domain/entities/swept_stores_result/swept_stores_result.dart';
-import 'package:zuraffa_webview/src/domain/intents/apply_settings_intent.dart';
-import 'package:zuraffa_webview/src/domain/intents/sweep_orphaned_stores_intent.dart';
-
 /// A deterministic in-memory [WebViewPlatformPort] for offline verification.
 ///
 /// Every call answers a typed `Result.ok` with representative domain values,

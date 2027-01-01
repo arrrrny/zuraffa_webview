@@ -3,11 +3,6 @@ import 'dart:async';
 import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_webview/zuraffa_webview.dart';
 
-// WORKAROUND(arrrrny/zuraffa_webview#287): https://github.com/arrrrny/zuraffa_webview/issues/287 — .workarounds/zuraffa-webview-287/workaround.md — `BridgeRuntime`'s public
-// constructor takes the non-exported `WebViewContentHost`, so the offline
-// bridge host implements the source interface until #287 lands.
-import 'package:zuraffa_webview/src/data/platforms/webview_content_host.dart';
-
 /// A minimal deterministic [WebViewContentHost] for the bridge runtime.
 ///
 /// Only the event stream and the reply sink are implemented; calling any
