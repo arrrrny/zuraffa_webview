@@ -78,8 +78,9 @@ String _kotlinBody(String source, String signature) {
     }
     if (source.startsWith('"""', index)) {
       final end = source.indexOf('"""', index + 3);
-      if (end == -1)
+      if (end == -1) {
         throw StateError('unterminated raw string in "$signature"');
+      }
       index = end + 3;
       continue;
     }
@@ -88,7 +89,9 @@ String _kotlinBody(String source, String signature) {
       index = _skipQuoted(source, index, char);
       continue;
     }
-    if (char == '{') depth++;
+    if (char == '{') {
+      depth++;
+    }
     if (char == '}') {
       depth--;
       if (depth == 0) return source.substring(open, index + 1);
