@@ -12,6 +12,28 @@ import UniformTypeIdentifiers
 
 extension WebViewHost {
 
+  static func cookieDomainMatches(host: String, cookieDomain: String) -> Bool {
+    let h = host.lowercased()
+    let raw = cookieDomain.lowercased()
+    if raw.isEmpty { return false }
+    if !raw.hasPrefix(".") { return h == raw }
+    let bare = String(raw.dropFirst())
+    return h == bare || h.hasSuffix("." + bare)
+  }
+
+  static func cookiePathMatches(requestPath: String, cookiePath: String) -> Bool {
+    if requestPath == cookiePath { return true }
+    if requestPath.hasPrefix(cookiePath) {
+      return cookiePath.hasSuffix("/") || requestPath.dropFirst(cookiePath.count).hasPrefix("/")
+    }
+    return false
+  }
+
+  static func normalizedDomain(_ domain: String) -> String {
+    let lower = domain.lowercased()
+    return lower.hasPrefix(".") ? String(lower.dropFirst()) : lower
+  }
+
   private func cookieStore(
     _ payload: [String: Any], _ result: @escaping FlutterResult
   ) -> WKHTTPCookieStore? {
@@ -89,8 +111,16 @@ extension WebViewHost {
   func opClearCookies(payload: [String: Any], id: String, result: @escaping FlutterResult) {
       guard let store = cookieStore(payload, result) else { return }
       store.getAllCookies { cookies in
-        for cookie in cookies { store.delete(cookie) }
-        DispatchQueue.main.async { result(Self.ok(NSNull())) }
+        let group = DispatchGroup()
+        for cookie in cookies {
+          group.enter()
+          store.delete(cookie) {
+            group.leave()
+          }
+        }
+        group.notify(queue: .main) {
+          result(Self.ok(NSNull()))
+        }
       }
   }
 
@@ -101,13 +131,15 @@ extension WebViewHost {
         return
       }
       store.getAllCookies { cookies in
-        let host = url.host ?? ""
+        let host = url.host?.lowercased() ?? ""
         let path = url.path.isEmpty ? "/" : url.path
+        let scheme = url.scheme?.lowercased() ?? ""
         let now = Date()
         let matching = cookies.filter { cookie in
-          if let expires = cookie.expiresDate, expires <= now { return false }
-          let domainMatch = host == cookie.domain || host.hasSuffix("." + cookie.domain)
-          let pathMatch = path == cookie.path || path.hasPrefix(cookie.path)
+          if !(cookie.isSecure ? scheme == "https" : true) { return false }
+          guard cookie.expiresDate.map { $0 > now } ?? true else { return false }
+          let domainMatch = Self.cookieDomainMatches(host: host, cookieDomain: cookie.domain)
+          let pathMatch = Self.cookiePathMatches(requestPath: path, cookiePath: cookie.path)
           return domainMatch && pathMatch
         }.map { cookie -> [String: Any] in
           var map: [String: Any] = [
@@ -143,9 +175,13 @@ extension WebViewHost {
       let path = payload["path"] as? String
       store.getAllCookies { cookies in
         let matching = cookies.filter { cookie in
-          cookie.name == name
-            && (domain == nil || cookie.domain == domain)
-            && (path == nil || cookie.path == path)
+          guard cookie.name == name else { return false }
+          if let domain = domain {
+            guard Self.normalizedDomain(cookie.domain) == Self.normalizedDomain(domain) else {
+              return false
+            }
+          }
+          return path == nil || cookie.path == path
         }
         let group = DispatchGroup()
         for cookie in matching {
