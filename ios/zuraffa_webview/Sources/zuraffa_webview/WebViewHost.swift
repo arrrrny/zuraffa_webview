@@ -345,7 +345,7 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
   /// The user script ids of each view in insertion order, so a reinstall
   /// replays them deterministically.
   var userScriptOrder: [String: [String]] = [:]
-  private var bridgeEnabledViews: Set<String> = []
+  var bridgeEnabledViews: Set<String> = []
   var dataStores: [String: WKWebsiteDataStore] = [:]
   /// Request id sequence for UI delegate events.
   var nextRequestId = 0

@@ -329,7 +329,7 @@ extension WebViewHost {
     let r = CGFloat((argb >> 16) & 0xFF) / 255
     let g = CGFloat((argb >> 8) & 0xFF) / 255
     let b = CGFloat(argb & 0xFF) / 255
-    return UIColor(srgbRed: r, green: g, blue: b, alpha: a)
+    return UIColor(red: r, green: g, blue: b, alpha: a)
   }
 
   /// Applies a runtime settings change to a live view.
