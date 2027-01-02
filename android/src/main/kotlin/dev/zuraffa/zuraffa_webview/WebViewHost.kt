@@ -147,11 +147,11 @@ internal class WebViewHost {
         val owned = pendingOwners.filterValues { it == id }.keys.toList()
         for (requestId in owned) {
             pendingOwners.remove(requestId)
-            pendingDialogs.remove(requestId)
-            pendingPermissions.remove(requestId)
+            pendingDialogs.remove(requestId)?.jsResult?.cancel()
+            pendingPermissions.remove(requestId)?.deny()
             pendingWindows.remove(requestId)?.temp?.destroy()
-            pendingFileChoosers.remove(requestId)
-            pendingAuth.remove(requestId)
+            pendingFileChoosers.remove(requestId)?.onReceiveValue(null)
+            pendingAuth.remove(requestId)?.cancel()
             pendingDownloads.remove(requestId)
         }
     }
@@ -183,13 +183,7 @@ internal class WebViewHost {
             webView.onContextMenuEntrySelected = { entryId ->
                 emit(id, "contextMenuEntrySelected", mapOf("entryId" to entryId))
             }
-            val creationApplied = buildList {
-                if (settingsMap["javaScriptEnabled"] == true) add("javaScriptEnabled")
-                if (settingsMap["domStorageEnabled"] == true) add("domStorageEnabled")
-                if (settingsMap["bridgeEnabled"] == true) add("bridgeEnabled")
-            }
-            recordSettings(id, settingsMap, creationApplied, merge = false)
-            if (settingsMap["bridgeEnabled"] == true) enableBridge(webView, id)
+            applyAndroidSettings(webView, id, settingsMap, merge = false)
             installPasskeyShim(webView, id)
             webView.setOnDragListener { _, event -> handleDrop(id, event) }
             (payload["initialUrl"] as? String)?.let { webView.loadUrl(it) }
