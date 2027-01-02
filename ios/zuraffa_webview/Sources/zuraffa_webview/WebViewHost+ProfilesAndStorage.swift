@@ -2,6 +2,7 @@ import CryptoKit
 import Flutter
 import Network
 import Security
+import UIKit
 import WebKit
 
 extension WebViewHost {
@@ -130,6 +131,225 @@ extension WebViewHost {
   ) -> WKHTTPCookieStore? {
     guard let webView = view(payload, result) else { return nil }
     return webView.configuration.websiteDataStore.httpCookieStore
+  }
+
+  /// The settings map carried by a payload.
+  func settingsMap(_ payload: [String: Any]) -> [String: Any] {
+    let data = Data((payload["settingsJson"] as? String ?? "{}").utf8)
+    return
+      (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
+  }
+
+  /// Applies the settings `WKWebViewConfiguration` accepts before the view
+  /// exists. The Dart settings plan decides what is honored or reported.
+  func configure(
+    _ configuration: WKWebViewConfiguration, _ s: [String: Any],
+    applied: inout [String]
+  ) {
+    if let v = s["javaScriptEnabled"] as? Bool {
+      configuration.defaultWebpagePreferences.allowsContentJavaScript = v
+      applied.append("javaScriptEnabled")
+    }
+    if let v = s["javaScriptCanOpenWindowsAutomatically"] as? Bool {
+      configuration.preferences.javaScriptCanOpenWindowsAutomatically = v
+      applied.append("javaScriptCanOpenWindowsAutomatically")
+    }
+    if let v = s["mediaPlaybackRequiresUserGesture"] as? Bool {
+      configuration.mediaTypesRequiringUserActionForPlayback = v ? .all : []
+      applied.append("mediaPlaybackRequiresUserGesture")
+    }
+    if let v = s["allowsAirPlayForMediaPlayback"] as? Bool {
+      configuration.allowsAirPlayForMediaPlayback = v
+      applied.append("allowsAirPlayForMediaPlayback")
+    }
+    if let v = s["allowsInlineMediaPlayback"] as? Bool {
+      configuration.allowsInlineMediaPlayback = v
+      applied.append("allowsInlineMediaPlayback")
+    }
+    if let v = s["allowsPictureInPictureMediaPlayback"] as? Bool {
+      configuration.allowsPictureInPictureMediaPlayback = v
+      applied.append("allowsPictureInPictureMediaPlayback")
+    }
+    if let v = s["suppressesIncrementalRendering"] as? Bool {
+      configuration.suppressesIncrementalRendering = v
+      applied.append("suppressesIncrementalRendering")
+    }
+    if let v = s["minimumFontSize"] as? Int {
+      configuration.preferences.minimumFontSize = CGFloat(v)
+      applied.append("minimumFontSize")
+    }
+    if let v = s["applicationNameForUserAgent"] as? String, !v.isEmpty {
+      configuration.applicationNameForUserAgent = v
+      applied.append("applicationNameForUserAgent")
+    }
+    if let v = s["incognito"] as? Bool, v {
+      configuration.websiteDataStore = .nonPersistent()
+      applied.append("incognito")
+    }
+    if let v = s["limitsNavigationsToAppBoundDomains"] as? Bool {
+      configuration.limitsNavigationsToAppBoundDomains = v
+      applied.append("limitsNavigationsToAppBoundDomains")
+    }
+    if let v = s["isTextInteractionEnabled"] as? Bool {
+      configuration.preferences.isTextInteractionEnabled = v
+      applied.append("isTextInteractionEnabled")
+    }
+    if let v = s["upgradeKnownHostsToHTTPS"] as? Bool {
+      configuration.upgradeKnownHostsToHTTPS = v
+      applied.append("upgradeKnownHostsToHTTPS")
+    }
+    if #available(iOS 15.4, *) {
+      if let v = s["isElementFullscreenEnabled"] as? Bool {
+        configuration.preferences.isElementFullscreenEnabled = v
+        applied.append("isElementFullscreenEnabled")
+      }
+    }
+    if #available(iOS 16.4, *) {
+      if let v = s["shouldPrintBackgrounds"] as? Bool {
+        configuration.preferences.shouldPrintBackgrounds = v
+        applied.append("shouldPrintBackgrounds")
+      }
+    }
+  }
+
+  /// Applies the settings a live `WKWebView` accepts, including the
+  /// `UIScrollView` surface.
+  func applyLive(
+    _ webView: WKWebView, _ s: [String: Any], applied: inout [String]
+  ) {
+    if let v = s["useShouldOverrideUrlLoading"] as? Bool, let id = id(of: webView)
+    {
+      if v {
+        navigationPolicyViews.insert(id)
+      } else {
+        navigationPolicyViews.remove(id)
+      }
+      applied.append("useShouldOverrideUrlLoading")
+    }
+    if let v = s["userAgent"] as? String, !v.isEmpty {
+      webView.customUserAgent = v
+      applied.append("userAgent")
+    }
+    if let v = s["allowsBackForwardNavigationGestures"] as? Bool {
+      webView.allowsBackForwardNavigationGestures = v
+      applied.append("allowsBackForwardNavigationGestures")
+    }
+    if let v = s["allowsLinkPreview"] as? Bool {
+      webView.allowsLinkPreview = v
+      applied.append("allowsLinkPreview")
+    }
+    if let v = s["transparentBackground"] as? Bool {
+      webView.isOpaque = !v
+      webView.backgroundColor = v ? UIColor.clear : nil
+      applied.append("transparentBackground")
+    }
+    if let v = s["underPageBackgroundColor"] as? Int {
+      webView.underPageBackgroundColor = Self.color(argb: v)
+      applied.append("underPageBackgroundColor")
+    }
+    if let v = s["pageZoom"] as? Double {
+      webView.pageZoom = CGFloat(v)
+      applied.append("pageZoom")
+    }
+    if let v = s["mediaType"] as? String {
+      webView.mediaType = v
+      applied.append("mediaType")
+    }
+    if #available(iOS 16.4, *) {
+      if let v = s["isInspectable"] as? Bool {
+        webView.isInspectable = v
+        applied.append("isInspectable")
+      }
+    }
+    if let v = s["decelerationRate"] as? String {
+      webView.scrollView.decelerationRate = v == "FAST" ? .fast : .normal
+      applied.append("decelerationRate")
+    }
+    if let v = s["contentInsetAdjustmentBehavior"] as? String {
+      switch v {
+      case "AUTOMATIC":
+        webView.scrollView.contentInsetAdjustmentBehavior = .automatic
+      case "SCROLLABLE_AXES":
+        webView.scrollView.contentInsetAdjustmentBehavior = .scrollableAxes
+      case "ALWAYS":
+        webView.scrollView.contentInsetAdjustmentBehavior = .always
+      default:
+        webView.scrollView.contentInsetAdjustmentBehavior = .never
+      }
+      applied.append("contentInsetAdjustmentBehavior")
+    }
+    if let v = s["scrollsToTop"] as? Bool {
+      webView.scrollView.scrollsToTop = v
+      applied.append("scrollsToTop")
+    }
+    if let v = s["alwaysBounceVertical"] as? Bool {
+      webView.scrollView.alwaysBounceVertical = v
+      applied.append("alwaysBounceVertical")
+    }
+    if let v = s["alwaysBounceHorizontal"] as? Bool {
+      webView.scrollView.alwaysBounceHorizontal = v
+      applied.append("alwaysBounceHorizontal")
+    }
+  }
+
+  /// Records the settings a view has in effect and the report of this apply.
+  ///
+  /// [applied] is what the host actually honored, so a requested field the
+  /// platform cannot honor is reported instead of silently pretending.
+  func recordSettings(
+    id: String, requested: [String: Any], applied: [String],
+    ignored: [String], merge: Bool
+  ) {
+    var effective = merge ? (effectiveSettings[id] ?? [:]) : [:]
+    for key in applied {
+      if let value = requested[key] { effective[key] = value }
+    }
+    effectiveSettings[id] = effective
+    let wanted = requested.keys.sorted()
+    let unsupported = wanted.filter {
+      !applied.contains($0) && !ignored.contains($0)
+    }
+    let data =
+      (try? JSONSerialization.data(
+        withJSONObject: effective, options: [.sortedKeys]))
+      ?? Data("{}".utf8)
+    settingsReports[id] = [
+      "platform": "ios",
+      "applied": Array(Set(applied)).sorted(),
+      "unsupported": unsupported,
+      "ignored": ignored.sorted(),
+      "conflicts": [String](),
+      "effectiveJson": String(data: data, encoding: .utf8) ?? "{}",
+    ]
+  }
+
+  /// An sRGB color from a 32-bit ARGB value.
+  private static func color(argb: Int) -> UIColor {
+    let a = CGFloat((argb >> 24) & 0xFF) / 255
+    let r = CGFloat((argb >> 16) & 0xFF) / 255
+    let g = CGFloat((argb >> 8) & 0xFF) / 255
+    let b = CGFloat(argb & 0xFF) / 255
+    return UIColor(srgbRed: r, green: g, blue: b, alpha: a)
+  }
+
+  /// Applies a runtime settings change to a live view.
+  func applySettings(
+    payload: [String: Any], result: @escaping FlutterResult
+  ) {
+    guard let webView = view(payload, result),
+      let id = payload["webViewId"] as? String
+    else { return }
+    let settings = settingsMap(payload)
+    var applied: [String] = []
+    applyLive(webView, settings, applied: &applied)
+    let creationOnly = creationSettings[id] ?? []
+    let ignored = settings.keys.sorted().filter {
+      !applied.contains($0) && creationOnly.contains($0)
+    }
+    recordSettings(
+      id: id, requested: settings, applied: applied, ignored: ignored,
+      merge: true)
+    result(Self.ok(NSNull()))
   }
 
   func handleStorageOp(
