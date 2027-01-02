@@ -4579,7 +4579,7 @@ package:zuraffa_webview/zuraffa_webview.dart:
     maybeSingle (static method: KeepAliveConfig? Function({int depth = 0, int seed = 0}))
     single (static method: KeepAliveConfig Function({int depth = 0, int seed = 0}))
   KeepAliveViewRegistry (class extends Object, final):
-    new (constructor: KeepAliveViewRegistry Function({KeepAliveConfig config = KeepAliveConfig.fromTrusted(limit: 3)}))
+    new (constructor: KeepAliveViewRegistry Function({required KeepAliveConfig config}))
     keys (getter: List<String>)
     length (getter: int)
     limit (getter: int)

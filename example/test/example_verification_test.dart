@@ -4460,7 +4460,12 @@ void main() {
         config: const KeepAliveConfig.fromTrusted(limit: 2),
       );
       expect(registry.limit, 2);
-      expect(KeepAliveViewRegistry().limit, 3);
+      expect(
+        KeepAliveViewRegistry(
+          config: const KeepAliveConfig.fromTrusted(limit: 3),
+        ).limit,
+        3,
+      );
 
       final kaPort1 = FakeWebViewPlatform();
       final kaPort2 = FakeWebViewPlatform();
