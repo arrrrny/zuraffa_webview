@@ -12,9 +12,8 @@ import 'webview_controller.dart';
 /// releases the oldest entry (FIFO) and reports its key. A key identifies one
 /// retained view, so parking a second view under a live key is a conflict.
 final class KeepAliveViewRegistry {
-  KeepAliveViewRegistry({
-    KeepAliveConfig config = const KeepAliveConfig.fromTrusted(limit: 3),
-  }) : _keepAliveConfig = config;
+  KeepAliveViewRegistry({required KeepAliveConfig config})
+    : _keepAliveConfig = config;
 
   final KeepAliveConfig _keepAliveConfig;
   final LinkedHashMap<String, WebViewController> _views =

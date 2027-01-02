@@ -42,7 +42,9 @@ void main() {
     });
 
     test('parking a live key is a conflict', () async {
-      final registry = KeepAliveViewRegistry();
+      final registry = KeepAliveViewRegistry(
+        config: const KeepAliveConfig.fromTrusted(limit: 3),
+      );
       final (first, _) = await controllerFor('w1');
       final (second, host) = await controllerFor('w2');
       await registry.park('k', first);
@@ -56,7 +58,9 @@ void main() {
     });
 
     test('an empty key is an invalid request', () async {
-      final registry = KeepAliveViewRegistry();
+      final registry = KeepAliveViewRegistry(
+        config: const KeepAliveConfig.fromTrusted(limit: 3),
+      );
       final (controller, _) = await controllerFor('w1');
 
       final result = await registry.park('', controller);
@@ -101,7 +105,9 @@ void main() {
     });
 
     test('release disposes exactly the named view', () async {
-      final registry = KeepAliveViewRegistry();
+      final registry = KeepAliveViewRegistry(
+        config: const KeepAliveConfig.fromTrusted(limit: 3),
+      );
       final (first, firstHost) = await controllerFor('w1');
       final (second, secondHost) = await controllerFor('w2');
       await registry.park('a', first);
@@ -120,7 +126,9 @@ void main() {
     });
 
     test('disposeAll releases every retained view', () async {
-      final registry = KeepAliveViewRegistry();
+      final registry = KeepAliveViewRegistry(
+        config: const KeepAliveConfig.fromTrusted(limit: 3),
+      );
       final (first, firstHost) = await controllerFor('w1');
       final (second, secondHost) = await controllerFor('w2');
       await registry.park('a', first);
