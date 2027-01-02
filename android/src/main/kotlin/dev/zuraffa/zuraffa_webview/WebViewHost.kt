@@ -29,6 +29,8 @@ internal class WebViewHost {
     internal val progressById = mutableMapOf<String, Double>()
     internal val userScripts = mutableMapOf<String, MutableMap<String, Pair<String, String>>>()
     internal val bridgeEnabled = mutableSetOf<String>()
+    /** Views whose navigations the app may override (useShouldOverrideUrlLoading). */
+    internal val navigationPolicyViews = mutableSetOf<String>()
     internal val bridgeInterfaces = mutableSetOf<String>()
     internal val bridgeNonces = mutableMapOf<String, String>()
     /** Views carrying the evaluation result endpoint. */
@@ -147,11 +149,11 @@ internal class WebViewHost {
         val owned = pendingOwners.filterValues { it == id }.keys.toList()
         for (requestId in owned) {
             pendingOwners.remove(requestId)
-            pendingDialogs.remove(requestId)
-            pendingPermissions.remove(requestId)
+            pendingDialogs.remove(requestId)?.jsResult?.cancel()
+            pendingPermissions.remove(requestId)?.deny()
             pendingWindows.remove(requestId)?.temp?.destroy()
-            pendingFileChoosers.remove(requestId)
-            pendingAuth.remove(requestId)
+            pendingFileChoosers.remove(requestId)?.onReceiveValue(null)
+            pendingAuth.remove(requestId)?.cancel()
             pendingDownloads.remove(requestId)
         }
     }
@@ -183,13 +185,7 @@ internal class WebViewHost {
             webView.onContextMenuEntrySelected = { entryId ->
                 emit(id, "contextMenuEntrySelected", mapOf("entryId" to entryId))
             }
-            val creationApplied = buildList {
-                if (settingsMap["javaScriptEnabled"] == true) add("javaScriptEnabled")
-                if (settingsMap["domStorageEnabled"] == true) add("domStorageEnabled")
-                if (settingsMap["bridgeEnabled"] == true) add("bridgeEnabled")
-            }
-            recordSettings(id, settingsMap, creationApplied, merge = false)
-            if (settingsMap["bridgeEnabled"] == true) enableBridge(webView, id)
+            applyAndroidSettings(webView, id, settingsMap, merge = false)
             installPasskeyShim(webView, id)
             webView.setOnDragListener { _, event -> handleDrop(id, event) }
             (payload["initialUrl"] as? String)?.let { webView.loadUrl(it) }
@@ -209,6 +205,7 @@ internal class WebViewHost {
                 settingsReports.remove(id)
                 contextMenuEntries.remove(id)
                 bridgeEnabled.remove(id)
+                navigationPolicyViews.remove(id)
                 bridgeInterfaces.remove(id)
                 bridgeNonces.remove(id)
                 evaluationInterfaces.remove(id)
@@ -525,6 +522,7 @@ internal fun WebViewHost.disposeAll() {
         }
         views.clear()
         bridgeEnabled.clear()
+        navigationPolicyViews.clear()
         bridgeInterfaces.clear()
         bridgeNonces.clear()
         evaluationInterfaces.clear()

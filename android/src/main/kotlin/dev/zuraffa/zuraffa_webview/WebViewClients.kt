@@ -6,10 +6,13 @@ import android.net.Uri
 import android.view.ActionMode
 import android.view.Menu
 import android.view.MenuItem
+import android.view.View
+import android.webkit.ConsoleMessage
 import android.webkit.HttpAuthHandler
 import android.webkit.JsPromptResult
 import android.webkit.JsResult
 import android.webkit.PermissionRequest
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
@@ -223,7 +226,49 @@ internal fun WebViewHost.configureWebViewClients(webView: ZuraffaWebView, id: St
             emit(id, "loadFailed", mapOf(
                 "code" to error?.errorCode?.toString(),
                 "message" to error?.description?.toString(),
+                "isMainFrame" to (request?.isForMainFrame == true),
             ))
+        }
+
+        override fun onReceivedHttpError(
+            view: WebView?,
+            request: WebResourceRequest?,
+            errorResponse: WebResourceResponse?,
+        ) {
+            val url = request?.url?.toString() ?: view?.url ?: return
+            val statusCode = errorResponse?.statusCode ?: return
+            emit(id, "httpError", mapOf(
+                "url" to url,
+                "statusCode" to statusCode,
+            ))
+        }
+
+        override fun onReceivedTitle(view: WebView?, title: String?) {
+            emit(id, "pageTitleChanged", mapOf("title" to (title ?: "")))
+        }
+
+        override fun doUpdateVisitedHistory(
+            view: WebView?,
+            url: String?,
+            isReload: Boolean,
+        ) {
+            if (url != null) {
+                emit(id, "pageUrlChanged", mapOf("url" to url))
+            }
+            emit(id, "historyChanged", mapOf(
+                "canGoBack" to (view?.canGoBack() == true),
+                "canGoForward" to (view?.canGoForward() == true),
+            ))
+        }
+
+        override fun onRenderProcessGone(
+            view: WebView?,
+            detail: RenderProcessGoneDetail?,
+        ): Boolean {
+            emit(id, "processTerminated", mapOf(
+                "reason" to if (detail?.didCrash() == true) "crash" else "terminated",
+            ))
+            return true
         }
 
         override fun onReceivedHttpAuthRequest(
@@ -268,6 +313,16 @@ internal fun WebViewHost.configureWebViewClients(webView: ZuraffaWebView, id: St
             val value = newProgress / 100.0
             progressById[id] = value
             emit(id, "progressChanged", mapOf("progress" to value))
+        }
+
+        override fun onConsoleMessage(consoleMessage: ConsoleMessage?): Boolean {
+            if (consoleMessage == null) return false
+            emit(id, "consoleMessage", mapOf(
+                "level" to consoleLevel(consoleMessage.messageLevel()),
+                "text" to (consoleMessage.message() ?: ""),
+                "source" to (consoleMessage.sourceId() ?: ""),
+            ))
+            return true
         }
 
         override fun onJsAlert(
@@ -324,6 +379,17 @@ internal fun WebViewHost.configureWebViewClients(webView: ZuraffaWebView, id: St
             return true
         }
 
+        override fun onShowCustomView(
+            view: View?,
+            callback: WebChromeClient.CustomViewCallback?,
+        ) {
+            emit(id, "fullscreenChanged", mapOf("isFullscreen" to true))
+        }
+
+        override fun onHideCustomView() {
+            emit(id, "fullscreenChanged", mapOf("isFullscreen" to false))
+        }
+
         override fun onCreateWindow(
             view: WebView?,
             isDialog: Boolean,
@@ -357,6 +423,17 @@ internal fun WebViewHost.configureWebViewClients(webView: ZuraffaWebView, id: St
         settleFind(id, pendingFinds.remove(id))
     }
 }
+
+/** The lowercase wire name of an Android console message level. */
+internal fun consoleLevel(level: ConsoleMessage.MessageLevel?): String =
+    when (level) {
+        ConsoleMessage.MessageLevel.TIP -> "tip"
+        ConsoleMessage.MessageLevel.LOG -> "log"
+        ConsoleMessage.MessageLevel.WARNING -> "warning"
+        ConsoleMessage.MessageLevel.ERROR -> "error"
+        ConsoleMessage.MessageLevel.DEBUG -> "debug"
+        else -> "log"
+    }
 
 /** Registers one JavaScript dialog and tells the app. */
 internal fun WebViewHost.enqueueDialog(

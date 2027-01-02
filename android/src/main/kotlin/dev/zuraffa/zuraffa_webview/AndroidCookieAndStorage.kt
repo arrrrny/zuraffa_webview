@@ -26,12 +26,18 @@ internal fun WebViewHost.handleStorageOp(
                 } else {
                     val path = cookie["path"] as? String ?: "/"
                     val expires = rfc1123(cookie["expiresAt"] as? String)
+                    val scheme = if (cookie["secure"] == true) "https" else "http"
                     val builder = StringBuilder("$name=$value; Path=$path; Domain=$domain")
                     if (cookie["secure"] == true) builder.append("; Secure")
                     if (cookie["httpOnly"] == true) builder.append("; HttpOnly")
                     if (expires != null) builder.append("; Expires=$expires")
+                    when ((cookie["sameSite"] as? String)?.lowercase()) {
+                        "lax" -> builder.append("; SameSite=Lax")
+                        "strict" -> builder.append("; SameSite=Strict")
+                        "none" -> builder.append("; SameSite=None")
+                    }
                     CookieManager.getInstance()
-                        .setCookie("https://$domain$path", builder.toString())
+                        .setCookie("$scheme://$domain$path", builder.toString())
                     CookieManager.getInstance().flush()
                     result.success(ok(null))
                 }
@@ -66,8 +72,9 @@ internal fun WebViewHost.handleStorageOp(
                     reject(result, "invalidRequest", "Missing name or domain")
                 } else {
                     val path = payload["path"] as? String ?: "/"
+                    val scheme = if (payload["secure"] == true) "https" else "http"
                     CookieManager.getInstance().setCookie(
-                        "https://$domain$path",
+                        "$scheme://$domain$path",
                         "$name=; Path=$path; Domain=$domain; Max-Age=0",
                     )
                     CookieManager.getInstance().flush()
@@ -83,16 +90,18 @@ internal fun WebViewHost.handleStorageOp(
         "writeStorage" ->
             withView(payload, result) { webView, _ ->
                 val area = storageArea(payload)
-                val entries = payload["entriesJson"] as? String
-                val decoded = entries?.let {
-                    try {
-                        JSONObject(it).toMap()
-                    } catch (error: JSONException) {
-                        null
+                val decoded: Map<String, Any?>? =
+                    (payload["entries"] as? Map<*, *>)?.entries?.associate {
+                        it.key.toString() to it.value
+                    } ?: (payload["entriesJson"] as? String)?.let {
+                        try {
+                            JSONObject(it).toMap()
+                        } catch (error: JSONException) {
+                            null
+                        }
                     }
-                }
                 if (decoded == null) {
-                    reject(result, "invalidRequest", "entriesJson is not a JSON object")
+                    reject(result, "invalidRequest", "entries is not a JSON object")
                 } else {
                     val script = decoded.entries.joinToString("") { entry ->
                         "$area.setItem(${JSONObject.quote(entry.key)}, " +

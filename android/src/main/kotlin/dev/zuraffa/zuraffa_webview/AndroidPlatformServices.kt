@@ -5,11 +5,14 @@ import android.content.SharedPreferences
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import android.webkit.CookieManager
+import android.webkit.WebSettings
 import android.webkit.WebView
 import androidx.webkit.ProxyConfig
 import androidx.webkit.ProxyController
 import androidx.webkit.TracingConfig
 import androidx.webkit.TracingController
+import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
@@ -40,37 +43,7 @@ internal fun WebViewHost.handlePlatformOp(
                 if (settings == null) {
                     reject(result, "invalidRequest", "settingsJson is not a JSON object")
                 } else {
-                    val web = webView.settings
-                    val applied = mutableListOf<String>()
-                    (settings["javaScriptEnabled"] as? Boolean)?.let {
-                        web.javaScriptEnabled = it
-                        applied.add("javaScriptEnabled")
-                    }
-                    (settings["domStorageEnabled"] as? Boolean)?.let {
-                        web.domStorageEnabled = it
-                        applied.add("domStorageEnabled")
-                    }
-                    (settings["userAgent"] as? String)?.let {
-                        web.userAgentString = it
-                        applied.add("userAgent")
-                    }
-                    (settings["supportZoom"] as? Boolean)?.let {
-                        web.setSupportZoom(it)
-                        applied.add("supportZoom")
-                    }
-                    (settings["debuggingEnabled"] as? Boolean)?.let {
-                        WebView.setWebContentsDebuggingEnabled(it)
-                        applied.add("debuggingEnabled")
-                    }
-                    (settings["bridgeEnabled"] as? Boolean)?.let { enabled ->
-                        if (enabled) {
-                            enableBridge(webView, id)
-                        } else {
-                            disableBridge(webView, id)
-                        }
-                        applied.add("bridgeEnabled")
-                    }
-                    recordSettings(id, settings, applied, merge = true)
+                    applyAndroidSettings(webView, id, settings, merge = true)
                     result.success(ok(null))
                 }
             }
@@ -286,6 +259,126 @@ internal fun WebViewHost.handlePlatformOp(
         else -> return false
     }
     return true
+}
+
+/**
+ * Applies [settings] to [webView] and records what the host honored.
+ *
+ * A field the platform does not read stays out of `applied` so [recordSettings]
+ * reports it as unsupported instead of claiming delivery it does not perform.
+ */
+internal fun WebViewHost.applyAndroidSettings(
+    webView: WebView,
+    id: String,
+    settings: Map<String, Any?>,
+    merge: Boolean,
+) {
+    val web = webView.settings
+    val applied = mutableListOf<String>()
+    (settings["javaScriptEnabled"] as? Boolean)?.let {
+        web.javaScriptEnabled = it
+        applied.add("javaScriptEnabled")
+    }
+    (settings["domStorageEnabled"] as? Boolean)?.let {
+        web.domStorageEnabled = it
+        applied.add("domStorageEnabled")
+    }
+    (settings["userAgent"] as? String)?.let {
+        web.userAgentString = it
+        applied.add("userAgent")
+    }
+    (settings["supportZoom"] as? Boolean)?.let {
+        web.setSupportZoom(it)
+        applied.add("supportZoom")
+    }
+    (settings["useWideViewPort"] as? Boolean)?.let {
+        web.useWideViewPort = it
+        applied.add("useWideViewPort")
+    }
+    (settings["loadWithOverviewMode"] as? Boolean)?.let {
+        web.loadWithOverviewMode = it
+        applied.add("loadWithOverviewMode")
+    }
+    (settings["mediaPlaybackRequiresUserGesture"] as? Boolean)?.let {
+        web.mediaPlaybackRequiresUserGesture = it
+        applied.add("mediaPlaybackRequiresUserGesture")
+    }
+    (settings["mixedContentMode"] as? String)?.let { mode ->
+        web.mixedContentMode = when (mode) {
+            "alwaysAllow" -> WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+            "compatibilityMode" -> WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+            else -> WebSettings.MIXED_CONTENT_NEVER_ALLOW
+        }
+        applied.add("mixedContentMode")
+    }
+    (settings["cacheMode"] as? String)?.let { mode ->
+        web.cacheMode = when (mode) {
+            "LOAD_NO_CACHE" -> WebSettings.LOAD_NO_CACHE
+            "LOAD_CACHE_ELSE_NETWORK" -> WebSettings.LOAD_CACHE_ELSE_NETWORK
+            "LOAD_CACHE_ONLY" -> WebSettings.LOAD_CACHE_ONLY
+            else -> WebSettings.LOAD_DEFAULT
+        }
+        applied.add("cacheMode")
+    }
+    (settings["allowFileAccess"] as? Boolean)?.let {
+        web.allowFileAccess = it
+        applied.add("allowFileAccess")
+    }
+    (settings["allowContentAccess"] as? Boolean)?.let {
+        web.allowContentAccess = it
+        applied.add("allowContentAccess")
+    }
+    (settings["builtInZoomControls"] as? Boolean)?.let {
+        web.builtInZoomControls = it
+        applied.add("builtInZoomControls")
+    }
+    (settings["displayZoomControls"] as? Boolean)?.let {
+        web.displayZoomControls = it
+        applied.add("displayZoomControls")
+    }
+    (settings["minimumFontSize"] as? Number)?.let {
+        web.minimumFontSize = it.toInt()
+        applied.add("minimumFontSize")
+    }
+    (settings["thirdPartyCookiesEnabled"] as? Boolean)?.let {
+        CookieManager.getInstance().setAcceptThirdPartyCookies(webView, it)
+        applied.add("thirdPartyCookiesEnabled")
+    }
+    (settings["safeBrowsingEnabled"] as? Boolean)?.let {
+        WebSettingsCompat.setSafeBrowsingEnabled(web, it)
+        applied.add("safeBrowsingEnabled")
+    }
+    (settings["supportMultipleWindows"] as? Boolean)?.let {
+        web.setSupportMultipleWindows(it)
+        applied.add("supportMultipleWindows")
+    }
+    (settings["debuggingEnabled"] as? Boolean)?.let {
+        WebView.setWebContentsDebuggingEnabled(it)
+        applied.add("debuggingEnabled")
+    }
+    (settings["useShouldOverrideUrlLoading"] as? Boolean)?.let { enabled ->
+        if (enabled) {
+            navigationPolicyViews.add(id)
+        } else {
+            navigationPolicyViews.remove(id)
+        }
+        applied.add("useShouldOverrideUrlLoading")
+    }
+    (settings["bridgeEnabled"] as? Boolean)?.let { enabled ->
+        if (enabled) {
+            enableBridge(webView, id)
+        } else {
+            disableBridge(webView, id)
+        }
+        applied.add("bridgeEnabled")
+    }
+    if (settings["bridgeAllowedOrigins"] is List<*>) {
+        applied.add("bridgeAllowedOrigins")
+    }
+    if (settings["captureEnabled"] is Boolean) {
+        applied.add("captureEnabled")
+    }
+    recordSettings(id, settings, applied, merge = merge)
 }
 
 /** Applies [settings] (or clears the proxy when null) process-wide.
