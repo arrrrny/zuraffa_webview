@@ -242,7 +242,7 @@ extension WebViewHost {
     let origin = message.frameInfo.securityOrigin
     let port = origin.port
     let sourceOrigin =
-      "\(origin.protocol)://\(origin.host)\(port > 0 ? ":\\(port)" : "")"
+      "\(origin.protocol)://\(origin.host)\(port > 0 ? ":\(port)" : "")"
     if body["kind"] as? String == "mediaCapture" {
       let state = body["state"] as? String ?? ""
       var payload: [String: Any] = [
