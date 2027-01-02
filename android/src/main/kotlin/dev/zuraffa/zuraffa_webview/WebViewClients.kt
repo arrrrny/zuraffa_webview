@@ -243,10 +243,6 @@ internal fun WebViewHost.configureWebViewClients(webView: ZuraffaWebView, id: St
             ))
         }
 
-        override fun onReceivedTitle(view: WebView?, title: String?) {
-            emit(id, "pageTitleChanged", mapOf("title" to (title ?: "")))
-        }
-
         override fun doUpdateVisitedHistory(
             view: WebView?,
             url: String?,
@@ -313,6 +309,10 @@ internal fun WebViewHost.configureWebViewClients(webView: ZuraffaWebView, id: St
             val value = newProgress / 100.0
             progressById[id] = value
             emit(id, "progressChanged", mapOf("progress" to value))
+        }
+
+        override fun onReceivedTitle(view: WebView?, title: String?) {
+            emit(id, "pageTitleChanged", mapOf("title" to (title ?: "")))
         }
 
         override fun onConsoleMessage(consoleMessage: ConsoleMessage?): Boolean {
