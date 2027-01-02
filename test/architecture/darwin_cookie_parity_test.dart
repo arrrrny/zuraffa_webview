@@ -134,7 +134,7 @@ void main() {
       );
       expect(
         entry.value,
-        contains(r'expiresDate.map { $0 > now } ?? true'),
+        contains(r'expiresDate.map({ $0 > now }) ?? true'),
         reason: '${entry.key} readCookies does not filter expired cookies',
       );
       expect(
@@ -222,7 +222,7 @@ void main() {
     final iosRead = _normalized(
       _caseBlock(sources['iOS']!, 'case "readCookies":'),
     );
-    expect(iosRead, contains(r'cookie.expiresDate.map { $0 > now } ?? true'));
+    expect(iosRead, contains(r'cookie.expiresDate.map({ $0 > now }) ?? true'));
     expect(iosRead, contains('cookie.sameSitePolicy'));
     expect(iosRead, contains('map["sameSite"] = "lax"'));
     expect(iosRead, contains('map["sameSite"] = "strict"'));

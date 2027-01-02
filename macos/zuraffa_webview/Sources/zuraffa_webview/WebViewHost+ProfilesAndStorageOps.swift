@@ -137,7 +137,7 @@ extension WebViewHost {
         let now = Date()
         let matching = cookies.filter { cookie in
           if !(cookie.isSecure ? scheme == "https" : true) { return false }
-          guard cookie.expiresDate.map { $0 > now } ?? true else { return false }
+          guard cookie.expiresDate.map({ $0 > now }) ?? true else { return false }
           let domainMatch = Self.cookieDomainMatches(host: host, cookieDomain: cookie.domain)
           let pathMatch = Self.cookiePathMatches(requestPath: path, cookiePath: cookie.path)
           return domainMatch && pathMatch
