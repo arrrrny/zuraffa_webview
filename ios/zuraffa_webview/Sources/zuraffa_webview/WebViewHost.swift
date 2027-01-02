@@ -336,6 +336,9 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
   private var progressObservers: [String: NSKeyValueObservation] = [:]
   private var nextId = 0
   var userScripts: [String: [String: WKUserScript]] = [:]
+  /// The user script ids of each view in insertion order, so a reinstall
+  /// replays them deterministically.
+  var userScriptOrder: [String: [String]] = [:]
   private var bridgeEnabledViews: Set<String> = []
   var dataStores: [String: WKWebsiteDataStore] = [:]
   /// Request id sequence for UI delegate events.
@@ -562,6 +565,7 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     progressObservers.removeValue(forKey: id)?.invalidate()
     viewProfiles.removeValue(forKey: id)
     userScripts.removeValue(forKey: id)
+    userScriptOrder.removeValue(forKey: id)
     bridgeEnabledViews.remove(id)
     effectiveSettings.removeValue(forKey: id)
     settingsReports.removeValue(forKey: id)
@@ -680,6 +684,8 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
   func inheritPopupRecords(
     from openerId: String, to id: String, webView: WKWebView
   ) {
+    // The popup belongs to its opener's profile.
+    viewProfiles[id] = viewProfiles[openerId] ?? "default"
     if let settings = effectiveSettings[openerId] {
       effectiveSettings[id] = settings
     }
@@ -705,9 +711,43 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     }
   }
 
+  /// Replaces the view's user scripts with its host shims and its own
+  /// scripts replayed in insertion order.
+  func reinstallUserScripts(
+    on controller: WKUserContentController, viewId: String
+  ) {
+    controller.removeAllUserScripts()
+    if messageHandlerViews.contains(viewId) {
+      controller.addUserScript(
+        WKUserScript(
+          source: Self.bridgeShim, injectionTime: .atDocumentStart,
+          forMainFrameOnly: true))
+      controller.addUserScript(
+        WKUserScript(
+          source: Self.mediaCaptureShim, injectionTime: .atDocumentStart,
+          forMainFrameOnly: false))
+    }
+    if passkeyViews.contains(viewId) {
+      controller.addUserScript(
+        WKUserScript(
+          source: Self.passkeyShim, injectionTime: .atDocumentStart,
+          forMainFrameOnly: false))
+    }
+    controller.addUserScript(
+      WKUserScript(
+        source: Self.pullToRefreshShim, injectionTime: .atDocumentStart,
+        forMainFrameOnly: false))
+    for scriptId in userScriptOrder[viewId] ?? [] {
+      if let script = userScripts[viewId]?[scriptId] {
+        controller.addUserScript(script)
+      }
+    }
+  }
+
   /// Drops the records of a popup that closed itself (`window.close`).
   func retirePopupRecords(_ id: String) {
     mainFrameTargets.removeValue(forKey: id)
+    viewProfiles.removeValue(forKey: id)
     progressObservers.removeValue(forKey: id)?.invalidate()
     effectiveSettings.removeValue(forKey: id)
     settingsReports.removeValue(forKey: id)
