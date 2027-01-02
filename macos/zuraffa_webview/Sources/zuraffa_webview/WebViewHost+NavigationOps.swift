@@ -102,6 +102,9 @@ extension WebViewHost {
         return
       }
       userScripts[viewId, default: [:]][scriptId] = userScript
+      if !(userScriptOrder[viewId] ?? []).contains(scriptId) {
+        userScriptOrder[viewId, default: []].append(scriptId)
+      }
       webView.configuration.userContentController.addUserScript(userScript)
       result(Self.ok(NSNull()))
   }
@@ -112,23 +115,9 @@ extension WebViewHost {
         let viewId = self.id(of: webView)
       else { return }
       userScripts[viewId]?.removeValue(forKey: scriptId)
-      let controller = webView.configuration.userContentController
-      controller.removeAllUserScripts()
-      if messageHandlerViews.contains(viewId) {
-        controller.addUserScript(
-          WKUserScript(
-            source: Self.bridgeShim, injectionTime: .atDocumentStart,
-            forMainFrameOnly: false))
-      }
-      if passkeyViews.contains(viewId) {
-        controller.addUserScript(
-          WKUserScript(
-            source: Self.passkeyShim, injectionTime: .atDocumentStart,
-            forMainFrameOnly: false))
-      }
-      for script in (userScripts[viewId] ?? [:]).values {
-        controller.addUserScript(script)
-      }
+      userScriptOrder[viewId]?.removeAll { $0 == scriptId }
+      reinstallUserScripts(
+        on: webView.configuration.userContentController, viewId: viewId)
       result(Self.ok(NSNull()))
   }
 

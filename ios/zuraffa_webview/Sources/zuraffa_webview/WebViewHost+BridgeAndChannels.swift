@@ -40,6 +40,9 @@ extension WebViewHost {
         return
       }
       userScripts[viewId, default: [:]][scriptId] = userScript
+      if !(userScriptOrder[viewId] ?? []).contains(scriptId) {
+        userScriptOrder[viewId, default: []].append(scriptId)
+      }
       webView.configuration.userContentController.addUserScript(userScript)
       result(Self.ok(NSNull()))
     case "removeUserScript":
@@ -48,19 +51,9 @@ extension WebViewHost {
         let viewId = self.id(of: webView)
       else { return }
       userScripts[viewId]?.removeValue(forKey: scriptId)
-      let controller = webView.configuration.userContentController
-      controller.removeAllUserScripts()
-      // messageHandlerViews is the per-view "shim installed" flag: a
-      // channel-only view (bridge off) must keep its shim too.
-      if messageHandlerViews.contains(viewId) {
-        controller.addUserScript(
-          WKUserScript(
-            source: Self.bridgeShim, injectionTime: .atDocumentStart,
-            forMainFrameOnly: true))
-      }
-      for script in (userScripts[viewId] ?? [:]).values {
-        controller.addUserScript(script)
-      }
+      userScriptOrder[viewId]?.removeAll { $0 == scriptId }
+      reinstallUserScripts(
+        on: webView.configuration.userContentController, viewId: viewId)
       result(Self.ok(NSNull()))
     case "createMessageChannel":
       guard let webView = view(payload, result), let viewId = self.id(of: webView)
@@ -247,7 +240,7 @@ extension WebViewHost {
     let origin = message.frameInfo.securityOrigin
     let port = origin.port
     let sourceOrigin =
-      "\(origin.protocol)://\(origin.host)\(port > 0 ? ":\\(port)" : "")"
+      "\(origin.protocol)://\(origin.host)\(port > 0 ? ":\(port)" : "")"
     if body["kind"] as? String == "mediaCapture" {
       let state = body["state"] as? String ?? ""
       var payload: [String: Any] = [
