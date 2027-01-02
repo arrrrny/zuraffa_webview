@@ -1,13 +1,16 @@
 name: mutation
 
-# One daily full-scope sharded sweep with its reports, off the pull-request
-# path. The committed mutation-scope.xml is this repo's curated,
-# 100%-kill-rate manifest (mutation-sweep-backlog.txt declares the rest);
-# auto-scope stays false so the curated manifest is the scope.
+# PR-slice diff mode (mutants in the changed lines) on pull requests, plus
+# the one daily full-scope sharded sweep with its reports. The committed
+# mutation-scope.xml is this repo's curated, 100%-kill-rate manifest
+# (mutation-sweep-backlog.txt declares the rest); the scheduled sweep keeps
+# auto-scope false so the curated manifest is the scope.
 on:
   schedule:
     - cron: '15 4 * * *'
   workflow_dispatch:
+  pull_request:
+    types: [opened, synchronize, reopened]
 
 permissions:
   contents: read
@@ -17,7 +20,14 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  mutation-pr:
+    if: github.event_name == 'pull_request'
+    uses: arrrrny/zuraffa_mutation_gate/.github/workflows/reusable-mutation.yml@66c43ebef1b56ffcce62034e8600611ac0c5b579
+    with:
+      mode: diff
+      auto-scope: true
   mutation:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     uses: arrrrny/zuraffa_mutation_gate/.github/workflows/reusable-mutation.yml@66c43ebef1b56ffcce62034e8600611ac0c5b579
     with:
       mode: sharded
