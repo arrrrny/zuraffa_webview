@@ -328,18 +328,24 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
 {
   let channel: FlutterMethodChannel
   var webViews: [String: WKWebView] = [:]
+  /// The first URL of each view's current navigation (the redirect-chain origin).
+  var originalUrls: [String: URL] = [:]
   /// What each view has in effect and the report of its last apply.
   var effectiveSettings: [String: [String: Any]] = [:]
   var settingsReports: [String: [String: Any]] = [:]
+  /// The keys applied at creation: a runtime request for one of them is
+  /// reported `ignored`, not `unsupported`.
+  var creationSettings: [String: Set<String>] = [:]
   /// The app-defined context-menu entries of each view.
   var contextMenuEntries: [String: [(id: String, label: String)]] = [:]
   private var progressObservers: [String: NSKeyValueObservation] = [:]
+  private var pageObservers: [String: [NSKeyValueObservation]] = [:]
   private var nextId = 0
   var userScripts: [String: [String: WKUserScript]] = [:]
   /// The user script ids of each view in insertion order, so a reinstall
   /// replays them deterministically.
   var userScriptOrder: [String: [String]] = [:]
-  private var bridgeEnabledViews: Set<String> = []
+  var bridgeEnabledViews: Set<String> = []
   var dataStores: [String: WKWebsiteDataStore] = [:]
   /// Request id sequence for UI delegate events.
   var nextRequestId = 0
@@ -479,25 +485,14 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     let profileId = payload["profileId"] as? String ?? "default"
     let configuration = WKWebViewConfiguration()
     configuration.websiteDataStore = dataStore(for: profileId)
+    let settings = settingsMap(payload)
+    var creationApplied: [String] = []
+    configure(configuration, settings, applied: &creationApplied)
     // A view created after setProxy must receive its own profile's route,
     // never the route of whichever profile was set last.
     applyProxy(to: configuration.websiteDataStore, profileId: profileId)
-    let settingsData = Data((payload["settingsJson"] as? String ?? "{}").utf8)
-    let settings =
-      (try? JSONSerialization.jsonObject(with: settingsData)) as? [String: Any] ?? [:]
-    var applied: [String] = []
-    if #available(iOS 15.4, *) {
-      if let fullscreen = settings["isElementFullscreenEnabled"] as? Bool {
-        configuration.preferences.isElementFullscreenEnabled = fullscreen
-        applied.append("isElementFullscreenEnabled")
-      }
-    }
-    if let override = settings["useShouldOverrideUrlLoading"] as? Bool {
-      if override { navigationPolicyViews.insert(id) }
-      applied.append("useShouldOverrideUrlLoading")
-    }
     if settings["bridgeEnabled"] as? Bool == true {
-      applied.append("bridgeEnabled")
+      creationApplied.append("bridgeEnabled")
       bridgeEnabledViews.insert(id)
       configuration.userContentController.add(self, name: "zuraffaWebview")
       messageHandlerViews.insert(id)
@@ -516,39 +511,58 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
       webAuthenticationSupport: settings["webAuthenticationSupport"] as? String
         ?? "NONE")
     if settings["webAuthenticationSupport"] != nil {
-      applied.append("webAuthenticationSupport")
+      creationApplied.append("webAuthenticationSupport")
     }
     // The adapter enforces these two (origin allow-list in BridgeProtocol and
     // the capture orchestration), so they are part of the applied configuration
     // even though the native host does not read them directly (issue 254).
     if settings["bridgeAllowedOrigins"] != nil {
-      applied.append("bridgeAllowedOrigins")
+      creationApplied.append("bridgeAllowedOrigins")
     }
     if settings["captureEnabled"] != nil {
-      applied.append("captureEnabled")
+      creationApplied.append("captureEnabled")
     }
     let webView = WKWebView(frame: .zero, configuration: configuration)
     webView.navigationDelegate = self
     webView.uiDelegate = self
     webView.addInteraction(UIDropInteraction(delegate: self))
+    // The view must be registered before applyLive: applyLive resolves the
+    // view id through id(of:) to honor useShouldOverrideUrlLoading.
     webViews[id] = webView
     viewProfiles[id] = profileId
+    var liveApplied: [String] = []
+    applyLive(webView, settings, applied: &liveApplied)
+    creationSettings[id] = Set(creationApplied + liveApplied)
+    recordSettings(
+      id: id, requested: settings, applied: creationApplied + liveApplied,
+      ignored: [], merge: false)
     progressObservers[id] = webView.observe(\.estimatedProgress, options: [.new]) {
       [weak self] view, _ in
       self?.emit(
         id: id, type: "progressChanged",
         payload: ["progress": view.estimatedProgress])
     }
+    pageObservers[id] = [
+      webView.observe(\.title, options: [.new]) { [weak self] view, _ in
+        guard let self, let id = self.id(of: view) else { return }
+        self.emit(
+          id: id, type: "pageTitleChanged",
+          payload: ["title": view.title ?? ""])
+      },
+      webView.observe(\.url, options: [.new]) { [weak self] view, _ in
+        guard let self, let id = self.id(of: view), let url = view.url else {
+          return
+        }
+        self.emit(
+          id: id, type: "pageUrlChanged",
+          payload: ["url": url.absoluteString])
+      },
+    ]
     if let initialUrl = payload["initialUrl"] as? String,
       let url = URL(string: initialUrl)
     {
       webView.load(URLRequest(url: url))
     }
-    let effective = settings.filter { applied.contains($0.key) }
-    effectiveSettings[id] = effective
-    settingsReports[id] = Self.settingsReport(
-      platform: "ios", requested: settings, applied: applied,
-      ignored: [], effective: effective)
     emit(id: id, type: "created", payload: [:])
     result(Self.ok(id))
   }
@@ -562,31 +576,34 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
       return
     }
     mainFrameTargets.removeValue(forKey: id)
-    progressObservers.removeValue(forKey: id)?.invalidate()
+    originalUrls.removeValue(forKey: id)
     viewProfiles.removeValue(forKey: id)
+    progressObservers.removeValue(forKey: id)?.invalidate()
+    pageObservers.removeValue(forKey: id)?.forEach { $0.invalidate() }
     userScripts.removeValue(forKey: id)
     userScriptOrder.removeValue(forKey: id)
     bridgeEnabledViews.remove(id)
     effectiveSettings.removeValue(forKey: id)
     settingsReports.removeValue(forKey: id)
+    creationSettings.removeValue(forKey: id)
     contextMenuEntries.removeValue(forKey: id)
     messageChannels.removeValue(forKey: id)
     messageHandlerViews.remove(id)
-    // Every pending request holds a completion owned by this view: clear
-    // them so a disposed view does not leak them for the process lifetime.
+    // Every outstanding request is answered with its documented default
+    // before the engine goes away (FR-014).
     for requestId in dialogViews.filter({ $0.value == id }).map({ $0.key }) {
       dialogViews.removeValue(forKey: requestId)
-      pendingDialogs.removeValue(forKey: requestId)
+      pendingDialogs.removeValue(forKey: requestId)?(false, nil)
     }
     for requestId in permissionDecisionViews
       .filter({ $0.value == id }).map({ $0.key }) {
       permissionDecisionViews.removeValue(forKey: requestId)
-      pendingPermissionDecisions.removeValue(forKey: requestId)
+      pendingPermissionDecisions.removeValue(forKey: requestId)?(.deny)
     }
     for requestId in fileChooserViews
       .filter({ $0.value == id }).map({ $0.key }) {
       fileChooserViews.removeValue(forKey: requestId)
-      pendingFileChoosers.removeValue(forKey: requestId)
+      pendingFileChoosers.removeValue(forKey: requestId)?(nil)
     }
     for (requestId, pending) in Array(pendingWindows)
     where pending.openerViewId == id {
@@ -616,7 +633,9 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     }
     for challengeId in pendingAuthChallenges
       .filter({ $0.value.viewId == id }).map({ $0.key }) {
-      pendingAuthChallenges.removeValue(forKey: challengeId)
+      // The secure default applies when the view goes away unanswered.
+      pendingAuthChallenges.removeValue(forKey: challengeId)?
+        .completion(.cancelAuthenticationChallenge, nil)
     }
     passkeyViews.remove(id)
     notificationPermissions.removeValue(forKey: id)
@@ -692,6 +711,9 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     if let report = settingsReports[openerId] {
       settingsReports[id] = report
     }
+    if let creation = creationSettings[openerId] {
+      creationSettings[id] = creation
+    }
     if bridgeEnabledViews.contains(openerId) {
       bridgeEnabledViews.insert(id)
       messageHandlerViews.insert(id)
@@ -709,6 +731,22 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
         id: id, type: "progressChanged",
         payload: ["progress": view.estimatedProgress])
     }
+    pageObservers[id] = [
+      webView.observe(\.title, options: [.new]) { [weak self] view, _ in
+        guard let self, let id = self.id(of: view) else { return }
+        self.emit(
+          id: id, type: "pageTitleChanged",
+          payload: ["title": view.title ?? ""])
+      },
+      webView.observe(\.url, options: [.new]) { [weak self] view, _ in
+        guard let self, let id = self.id(of: view), let url = view.url else {
+          return
+        }
+        self.emit(
+          id: id, type: "pageUrlChanged",
+          payload: ["url": url.absoluteString])
+      },
+    ]
   }
 
   /// Replaces the view's user scripts with its host shims and its own
@@ -749,8 +787,10 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     mainFrameTargets.removeValue(forKey: id)
     viewProfiles.removeValue(forKey: id)
     progressObservers.removeValue(forKey: id)?.invalidate()
+    pageObservers.removeValue(forKey: id)?.forEach { $0.invalidate() }
     effectiveSettings.removeValue(forKey: id)
     settingsReports.removeValue(forKey: id)
+    creationSettings.removeValue(forKey: id)
     bridgeEnabledViews.remove(id)
     messageHandlerViews.remove(id)
     passkeyViews.remove(id)
@@ -845,6 +885,8 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
       createView(payload: payload, result: result)
     case "disposeView":
       disposeView(payload: payload, result: result)
+    case "applySettings":
+      applySettings(payload: payload, result: result)
     case "loadRequest", "evaluateJavaScript", "goToHistoryEntry":
       handleNavigationOp(op, payload: payload, result: result)
     case "loadHtml":
@@ -887,7 +929,7 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
       result(Self.ok(NSNull()))
     case "readPageInfo":
       guard let webView = view(payload, result) else { return }
-      result(Self.ok(Self.pageInfo(webView)))
+      result(Self.ok(pageInfo(webView)))
     case "respondToJavaScriptDialog", "respondToPermission", "respondToWindow", "respondToNavigation", "respondToFileChooser", "setContextMenuEntries":
       handleInteractiveOp(op, payload: payload, result: result)
     case "listStorageOrigins":

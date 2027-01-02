@@ -311,7 +311,24 @@ extension WebViewHost: ASWebAuthenticationPresentationContextProviding {
   func webView(_ webView: WKWebView, didStartProvisionalNavigation: WKNavigation!)
   {
     guard let id = id(of: webView), let url = webView.url else { return }
+    originalUrls[id] = url
     emit(id: id, type: "loadStarted", payload: ["url": url.absoluteString])
+  }
+
+  func webView(_ webView: WKWebView, didCommit: WKNavigation!) {
+    guard let id = id(of: webView) else { return }
+    // A real navigation delegate callback: the back-forward list has just
+    // changed, so this is a live source for the history event.
+    emit(
+      id: id, type: "historyChanged",
+      payload: [
+        "canGoBack": webView.canGoBack, "canGoForward": webView.canGoForward,
+      ])
+  }
+
+  func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+    guard let id = id(of: webView) else { return }
+    emit(id: id, type: "processTerminated", payload: ["reason": "crash"])
   }
 
   func webView(
@@ -360,10 +377,12 @@ extension WebViewHost: ASWebAuthenticationPresentationContextProviding {
   }
 
   /// One atomic page snapshot read from the same `WKWebView`.
-  static func pageInfo(_ webView: WKWebView) -> [String: Any] {
-    [
+  func pageInfo(_ webView: WKWebView) -> [String: Any] {
+    let id = self.id(of: webView)
+    return [
       "url": webView.url?.absoluteString ?? NSNull(),
-      "originalUrl": webView.url?.absoluteString ?? NSNull(),
+      "originalUrl": (id.flatMap { originalUrls[$0] } ?? webView.url)?
+        .absoluteString ?? NSNull(),
       "title": webView.title ?? NSNull(),
       "progress": webView.estimatedProgress,
       "isLoading": webView.isLoading,
