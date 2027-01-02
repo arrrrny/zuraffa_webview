@@ -72,13 +72,15 @@ jobs:
       - name: Install zfa
         run: |
           # WORKAROUND(zuraffa-codegen-field-collision): https://github.com/arrrrny/zuraffa_codegen/issues/2691
-          # Published zuraffa_codegen 8.0.0-dev.76 fails to build: zuraffa_core dev.75+
+          # Published zuraffa_codegen 8.0.0-dev.76+ fails to build: zuraffa_core dev.75+
           # re-exports zorphy_annotation's `Field` unqualified (#881), colliding with
-          # code_builder's `Field` in emitter libraries. The fix (#2691) is on
-          # zuraffa_codegen master but not yet published. Install from git master.
-          dart pub global activate --source git zuraffa_codegen \
-            --git-url https://github.com/arrrrny/zuraffa_codegen.git \
-            --git-ref master
+          # code_builder's `Field` in emitter libraries. The fix (#2691, PR #2701)
+          # qualifies code_builder's Field as cb.Field and is on zuraffa_codegen
+          # master but not yet published. `dart pub global activate --source git`
+          # does not support `--git-url` in this Dart SDK (only --git-path/--git-ref);
+          # clone master and install from path instead.
+          git clone --depth 1 https://github.com/arrrrny/zuraffa_codegen.git /tmp/zuraffa_codegen
+          dart pub global activate --source path /tmp/zuraffa_codegen
           echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
       - run: flutter pub get
       - name: Zuraffa three-layer skew
