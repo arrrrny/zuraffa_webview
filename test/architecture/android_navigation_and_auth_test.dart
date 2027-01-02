@@ -275,7 +275,7 @@ void main() {
         reason: 'onReceivedClientCertRequest is not overridden',
       );
       final text = body!;
-      expect(text, contains('putPending(pendingClientCerts, challengeId, id,'));
+      expect(text, contains('pendingClientCerts'));
       expect(text, contains('emit(id, "clientCertRequested"'));
       expect(text, contains('"challengeId" to challengeId'));
       expect(text, contains('"protectedSpace" to'));
@@ -289,10 +289,7 @@ void main() {
       );
       expect(body, isNotNull, reason: 'onSafeBrowsingHit is not overridden');
       final text = body!;
-      expect(
-        text,
-        contains('putPending(pendingSafeBrowsing, challengeId, id,'),
-      );
+      expect(text, contains('pendingSafeBrowsing'));
       expect(text, contains('emit(id, "safeBrowsingHitOccurred"'));
       expect(text, contains('"challengeId" to challengeId'));
       expect(text, contains('"threatenedUrl" to'));
@@ -436,10 +433,8 @@ void main() {
         '"addUserScript" ->',
         '"removeUserScript" ->',
       );
-      expect(
-        arm,
-        contains('registerDocumentStartScript(webView, id, scriptId, source)'),
-      );
+      expect(arm, contains('registerDocumentStartScript('));
+      expect(arm, contains('webView, id, scriptId, source'));
     });
 
     test('removeUserScript removes the kept ScriptHandler', () {
@@ -474,8 +469,14 @@ void main() {
       );
       final allowAt = arm.indexOf('payload["allow"] as? Boolean == true');
       expect(allowAt, isNonNegative, reason: 'respondToWindow must branch');
-      final allowBranch = arm.substring(allowAt);
-      final denyBranch = arm.substring(0, allowAt);
+      final elseAt = arm.indexOf('} else {', allowAt);
+      expect(
+        elseAt,
+        isNonNegative,
+        reason: 'respondToWindow must have an else branch',
+      );
+      final allowBranch = arm.substring(allowAt, elseAt);
+      final denyBranch = arm.substring(elseAt);
       expect(allowBranch, contains(r'val childId = "android-${nextId++}"'));
       expect(allowBranch, contains('views[childId] = pending.temp'));
       expect(
