@@ -3,16 +3,21 @@ package dev.zuraffa.zuraffa_webview
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
+import android.net.http.SslError
+import android.util.Base64
 import android.view.ActionMode
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
+import android.webkit.ClientCertRequest
 import android.webkit.ConsoleMessage
 import android.webkit.HttpAuthHandler
 import android.webkit.JsPromptResult
 import android.webkit.JsResult
 import android.webkit.PermissionRequest
 import android.webkit.RenderProcessGoneDetail
+import android.webkit.SafeBrowsingResponse
+import android.webkit.SslErrorHandler
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
@@ -25,7 +30,15 @@ import java.io.ByteArrayInputStream
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.KeyFactory
+import java.security.Principal
+import java.security.PrivateKey
+import java.security.cert.CertificateFactory
+import java.security.cert.X509Certificate
+import java.security.spec.PKCS8EncodedKeySpec
 import org.json.JSONArray
+import org.json.JSONException
+import org.json.JSONObject
 
 internal fun WebViewHost.handleClientOp(
     op: String,
@@ -74,11 +87,39 @@ internal fun WebViewHost.handleClientOp(
             val pending = requestId?.let { takePending(pendingWindows, it) }
             if (pending == null) {
                 reject(result, "invalidRequest", "Unknown window request")
+            } else if (payload["allow"] as? Boolean == true) {
+                // An allowed popup keeps its own WebView: the child document
+                // stays alive, preserving window.opener and postMessage for
+                // OAuth popups, and becomes a hostable view under its own id.
+                val childId = "android-${nextId++}"
+                views[childId] = pending.temp
+                configureWebViewClients(pending.temp, childId)
+                ensureEvaluationInterface(pending.temp, childId)
+                pending.url?.let { pending.temp.loadUrl(it) }
+                result.success(ok(childId))
             } else {
-                if (payload["allow"] as? Boolean == true) {
-                    pending.url?.let { views[pending.viewId]?.loadUrl(it) }
-                }
                 pending.temp.destroy()
+                result.success(ok(null))
+            }
+        }
+        "respondToNavigation" -> {
+            val requestId = payload["requestId"] as? String
+            val pending = requestId?.let { takePending(pendingNavigations, it) }
+            if (pending == null) {
+                reject(result, "invalidRequest", "Unknown navigation")
+            } else {
+                val allow = payload["allow"] as? Boolean ?: false
+                val download = payload["download"] as? Boolean ?: false
+                if (download) {
+                    requestDownload(pending.viewId, pending.url)
+                } else if (allow) {
+                    views[pending.viewId]?.let { view ->
+                        // The resumed loadUrl re-enters shouldOverrideUrlLoading:
+                        // release this exact URL once without a new decision.
+                        allowedNavigations[pending.viewId] = pending.url
+                        view.loadUrl(pending.url)
+                    }
+                }
                 result.success(ok(null))
             }
         }
@@ -130,26 +171,8 @@ internal fun WebViewHost.handleClientOp(
                 result.success(ok(null))
             }
         }
-        "respondToAuthChallenge" -> {
-            val challengeId = payload["challengeId"] as? String
-            val handler = challengeId?.let { takePending(pendingAuth, it) }
-            if (handler == null) {
-                result.success(mapOf(
-                    "ok" to false, "code" to "staleChallenge",
-                    "message" to "The challenge is stale or already answered"))
-            } else {
-                @Suppress("UNCHECKED_CAST")
-                val response = payload["response"] as? Map<String, Any?>
-                if (response?.get("status") == "provided") {
-                    handler.proceed(
-                        response["username"] as? String,
-                        response["password"] as? String)
-                } else {
-                    handler.cancel()
-                }
-                result.success(ok(null))
-            }
-        }
+        "respondToAuthChallenge" ->
+            respondToAuthChallengeOp(payload, result)
         "setContextMenuEntries" ->
             withView(payload, result) { webView, id ->
                 val entries = (payload["entries"] as? List<*>)?.mapNotNull { raw ->
@@ -176,6 +199,8 @@ internal fun WebViewHost.configureWebViewClients(webView: ZuraffaWebView, id: St
     webView.webViewClient = object : WebViewClient() {
         override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
             progressById[id] = 0.0
+            // A resumed navigation has started: its one-shot allowance is spent.
+            allowedNavigations.remove(id)
             injectUserScripts(view, id, "documentStart")
             // A channel-only view (bridge off) keeps its channels
             // open across navigation, so its shim is re-injected
@@ -212,6 +237,101 @@ internal fun WebViewHost.configureWebViewClients(webView: ZuraffaWebView, id: St
             // does not finish the newer one (url identity).
             finishArchive(view, id, url)
             emit(id, "loadStopped", mapOf("url" to url, "title" to view?.title))
+        }
+
+        override fun shouldOverrideUrlLoading(
+            view: WebView?,
+            request: WebResourceRequest?,
+        ): Boolean {
+            // Only an opted-in view's main frame is held: a subframe keeps
+            // the engine's decision. The frame is the only filter, so a
+            // custom scheme (myapp://callback) reaches the app like http(s)
+            // does (zikzak_inappwebview#519).
+            if (!navigationPolicyViews.contains(id) ||
+                request?.isForMainFrame != true
+            ) {
+                return false
+            }
+            val url = request.url?.toString() ?: return false
+            // The app allowed this exact navigation: resume it without asking
+            // a second time.
+            if (allowedNavigations[id] == url) {
+                allowedNavigations.remove(id)
+                return false
+            }
+            nextRequestId += 1
+            val requestId = "navigation-$nextRequestId"
+            putPending(
+                pendingNavigations, requestId, id,
+                PendingNavigation(viewId = id, url = url))
+            emit(id, "navigationRequested", mapOf(
+                "requestId" to requestId,
+                "url" to url,
+                "isMainFrame" to true,
+                "navigationType" to "other",
+                "isResponse" to false,
+                "mimeType" to "",
+                "canShowMIMEType" to false,
+                "shouldPerformDownload" to false,
+            ))
+            // Android's callback is synchronous: cancel now and resume with
+            // loadUrl when the app allows, never blocking the UI thread.
+            return true
+        }
+
+        override fun onReceivedSslError(
+            view: WebView?,
+            handler: SslErrorHandler?,
+            error: SslError?,
+        ) {
+            if (handler == null) return
+            nextRequestId += 1
+            val challengeId = "ssl-$nextRequestId"
+            putPending(pendingSslErrors, challengeId, id, PendingSslError(handler))
+            emit(id, "sslErrorOccurred", mapOf(
+                "challengeId" to challengeId,
+                "url" to (error?.url ?: view?.url ?: ""),
+                "certificateJson" to sslCertificateJson(error),
+            ))
+        }
+
+        override fun onReceivedClientCertRequest(
+            view: WebView?,
+            request: ClientCertRequest?,
+        ) {
+            if (request == null) return
+            nextRequestId += 1
+            val challengeId = "clientCert-$nextRequestId"
+            putPending(
+                pendingClientCerts, challengeId, id,
+                PendingClientCert(request))
+            emit(id, "clientCertRequested", mapOf(
+                "challengeId" to challengeId,
+                "protectedSpace" to
+                    "https://${request.host ?: ""}:${request.port}",
+                "certificateAuthoritiesJson" to
+                    principalsJson(request.principals),
+            ))
+        }
+
+        override fun onSafeBrowsingHit(
+            view: WebView?,
+            request: WebResourceRequest?,
+            threatType: Int,
+            callback: SafeBrowsingResponse?,
+        ) {
+            if (callback == null) return
+            nextRequestId += 1
+            val challengeId = "safeBrowsing-$nextRequestId"
+            putPending(
+                pendingSafeBrowsing, challengeId, id,
+                PendingSafeBrowsing(callback))
+            emit(id, "safeBrowsingHitOccurred", mapOf(
+                "challengeId" to challengeId,
+                "threatenedUrl" to
+                    (request?.url?.toString() ?: view?.url ?: ""),
+                "threatType" to safeBrowsingThreatName(threatType),
+            ))
         }
 
         override fun onReceivedError(
@@ -424,6 +544,193 @@ internal fun WebViewHost.configureWebViewClients(webView: ZuraffaWebView, id: St
     }
 }
 
+/**
+ * Answers one held challenge: HTTP auth, an SSL error, a client-certificate
+ * request or a Safe Browsing hit. An unknown or already answered challenge
+ * settles with the stale-challenge refusal.
+ */
+internal fun WebViewHost.respondToAuthChallengeOp(
+    payload: Map<String, Any?>,
+    result: MethodChannel.Result,
+) {
+    val challengeId = payload["challengeId"] as? String
+    @Suppress("UNCHECKED_CAST")
+    val response = payload["response"] as? Map<String, Any?>
+    val status = response?.get("status") as? String
+
+    val handler = challengeId?.let { takePending(pendingAuth, it) }
+    if (handler != null) {
+        if (status == "provided") {
+            handler.proceed(
+                response?.get("username") as? String,
+                response?.get("password") as? String)
+        } else {
+            handler.cancel()
+        }
+        result.success(ok(null))
+        return
+    }
+    val sslError = challengeId?.let { takePending(pendingSslErrors, it) }
+    if (sslError != null) {
+        if (status == "proceeded") {
+            sslError.handler.proceed()
+        } else {
+            sslError.handler.cancel()
+        }
+        result.success(ok(null))
+        return
+    }
+    val clientCert = challengeId?.let { takePending(pendingClientCerts, it) }
+    if (clientCert != null) {
+        val key = if (status == "provided") clientCertKey(response) else null
+        val chain =
+            if (status == "provided") clientCertChain(response) else null
+        if (key != null && chain != null) {
+            clientCert.request.proceed(key, chain)
+        } else {
+            clientCert.request.cancel()
+        }
+        result.success(ok(null))
+        return
+    }
+    val safeBrowsing = challengeId?.let { takePending(pendingSafeBrowsing, it) }
+    if (safeBrowsing != null) {
+        if (status == "allowed") {
+            safeBrowsing.callback.proceed(true)
+        } else {
+            safeBrowsing.callback.backToSafety(true)
+        }
+        result.success(ok(null))
+        return
+    }
+    result.success(mapOf(
+        "ok" to false, "code" to "staleChallenge",
+        "message" to "The challenge is stale or already answered"))
+}
+
+/** Hands one held navigation URL to the app's download flow. */
+internal fun WebViewHost.requestDownload(viewId: String, url: String) {
+    nextRequestId += 1
+    val requestId = "download-$nextRequestId"
+    val filename = downloadFilename(url, null)
+    putPending(
+        pendingDownloads, requestId, viewId,
+        DownloadRequest(requestId, viewId, url, "", filename, null))
+    emit(viewId, "downloadRequested", mapOf(
+        "requestId" to requestId,
+        "url" to url,
+        "mimeType" to "",
+        "filename" to filename,
+        "disposition" to "attachment",
+    ))
+}
+
+/** The redacted certificate details an SSL error carries, as JSON. */
+internal fun sslCertificateJson(error: SslError?): String {
+    if (error == null) return "{}"
+    return try {
+        val certificate = error.certificate
+        JSONObject()
+            .put("primaryError", error.primaryError)
+            .put("issuedTo", certificate?.issuedTo?.cName ?: "")
+            .put("issuedBy", certificate?.issuedBy?.cName ?: "")
+            .put("validNotBefore", certificate?.validNotBefore ?: "")
+            .put("validNotAfter", certificate?.validNotAfter ?: "")
+            .toString()
+    } catch (failure: RuntimeException) {
+        "{}"
+    }
+}
+
+/** The wire name of an Android Safe Browsing threat type. */
+internal fun safeBrowsingThreatName(threatType: Int): String =
+    when (threatType) {
+        WebViewClient.SAFE_BROWSING_THREAT_MALWARE -> "malware"
+        WebViewClient.SAFE_BROWSING_THREAT_PHISHING -> "phishing"
+        WebViewClient.SAFE_BROWSING_THREAT_UNWANTED_SOFTWARE ->
+            "unwantedSoftware"
+        WebViewClient.SAFE_BROWSING_THREAT_BILLING -> "billing"
+        else -> "unknown"
+    }
+
+/** The certificate-authority names a client-certificate request accepts. */
+internal fun principalsJson(principals: Array<Principal>?): String {
+    val names = JSONArray()
+    principals?.forEach { names.put(it.name ?: "") }
+    return names.toString()
+}
+
+/**
+ * The private key a client-certificate response names: an unencrypted PKCS#8
+ * PEM key. Null when the response carries no usable key.
+ */
+internal fun clientCertKey(response: Map<String, Any?>?): PrivateKey? {
+    val raw = response?.get("keyJson") as? String ?: return null
+    val pem = try {
+        JSONObject(raw).optString("pem").takeIf { it.isNotEmpty() }
+    } catch (error: JSONException) {
+        null
+    } ?: return null
+    val der = pemDer(pem, "PRIVATE KEY") ?: return null
+    val spec = try {
+        PKCS8EncodedKeySpec(der)
+    } catch (error: RuntimeException) {
+        return null
+    }
+    for (algorithm in listOf("RSA", "EC", "DSA")) {
+        try {
+            return KeyFactory.getInstance(algorithm).generatePrivate(spec)
+        } catch (error: Exception) {
+            // Not this algorithm: try the next one.
+        }
+    }
+    return null
+}
+
+/**
+ * The certificate chain a client-certificate response names: a JSON array of
+ * PEM certificates. Null when any entry is missing or not a certificate.
+ */
+internal fun clientCertChain(
+    response: Map<String, Any?>?,
+): Array<X509Certificate>? {
+    val raw = response?.get("certificateChainJson") as? String ?: return null
+    val items = try {
+        val array = JSONArray(raw)
+        (0 until array.length()).map { array.getString(it) }
+    } catch (error: JSONException) {
+        return null
+    }
+    if (items.isEmpty()) return null
+    return try {
+        val factory = CertificateFactory.getInstance("X.509")
+        items.map { pem ->
+            factory.generateCertificate(
+                ByteArrayInputStream(pem.toByteArray(Charsets.UTF_8))
+            ) as X509Certificate
+        }.toTypedArray()
+    } catch (error: Exception) {
+        null
+    }
+}
+
+/** The DER bytes of the first PEM block labelled [label]. */
+internal fun pemDer(pem: String, label: String): ByteArray? {
+    val begin = "-----BEGIN $label-----"
+    val end = "-----END $label-----"
+    val from = pem.indexOf(begin)
+    if (from < 0) return null
+    val to = pem.indexOf(end, from + begin.length)
+    if (to < 0) return null
+    val body = pem.substring(from + begin.length, to)
+        .replace(Regex("\\s+"), "")
+    return try {
+        Base64.decode(body, Base64.DEFAULT)
+    } catch (error: IllegalArgumentException) {
+        null
+    }
+}
+
 /** The lowercase wire name of an Android console message level. */
 internal fun consoleLevel(level: ConsoleMessage.MessageLevel?): String =
     when (level) {
@@ -464,7 +771,7 @@ internal fun WebViewHost.openWindow(id: String, resultMsg: android.os.Message?):
         message.obj as? WebView.WebViewTransport ?: return false
     nextRequestId += 1
     val requestId = "window-$nextRequestId"
-    val temp = WebView(ctx)
+    val temp = ZuraffaWebView(ctx)
     temp.settings.javaScriptEnabled = true
     temp.settings.domStorageEnabled = true
     val pending = PendingWindow(id, temp)
@@ -640,9 +947,17 @@ internal class ZuraffaWebView(context: Context) : WebView(context) {
 internal data class PendingDialog(val jsResult: JsResult, val kind: String)
 internal data class PendingWindow(
     val viewId: String,
-    val temp: WebView,
+    val temp: ZuraffaWebView,
     var url: String? = null,
 )
+/** One held main-frame navigation, resumed by `respondToNavigation`. */
+internal data class PendingNavigation(val viewId: String, val url: String)
+/** One held SSL error, answered through `respondToAuthChallenge`. */
+internal class PendingSslError(val handler: SslErrorHandler)
+/** One held client-certificate request, answered through auth. */
+internal class PendingClientCert(val request: ClientCertRequest)
+/** One held Safe Browsing hit, answered through auth. */
+internal class PendingSafeBrowsing(val callback: SafeBrowsingResponse)
 internal data class DownloadRequest(
     val requestId: String,
     val viewId: String,

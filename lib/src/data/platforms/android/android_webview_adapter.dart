@@ -76,6 +76,7 @@ PlatformCapabilities androidWebViewCapabilities() =>
         'respondToJavaScriptDialog',
         'respondToPermission',
         'respondToWindow',
+        'respondToNavigation',
         'respondToFileChooser',
         'respondToDownload',
         'addContentBlockerRules',
@@ -110,7 +111,9 @@ PlatformCapabilities androidWebViewCapabilities() =>
           'enumeration, the interactive delegates, web-auth, printing, find, '
           'web messages, proxy, credentials, the localhost server, tracing, '
           'web archives, media capture, passkeys, web notifications and the '
-          'embedding input surface. Capture requires the page bridge '
+          'embedding input surface, including respondToNavigation navigation-policy '
+          'decisions, SSL/client-certificate/Safe-Browsing challenges and popup retention. '
+          'Capture requires the page bridge '
           '(bridgeEnabled). Saved web archives are MHTML (multipart/related), '
           'not the webarchive plist (application/x-webarchive) the Apple '
           'hosts return. Service-worker registration is a platform rule: '

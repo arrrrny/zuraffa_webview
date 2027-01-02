@@ -4,6 +4,8 @@ import android.net.Uri
 import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
 import android.webkit.WebView
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 import io.flutter.plugin.common.MethodChannel
 import org.json.JSONArray
 import org.json.JSONException
@@ -17,22 +19,31 @@ internal fun WebViewHost.handleBridgeOp(
 ): Boolean {
     when (op) {
         "addUserScript" ->
-            withView(payload, result) { _, id ->
+            withView(payload, result) { webView, id ->
                 val script = payload["script"] as? Map<*, *>
                 val scriptId = script?.get("id") as? String
                 val source = script?.get("source") as? String
                 val injectionTime = script?.get("injectionTime") as? String
+                        ?: "documentEnd"
                 if (scriptId == null || source == null) {
                     reject(result, "invalidRequest", "Missing script")
                 } else {
                     userScripts.getOrPut(id) { mutableMapOf() }[scriptId] =
-                        source to (injectionTime ?: "documentEnd")
+                        source to injectionTime
+                    if (injectionTime == "documentStart") {
+                        registerDocumentStartScript(
+                            webView, id, scriptId, source)
+                    }
                     result.success(ok(null))
                 }
             }
         "removeUserScript" ->
             withView(payload, result) { _, id ->
-                userScripts[id]?.remove(payload["scriptId"] as? String)
+                val scriptId = payload["scriptId"] as? String
+                userScripts[id]?.remove(scriptId)
+                val handler =
+                    scriptId?.let { documentStartHandlers[id]?.remove(it) }
+                handler?.remove()
                 result.success(ok(null))
             }
         "evaluateJavaScript" -> evaluateJavaScriptOp(payload, result)
@@ -142,12 +153,47 @@ internal fun WebViewHost.handleBridgeOp(
     return true
 }
 
+/**
+ * Registers one document-start script through [WebViewCompat] when the
+ * engine supports it, keeping the returned `ScriptHandler` so
+ * `removeUserScript` can unregister it.
+ *
+ * Chromium can reject the registration on cold start with a RuntimeException
+ * (zikzak_inappwebview#399): the script stays in [userScripts] without a
+ * handler, so `onPageStarted` injects it instead.
+ */
+internal fun WebViewHost.registerDocumentStartScript(
+    webView: WebView,
+    id: String,
+    scriptId: String,
+    source: String,
+) {
+    if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+        return
+    }
+    val handler = try {
+        WebViewCompat.addDocumentStartJavaScript(webView, source, setOf("*"))
+    } catch (error: RuntimeException) {
+        return
+    }
+    val handlers = documentStartHandlers.getOrPut(id) { mutableMapOf() }
+    handlers.remove(scriptId)?.remove()
+    handlers[scriptId] = handler
+}
+
 internal fun WebViewHost.injectUserScripts(view: WebView?, id: String, injectionTime: String) {
     val scripts = userScripts[id] ?: return
-    for ((_, script) in scripts) {
-        if (script.second == injectionTime) {
-            view?.evaluateJavascript(script.first, null)
+    for ((scriptId, script) in scripts) {
+        if (script.second != injectionTime) continue
+        // A document-start script registered through WebViewCompat is run by
+        // the engine before the document: evaluating it here as well would
+        // run it twice. A script without a handler falls back to this path.
+        if (injectionTime == "documentStart" &&
+            documentStartHandlers[id]?.containsKey(scriptId) == true
+        ) {
+            continue
         }
+        view?.evaluateJavascript(script.first, null)
     }
 }
 
