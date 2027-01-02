@@ -874,11 +874,7 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     case "setCookie", "readCookies", "deleteCookie", "writeStorage", "readStorage", "clearStorage", "readOriginStorage", "deleteOriginStorage", "readEffectiveSettings":
       handleStorageOp(op, payload: payload, result: result)
     case "clearCookies":
-      guard let store = cookieStore(payload, result) else { return }
-      store.getAllCookies { cookies in
-        for cookie in cookies { store.delete(cookie) }
-        DispatchQueue.main.async { result(Self.ok(NSNull())) }
-      }
+      clearCookies(payload: payload, result: result)
     case "readNavigationState":
       guard let webView = view(payload, result) else { return }
       result(Self.ok(Self.snapshot(webView)))
