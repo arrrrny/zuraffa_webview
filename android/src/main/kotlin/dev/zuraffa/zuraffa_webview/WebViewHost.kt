@@ -9,6 +9,7 @@ import android.webkit.HttpAuthHandler
 import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebView
+import androidx.webkit.ScriptHandler
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import org.json.JSONException
@@ -28,7 +29,14 @@ internal class WebViewHost {
     internal val contextMenuEntries = mutableMapOf<String, List<Pair<String, String>>>()
     internal val progressById = mutableMapOf<String, Double>()
     internal val userScripts = mutableMapOf<String, MutableMap<String, Pair<String, String>>>()
+    /** Document-start script handlers returned by WebViewCompat, per view. */
+    internal val documentStartHandlers =
+        mutableMapOf<String, MutableMap<String, ScriptHandler>>()
     internal val bridgeEnabled = mutableSetOf<String>()
+    /** Views whose main-frame navigations are held for the app. */
+    internal val navigationPolicyViews = mutableSetOf<String>()
+    /** The URL the app allowed per view, released once without asking again. */
+    internal val allowedNavigations = mutableMapOf<String, String>()
     internal val bridgeInterfaces = mutableSetOf<String>()
     internal val bridgeNonces = mutableMapOf<String, String>()
     /** Views carrying the evaluation result endpoint. */
@@ -86,6 +94,14 @@ internal class WebViewHost {
     internal val pendingFileChoosers = mutableMapOf<String, ValueCallback<Array<Uri>>>()
     /** HTTP authentication handlers waiting for the app. */
     internal val pendingAuth = mutableMapOf<String, HttpAuthHandler>()
+    /** Main-frame navigation decisions waiting for the app. */
+    internal val pendingNavigations = mutableMapOf<String, PendingNavigation>()
+    /** SSL errors waiting for the app's answer. */
+    internal val pendingSslErrors = mutableMapOf<String, PendingSslError>()
+    /** Client-certificate requests waiting for the app. */
+    internal val pendingClientCerts = mutableMapOf<String, PendingClientCert>()
+    /** Safe Browsing hits waiting for the app. */
+    internal val pendingSafeBrowsing = mutableMapOf<String, PendingSafeBrowsing>()
     /** Downloads waiting for the app's allow/destination answer. */
     internal val pendingDownloads = mutableMapOf<String, DownloadRequest>()
     /** Views whose JS pull-to-refresh shim is enabled. */
@@ -153,7 +169,12 @@ internal class WebViewHost {
             pendingFileChoosers.remove(requestId)?.onReceiveValue(null)
             pendingAuth.remove(requestId)?.cancel()
             pendingDownloads.remove(requestId)
+            pendingNavigations.remove(requestId)
+            pendingSslErrors.remove(requestId)?.handler?.cancel()
+            pendingClientCerts.remove(requestId)?.request?.cancel()
+            pendingSafeBrowsing.remove(requestId)?.callback?.backToSafety(true)
         }
+        allowedNavigations.remove(id)
     }
 
     internal fun createView(payload: Map<String, Any?>, result: MethodChannel.Result) {
@@ -184,6 +205,11 @@ internal class WebViewHost {
                 emit(id, "contextMenuEntrySelected", mapOf("entryId" to entryId))
             }
             applyAndroidSettings(webView, id, settingsMap, merge = false)
+            // Hold main-frame navigations for respondToNavigation only when
+            // the view opted in; it must be active before the initial load.
+            if (settingsMap["useShouldOverrideUrlLoading"] == true) {
+                navigationPolicyViews.add(id)
+            }
             installPasskeyShim(webView, id)
             webView.setOnDragListener { _, event -> handleDrop(id, event) }
             (payload["initialUrl"] as? String)?.let { webView.loadUrl(it) }
@@ -198,11 +224,14 @@ internal class WebViewHost {
             val webView = id?.let { views.remove(it) }
             progressById.remove(id)
             userScripts.remove(id)
+            documentStartHandlers.remove(id)?.values?.forEach { it.remove() }
             if (id != null) {
                 effectiveSettings.remove(id)
                 settingsReports.remove(id)
                 contextMenuEntries.remove(id)
                 bridgeEnabled.remove(id)
+                navigationPolicyViews.remove(id)
+                allowedNavigations.remove(id)
                 bridgeInterfaces.remove(id)
                 bridgeNonces.remove(id)
                 evaluationInterfaces.remove(id)
@@ -519,6 +548,31 @@ internal fun WebViewHost.disposeAll() {
         }
         views.clear()
         bridgeEnabled.clear()
+        navigationPolicyViews.clear()
+        allowedNavigations.clear()
+        pendingDialogs.values.forEach { it.jsResult.cancel() }
+        pendingDialogs.clear()
+        pendingPermissions.values.forEach { it.deny() }
+        pendingPermissions.clear()
+        pendingWindows.values.forEach { it.temp.destroy() }
+        pendingWindows.clear()
+        pendingFileChoosers.values.forEach { it.onReceiveValue(null) }
+        pendingFileChoosers.clear()
+        pendingAuth.values.forEach { it.cancel() }
+        pendingAuth.clear()
+        pendingDownloads.clear()
+        pendingNavigations.clear()
+        pendingSslErrors.values.forEach { it.handler.cancel() }
+        pendingSslErrors.clear()
+        pendingClientCerts.values.forEach { it.request.cancel() }
+        pendingClientCerts.clear()
+        pendingSafeBrowsing.values.forEach { it.callback.backToSafety(true) }
+        pendingSafeBrowsing.clear()
+        pendingOwners.clear()
+        documentStartHandlers.values.forEach { handlers ->
+            handlers.values.forEach { it.remove() }
+        }
+        documentStartHandlers.clear()
         bridgeInterfaces.clear()
         bridgeNonces.clear()
         evaluationInterfaces.clear()
