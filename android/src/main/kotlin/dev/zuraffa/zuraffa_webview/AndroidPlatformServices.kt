@@ -356,14 +356,6 @@ internal fun WebViewHost.applyAndroidSettings(
         WebView.setWebContentsDebuggingEnabled(it)
         applied.add("debuggingEnabled")
     }
-    (settings["useShouldOverrideUrlLoading"] as? Boolean)?.let { enabled ->
-        if (enabled) {
-            navigationPolicyViews.add(id)
-        } else {
-            navigationPolicyViews.remove(id)
-        }
-        applied.add("useShouldOverrideUrlLoading")
-    }
     (settings["bridgeEnabled"] as? Boolean)?.let { enabled ->
         if (enabled) {
             enableBridge(webView, id)
@@ -372,12 +364,12 @@ internal fun WebViewHost.applyAndroidSettings(
         }
         applied.add("bridgeEnabled")
     }
-    if (settings["bridgeAllowedOrigins"] is List<*>) {
-        applied.add("bridgeAllowedOrigins")
-    }
-    if (settings["captureEnabled"] is Boolean) {
-        applied.add("captureEnabled")
-    }
+    // useShouldOverrideUrlLoading, bridgeAllowedOrigins and captureEnabled are
+    // deliberately NOT added to `applied`: the Android host does not read them
+    // (navigation-override wiring is a separate PR per issue #302's scope
+    // boundary; bridge/capture origins are Dart-enforced), so recordSettings
+    // reports them as unsupported instead of claiming delivery it does not
+    // perform.
     recordSettings(id, settings, applied, merge = merge)
 }
 

@@ -16,7 +16,14 @@ const String _servicesSource = '$_kotlinDir/AndroidPlatformServices.kt';
 const String _channelStorageSource =
     'lib/src/data/platforms/channel/channel_browsing_and_storage.dart';
 
-/// The settings the Android host applies through `applyAndroidSettings`.
+/// The settings the Android host actually applies through
+/// `applyAndroidSettings`.
+///
+/// `useShouldOverrideUrlLoading`, `bridgeAllowedOrigins`, and `captureEnabled`
+/// are deliberately excluded: the Android host does not read them (the
+/// navigation-override wiring is a separate PR per issue #302's scope
+/// boundary, and the bridge/capture origins are Dart-enforced), so they must
+/// stay out of `applied` and be reported as unsupported instead.
 const List<String> _androidSettings = <String>[
   'javaScriptEnabled',
   'domStorageEnabled',
@@ -36,8 +43,12 @@ const List<String> _androidSettings = <String>[
   'safeBrowsingEnabled',
   'supportMultipleWindows',
   'debuggingEnabled',
-  'useShouldOverrideUrlLoading',
   'bridgeEnabled',
+];
+
+/// Settings the Android host must NOT falsely report as applied.
+const List<String> _androidUnsupportedSettings = <String>[
+  'useShouldOverrideUrlLoading',
   'bridgeAllowedOrigins',
   'captureEnabled',
 ];
@@ -333,6 +344,23 @@ void main() {
       expect(body, contains('WebView.setWebContentsDebuggingEnabled(it)'));
       expect(body, contains('enableBridge(webView, id)'));
       expect(body, contains('disableBridge(webView, id)'));
+    });
+
+    test('does not falsely report unapplied settings as applied', () {
+      final body = _kotlinBody(
+        services,
+        'internal fun WebViewHost.applyAndroidSettings(',
+      );
+      for (final setting in _androidUnsupportedSettings) {
+        expect(
+          body,
+          isNot(contains('applied.add("$setting")')),
+          reason:
+              '$setting is not applied by the Android host; reporting it '
+              'as applied contradicts the applyAndroidSettings KDoc and '
+              'hides it from the unsupported report',
+        );
+      }
     });
 
     test('createView and applySettings share applyAndroidSettings', () {

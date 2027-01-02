@@ -29,8 +29,6 @@ internal class WebViewHost {
     internal val progressById = mutableMapOf<String, Double>()
     internal val userScripts = mutableMapOf<String, MutableMap<String, Pair<String, String>>>()
     internal val bridgeEnabled = mutableSetOf<String>()
-    /** Views whose navigations the app may override (useShouldOverrideUrlLoading). */
-    internal val navigationPolicyViews = mutableSetOf<String>()
     internal val bridgeInterfaces = mutableSetOf<String>()
     internal val bridgeNonces = mutableMapOf<String, String>()
     /** Views carrying the evaluation result endpoint. */
@@ -205,7 +203,6 @@ internal class WebViewHost {
                 settingsReports.remove(id)
                 contextMenuEntries.remove(id)
                 bridgeEnabled.remove(id)
-                navigationPolicyViews.remove(id)
                 bridgeInterfaces.remove(id)
                 bridgeNonces.remove(id)
                 evaluationInterfaces.remove(id)
@@ -522,7 +519,6 @@ internal fun WebViewHost.disposeAll() {
         }
         views.clear()
         bridgeEnabled.clear()
-        navigationPolicyViews.clear()
         bridgeInterfaces.clear()
         bridgeNonces.clear()
         evaluationInterfaces.clear()
