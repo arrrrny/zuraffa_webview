@@ -26,6 +26,9 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
   private var pageObservers: [String: [NSKeyValueObservation]] = [:]
   private var nextId = 0
   var userScripts: [String: [String: WKUserScript]] = [:]
+  /// The user script ids of each view in insertion order, so a reinstall
+  /// replays them deterministically.
+  var userScriptOrder: [String: [String]] = [:]
   var bridgeEnabledViews: Set<String> = []
   var messageHandlerViews: Set<String> = []
   var messageChannels: [String: Set<String>] = [:]
@@ -230,6 +233,10 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     webView.onFilesDropped = { [weak self] urls in
       self?.droppedFiles[id, default: []].append(contentsOf: urls)
     }
+    // The view must be registered before applyLive: applyLive resolves the
+    // view id through id(of:) to honor useShouldOverrideUrlLoading.
+    webViews[id] = webView
+    viewProfiles[id] = profileId
     var liveApplied: [String] = []
     applyLive(webView, settings, applied: &liveApplied)
     creationSettings[id] = Set(creationApplied + liveApplied)
@@ -241,8 +248,6 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
         id: id, type: "contextMenuEntrySelected",
         payload: ["entryId": entryId])
     }
-    webViews[id] = webView
-    viewProfiles[id] = profileId
     progressObservers[id] = webView.observe(\.estimatedProgress, options: [.new]) {
       [weak self] view, _ in
       self?.emit(
@@ -287,6 +292,7 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
     progressObservers.removeValue(forKey: id)?.invalidate()
     pageObservers.removeValue(forKey: id)?.forEach { $0.invalidate() }
     userScripts.removeValue(forKey: id)
+    userScriptOrder.removeValue(forKey: id)
     effectiveSettings.removeValue(forKey: id)
     settingsReports.removeValue(forKey: id)
     creationSettings.removeValue(forKey: id)
@@ -413,6 +419,8 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
   func inheritPopupRecords(
     from openerId: String, to id: String, webView: WKWebView
   ) {
+    // The popup belongs to its opener's profile.
+    viewProfiles[id] = viewProfiles[openerId] ?? "default"
     if let settings = effectiveSettings[openerId] {
       effectiveSettings[id] = settings
     }
@@ -439,11 +447,76 @@ final class WebViewHost: NSObject, WKNavigationDelegate, WKScriptMessageHandler,
         id: id, type: "progressChanged",
         payload: ["progress": view.estimatedProgress])
     }
+    pageObservers[id] = [
+      webView.observe(\.title, options: [.new]) { [weak self] view, _ in
+        guard let self, let id = self.id(of: view) else { return }
+        self.emit(
+          id: id, type: "pageTitleChanged",
+          payload: ["title": view.title ?? ""])
+      },
+      webView.observe(\.url, options: [.new]) { [weak self] view, _ in
+        guard let self, let id = self.id(of: view), let url = view.url else {
+          return
+        }
+        self.emit(
+          id: id, type: "pageUrlChanged",
+          payload: ["url": url.absoluteString])
+      },
+    ]
+    if let dropView = webView as? DropWebView {
+      dropView.onFilesDropped = { [weak self] urls in
+        self?.droppedFiles[id, default: []].append(contentsOf: urls)
+      }
+      dropView.onContextMenuEntrySelected = { [weak self] entryId in
+        self?.emit(
+          id: id, type: "contextMenuEntrySelected",
+          payload: ["entryId": entryId])
+      }
+    }
+  }
+
+  /// Replaces the view's user scripts with its host shims and its own
+  /// scripts replayed in insertion order.
+  func reinstallUserScripts(
+    on controller: WKUserContentController, viewId: String
+  ) {
+    controller.removeAllUserScripts()
+    if messageHandlerViews.contains(viewId) {
+      controller.addUserScript(
+        WKUserScript(
+          source: Self.bridgeShim, injectionTime: .atDocumentStart,
+          forMainFrameOnly: false))
+      controller.addUserScript(
+        WKUserScript(
+          source: Self.mediaCaptureShim, injectionTime: .atDocumentStart,
+          forMainFrameOnly: false))
+    }
+    if passkeyViews.contains(viewId) {
+      controller.addUserScript(
+        WKUserScript(
+          source: Self.passkeyShim, injectionTime: .atDocumentStart,
+          forMainFrameOnly: false))
+    }
+    controller.addUserScript(
+      WKUserScript(
+        source: Self.pullToRefreshShim, injectionTime: .atDocumentStart,
+        forMainFrameOnly: false))
+    controller.addUserScript(
+      WKUserScript(
+        source: Self.uiEventsShim, injectionTime: .atDocumentStart,
+        forMainFrameOnly: false))
+    for scriptId in userScriptOrder[viewId] ?? [] {
+      if let script = userScripts[viewId]?[scriptId] {
+        controller.addUserScript(script)
+      }
+    }
   }
 
   /// Drops the records of a popup that closed itself (`window.close`).
   func retirePopupRecords(_ id: String) {
+    viewProfiles.removeValue(forKey: id)
     progressObservers.removeValue(forKey: id)?.invalidate()
+    pageObservers.removeValue(forKey: id)?.forEach { $0.invalidate() }
     effectiveSettings.removeValue(forKey: id)
     settingsReports.removeValue(forKey: id)
     creationSettings.removeValue(forKey: id)
